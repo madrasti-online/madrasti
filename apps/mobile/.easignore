@@ -1,0 +1,12 @@
+# Local Windows native tree (path hacks / caches) — EAS will prebuild fresh
+/android
+/ios
+/**/.cxx
+/**/build
+/**/.gradle
+/node_modules
+/.expo
+/dist
+/*.apk
+/_*.json
+/_*.txt

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "131520002872",
+    "project_id": "madrasti-236b8",
+    "storage_bucket": "madrasti-236b8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:131520002872:android:f28ff96a6eaebf99205fcd",
+        "android_client_info": {
+          "package_name": "online.madrasti.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAvfR5MPnxODqgxnD8D54SjHXMMFRvEOQY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

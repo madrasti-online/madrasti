@@ -1,0 +1,129 @@
+import { API_BASE } from "@/lib/api";
+import type { Role } from "@/lib/demo-accounts";
+
+const ACCESS_KEY = "madrasti.api.access";
+const REFRESH_KEY = "madrasti.api.refresh";
+
+export type ApiAuthUser = {
+  id: number;
+  email: string;
+  full_name: string;
+  preferred_language: string;
+  global_role: string;
+  memberships: { organisation_id: number; role: string }[];
+  tutor_profile: { id: number; slug: string; is_verified: boolean } | null;
+  teacher_kind?: "school" | "private" | null;
+  account_conflict?: boolean;
+};
+
+export type TokenPair = {
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+};
+
+export function getAccessToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(ACCESS_KEY);
+}
+
+export function getRefreshToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(REFRESH_KEY);
+}
+
+export function setTokens(tokens: TokenPair) {
+  localStorage.setItem(ACCESS_KEY, tokens.access_token);
+  localStorage.setItem(REFRESH_KEY, tokens.refresh_token);
+}
+
+export function clearTokens() {
+  localStorage.removeItem(ACCESS_KEY);
+  localStorage.removeItem(REFRESH_KEY);
+}
+
+export function mapApiUserToRole(user: ApiAuthUser): Role {
+  if (user.global_role === "platform_admin") return "admin";
+  const roles = new Set((user.memberships || []).map((m) => m.role));
+  const hasAdmin = roles.has("school_admin") || roles.has("school_manager") || roles.has("accountant");
+  const hasTeacher = roles.has("teacher");
+  const hasAssistant = roles.has("assistant");
+  const hasTutor = Boolean(user.tutor_profile);
+
+  // Prefer explicit API kind. School wins even if a leftover tutor row sets conflict.
+  if (user.teacher_kind === "private" && !hasTeacher && !hasAssistant) return "tutor";
+  if (user.teacher_kind === "school") {
+    if (hasAdmin) return "school";
+    if (hasTeacher) return "school_teacher";
+    if (hasAssistant) return "school_assistant";
+    return "school_teacher";
+  }
+
+  // No mix: school admin shell vs school teacher vs assistant vs private tutor.
+  if (hasAdmin) return "school";
+  if (hasTeacher && !hasTutor) return "school_teacher";
+  if (hasAssistant && !hasTutor) return "school_assistant";
+  if (hasTutor && !hasTeacher && !hasAssistant) return "tutor";
+  // Conflict or ambiguous: fall back to school admin tools only if admin; else parent.
+  if ((hasTeacher || hasAssistant) && hasTutor) return hasAdmin ? "school" : hasTeacher ? "school_teacher" : "school_assistant";
+  if (roles.has("parent")) return "parent";
+  return "parent";
+}
+
+const HIDDEN_ERROR_RE =
+  /school teacher accounts cannot|private tutor tools|different email for private|already a school teacher|tutor profile not found|school staff only/i;
+
+/** Strip backend guard / role-mismatch noise from UI errors. */
+export function userMessageFromError(e: unknown, fallback = "Something went wrong"): string {
+  const detail = (e instanceof Error ? e.message : String(e || "")).trim();
+  if (!detail || HIDDEN_ERROR_RE.test(detail)) return fallback;
+  if (detail.length > 140) return fallback;
+  return detail;
+}
+
+async function postJson<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    let detail = `API ${res.status}`;
+    try {
+      const data = (await res.json()) as { detail?: string };
+      if (data.detail) detail = data.detail;
+    } catch {
+      /* ignore */
+    }
+    if (HIDDEN_ERROR_RE.test(detail)) detail = "Something went wrong";
+    throw new Error(detail);
+  }
+  return res.json() as Promise<T>;
+}
+
+export async function apiLogin(email: string, password: string): Promise<TokenPair> {
+  return postJson<TokenPair>("/auth/login", { email, password });
+}
+
+export async function apiRegister(input: {
+  email: string;
+  password: string;
+  full_name: string;
+  preferred_language?: string;
+}): Promise<TokenPair> {
+  return postJson<TokenPair>("/auth/register", input);
+}
+
+export async function apiMe(): Promise<ApiAuthUser | null> {
+  const token = getAccessToken();
+  if (!token) return null;
+  const res = await fetch(`${API_BASE}/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (res.status === 401) {
+    clearTokens();
+    return null;
+  }
+  if (!res.ok) throw new Error(`API ${res.status}: /auth/me`);
+  return res.json() as Promise<ApiAuthUser>;
+}

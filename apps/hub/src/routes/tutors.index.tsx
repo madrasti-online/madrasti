@@ -1,0 +1,96 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { BadgeCheck } from "lucide-react";
+import { tutors as catalogTutors } from "@/data/catalog";
+import { PageShell } from "@/components/site/SiteHeader";
+import { Chip, Initials, Stars } from "@/components/site/bits";
+import { fetchTutors } from "@/lib/api";
+import { useLang } from "@/lib/i18n";
+
+export const Route = createFileRoute("/tutors/")({
+  head: () => ({
+    meta: [
+      { title: "Tutors — Madrasti" },
+      { name: "description", content: "Find verified one-to-one tutors for Quran, Arabic and more." },
+      { property: "og:title", content: "Tutors — Madrasti" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+    links: [
+      { rel: "alternate", hrefLang: "en", href: "/en/tutors" },
+      { rel: "alternate", hrefLang: "ar", href: "/ar/tutors" },
+    ],
+  }),
+  component: TutorsPage,
+});
+
+function TutorsPage() {
+  const { t, lang } = useLang();
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["directory-tutors"],
+    queryFn: () => fetchTutors(),
+    staleTime: 60_000,
+  });
+
+  const apiList = data ?? [];
+  const list =
+    apiList.length > 0
+      ? apiList.map((tutor) => ({
+          slug: tutor.slug,
+          name: lang === "ar" && tutor.display_name_ar ? tutor.display_name_ar : tutor.display_name,
+          headline: tutor.bio || tutor.subjects || "",
+          subjects: (tutor.subjects || "").split(",").map((s) => s.trim()).filter(Boolean),
+          rating: 5,
+          reviews: 0,
+          price: tutor.rate_from_gbp != null ? `from £${tutor.rate_from_gbp}/hr` : "",
+          verified: tutor.is_verified,
+          featured: Boolean(tutor.is_featured),
+        }))
+      : catalogTutors.map((tutor) => ({ ...tutor, verified: true, featured: false }));
+
+  return (
+    <PageShell>
+      <div className="mx-auto max-w-7xl px-6 py-12">
+        <h1 className="reveal text-4xl font-extrabold">{t("Find a tutor")}</h1>
+        <p className="mt-2 text-muted-foreground">
+          {isLoading ? "Loading…" : `${list.length} tutors`}
+          {isError ? " · sample catalogue (API offline)" : ""}
+        </p>
+        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {list.map((tutor, k) => (
+            <Link
+              key={tutor.slug}
+              to="/tutors/$slug"
+              params={{ slug: tutor.slug }}
+              className="reveal rounded-3xl border bg-card p-5 transition-all duration-500 hover:-translate-y-1.5 hover:shadow-[var(--shadow-soft)]"
+              style={{ transitionDelay: `${Math.min(k, 12) * 40}ms` }}
+            >
+              <div className="flex items-center gap-3">
+                <Initials name={tutor.name} />
+                <div>
+                  <div className="flex items-center gap-1 font-semibold">
+                    {tutor.name}
+                    {tutor.verified ? <BadgeCheck className="h-4 w-4 text-primary" /> : null}
+                    {"featured" in tutor && tutor.featured ? (
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">Featured</span>
+                    ) : null}
+                  </div>
+                  {"rating" in tutor && tutor.reviews ? (
+                    <Stars value={Number(tutor.rating)} reviews={Number(tutor.reviews)} />
+                  ) : null}
+                </div>
+              </div>
+              {tutor.headline ? <p className="mt-3 text-sm text-muted-foreground">{tutor.headline}</p> : null}
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {tutor.subjects.map((s) => (
+                  <Chip key={s}>{s}</Chip>
+                ))}
+              </div>
+              {tutor.price ? <b className="mt-3 block text-primary">{tutor.price}</b> : null}
+            </Link>
+          ))}
+        </div>
+      </div>
+    </PageShell>
+  );
+}

@@ -1,0 +1,303 @@
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Award, BadgeCheck, Clock, Languages, Users } from "lucide-react";
+import { findTutor, classes } from "@/data/catalog";
+import { PageShell } from "@/components/site/SiteHeader";
+import { Chip, Initials, NotFoundBlock, Panel, ReviewList, Stars } from "@/components/site/bits";
+import { API_BASE } from "@/lib/api";
+import { getAccessToken } from "@/lib/api-auth";
+
+type ApiTutor = {
+  id: number;
+  display_name: string;
+  slug: string;
+  city?: string | null;
+  subjects?: string | null;
+  bio?: string | null;
+  rate_from_gbp?: number | null;
+  is_verified?: boolean;
+};
+
+type Offering = {
+  id: number;
+  title: string;
+  schedule?: string | null;
+  price_gbp?: number | null;
+  status: string;
+};
+
+export const Route = createFileRoute("/tutors/$slug")({
+  loader: async ({ params }) => {
+    try {
+      const res = await fetch(`${API_BASE}/modules/directory/tutors/${params.slug}`);
+      if (res.ok) {
+        const api = (await res.json()) as ApiTutor;
+        return { source: "api" as const, api, catalog: null };
+      }
+    } catch {
+      /* fall through */
+    }
+    const tutor = findTutor(params.slug);
+    if (!tutor) throw notFound();
+    return { source: "catalog" as const, api: null, catalog: tutor };
+  },
+  head: ({ loaderData }) => {
+    const name = loaderData?.api?.display_name || loaderData?.catalog?.name || "Tutor";
+    const bio = loaderData?.api?.bio || loaderData?.catalog?.bio || "";
+    return {
+      meta: loaderData
+        ? [
+            { title: `${name} — Madrasti tutor` },
+            { name: "description", content: bio },
+            { property: "og:title", content: `${name} — Madrasti tutor` },
+            { property: "og:description", content: bio },
+            { property: "og:type", content: "profile" },
+            { name: "twitter:card", content: "summary" },
+          ]
+        : [{ title: "Tutor not found — Madrasti" }, { name: "robots", content: "noindex" }],
+    };
+  },
+  component: TutorPage,
+  notFoundComponent: () => (
+    <PageShell>
+      <NotFoundBlock what="Tutor" />
+    </PageShell>
+  ),
+  errorComponent: () => (
+    <PageShell>
+      <NotFoundBlock what="Tutor" />
+    </PageShell>
+  ),
+});
+
+function TutorPage() {
+  const data = Route.useLoaderData();
+  const [offerings, setOfferings] = useState<Offering[]>([]);
+  const [studentName, setStudentName] = useState("");
+  const [parentEmail, setParentEmail] = useState("");
+  const [slot, setSlot] = useState("");
+  const [offeringId, setOfferingId] = useState<number | "">("");
+  const [busy, setBusy] = useState(false);
+
+  const isApi = data.source === "api" && data.api;
+  const catalog = data.catalog;
+  const name = isApi ? data.api!.display_name : catalog!.name;
+  const bio = isApi ? data.api!.bio || "Tutor on Madrasti." : catalog!.bio;
+  const subjects = isApi
+    ? (data.api!.subjects || "").split(",").map((s) => s.trim()).filter(Boolean)
+    : catalog!.subjects;
+  const price = isApi
+    ? data.api!.rate_from_gbp != null
+      ? `From £${data.api!.rate_from_gbp}/hr`
+      : "Rate on request"
+    : catalog!.price;
+
+  useEffect(() => {
+    if (!isApi) return;
+    // Public offerings via tutor bookings require auth for create; list via directory slug page uses ops only when logged in.
+    // Load catalog classes for preview; for API tutors show booking form without listing private offerings.
+    void fetch(`${API_BASE}/modules/directory/tutors`)
+      .then((r) => r.json())
+      .then(() => setOfferings([]))
+      .catch(() => undefined);
+  }, [isApi]);
+
+  // Expose live offerings to signed-in parents via a lightweight public endpoint — use first Live offering id after login booking.
+  useEffect(() => {
+    const token = getAccessToken();
+    if (!token || !isApi) return;
+    void fetch(`${API_BASE}/modules/ops/tutor/offerings`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(async (r) => {
+        if (!r.ok) return;
+        // Only works for the tutor themselves — parents need public offerings. Add public list below.
+      })
+      .catch(() => undefined);
+  }, [isApi]);
+
+  useEffect(() => {
+    if (!isApi || !data.api) return;
+    void fetch(`${API_BASE}/modules/ops/public/tutor-offerings/${data.api.slug}`)
+      .then(async (r) => {
+        if (!r.ok) return;
+        const list = (await r.json()) as Offering[];
+        setOfferings(list.filter((o) => o.status === "Live"));
+        if (list[0]) setOfferingId(list[0].id);
+      })
+      .catch(() => undefined);
+  }, [isApi, data.api]);
+
+  const book = async () => {
+    if (!offeringId || !studentName.trim() || !parentEmail.trim()) {
+      toast.error("Choose a class and enter student + email");
+      return;
+    }
+    setBusy(true);
+    try {
+      const token = getAccessToken();
+      const res = await fetch(`${API_BASE}/modules/ops/parent/bookings`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          offering_id: offeringId,
+          student_name: studentName.trim(),
+          parent_email: parentEmail.trim(),
+          requested_slot: slot || null,
+        }),
+      });
+      if (res.status === 401) {
+        toast.error("Sign in as a parent to book");
+        return;
+      }
+      if (!res.ok) throw new Error((await res.json()).detail || `Booking failed (${res.status})`);
+      toast.success("Booking requested — tutor will confirm");
+      setStudentName("");
+      setSlot("");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Booking failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const mine = catalog ? classes.filter((c) => c.tutorSlug === catalog.slug) : [];
+
+  return (
+    <PageShell>
+      <div className="bg-deep py-14 text-deep-foreground">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-6 px-6">
+          <Initials name={name} className="h-28 w-28 animate-float text-3xl ring-4 ring-accent" />
+          <div>
+            <h1 className="flex items-center gap-2 text-4xl font-extrabold">
+              {name} {(isApi ? data.api!.is_verified : true) && <BadgeCheck className="h-7 w-7 text-accent" />}
+            </h1>
+            <p className="mt-1 text-lg opacity-90">{isApi ? subjects.join(" · ") || "Tutor" : catalog!.headline}</p>
+            {!isApi && (
+              <div className="mt-2 text-sm opacity-90">
+                ★ {catalog!.rating} ({catalog!.reviews} reviews) · {catalog!.experience} years experience
+              </div>
+            )}
+            {isApi && data.api!.city && <div className="mt-2 text-sm opacity-90">{data.api!.city}</div>}
+          </div>
+        </div>
+      </div>
+      <div className="mx-auto grid max-w-7xl gap-6 px-6 py-10 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          <Panel title="About me">
+            <p className="text-muted-foreground">{bio}</p>
+          </Panel>
+          <Panel title="Subjects">
+            <div className="flex flex-wrap gap-2">
+              {subjects.map((s) => (
+                <Chip key={s}>{s}</Chip>
+              ))}
+            </div>
+          </Panel>
+          {!isApi && (
+            <>
+              <Panel title="Qualifications">
+                <ul className="space-y-2">
+                  {catalog!.qualifications.map((q) => (
+                    <li key={q} className="flex gap-2">
+                      <Award className="h-5 w-5 text-primary" />
+                      {q}
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+              {mine.length > 0 && (
+                <Panel title="Classes">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {mine.map((c) => (
+                      <Link
+                        key={c.slug}
+                        to="/classes/$slug"
+                        params={{ slug: c.slug }}
+                        className="rounded-2xl border p-4 transition hover:-translate-y-1 hover:border-primary"
+                      >
+                        <b>{c.title}</b>
+                        <div className="text-sm text-muted-foreground">
+                          {c.time} · {c.price}
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </Panel>
+              )}
+              <Panel title="Reviews">
+                <Stars value={catalog!.rating} reviews={catalog!.reviews} />
+                <div className="mt-4">
+                  <ReviewList items={catalog!.reviewList} />
+                </div>
+              </Panel>
+            </>
+          )}
+          {isApi && offerings.length > 0 && (
+            <Panel title="Classes">
+              <div className="grid gap-3 sm:grid-cols-2">
+                {offerings.map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    onClick={() => setOfferingId(o.id)}
+                    className={`rounded-2xl border p-4 text-start transition hover:border-primary ${offeringId === o.id ? "border-primary" : ""}`}
+                  >
+                    <b>{o.title}</b>
+                    <div className="text-sm text-muted-foreground">
+                      {o.schedule || "Schedule flexible"}
+                      {o.price_gbp != null ? ` · £${o.price_gbp}` : ""}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </Panel>
+          )}
+        </div>
+        <aside className="lg:sticky lg:top-24 lg:self-start">
+          <div className="reveal rounded-3xl border bg-card p-6 shadow-[var(--shadow-soft)]">
+            <div className="font-display text-3xl font-extrabold text-primary">{price}</div>
+            {!isApi && (
+              <div className="mt-4 space-y-2 text-sm">
+                <div className="flex gap-2">
+                  <Languages className="h-4 w-4 text-primary" />
+                  {catalog!.languages}
+                </div>
+                <div className="flex gap-2">
+                  <Users className="h-4 w-4 text-primary" />
+                  {catalog!.ages}
+                </div>
+                {catalog!.availability.map((a) => (
+                  <div key={a} className="flex gap-2">
+                    <Clock className="h-4 w-4 text-primary" />
+                    {a}
+                  </div>
+                ))}
+              </div>
+            )}
+            {isApi ? (
+              <div className="mt-5 space-y-2">
+                <input className="w-full rounded-md border px-3 py-2 text-sm" placeholder="Student name" value={studentName} onChange={(e) => setStudentName(e.target.value)} />
+                <input className="w-full rounded-md border px-3 py-2 text-sm" type="email" placeholder="Your email" value={parentEmail} onChange={(e) => setParentEmail(e.target.value)} />
+                <input className="w-full rounded-md border px-3 py-2 text-sm" placeholder="Preferred time" value={slot} onChange={(e) => setSlot(e.target.value)} />
+                <button
+                  type="button"
+                  disabled={busy || !offerings.length}
+                  onClick={() => void book()}
+                  className="w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground transition hover:-translate-y-0.5 disabled:opacity-50"
+                >
+                  {offerings.length ? (busy ? "Booking…" : "Book a lesson") : "No live classes yet"}
+                </button>
+                <p className="text-xs text-muted-foreground">Sign in as a parent, then request a booking. The tutor confirms in their dashboard.</p>
+              </div>
+            ) : (
+              <p className="mt-5 text-sm text-muted-foreground">Sample catalogue profile for preview. Live tutors from the directory support real bookings.</p>
+            )}
+          </div>
+        </aside>
+      </div>
+    </PageShell>
+  );
+}

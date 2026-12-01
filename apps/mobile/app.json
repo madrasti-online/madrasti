@@ -1,0 +1,119 @@
+{
+  "expo": {
+    "name": "Madrasti",
+    "slug": "madrasti-mobile",
+    "version": "1.0.4",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "madrasti",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": false,
+    "splash": {
+      "image": "./assets/splash/logo-lockup-boot.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      "expo-localization",
+      "expo-status-bar",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#2A7D8F"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Madrasti to scan school QR codes to connect your account.",
+          "barcodeScannerEnabled": true
+        }
+      ],
+      "expo-document-picker",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Madrasti to attach photos to homework tasks."
+        }
+      ],
+      "expo-updates",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/splash/logo-lockup-boot.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "ios": {
+            "backgroundColor": "#FFFFFF",
+            "image": "./assets/splash/logo-lockup-boot.png",
+            "resizeMode": "contain",
+            "imageWidth": 220
+          },
+          "android": {
+            "backgroundColor": "#FFFFFF",
+            "image": "./assets/splash/logo-lockup-boot.png",
+            "imageWidth": 220,
+            "resizeMode": "contain"
+          }
+        }
+      ],
+      "expo-image"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "online.madrasti.app",
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true,
+          "NSAllowsLocalNetworking": true
+        }
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#11818F",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "package": "online.madrasti.app",
+      "googleServicesFile": "./google-services.json",
+      "versionCode": 5,
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "apiUrl": "https://api.madrasti.online/api/v1",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "5e07dfb5-9357-44d7-902c-74d1898709ee"
+      }
+    },
+    "owner": "madrasti.online"
+  }
+}

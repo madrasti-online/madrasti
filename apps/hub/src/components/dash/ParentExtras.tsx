@@ -1,0 +1,178 @@
+import { useEffect, useState } from "react";
+import { RefreshCw, Save, Send } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import { API_BASE } from "@/lib/api";
+import { getAccessToken } from "@/lib/api-auth";
+
+type Page = "myschools" | "courses" | "messages" | "account";
+
+function headers(): HeadersInit {
+  const h: Record<string, string> = { "Content-Type": "application/json" };
+  const t = getAccessToken();
+  if (t) h.Authorization = `Bearer ${t}`;
+  return h;
+}
+
+export function ParentExtras({ page }: { page: Page }) {
+  const [rows, setRows] = useState<Record<string, unknown>[]>([]);
+  const [account, setAccount] = useState({ full_name: "", preferred_language: "en", email: "" });
+  const [msg, setMsg] = useState({ recipient_email: "", subject: "", body: "", related_child: "" });
+
+  const load = async () => {
+    if (page === "account") {
+      const res = await fetch(`${API_BASE}/modules/ops/account`, { headers: headers() });
+      if (!res.ok) throw new Error(`Account failed (${res.status})`);
+      const a = (await res.json()) as { full_name: string; preferred_language: string; email: string };
+      setAccount({ full_name: a.full_name, preferred_language: a.preferred_language || "en", email: a.email });
+      return;
+    }
+    const path =
+      page === "myschools"
+        ? "/modules/ops/parent/schools"
+        : page === "courses"
+          ? "/modules/ops/parent/courses"
+          : "/modules/ops/messages";
+    const res = await fetch(`${API_BASE}${path}`, { headers: headers() });
+    if (!res.ok) throw new Error(`Load failed (${res.status})`);
+    setRows((await res.json()) as Record<string, unknown>[]);
+  };
+
+  useEffect(() => {
+    void load().catch((e) => toast.error(e instanceof Error ? e.message : "Load failed"));
+  }, [page]);
+
+  const saveAccount = async () => {
+    const res = await fetch(`${API_BASE}/modules/ops/account`, {
+      method: "PATCH",
+      headers: headers(),
+      body: JSON.stringify({ full_name: account.full_name, preferred_language: account.preferred_language }),
+    });
+    if (!res.ok) throw new Error("Save failed");
+    toast.success("Account updated");
+  };
+
+  const sendMessage = async () => {
+    const res = await fetch(`${API_BASE}/modules/ops/messages`, {
+      method: "POST",
+      headers: headers(),
+      body: JSON.stringify(msg),
+    });
+    if (!res.ok) throw new Error((await res.json()).detail || "Send failed");
+    toast.success("Message sent");
+    setMsg({ recipient_email: "", subject: "", body: "", related_child: "" });
+    await load();
+  };
+
+  if (page === "account") {
+    return (
+      <div className="space-y-6">
+        <h1 className="text-3xl font-bold">Account</h1>
+        <div className="grid max-w-xl gap-3 rounded-2xl border bg-card p-4">
+          <label className="text-sm">Email<input className="mt-1 w-full rounded-md border px-3 py-2 bg-muted" value={account.email} disabled /></label>
+          <label className="text-sm">Full name<input className="mt-1 w-full rounded-md border px-3 py-2" value={account.full_name} onChange={(e) => setAccount({ ...account, full_name: e.target.value })} /></label>
+          <label className="text-sm">Language
+            <select className="mt-1 w-full rounded-md border px-3 py-2" value={account.preferred_language} onChange={(e) => setAccount({ ...account, preferred_language: e.target.value })}>
+              <option value="en">English</option>
+              <option value="ar">العربية</option>
+            </select>
+          </label>
+          <Button onClick={() => void saveAccount().catch((e) => toast.error(String(e)))}><Save className="h-4 w-4" /> Save</Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-bold">
+            {page === "myschools" ? "My schools" : page === "courses" ? "Courses & classes" : "Messages"}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">Updates for your linked children.</p>
+        </div>
+        <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>
+          <RefreshCw className="h-4 w-4" /> Refresh
+        </Button>
+      </div>
+
+      {page === "messages" && (
+        <div className="grid gap-2 rounded-2xl border bg-card p-4 md:grid-cols-2">
+          <input className="rounded-md border px-3 py-2 text-sm" placeholder="To email" value={msg.recipient_email} onChange={(e) => setMsg({ ...msg, recipient_email: e.target.value })} />
+          <input className="rounded-md border px-3 py-2 text-sm" placeholder="Child (optional)" value={msg.related_child} onChange={(e) => setMsg({ ...msg, related_child: e.target.value })} />
+          <input className="rounded-md border px-3 py-2 text-sm md:col-span-2" placeholder="Subject" value={msg.subject} onChange={(e) => setMsg({ ...msg, subject: e.target.value })} />
+          <textarea className="rounded-md border px-3 py-2 text-sm md:col-span-2" rows={3} placeholder="Message" value={msg.body} onChange={(e) => setMsg({ ...msg, body: e.target.value })} />
+          <Button disabled={!msg.recipient_email || !msg.subject || !msg.body} onClick={() => void sendMessage().catch((e) => toast.error(String(e)))}>
+            <Send className="h-4 w-4" /> Send
+          </Button>
+        </div>
+      )}
+
+      <div className="overflow-x-auto rounded-2xl border bg-card">
+        <table className="w-full min-w-[560px] text-left text-sm">
+          <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
+            {page === "myschools" && (
+              <tr>
+                <th className="px-3 py-2">School</th>
+                <th className="px-3 py-2">City</th>
+                <th className="px-3 py-2">Children</th>
+              </tr>
+            )}
+            {page === "courses" && (
+              <tr>
+                <th className="px-3 py-2">Child</th>
+                <th className="px-3 py-2">Class</th>
+                <th className="px-3 py-2">Teacher</th>
+                <th className="px-3 py-2">Status</th>
+              </tr>
+            )}
+            {page === "messages" && (
+              <tr>
+                <th className="px-3 py-2">Subject</th>
+                <th className="px-3 py-2">With</th>
+                <th className="px-3 py-2">When</th>
+              </tr>
+            )}
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={String(r.id ?? i)} className="border-b last:border-0">
+                {page === "myschools" && (
+                  <>
+                    <td className="px-3 py-2 font-medium">{String(r.name)}</td>
+                    <td className="px-3 py-2">{String(r.city || "—")}</td>
+                    <td className="px-3 py-2">{Array.isArray(r.children) ? (r.children as string[]).join(", ") : "—"}</td>
+                  </>
+                )}
+                {page === "courses" && (
+                  <>
+                    <td className="px-3 py-2 font-medium">{String(r.student)}</td>
+                    <td className="px-3 py-2">{String(r.class_name)}{r.year_label ? ` · ${r.year_label}` : ""}</td>
+                    <td className="px-3 py-2">{String(r.teacher_name || "—")}</td>
+                    <td className="px-3 py-2">{String(r.status)}</td>
+                  </>
+                )}
+                {page === "messages" && (
+                  <>
+                    <td className="px-3 py-2">
+                      <div className="font-medium">{String(r.subject)}</div>
+                      <div className="text-xs text-muted-foreground line-clamp-1">{String(r.body)}</div>
+                    </td>
+                    <td className="px-3 py-2 text-xs">{r.mine ? `To ${r.recipient_email}` : "Inbox"}</td>
+                    <td className="px-3 py-2 text-xs">{String(r.created_at || "").slice(0, 16).replace("T", " ")}</td>
+                  </>
+                )}
+              </tr>
+            ))}
+            {!rows.length && (
+              <tr>
+                <td className="px-3 py-8 text-center text-muted-foreground" colSpan={4}>Nothing here yet.</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

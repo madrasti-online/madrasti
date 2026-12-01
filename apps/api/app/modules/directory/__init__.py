@@ -1,0 +1,1112 @@
+import json
+import re
+import secrets
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Literal
+
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy import or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from app.core.config import settings
+from app.core.deps import get_current_user
+from app.core.security import hash_password
+from app.db.session import get_db
+from app.models import (
+    Announcement,
+    ClaimRequest,
+    GlobalRole,
+    Organisation,
+    SchoolEnrolRequest,
+    TeachingCatalogOption,
+    TutorApplication,
+    TutorProfile,
+    User,
+)
+from app.modules.registry import ModuleSpec, register_module
+from app.services.email import send_email
+
+_UPLOAD_ROOT = Path(__file__).resolve().parents[3] / "uploads"
+_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+_DOC_KINDS = frozenset({"id", "dbs", "cert", "security", "other"})
+TEACHING_CATEGORIES = ("language", "age_group", "level", "subject", "teaching_type")
+
+_optional_bearer = HTTPBearer(auto_error=False)
+
+
+async def get_current_user_optional(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_optional_bearer),
+    db: AsyncSession = Depends(get_db),
+) -> User | None:
+    if credentials is None:
+        return None
+    try:
+        return await get_current_user(credentials, db)
+    except HTTPException:
+        return None
+
+
+def _slugify(value: str) -> str:
+    s = value.lower().strip()
+    s = re.sub(r"[^a-z0-9\u0600-\u06ff]+", "-", s)
+    return s.strip("-")[:180] or "listing"
+
+
+def _require_admin_in_prod(user: User | None) -> None:
+    if settings.environment != "development":
+        if user is None or user.global_role != GlobalRole.platform_admin:
+            raise HTTPException(status_code=403, detail="Admin only")
+
+
+class ClaimBody(BaseModel):
+    listing_type: Literal["school", "tutor"]
+    listing_id: int
+    requester_email: EmailStr
+    requester_name: str = Field(min_length=1, max_length=200)
+    message: str | None = None
+
+
+class SchoolEnrolBody(BaseModel):
+    requester_name: str = Field(min_length=2, max_length=200)
+    requester_email: EmailStr
+    requester_mobile: str = Field(min_length=6, max_length=64)
+    preferred_contact: Literal["whatsapp", "email", "call"] = "whatsapp"
+    note: str | None = Field(default=None, max_length=2000)
+
+
+class ReviewBody(BaseModel):
+    admin_note: str | None = Field(default=None, max_length=2000)
+    send_invite: bool = True
+
+
+class TutorApplyBody(BaseModel):
+    email: EmailStr
+    full_name: str = Field(min_length=1, max_length=200)
+    subjects: str | None = Field(default=None, max_length=500)
+    city: str | None = Field(default=None, max_length=120)
+    country_code: str | None = Field(default=None, max_length=2)
+    bio: str | None = None
+    phone: str | None = Field(default=None, max_length=64)
+    password: str | None = Field(default=None, min_length=8, max_length=128)
+    form_data: dict | None = None
+    documents: list[dict] | None = None
+
+
+def register(router: APIRouter) -> None:
+    @router.get("/schools")
+    async def list_schools(
+        q: str | None = None,
+        country: str | None = None,
+        city: str | None = None,
+        featured: bool | None = None,
+        limit: int = Query(48, ge=1, le=200),
+        offset: int = Query(0, ge=0),
+        db: AsyncSession = Depends(get_db),
+    ) -> list[dict]:
+        stmt = select(Organisation).where(Organisation.is_listed.is_(True))
+        if settings.environment == "production":
+            # Hide local seed/demo listings from the public directory
+            stmt = stmt.where(~Organisation.slug.like("demo-%"))
+        if country:
+            stmt = stmt.where(Organisation.country_code == country.upper())
+        if city:
+            stmt = stmt.where(Organisation.city.ilike(f"%{city}%"))
+        if featured is True:
+            stmt = stmt.where(Organisation.is_featured.is_(True))
+        if q:
+            like = f"%{q}%"
+            stmt = stmt.where(
+                or_(
+                    Organisation.name.ilike(like),
+                    Organisation.name_ar.ilike(like),
+                    Organisation.city.ilike(like),
+                    Organisation.description.ilike(like),
+                )
+            )
+        result = await db.execute(
+            stmt.order_by(Organisation.is_featured.desc(), Organisation.name).offset(offset).limit(limit)
+        )
+        schools = result.scalars().all()
+        return [
+            {
+                "id": s.id,
+                "name": s.name,
+                "name_ar": s.name_ar,
+                "slug": s.slug,
+                "city": s.city,
+                "country_code": s.country_code,
+                "address": s.address,
+                "description": s.description,
+                "is_verified": s.is_verified,
+                "is_claimed": s.is_claimed,
+                "is_featured": bool(getattr(s, "is_featured", False)),
+                "latitude": float(s.latitude) if s.latitude is not None else None,
+                "longitude": float(s.longitude) if s.longitude is not None else None,
+                "place_id": getattr(s, "place_id", None),
+                "logo_url": getattr(s, "logo_url", None),
+                "cover_image_url": getattr(s, "cover_image_url", None),
+            }
+            for s in schools
+        ]
+
+    @router.get("/schools/{slug}")
+    async def get_school(slug: str, db: AsyncSession = Depends(get_db)) -> dict:
+        result = await db.execute(select(Organisation).where(Organisation.slug == slug))
+        s = result.scalar_one_or_none()
+        if s is None or not s.is_listed:
+            raise HTTPException(status_code=404, detail="School not found")
+        import json
+
+        from app.models import ClassGroup
+
+        gallery: list[str] = []
+        raw = getattr(s, "gallery_json", None)
+        if raw:
+            try:
+                data = json.loads(raw)
+                if isinstance(data, list):
+                    gallery = [str(x) for x in data if str(x).strip()]
+            except Exception:
+                gallery = []
+
+        class_rows = (
+            await db.execute(
+                select(ClassGroup)
+                .where(ClassGroup.organisation_id == s.id, ClassGroup.status == "Active")
+                .order_by(ClassGroup.name)
+            )
+        ).scalars().all()
+        classes_out: list[dict] = []
+        for cg in class_rows:
+            classes_out.append(
+                {
+                    "id": cg.id,
+                    "name": cg.name,
+                    "year_label": cg.year_label,
+                    "description": getattr(cg, "description", None),
+                }
+            )
+
+        announcement_rows = (
+            await db.execute(
+                select(Announcement)
+                .where(
+                    Announcement.organisation_id == s.id,
+                    Announcement.status == "Published",
+                )
+                .order_by(Announcement.created_at.desc())
+                .limit(1)
+            )
+        ).scalars().all()
+        announcements_out = [
+            {
+                "id": a.id,
+                "title": a.title,
+                "body": a.body,
+                "author_name": a.author_name,
+                "created_at": a.created_at.isoformat() if a.created_at else None,
+            }
+            for a in announcement_rows
+        ]
+
+        return {
+            "id": s.id,
+            "name": s.name,
+            "name_ar": s.name_ar,
+            "slug": s.slug,
+            "city": s.city,
+            "country_code": s.country_code,
+            "address": s.address,
+            "description": s.description,
+            "description_ar": s.description_ar,
+            "phone": getattr(s, "phone", None),
+            "email": getattr(s, "email", None),
+            "website": getattr(s, "website", None),
+            "logo_url": getattr(s, "logo_url", None),
+            "cover_image_url": getattr(s, "cover_image_url", None),
+            "gallery": gallery,
+            "classes": classes_out,
+            "announcements": announcements_out,
+            "join_code": s.join_code if s.is_claimed else None,
+            "is_verified": s.is_verified,
+            "is_claimed": s.is_claimed,
+            "is_featured": bool(getattr(s, "is_featured", False)),
+            "latitude": float(s.latitude) if s.latitude is not None else None,
+            "longitude": float(s.longitude) if s.longitude is not None else None,
+            "place_id": getattr(s, "place_id", None),
+        }
+
+    @router.post("/schools/{slug}/enrol", status_code=201)
+    async def enrol_interest(slug: str, payload: SchoolEnrolBody, db: AsyncSession = Depends(get_db)) -> dict:
+        result = await db.execute(select(Organisation).where(Organisation.slug == slug))
+        org = result.scalar_one_or_none()
+        if org is None or not org.is_listed:
+            raise HTTPException(status_code=404, detail="School not found")
+        if not org.is_claimed:
+            raise HTTPException(status_code=400, detail="This school is not open for enrol interest yet")
+
+        mobile = payload.requester_mobile.strip()
+        email = str(payload.requester_email).lower().strip()
+        existing = (
+            await db.execute(
+                select(SchoolEnrolRequest).where(
+                    SchoolEnrolRequest.organisation_id == org.id,
+                    SchoolEnrolRequest.requester_email == email,
+                    SchoolEnrolRequest.status == "new",
+                )
+            )
+        ).scalar_one_or_none()
+        if existing is not None:
+            return {
+                "id": existing.id,
+                "status": existing.status,
+                "message": "Thanks — we already have your request. The school will contact you.",
+            }
+
+        row = SchoolEnrolRequest(
+            organisation_id=org.id,
+            requester_name=payload.requester_name.strip(),
+            requester_email=email,
+            requester_mobile=mobile,
+            preferred_contact=payload.preferred_contact,
+            note=(payload.note or "").strip() or None,
+            status="new",
+        )
+        db.add(row)
+        await db.commit()
+        await db.refresh(row)
+
+        contact_label = {"whatsapp": "WhatsApp", "email": "Email", "call": "Phone call"}.get(
+            payload.preferred_contact, payload.preferred_contact
+        )
+        body = (
+            f"New enrol interest for {org.name}\n\n"
+            f"Name: {row.requester_name}\n"
+            f"Email: {row.requester_email}\n"
+            f"Mobile: {row.requester_mobile}\n"
+            f"Preferred contact: {contact_label}\n"
+        )
+        if row.note:
+            body += f"Note: {row.note}\n"
+        body += "\n— Madrasti\n"
+
+        if org.email:
+            try:
+                send_email(
+                    to=org.email,
+                    subject=f"New enrol interest — {row.requester_name}",
+                    body=body,
+                )
+            except Exception:
+                pass
+
+        return {
+            "id": row.id,
+            "status": row.status,
+            "message": "Thanks — your message was sent. The school will contact you.",
+        }
+
+    @router.get("/tutors")
+    async def list_tutors(
+        q: str | None = None,
+        country: str | None = None,
+        city: str | None = None,
+        featured: bool | None = None,
+        limit: int = Query(48, ge=1, le=200),
+        offset: int = Query(0, ge=0),
+        db: AsyncSession = Depends(get_db),
+    ) -> list[dict]:
+        stmt = select(TutorProfile).where(TutorProfile.is_listed.is_(True))
+        if settings.environment == "production":
+            stmt = stmt.where(~TutorProfile.slug.like("demo-%"))
+        if country:
+            stmt = stmt.where(TutorProfile.country_code == country.upper())
+        if city:
+            stmt = stmt.where(TutorProfile.city.ilike(f"%{city}%"))
+        if featured is True:
+            stmt = stmt.where(TutorProfile.is_featured.is_(True))
+        if q:
+            like = f"%{q}%"
+            stmt = stmt.where(
+                or_(
+                    TutorProfile.display_name.ilike(like),
+                    TutorProfile.subjects.ilike(like),
+                    TutorProfile.city.ilike(like),
+                )
+            )
+        result = await db.execute(
+            stmt.order_by(TutorProfile.is_featured.desc(), TutorProfile.display_name)
+            .offset(offset)
+            .limit(limit)
+        )
+        from app.services.currency import normalize_currency
+
+        tutors = result.scalars().all()
+        return [
+            {
+                "id": t.id,
+                "display_name": t.display_name,
+                "display_name_ar": t.display_name_ar,
+                "slug": t.slug,
+                "city": t.city,
+                "country_code": t.country_code,
+                "subjects": t.subjects,
+                "bio": t.bio,
+                "is_verified": t.is_verified,
+                "is_featured": bool(getattr(t, "is_featured", False)),
+                "currency": normalize_currency(getattr(t, "currency", None) or "gbp"),
+                "rate_from_gbp": float(t.rate_from_gbp) if getattr(t, "rate_from_gbp", None) is not None else None,
+                "photo_url": getattr(t, "photo_url", None),
+            }
+            for t in tutors
+        ]
+
+    @router.get("/tutors/{slug}")
+    async def get_tutor(slug: str, db: AsyncSession = Depends(get_db)) -> dict:
+        from app.services.currency import format_money, normalize_currency
+
+        result = await db.execute(select(TutorProfile).where(TutorProfile.slug == slug))
+        t = result.scalar_one_or_none()
+        if t is None or not t.is_listed:
+            raise HTTPException(status_code=404, detail="Tutor not found")
+        cur = normalize_currency(getattr(t, "currency", None) or "gbp")
+        rate = float(t.rate_from_gbp) if getattr(t, "rate_from_gbp", None) is not None else None
+        return {
+            "id": t.id,
+            "display_name": t.display_name,
+            "display_name_ar": t.display_name_ar,
+            "slug": t.slug,
+            "city": t.city,
+            "country_code": t.country_code,
+            "subjects": t.subjects,
+            "bio": t.bio,
+            "is_verified": t.is_verified,
+            "is_featured": bool(getattr(t, "is_featured", False)),
+            "currency": cur,
+            "rate_from_gbp": rate,
+            "rate_label": format_money(rate, cur) if rate is not None else None,
+            "photo_url": getattr(t, "photo_url", None),
+        }
+
+    @router.get("/courses")
+    async def list_public_courses(
+        q: str | None = None,
+        limit: int = Query(48, ge=1, le=200),
+        db: AsyncSession = Depends(get_db),
+    ) -> list[dict]:
+        """Discoverable school classes as public courses (Phase 4)."""
+        from app.models import ClassGroup, Enrollment
+        from sqlalchemy import func
+
+        stmt = (
+            select(ClassGroup, Organisation)
+            .join(Organisation, Organisation.id == ClassGroup.organisation_id)
+            .where(Organisation.is_listed.is_(True), ClassGroup.status == "Active")
+        )
+        if q:
+            like = f"%{q}%"
+            stmt = stmt.where(
+                or_(
+                    ClassGroup.name.ilike(like),
+                    ClassGroup.year_label.ilike(like),
+                    Organisation.name.ilike(like),
+                )
+            )
+        rows = (await db.execute(stmt.order_by(Organisation.is_featured.desc(), ClassGroup.name).limit(limit))).all()
+        out = []
+        for cg, org in rows:
+            count = (
+                await db.execute(
+                    select(func.count()).select_from(Enrollment).where(
+                        Enrollment.class_group_id == cg.id,
+                        Enrollment.status == "Active",
+                    )
+                )
+            ).scalar_one()
+            out.append(
+                {
+                    "id": cg.id,
+                    "name": cg.name,
+                    "year_label": cg.year_label,
+                    "teacher_name": cg.teacher_name,
+                    "student_count": int(count or 0),
+                    "capacity": cg.capacity,
+                    "school": {"id": org.id, "name": org.name, "slug": org.slug, "city": org.city, "is_featured": bool(org.is_featured)},
+                }
+            )
+        return out
+
+    @router.post("/feature/{listing_type}/{listing_id}")
+    async def set_featured(
+        listing_type: Literal["school", "tutor"],
+        listing_id: int,
+        featured: bool = True,
+        db: AsyncSession = Depends(get_db),
+        user: User | None = Depends(get_current_user_optional),
+    ) -> dict:
+        _require_admin_in_prod(user)
+        if listing_type == "school":
+            row = (
+                await db.execute(select(Organisation).where(Organisation.id == listing_id))
+            ).scalar_one_or_none()
+        else:
+            row = (
+                await db.execute(select(TutorProfile).where(TutorProfile.id == listing_id))
+            ).scalar_one_or_none()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Listing not found")
+        row.is_featured = featured
+        await db.commit()
+        return {"id": listing_id, "listing_type": listing_type, "is_featured": featured}
+
+    async def _listing_name(db: AsyncSession, listing_type: str, listing_id: int) -> str | None:
+        if listing_type == "school":
+            org = (
+                await db.execute(select(Organisation).where(Organisation.id == listing_id))
+            ).scalar_one_or_none()
+            return org.name if org else None
+        tutor = (
+            await db.execute(select(TutorProfile).where(TutorProfile.id == listing_id))
+        ).scalar_one_or_none()
+        return tutor.display_name if tutor else None
+
+    def _claim_out(c: ClaimRequest, listing_name: str | None = None) -> dict:
+        return {
+            "id": c.id,
+            "kind": "claim",
+            "listing_type": c.listing_type,
+            "listing_id": c.listing_id,
+            "listing_name": listing_name,
+            "requester_email": c.requester_email,
+            "requester_name": c.requester_name,
+            "message": c.message,
+            "status": c.status,
+            "admin_note": c.admin_note,
+            "invite_id": c.invite_id,
+            "resolved": c.resolved,
+            "created_at": c.created_at.isoformat() if c.created_at else None,
+            "resolved_at": c.resolved_at.isoformat() if c.resolved_at else None,
+        }
+
+    def _parse_app_json(raw: str | None, fallback):
+        if not raw:
+            return fallback
+        try:
+            return json.loads(raw)
+        except Exception:
+            return fallback
+
+    def _app_out(a: TutorApplication) -> dict:
+        form_data = _parse_app_json(a.form_json, {})
+        documents = _parse_app_json(a.documents_json, [])
+        if not isinstance(form_data, dict):
+            form_data = {}
+        if not isinstance(documents, list):
+            documents = []
+        return {
+            "id": a.id,
+            "kind": "tutor_application",
+            "email": a.email,
+            "full_name": a.full_name,
+            "subjects": a.subjects,
+            "city": a.city,
+            "country_code": a.country_code,
+            "bio": a.bio,
+            "phone": a.phone,
+            "form_data": form_data,
+            "documents": documents,
+            "status": a.status,
+            "admin_note": a.admin_note,
+            "tutor_profile_id": a.tutor_profile_id,
+            "created_at": a.created_at.isoformat() if a.created_at else None,
+            "resolved_at": a.resolved_at.isoformat() if a.resolved_at else None,
+        }
+
+    @router.post("/claim", status_code=201)
+    async def claim_listing(payload: ClaimBody, db: AsyncSession = Depends(get_db)) -> dict:
+        if payload.listing_type == "school":
+            row = (
+                await db.execute(select(Organisation).where(Organisation.id == payload.listing_id))
+            ).scalar_one_or_none()
+        else:
+            row = (
+                await db.execute(select(TutorProfile).where(TutorProfile.id == payload.listing_id))
+            ).scalar_one_or_none()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Listing not found")
+
+        if getattr(row, "is_claimed", False):
+            raise HTTPException(status_code=409, detail="This listing is already claimed")
+
+        existing = (
+            await db.execute(
+                select(ClaimRequest).where(
+                    ClaimRequest.listing_type == payload.listing_type,
+                    ClaimRequest.listing_id == payload.listing_id,
+                    ClaimRequest.requester_email == payload.requester_email.lower(),
+                    ClaimRequest.status == "pending",
+                )
+            )
+        ).scalar_one_or_none()
+        if existing is not None:
+            return {
+                "id": existing.id,
+                "status": existing.status,
+                "message": "Claim already pending for this email",
+            }
+
+        claim = ClaimRequest(
+            listing_type=payload.listing_type,
+            listing_id=payload.listing_id,
+            requester_email=payload.requester_email.lower(),
+            requester_name=payload.requester_name,
+            message=payload.message,
+            status="pending",
+        )
+        db.add(claim)
+        await db.commit()
+        await db.refresh(claim)
+        return {"id": claim.id, "status": claim.status, "message": "Claim submitted for admin review"}
+
+    @router.get("/claims")
+    async def list_claims(
+        status_filter: str | None = Query(None, alias="status"),
+        limit: int = Query(50, ge=1, le=200),
+        db: AsyncSession = Depends(get_db),
+    ) -> list[dict]:
+        stmt = select(ClaimRequest).order_by(ClaimRequest.created_at.desc()).limit(limit)
+        if status_filter:
+            stmt = select(ClaimRequest).where(ClaimRequest.status == status_filter).order_by(
+                ClaimRequest.created_at.desc()
+            ).limit(limit)
+        rows = (await db.execute(stmt)).scalars().all()
+        out: list[dict] = []
+        for c in rows:
+            name = await _listing_name(db, c.listing_type, c.listing_id)
+            out.append(_claim_out(c, name))
+        return out
+
+    @router.post("/claims/{claim_id}/approve")
+    async def approve_claim(
+        claim_id: int,
+        payload: ReviewBody | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User | None = Depends(get_current_user_optional),
+    ) -> dict:
+        _require_admin_in_prod(user)
+        payload = payload or ReviewBody()
+        claim = (
+            await db.execute(select(ClaimRequest).where(ClaimRequest.id == claim_id))
+        ).scalar_one_or_none()
+        if claim is None:
+            raise HTTPException(status_code=404, detail="Claim not found")
+        if claim.status != "pending":
+            raise HTTPException(status_code=409, detail=f"Claim is already {claim.status}")
+
+        listing_name = await _listing_name(db, claim.listing_type, claim.listing_id)
+        invite_url = None
+
+        if claim.listing_type == "school":
+            org = (
+                await db.execute(select(Organisation).where(Organisation.id == claim.listing_id))
+            ).scalar_one_or_none()
+            if org is None:
+                raise HTTPException(status_code=404, detail="School listing not found")
+            if org.is_claimed:
+                raise HTTPException(status_code=409, detail="Listing already claimed")
+
+            if payload.send_invite:
+                from app.modules.onboarding import _create_invite, _invite_url
+
+                invite = await _create_invite(
+                    db,
+                    email=claim.requester_email,
+                    school_name_hint=org.name,
+                    contact_name=claim.requester_name,
+                    contact_phone=None,
+                    message=claim.message or "Your claim was approved — finish setup with this invite.",
+                    purpose="claim",
+                    listing_id=org.id,
+                    invited_by=(user.email if user else "admin"),
+                    expires_days=14,
+                    template_key="claim_v1",
+                    send=True,
+                )
+                claim.invite_id = invite.id
+                invite_url = _invite_url(invite)
+        else:
+            tutor = (
+                await db.execute(select(TutorProfile).where(TutorProfile.id == claim.listing_id))
+            ).scalar_one_or_none()
+            if tutor is None:
+                raise HTTPException(status_code=404, detail="Tutor listing not found")
+            tutor.is_verified = True
+            tutor.can_publish_paid = True
+
+        now = datetime.now(timezone.utc)
+        claim.status = "approved"
+        claim.resolved = True
+        claim.resolved_at = now
+        claim.admin_note = payload.admin_note
+
+        # Auto-reject other pending claims for the same listing
+        others = (
+            await db.execute(
+                select(ClaimRequest).where(
+                    ClaimRequest.listing_type == claim.listing_type,
+                    ClaimRequest.listing_id == claim.listing_id,
+                    ClaimRequest.status == "pending",
+                    ClaimRequest.id != claim.id,
+                )
+            )
+        ).scalars().all()
+        for other in others:
+            other.status = "rejected"
+            other.resolved = True
+            other.resolved_at = now
+            other.admin_note = "Auto-rejected: another claim was approved"
+
+        await db.commit()
+        await db.refresh(claim)
+        return {
+            **_claim_out(claim, listing_name),
+            "invite_url": invite_url,
+            "message": "Claim approved"
+            + (" — invite emailed/logged" if invite_url else ""),
+        }
+
+    @router.post("/claims/{claim_id}/reject")
+    async def reject_claim(
+        claim_id: int,
+        payload: ReviewBody | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User | None = Depends(get_current_user_optional),
+    ) -> dict:
+        _require_admin_in_prod(user)
+        payload = payload or ReviewBody()
+        claim = (
+            await db.execute(select(ClaimRequest).where(ClaimRequest.id == claim_id))
+        ).scalar_one_or_none()
+        if claim is None:
+            raise HTTPException(status_code=404, detail="Claim not found")
+        if claim.status != "pending":
+            raise HTTPException(status_code=409, detail=f"Claim is already {claim.status}")
+
+        claim.status = "rejected"
+        claim.resolved = True
+        claim.resolved_at = datetime.now(timezone.utc)
+        claim.admin_note = payload.admin_note or "Rejected by admin"
+        await db.commit()
+        await db.refresh(claim)
+        name = await _listing_name(db, claim.listing_type, claim.listing_id)
+        return {**_claim_out(claim, name), "message": "Claim rejected"}
+
+    @router.post("/tutor-applications", status_code=201)
+    async def apply_as_tutor(payload: TutorApplyBody, db: AsyncSession = Depends(get_db)) -> dict:
+        email = payload.email.lower()
+        pending = (
+            await db.execute(
+                select(TutorApplication).where(
+                    TutorApplication.email == email,
+                    TutorApplication.status == "pending",
+                )
+            )
+        ).scalar_one_or_none()
+        if pending is not None:
+            return {
+                "id": pending.id,
+                "status": pending.status,
+                "message": "Application already pending for this email",
+            }
+
+        existing_user = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+        if existing_user is not None:
+            existing_tutor = (
+                await db.execute(select(TutorProfile).where(TutorProfile.user_id == existing_user.id))
+            ).scalar_one_or_none()
+            if existing_tutor is not None:
+                raise HTTPException(status_code=409, detail="Tutor profile already exists for this email")
+            from app.models import Membership, MembershipRole
+
+            school_teacher = (
+                await db.execute(
+                    select(Membership).where(
+                        Membership.user_id == existing_user.id,
+                        Membership.role == MembershipRole.teacher,
+                    )
+                )
+            ).scalars().first()
+            if school_teacher is not None:
+                raise HTTPException(
+                    status_code=400,
+                    detail="This email is a school teacher — use a different email for private tutoring",
+                )
+
+        form_blob = payload.form_data if isinstance(payload.form_data, dict) else {}
+        # Keep top-level fields mirrored into form_data for admin review
+        form_blob = {
+            **form_blob,
+            "email": email,
+            "full_name": payload.full_name.strip(),
+            "subjects": payload.subjects,
+            "city": payload.city,
+            "country_code": (payload.country_code or "").upper() or None,
+            "bio": payload.bio,
+            "phone": payload.phone,
+        }
+        docs = payload.documents if isinstance(payload.documents, list) else []
+        app = TutorApplication(
+            email=email,
+            full_name=payload.full_name.strip(),
+            subjects=payload.subjects,
+            city=payload.city,
+            country_code=(payload.country_code or "").upper() or None,
+            bio=payload.bio,
+            phone=payload.phone,
+            form_json=json.dumps(form_blob),
+            documents_json=json.dumps(docs),
+            status="pending",
+        )
+        db.add(app)
+        await db.commit()
+        await db.refresh(app)
+        return {
+            "id": app.id,
+            "status": app.status,
+            "message": "Tutor application submitted for admin review",
+        }
+
+    @router.get("/tutor-applications")
+    async def list_tutor_applications(
+        status_filter: str | None = Query(None, alias="status"),
+        limit: int = Query(50, ge=1, le=200),
+        db: AsyncSession = Depends(get_db),
+        user: User | None = Depends(get_current_user_optional),
+    ) -> list[dict]:
+        _require_admin_in_prod(user)
+        stmt = select(TutorApplication).order_by(TutorApplication.created_at.desc()).limit(limit)
+        if status_filter:
+            stmt = select(TutorApplication).where(TutorApplication.status == status_filter).order_by(
+                TutorApplication.created_at.desc()
+            ).limit(limit)
+        rows = (await db.execute(stmt)).scalars().all()
+        return [_app_out(a) for a in rows]
+
+    @router.post("/tutor-applications/{app_id}/approve")
+    async def approve_tutor_application(
+        app_id: int,
+        payload: ReviewBody | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User | None = Depends(get_current_user_optional),
+    ) -> dict:
+        _require_admin_in_prod(user)
+        payload = payload or ReviewBody()
+        app = (
+            await db.execute(select(TutorApplication).where(TutorApplication.id == app_id))
+        ).scalar_one_or_none()
+        if app is None:
+            raise HTTPException(status_code=404, detail="Application not found")
+        if app.status != "pending":
+            raise HTTPException(status_code=409, detail=f"Application is already {app.status}")
+
+        tutor_user = (await db.execute(select(User).where(User.email == app.email))).scalar_one_or_none()
+        temp_password = None
+        if tutor_user is None:
+            temp_password = secrets.token_urlsafe(10)
+            tutor_user = User(
+                email=app.email,
+                password_hash=hash_password(temp_password),
+                full_name=app.full_name,
+                preferred_language="en",
+                global_role=GlobalRole.user,
+            )
+            db.add(tutor_user)
+            await db.flush()
+        else:
+            # No dual accounts: school teacher cannot become private tutor on same email.
+            from app.models import Membership, MembershipRole
+
+            school_teacher = (
+                await db.execute(
+                    select(Membership).where(
+                        Membership.user_id == tutor_user.id,
+                        Membership.role == MembershipRole.teacher,
+                    )
+                )
+            ).scalars().first()
+            if school_teacher is not None:
+                raise HTTPException(
+                    status_code=400,
+                    detail="This email is already a school teacher — approve only with a different email for private tutoring",
+                )
+
+        tutor = (
+            await db.execute(select(TutorProfile).where(TutorProfile.user_id == tutor_user.id))
+        ).scalar_one_or_none()
+        if tutor is None:
+            base_slug = _slugify(app.full_name)
+            slug = base_slug
+            n = 2
+            while (
+                await db.execute(select(TutorProfile).where(TutorProfile.slug == slug))
+            ).scalar_one_or_none() is not None:
+                slug = f"{base_slug}-{n}"
+                n += 1
+            tutor = TutorProfile(
+                user_id=tutor_user.id,
+                display_name=app.full_name,
+                slug=slug,
+                subjects=app.subjects,
+                city=app.city,
+                country_code=app.country_code,
+                bio=app.bio,
+                is_listed=True,
+                is_verified=True,
+                can_publish_paid=True,
+            )
+            db.add(tutor)
+            await db.flush()
+        else:
+            tutor.is_verified = True
+            tutor.can_publish_paid = True
+            if app.subjects:
+                tutor.subjects = app.subjects
+            if app.city:
+                tutor.city = app.city
+            if app.bio:
+                tutor.bio = app.bio
+
+        app.status = "approved"
+        app.resolved_at = datetime.now(timezone.utc)
+        app.admin_note = payload.admin_note
+        app.tutor_profile_id = tutor.id
+
+        if temp_password:
+            send_email(
+                to=app.email,
+                subject="Your Madrasti tutor account is approved",
+                body=(
+                    f"Hello {app.full_name},\n\n"
+                    f"Your tutor application was approved.\n"
+                    f"Sign in at http://127.0.0.1:5173/auth\n"
+                    f"Email: {app.email}\n"
+                    f"Temporary password: {temp_password}\n\n"
+                    f"— Madrasti\n"
+                ),
+            )
+
+        await db.commit()
+        await db.refresh(app)
+        return {
+            **_app_out(app),
+            "temp_password": temp_password,
+            "message": "Tutor application approved"
+            + (" — account created, credentials logged" if temp_password else ""),
+        }
+
+    @router.post("/tutor-applications/{app_id}/reject")
+    async def reject_tutor_application(
+        app_id: int,
+        payload: ReviewBody | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User | None = Depends(get_current_user_optional),
+    ) -> dict:
+        _require_admin_in_prod(user)
+        payload = payload or ReviewBody()
+        app = (
+            await db.execute(select(TutorApplication).where(TutorApplication.id == app_id))
+        ).scalar_one_or_none()
+        if app is None:
+            raise HTTPException(status_code=404, detail="Application not found")
+        if app.status != "pending":
+            raise HTTPException(status_code=409, detail=f"Application is already {app.status}")
+
+        app.status = "rejected"
+        app.resolved_at = datetime.now(timezone.utc)
+        app.admin_note = payload.admin_note or "Rejected by admin"
+        await db.commit()
+        await db.refresh(app)
+        return {**_app_out(app), "message": "Tutor application rejected"}
+
+    @router.get("/approvals")
+    async def list_approvals_queue(
+        status_filter: str = Query("pending", alias="status"),
+        limit: int = Query(100, ge=1, le=200),
+        db: AsyncSession = Depends(get_db),
+        user: User | None = Depends(get_current_user_optional),
+    ) -> dict:
+        """Combined admin queue: claims + tutor applications."""
+        _require_admin_in_prod(user)
+        claims_stmt = select(ClaimRequest).order_by(ClaimRequest.created_at.desc()).limit(limit)
+        apps_stmt = select(TutorApplication).order_by(TutorApplication.created_at.desc()).limit(limit)
+        if status_filter and status_filter != "all":
+            claims_stmt = select(ClaimRequest).where(ClaimRequest.status == status_filter).order_by(
+                ClaimRequest.created_at.desc()
+            ).limit(limit)
+            apps_stmt = select(TutorApplication).where(TutorApplication.status == status_filter).order_by(
+                TutorApplication.created_at.desc()
+            ).limit(limit)
+
+        claims = (await db.execute(claims_stmt)).scalars().all()
+        apps = (await db.execute(apps_stmt)).scalars().all()
+        claim_rows = []
+        for c in claims:
+            name = await _listing_name(db, c.listing_type, c.listing_id)
+            claim_rows.append(_claim_out(c, name))
+        return {
+            "claims": claim_rows,
+            "tutor_applications": [_app_out(a) for a in apps],
+            "pending_count": len([c for c in claims if c.status == "pending"])
+            + len([a for a in apps if a.status == "pending"]),
+        }
+
+    def _catalog_out(row: TeachingCatalogOption) -> dict:
+        return {
+            "id": row.id,
+            "category": row.category,
+            "label": row.label,
+            "label_ar": row.label_ar,
+            "description": row.description,
+            "description_ar": row.description_ar,
+            "code": row.code,
+            "is_active": bool(row.is_active),
+            "sort_order": row.sort_order,
+        }
+
+    def _display_label(row: TeachingCatalogOption, lang: str) -> str:
+        if lang == "ar" and (row.label_ar or "").strip():
+            return row.label_ar.strip()
+        return row.label
+
+    @router.get("/teaching-options")
+    async def list_teaching_options(
+        category: str | None = None,
+        lang: str = Query("en", description="en | ar — preferred label language"),
+        db: AsyncSession = Depends(get_db),
+    ) -> dict:
+        """Public active teaching catalog for tutor registration forms."""
+        preferred = (lang or "en").strip().lower()
+        if preferred not in ("en", "ar"):
+            preferred = "en"
+        stmt = (
+            select(TeachingCatalogOption)
+            .where(TeachingCatalogOption.is_active.is_(True))
+            .order_by(TeachingCatalogOption.sort_order, TeachingCatalogOption.label)
+        )
+        if category:
+            cat = category.strip().lower()
+            if cat not in TEACHING_CATEGORIES:
+                raise HTTPException(status_code=400, detail="Invalid category")
+            stmt = stmt.where(TeachingCatalogOption.category == cat)
+        rows = (await db.execute(stmt)).scalars().all()
+        grouped: dict[str, list[dict]] = {c: [] for c in TEACHING_CATEGORIES}
+        for r in rows:
+            if r.category in grouped:
+                grouped[r.category].append(_catalog_out(r))
+
+        def labels_for(cat: str) -> list[str]:
+            return [_display_label(r, preferred) for r in rows if r.category == cat]
+
+        def labels_ar_for(cat: str) -> list[str]:
+            return [(r.label_ar or r.label) for r in rows if r.category == cat]
+
+        return {
+            "categories": [
+                {"code": "language", "label": "Teaching languages"},
+                {"code": "age_group", "label": "Age groups taught"},
+                {"code": "level", "label": "Student levels taught"},
+                {"code": "subject", "label": "Subjects taught"},
+                {"code": "teaching_type", "label": "Teaching type"},
+            ],
+            "options": grouped,
+            "lang": preferred,
+            "labels": {
+                "language": labels_for("language"),
+                "age_group": labels_for("age_group"),
+                "level": labels_for("level"),
+                "subject": labels_for("subject"),
+                "teaching_type": labels_for("teaching_type"),
+            },
+            "labels_en": {
+                "language": [r.label for r in rows if r.category == "language"],
+                "age_group": [r.label for r in rows if r.category == "age_group"],
+                "level": [r.label for r in rows if r.category == "level"],
+                "subject": [r.label for r in rows if r.category == "subject"],
+                "teaching_type": [r.label for r in rows if r.category == "teaching_type"],
+            },
+            "labels_ar": {
+                "language": labels_ar_for("language"),
+                "age_group": labels_ar_for("age_group"),
+                "level": labels_ar_for("level"),
+                "subject": labels_ar_for("subject"),
+                "teaching_type": labels_ar_for("teaching_type"),
+            },
+        }
+
+    @router.post("/tutor-application-uploads")
+    async def upload_tutor_application_file(
+        kind: str = Query("doc", description="photo | doc"),
+        doc_kind: str = Query("other", description="id | dbs | cert | security | other"),
+        doc_name: str | None = Query(None),
+        description: str | None = Query(None),
+        file: UploadFile = File(...),
+    ) -> dict:
+        """Anonymous upload for tutor registration documents (before approval)."""
+        kind_l = (kind or "doc").strip().lower()
+        if kind_l not in ("photo", "doc"):
+            raise HTTPException(status_code=400, detail="kind must be photo or doc")
+        raw_name = file.filename or "upload.bin"
+        ext = Path(raw_name).suffix.lower() or (".jpg" if kind_l == "photo" else ".pdf")
+        allowed = _IMAGE_EXTS | {".pdf"}
+        if ext not in allowed:
+            raise HTTPException(status_code=400, detail="Only images or PDF allowed")
+        content = await file.read()
+        if not content:
+            raise HTTPException(status_code=400, detail="Empty file")
+        if len(content) > 10 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="File too large (max 10MB)")
+        dest_dir = _UPLOAD_ROOT / "tutor-applications" / "pending"
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        fname = f"{kind_l}-{uuid.uuid4().hex[:16]}{ext}"
+        (dest_dir / fname).write_bytes(content)
+        url = f"{settings.api_public_url.rstrip('/')}/uploads/tutor-applications/pending/{fname}"
+        dk = (doc_kind or "other").strip().lower()
+        if dk not in _DOC_KINDS:
+            dk = "other"
+        label_map = {
+            "id": "ID document",
+            "dbs": "DBS / background check",
+            "cert": "Teaching certificate",
+            "security": "Security / clearance",
+            "other": "Other document",
+        }
+        return {
+            "url": url,
+            "name": (doc_name or "").strip() or Path(raw_name).name or label_map[dk],
+            "kind": "photo" if kind_l == "photo" else dk,
+            "description": (description or "").strip()
+            or {
+                "id": "Government photo ID (passport / driving licence).",
+                "dbs": "DBS or equivalent safeguarding background check.",
+                "cert": "Teaching or subject qualification certificate.",
+                "security": "Security clearance or school safeguarding document.",
+                "other": "Supporting verification document.",
+                "photo": "Profile photo.",
+            }.get("photo" if kind_l == "photo" else dk, ""),
+        }
+
+
+register_module(
+    ModuleSpec(
+        code="directory",
+        name="Public Directory",
+        description="Free school and tutor listings + admin approvals",
+        default_enabled=True,
+        register=register,
+    )
+)

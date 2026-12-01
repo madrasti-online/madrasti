@@ -1,0 +1,59 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.Python
+
+# Build / cache
+dist/
+build/
+.next/
+.turbo/
+.output/
+.vinxi/
+.tanstack/
+.nitro/
+*.tsbuildinfo
+.cache/
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+apps/hub/.env
+
+# Logs & OS
+logs/
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE / agent
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.cursor/
+_tmp_design/
+_tmp_*
+demo-test-accounts.pdf
+
+# Test / coverage
+coverage/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Mobile
+apps/mobile/.expo/
+apps/mobile/android/
+apps/mobile/ios/
+apps/mobile/fcm-service-account.json
+**/firebase-adminsdk*.json
+
+# Misc
+*.local
+.wrangler/
+.dev.vars
+scripts/.local-logs/

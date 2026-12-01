@@ -1,0 +1,21 @@
+"""Import feature modules so they register themselves."""
+
+from fastapi import APIRouter
+
+from app.modules import (  # noqa: F401
+    academic,
+    announcements,
+    classroom,
+    directory,
+    fees,
+    learning,
+    marketplace,
+    onboarding,
+    ops,
+    seo,
+)
+from app.modules.registry import mount_modules
+
+
+def mount_via_registry(api_router: APIRouter) -> None:
+    mount_modules(api_router)

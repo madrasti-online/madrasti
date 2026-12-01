@@ -1,0 +1,1209 @@
+import { useEffect, useRef, useState } from "react";
+import { Camera, Eye, FileUp, ImagePlus, Plus, QrCode, RefreshCw, Save, Send, Snowflake, Sun, Upload } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
+import { GuideButton, GuideDrawer } from "@/components/dash/GuideDrawer";
+import { toast } from "sonner";
+import { API_BASE } from "@/lib/api";
+import { getAccessToken } from "@/lib/api-auth";
+
+type Page = "staff" | "settings" | "messages";
+
+function headers(json = true): HeadersInit {
+  const h: Record<string, string> = {};
+  if (json) h["Content-Type"] = "application/json";
+  const t = getAccessToken();
+  if (t) h.Authorization = `Bearer ${t}`;
+  return h;
+}
+
+type SettingsState = {
+  name: string;
+  name_ar: string;
+  description: string;
+  city: string;
+  address: string;
+  country_code: string;
+  currency: string;
+  phone: string;
+  email: string;
+  website: string;
+  logo_url: string;
+  cover_image_url: string;
+  gallery: string[];
+  latitude: string;
+  longitude: string;
+  place_id: string;
+  is_listed: boolean;
+  slug: string;
+  join_code: string;
+};
+
+const emptySettings: SettingsState = {
+  name: "",
+  name_ar: "",
+  description: "",
+  city: "",
+  address: "",
+  country_code: "GB",
+  currency: "gbp",
+  phone: "",
+  email: "",
+  website: "",
+  logo_url: "",
+  cover_image_url: "",
+  gallery: [],
+  latitude: "",
+  longitude: "",
+  place_id: "",
+  is_listed: true,
+  slug: "",
+  join_code: "",
+};
+
+const CURRENCY_OPTIONS = [
+  { code: "usd", label: "USD — US Dollar" },
+  { code: "cad", label: "CAD — Canadian Dollar" },
+  { code: "eur", label: "EUR — Euro" },
+  { code: "gbp", label: "GBP — British Pound" },
+  { code: "sek", label: "SEK — Swedish Krona" },
+  { code: "nok", label: "NOK — Norwegian Krone" },
+];
+
+type StaffDoc = { id?: string; label?: string; url?: string; filename?: string; uploaded_at?: string };
+
+type StaffDetail = {
+  membership_id: number;
+  user_id: number;
+  email?: string | null;
+  full_name?: string | null;
+  first_name?: string | null;
+  last_name?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  country?: string | null;
+  date_of_birth?: string | null;
+  title?: string | null;
+  notes?: string | null;
+  photo_url?: string | null;
+  role: string;
+  is_active?: boolean | null;
+  frozen?: boolean | null;
+  linked_teacher_user_id?: number | null;
+  linked_teacher_name?: string | null;
+  assistant_tasks?: string[];
+  docs?: StaffDoc[];
+};
+
+const ASSISTANT_TASK_OPTIONS = [
+  { code: "attendance", label: "Attendance" },
+  { code: "homework_check", label: "Homework check" },
+] as const;
+
+const emptyStaffForm = {
+  first_name: "",
+  last_name: "",
+  email: "",
+  phone: "",
+  address: "",
+  country: "",
+  date_of_birth: "",
+  title: "",
+  notes: "",
+  role: "teacher",
+  password: "Password123!",
+  send_join_qr: true,
+  linked_teacher_user_id: "" as string,
+  assistant_tasks: ["attendance", "homework_check"] as string[],
+};
+
+export function SchoolStaff({ page }: { page: Page }) {
+  const [rows, setRows] = useState<Record<string, unknown>[]>([]);
+  const [settings, setSettings] = useState<SettingsState>(emptySettings);
+  const [busy, setBusy] = useState(false);
+  const [staffForm, setStaffForm] = useState(emptyStaffForm);
+  const [addOpen, setAddOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [detail, setDetail] = useState<StaffDetail | null>(null);
+  const [pendingDocs, setPendingDocs] = useState<{ title: string; file: File }[]>([]);
+  const [pendingDocTitle, setPendingDocTitle] = useState("");
+  const [pendingDocFile, setPendingDocFile] = useState<File | null>(null);
+  const [detailDocTitle, setDetailDocTitle] = useState("");
+  const [detailDocFile, setDetailDocFile] = useState<File | null>(null);
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
+  const [invites, setInvites] = useState<Record<string, unknown>[]>([]);
+  const [joinPreview, setJoinPreview] = useState<Record<string, unknown> | null>(null);
+  const [msg, setMsg] = useState({
+    recipient_email: "",
+    subject: "",
+    body: "",
+    send_email: true,
+    send_push: true,
+  });
+  const [parents, setParents] = useState<{ full_name: string; email: string }[]>([]);
+  const [composeOpen, setComposeOpen] = useState(false);
+  const logoRef = useRef<HTMLInputElement>(null);
+  const coverRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
+
+  const teacherOptions = rows
+    .filter((r) => String(r.role) === "teacher")
+    .map((r) => ({
+      user_id: Number(r.user_id),
+      full_name: String(r.full_name || r.email || `Teacher #${r.user_id}`),
+    }));
+
+  const load = async () => {
+    if (page === "settings") {
+      const res = await fetch(`${API_BASE}/modules/ops/school/settings`, { headers: headers() });
+      if (!res.ok) throw new Error(`Settings failed (${res.status})`);
+      const s = (await res.json()) as Record<string, unknown>;
+      setSettings({
+        name: String(s.name || ""),
+        name_ar: String(s.name_ar || ""),
+        description: String(s.description || ""),
+        city: String(s.city || ""),
+        address: String(s.address || ""),
+        country_code: String(s.country_code || "GB"),
+        currency: String(s.currency || "gbp").toLowerCase(),
+        phone: String(s.phone || ""),
+        email: String(s.email || ""),
+        website: String(s.website || ""),
+        logo_url: String(s.logo_url || ""),
+        cover_image_url: String(s.cover_image_url || ""),
+        gallery: Array.isArray(s.gallery) ? (s.gallery as string[]) : [],
+        latitude: s.latitude != null ? String(s.latitude) : "",
+        longitude: s.longitude != null ? String(s.longitude) : "",
+        place_id: String(s.place_id || ""),
+        is_listed: Boolean(s.is_listed),
+        slug: String(s.slug || ""),
+        join_code: String(s.join_code || ""),
+      });
+      return;
+    }
+    if (page === "messages") {
+      const [res, pRes] = await Promise.all([
+        fetch(`${API_BASE}/modules/ops/messages`, { headers: headers() }),
+        fetch(`${API_BASE}/modules/ops/school/parents`, { headers: headers() }),
+      ]);
+      if (!res.ok) throw new Error(`Messages failed (${res.status})`);
+      setRows((await res.json()) as Record<string, unknown>[]);
+      if (pRes.ok) {
+        const list = (await pRes.json()) as { full_name: string; email: string }[];
+        setParents(list.map((p) => ({ full_name: p.full_name, email: p.email })));
+      } else {
+        setParents([]);
+      }
+      return;
+    }
+    const res = await fetch(`${API_BASE}/modules/ops/school/staff`, { headers: headers() });
+    if (!res.ok) throw new Error(`Staff failed (${res.status})`);
+    setRows((await res.json()) as Record<string, unknown>[]);
+    const inv = await fetch(`${API_BASE}/modules/academic/teacher-invites`, { headers: headers() });
+    if (inv.ok) setInvites((await inv.json()) as Record<string, unknown>[]);
+  };
+
+  useEffect(() => {
+    void load().catch((e) => toast.error(e instanceof Error ? e.message : "Load failed"));
+  }, [page]);
+
+  const saveSettings = async () => {
+    const res = await fetch(`${API_BASE}/modules/ops/school/settings`, {
+      method: "PATCH",
+      headers: headers(),
+      body: JSON.stringify({
+        name: settings.name,
+        name_ar: settings.name_ar || null,
+        description: settings.description || null,
+        city: settings.city || null,
+        address: settings.address || null,
+        country_code: settings.country_code || null,
+        currency: settings.currency || "gbp",
+        phone: settings.phone || null,
+        email: settings.email || null,
+        website: settings.website || null,
+        logo_url: settings.logo_url || null,
+        cover_image_url: settings.cover_image_url || null,
+        gallery: settings.gallery,
+        latitude: settings.latitude ? Number(settings.latitude) : null,
+        longitude: settings.longitude ? Number(settings.longitude) : null,
+        place_id: settings.place_id || null,
+        is_listed: settings.is_listed,
+      }),
+    });
+    if (!res.ok) throw new Error("Save failed");
+    toast.success("School settings saved");
+  };
+
+  const uploadMedia = async (kind: "logo" | "cover" | "gallery", file: File) => {
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch(`${API_BASE}/modules/ops/school/media?kind=${kind}`, {
+        method: "POST",
+        headers: headers(false),
+        body: fd,
+      });
+      if (!res.ok) throw new Error((await res.json()).detail || `Upload failed (${res.status})`);
+      const data = (await res.json()) as { logo_url?: string; cover_image_url?: string; gallery?: string[] };
+      setSettings((s) => ({
+        ...s,
+        logo_url: data.logo_url || s.logo_url,
+        cover_image_url: data.cover_image_url || s.cover_image_url,
+        gallery: data.gallery || s.gallery,
+      }));
+      toast.success(kind === "cover" ? "Cover updated" : kind === "logo" ? "Logo updated" : "Gallery photo added");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Upload failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openStaff = async (userId: number) => {
+    const res = await fetch(`${API_BASE}/modules/ops/school/staff/${userId}`, { headers: headers() });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || `Failed (${res.status})`);
+    setJoinPreview(null);
+    setDetail(data as StaffDetail);
+  };
+
+  const uploadStaffDoc = async (userId: number, file: File, label = "Certificate") => {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch(
+      `${API_BASE}/modules/ops/school/staff/${userId}/docs?label=${encodeURIComponent(label)}`,
+      { method: "POST", headers: headers(false), body: fd },
+    );
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Upload failed");
+    return data;
+  };
+
+  const uploadStaffPhoto = async (userId: number, file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch(`${API_BASE}/modules/ops/school/staff/${userId}/photo`, {
+      method: "POST",
+      headers: headers(false),
+      body: fd,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Photo upload failed");
+    return data;
+  };
+
+  const addStaff = async () => {
+    if (!staffForm.first_name.trim() && !staffForm.last_name.trim()) {
+      toast.error("First or last name is required");
+      return;
+    }
+    if (!staffForm.email.trim()) {
+      toast.error("Email is required");
+      return;
+    }
+    if (staffForm.role === "assistant" && !staffForm.linked_teacher_user_id) {
+      toast.error("Link a teacher for this assistant");
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/ops/school/staff`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({
+          email: staffForm.email.trim(),
+          first_name: staffForm.first_name.trim() || undefined,
+          last_name: staffForm.last_name.trim() || undefined,
+          phone: staffForm.phone.trim() || undefined,
+          address: staffForm.address.trim() || undefined,
+          country: staffForm.country.trim() || undefined,
+          date_of_birth: staffForm.date_of_birth || undefined,
+          title: staffForm.title.trim() || undefined,
+          notes: staffForm.notes.trim() || undefined,
+          role: staffForm.role,
+          password: staffForm.password || "Password123!",
+          send_join_qr: staffForm.send_join_qr,
+          linked_teacher_user_id:
+            staffForm.role === "assistant" && staffForm.linked_teacher_user_id
+              ? Number(staffForm.linked_teacher_user_id)
+              : undefined,
+          assistant_tasks: staffForm.role === "assistant" ? staffForm.assistant_tasks : undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Add failed");
+      const userId = Number(data.user_id);
+      if (pendingPhoto && userId) await uploadStaffPhoto(userId, pendingPhoto);
+      for (const doc of pendingDocs) {
+        if (userId) await uploadStaffDoc(userId, doc.file, doc.title || doc.file.name);
+      }
+      toast.success(`${staffForm.role.replace(/_/g, " ")} registered`);
+      if (data.join) {
+        setJoinPreview(data.join as Record<string, unknown>);
+        toast.success(`Join QR sent to ${staffForm.email.trim()}`);
+      }
+      setStaffForm(emptyStaffForm);
+      setPendingDocs([]);
+      setPendingDocTitle("");
+      setPendingDocFile(null);
+      setPendingPhoto(null);
+      setAddOpen(false);
+      await load();
+      if (userId) await openStaff(userId);
+      if (data.join) setJoinPreview(data.join as Record<string, unknown>);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Add failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sendJoinQr = async (userId: number) => {
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/ops/school/staff/${userId}/send-join`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({ send_email: true }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `Send failed (${res.status})`);
+      setJoinPreview(data as Record<string, unknown>);
+      toast.success(`Join QR sent to ${String(data.email || "staff")}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Send failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveAssistantLink = async () => {
+    if (!detail || detail.role !== "assistant") return;
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/ops/school/staff/${detail.user_id}`, {
+        method: "PATCH",
+        headers: headers(),
+        body: JSON.stringify({
+          linked_teacher_user_id: detail.linked_teacher_user_id || null,
+          assistant_tasks: detail.assistant_tasks || [],
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Save failed");
+      setDetail(data as StaffDetail);
+      toast.success("Assistant link saved");
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Save failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleAssistantTask = (code: string, on: boolean, target: "form" | "detail") => {
+    if (target === "form") {
+      setStaffForm((f) => ({
+        ...f,
+        assistant_tasks: on
+          ? Array.from(new Set([...f.assistant_tasks, code]))
+          : f.assistant_tasks.filter((t) => t !== code),
+      }));
+      return;
+    }
+    setDetail((d) =>
+      d
+        ? {
+            ...d,
+            assistant_tasks: on
+              ? Array.from(new Set([...(d.assistant_tasks || []), code]))
+              : (d.assistant_tasks || []).filter((t) => t !== code),
+          }
+        : d,
+    );
+  };
+
+  const freezeStaff = async (userId: number, freeze: boolean) => {
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/ops/school/staff/${userId}/freeze`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({ freeze }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Failed");
+      toast.success(freeze ? "Staff frozen" : "Staff unfrozen");
+      await openStaff(userId);
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sendMessage = async () => {
+    if (!msg.recipient_email || !msg.subject.trim() || !msg.body.trim()) {
+      throw new Error("Pick a parent and write subject + message");
+    }
+    if (!msg.send_email && !msg.send_push) {
+      throw new Error("Choose email and/or push");
+    }
+    const res = await fetch(`${API_BASE}/modules/ops/messages`, {
+      method: "POST",
+      headers: headers(),
+      body: JSON.stringify({
+        recipient_email: msg.recipient_email,
+        subject: msg.subject.trim(),
+        body: msg.body.trim(),
+        send_email: msg.send_email,
+        send_push: msg.send_push,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Send failed");
+    toast.success(data.message || "Message sent");
+    setMsg({ recipient_email: "", subject: "", body: "", send_email: true, send_push: true });
+    setComposeOpen(false);
+    await load();
+  };
+
+  if (page === "settings") {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold">School profile</h1>
+          <p className="text-sm text-muted-foreground">
+            Slug: {settings.slug || "—"} · Join code: {settings.join_code || "—"} · Top image = Cover (banner)
+          </p>
+        </div>
+
+        <div className="overflow-hidden rounded-3xl border bg-card">
+          <div className="relative h-44 bg-gradient-to-br from-teal-800 to-slate-900 md:h-56">
+            {settings.cover_image_url ? (
+              <img src={settings.cover_image_url} alt="" className="h-full w-full object-cover opacity-80" />
+            ) : null}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" />
+            <div className="absolute end-4 top-4 flex gap-2">
+              <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => coverRef.current?.click()}>
+                <ImagePlus className="h-4 w-4" /> Change cover
+              </Button>
+              <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => logoRef.current?.click()}>
+                <Upload className="h-4 w-4" /> Change logo
+              </Button>
+            </div>
+            <div className="absolute bottom-4 start-4 flex items-end gap-3 text-white">
+              {settings.logo_url ? (
+                <img src={settings.logo_url} alt="" className="h-14 w-14 rounded-2xl border-2 border-white/40 object-cover" />
+              ) : (
+                <div className="grid h-14 w-14 place-items-center rounded-2xl bg-white/20 font-bold">
+                  {(settings.name || "?").slice(0, 2).toUpperCase()}
+                </div>
+              )}
+              <div>
+                <div className="text-xl font-bold">{settings.name || "School"}</div>
+                <div className="text-sm opacity-90">{[settings.city, settings.country_code].filter(Boolean).join(", ")}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <input ref={logoRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadMedia("logo", f); e.target.value = ""; }} />
+        <input ref={coverRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadMedia("cover", f); e.target.value = ""; }} />
+        <input ref={galleryRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadMedia("gallery", f); e.target.value = ""; }} />
+
+        <div className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2">
+          <label className="text-sm">Name<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.name} onChange={(e) => setSettings({ ...settings, name: e.target.value })} /></label>
+          <label className="text-sm">Arabic name<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.name_ar} onChange={(e) => setSettings({ ...settings, name_ar: e.target.value })} /></label>
+          <label className="text-sm">City<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.city} onChange={(e) => setSettings({ ...settings, city: e.target.value })} /></label>
+          <label className="text-sm">Country<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.country_code} onChange={(e) => setSettings({ ...settings, country_code: e.target.value })} /></label>
+          <label className="text-sm">
+            Currency
+            <select
+              className="mt-1 w-full rounded-md border px-3 py-2"
+              value={settings.currency}
+              onChange={(e) => setSettings({ ...settings, currency: e.target.value })}
+            >
+              {CURRENCY_OPTIONS.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm md:col-span-2">Address<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.address} onChange={(e) => setSettings({ ...settings, address: e.target.value })} /></label>
+          <label className="text-sm">Phone<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.phone} onChange={(e) => setSettings({ ...settings, phone: e.target.value })} /></label>
+          <label className="text-sm">Email<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.email} onChange={(e) => setSettings({ ...settings, email: e.target.value })} /></label>
+          <label className="text-sm md:col-span-2">Website<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.website} onChange={(e) => setSettings({ ...settings, website: e.target.value })} /></label>
+          <label className="text-sm md:col-span-2">Description<textarea className="mt-1 w-full rounded-md border px-3 py-2" rows={3} value={settings.description} onChange={(e) => setSettings({ ...settings, description: e.target.value })} /></label>
+          <label className="text-sm">Latitude<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.latitude} onChange={(e) => setSettings({ ...settings, latitude: e.target.value })} /></label>
+          <label className="text-sm">Longitude<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.longitude} onChange={(e) => setSettings({ ...settings, longitude: e.target.value })} /></label>
+          <label className="text-sm md:col-span-2">Google Place ID<input className="mt-1 w-full rounded-md border px-3 py-2 font-mono text-xs" value={settings.place_id} onChange={(e) => setSettings({ ...settings, place_id: e.target.value })} /></label>
+          <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm md:col-span-2">
+            <span>Listed in public directory</span>
+            <Switch checked={settings.is_listed} onCheckedChange={(v) => setSettings({ ...settings, is_listed: v })} />
+          </label>
+          <div className="flex flex-wrap gap-2 md:col-span-2">
+            <Button type="button" variant="outline" disabled={busy} onClick={() => galleryRef.current?.click()}>
+              <ImagePlus className="h-4 w-4" /> Add gallery photo
+            </Button>
+          </div>
+          {settings.gallery.length > 0 && (
+            <div className="grid grid-cols-3 gap-2 md:col-span-2 sm:grid-cols-4">
+              {settings.gallery.map((g, i) => (
+                <div key={`${g}-${i}`} className="relative overflow-hidden rounded-lg border">
+                  <img src={g} alt="" className="aspect-square w-full object-cover" />
+                  <button
+                    type="button"
+                    aria-label="Remove photo"
+                    className="absolute end-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/70 text-xs font-bold text-white hover:bg-black"
+                    onClick={() => setSettings({ ...settings, gallery: settings.gallery.filter((_, idx) => idx !== i) })}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <Button onClick={() => void saveSettings().catch((e) => toast.error(String(e)))}>
+          <Save className="h-4 w-4" /> Save
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-bold">{page === "staff" ? "Staff" : "Messages"}</h1>
+        </div>
+        <div className="flex items-center gap-2">
+          {page === "staff" ? <GuideButton onClick={() => setGuideOpen(true)} /> : null}
+          {page === "messages" ? (
+            <Button
+              onClick={() => {
+                setMsg({ recipient_email: "", subject: "", body: "", send_email: true, send_push: true });
+                setComposeOpen(true);
+              }}
+            >
+              <Send className="h-4 w-4" /> Send a message
+            </Button>
+          ) : null}
+          <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>
+            <RefreshCw className="h-4 w-4" /> Refresh
+          </Button>
+        </div>
+      </div>
+
+      {page === "staff" ? (
+        <GuideDrawer
+          open={guideOpen}
+          onOpenChange={setGuideOpen}
+          title="Staff guide"
+          description="Register staff, send join QR, and link assistants to teachers for delegated tasks."
+        >
+          <ol className="list-decimal space-y-2 ps-4 text-sm text-muted-foreground">
+            <li>Click <strong>Create staff</strong> and choose role (teacher, assistant, manager, accountant, school admin).</li>
+            <li>For assistants, pick a linked teacher and toggle tasks (attendance, homework check). Teachers can use these later for delegation.</li>
+            <li>Enable <strong>Send join QR</strong> so the person can link their account via email / QR (same flow as teacher invite).</li>
+            <li>Open a staff row to resend QR, edit assistant link/tasks, add docs, or freeze login.</li>
+          </ol>
+        </GuideDrawer>
+      ) : null}
+
+      {page === "staff" && (
+        <>
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              onClick={() => {
+                setPendingDocs([]);
+                setPendingPhoto(null);
+                setStaffForm(emptyStaffForm);
+                setAddOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4" /> Create staff
+            </Button>
+          </div>
+          {invites.length ? (
+            <div className="overflow-x-auto rounded-2xl border bg-card">
+              <table className="w-full min-w-[560px] text-left text-sm">
+                <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
+                  <tr>
+                    <th className="px-3 py-2">Pending invite</th>
+                    <th className="px-3 py-2">Role</th>
+                    <th className="px-3 py-2">Code</th>
+                    <th className="px-3 py-2">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {invites.map((r) => (
+                    <tr key={String(r.id)} className="border-b last:border-0">
+                      <td className="px-3 py-2">
+                        <div className="font-medium">{String(r.teacher_name || "—")}</div>
+                        <div className="text-xs text-muted-foreground">{String(r.email)}</div>
+                      </td>
+                      <td className="px-3 py-2 capitalize">{String(r.role || "teacher").replace(/_/g, " ")}</td>
+                      <td className="px-3 py-2 font-mono text-xs">{String(r.short_code || "—")}</td>
+                      <td className="px-3 py-2">{String(r.status)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </>
+      )}
+
+      {page === "messages" ? (
+        <Sheet open={composeOpen} onOpenChange={setComposeOpen}>
+          <SheetContent className="flex w-full flex-col gap-3 overflow-y-auto p-5 sm:max-w-lg">
+            <SheetHeader className="text-start">
+              <SheetTitle>Send a message</SheetTitle>
+            </SheetHeader>
+            <label className="text-sm font-medium">
+              Parent
+              <select
+                className="mt-1 w-full rounded-md border px-3 py-2"
+                value={msg.recipient_email}
+                onChange={(e) => setMsg((m) => ({ ...m, recipient_email: e.target.value }))}
+              >
+                <option value="">Select parent…</option>
+                {parents.map((p) => (
+                  <option key={p.email} value={p.email}>
+                    {p.full_name} · {p.email}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <input
+              className="rounded-md border px-3 py-2 text-sm"
+              placeholder="Subject"
+              value={msg.subject}
+              onChange={(e) => setMsg((m) => ({ ...m, subject: e.target.value }))}
+            />
+            <textarea
+              className="min-h-28 rounded-md border px-3 py-2 text-sm"
+              placeholder="Write your message…"
+              value={msg.body}
+              onChange={(e) => setMsg((m) => ({ ...m, body: e.target.value }))}
+            />
+            <div className="flex flex-wrap gap-4 text-sm">
+              <label className="flex items-center gap-2">
+                <Switch
+                  checked={msg.send_email}
+                  onCheckedChange={(v) => setMsg((m) => ({ ...m, send_email: v }))}
+                />
+                Email
+              </label>
+              <label className="flex items-center gap-2">
+                <Switch
+                  checked={msg.send_push}
+                  onCheckedChange={(v) => setMsg((m) => ({ ...m, send_push: v }))}
+                />
+                Push
+              </label>
+            </div>
+            <Button onClick={() => void sendMessage().catch((e) => toast.error(String(e)))}>
+              <Send className="h-4 w-4" /> Send
+            </Button>
+          </SheetContent>
+        </Sheet>
+      ) : null}
+
+      <div className="overflow-x-auto rounded-2xl border bg-card">
+        <table className="w-full min-w-[640px] text-left text-sm">
+          <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
+            {page === "staff" ? (
+              <tr>
+                <th className="px-3 py-2">Name</th>
+                <th className="px-3 py-2">Email</th>
+                <th className="px-3 py-2">Role</th>
+                <th className="px-3 py-2">Linked / tasks</th>
+                <th className="px-3 py-2">Status</th>
+                <th className="px-3 py-2" />
+              </tr>
+            ) : (
+              <tr>
+                <th className="px-3 py-2">To</th>
+                <th className="px-3 py-2">Subject</th>
+                <th className="px-3 py-2">Message</th>
+                <th className="px-3 py-2">When</th>
+              </tr>
+            )}
+          </thead>
+          <tbody>
+            {page === "staff"
+              ? rows.map((r) => (
+                  <tr key={String(r.user_id || r.membership_id)} className="border-b last:border-0">
+                    <td className="px-3 py-2">
+                      <div className="flex items-center gap-2">
+                        {r.photo_url ? (
+                          <img src={String(r.photo_url)} alt="" className="h-8 w-8 rounded-full object-cover" />
+                        ) : (
+                          <span className="grid h-8 w-8 place-items-center rounded-full bg-muted text-xs font-semibold">
+                            {String(r.full_name || "?").slice(0, 1)}
+                          </span>
+                        )}
+                        <div>
+                          <div className="font-medium">{String(r.full_name)}</div>
+                          {r.title ? <div className="text-xs text-muted-foreground">{String(r.title)}</div> : null}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-3 py-2">{String(r.email)}</td>
+                    <td className="px-3 py-2 capitalize">{String(r.role).replace(/_/g, " ")}</td>
+                    <td className="px-3 py-2 text-xs text-muted-foreground">
+                      {String(r.role) === "assistant" ? (
+                        <div>
+                          <div>{r.linked_teacher_name ? `Teacher: ${String(r.linked_teacher_name)}` : "No teacher linked"}</div>
+                          {Array.isArray(r.assistant_tasks) && (r.assistant_tasks as string[]).length ? (
+                            <div className="mt-0.5">{(r.assistant_tasks as string[]).map((t) => t.replace(/_/g, " ")).join(" · ")}</div>
+                          ) : null}
+                        </div>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td className="px-3 py-2">{r.is_active ? "Active" : "Frozen"}</td>
+                    <td className="px-3 py-2 text-end">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void openStaff(Number(r.user_id)).catch((e) => toast.error(String(e)))}
+                      >
+                        <Eye className="h-3.5 w-3.5" /> Open
+                      </Button>
+                    </td>
+                  </tr>
+                ))
+              : rows.map((r) => (
+                  <tr key={String(r.id)} className="border-b last:border-0">
+                    <td className="px-3 py-2">{String(r.recipient_email)}</td>
+                    <td className="px-3 py-2 font-medium">{String(r.subject)}</td>
+                    <td className="px-3 py-2 max-w-[280px] truncate text-muted-foreground">{String(r.body || "")}</td>
+                    <td className="px-3 py-2 text-xs">
+                      {r.created_at ? new Date(String(r.created_at)).toLocaleString() : "—"}
+                    </td>
+                  </tr>
+                ))}
+            {!rows.length && (
+              <tr>
+                <td className="px-3 py-8 text-center text-muted-foreground" colSpan={page === "staff" ? 6 : 4}>
+                  {page === "messages" ? "No messages sent yet" : "No rows yet."}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <Sheet open={addOpen} onOpenChange={setAddOpen}>
+        <SheetContent className="flex w-full flex-col gap-3 overflow-y-auto p-5 sm:max-w-xl">
+          <SheetHeader className="text-start">
+            <SheetTitle>Create staff</SheetTitle>
+          </SheetHeader>
+          <div className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2">
+            <label className="text-sm">
+              Role *
+              <select
+                className="mt-1 w-full rounded-md border px-3 py-2"
+                value={staffForm.role}
+                onChange={(e) =>
+                  setStaffForm({
+                    ...staffForm,
+                    role: e.target.value,
+                    linked_teacher_user_id: e.target.value === "assistant" ? staffForm.linked_teacher_user_id : "",
+                  })
+                }
+              >
+                <option value="teacher">Teacher</option>
+                <option value="assistant">Assistant</option>
+                <option value="school_manager">Manager</option>
+                <option value="accountant">Accountant</option>
+                <option value="school_admin">School admin</option>
+              </select>
+            </label>
+            <label className="text-sm">
+              Title / job
+              <input className="mt-1 w-full rounded-md border px-3 py-2" value={staffForm.title} onChange={(e) => setStaffForm({ ...staffForm, title: e.target.value })} />
+            </label>
+            {staffForm.role === "assistant" ? (
+              <>
+                <label className="text-sm md:col-span-2">
+                  Linked teacher *
+                  <select
+                    className="mt-1 w-full rounded-md border px-3 py-2"
+                    value={staffForm.linked_teacher_user_id}
+                    onChange={(e) => setStaffForm({ ...staffForm, linked_teacher_user_id: e.target.value })}
+                  >
+                    <option value="">Select teacher…</option>
+                    {teacherOptions.map((t) => (
+                      <option key={t.user_id} value={String(t.user_id)}>
+                        {t.full_name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="space-y-2 rounded-xl border bg-background p-3 md:col-span-2">
+                  <div className="text-sm font-semibold">Assistant tasks</div>
+                  {ASSISTANT_TASK_OPTIONS.map((opt) => (
+                    <label key={opt.code} className="flex items-center justify-between gap-3 text-sm">
+                      <span>{opt.label}</span>
+                      <Switch
+                        checked={staffForm.assistant_tasks.includes(opt.code)}
+                        onCheckedChange={(v) => toggleAssistantTask(opt.code, v, "form")}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </>
+            ) : null}
+            <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm md:col-span-2">
+              <span>Send join QR by email</span>
+              <Switch
+                checked={staffForm.send_join_qr}
+                onCheckedChange={(v) => setStaffForm({ ...staffForm, send_join_qr: v })}
+              />
+            </label>
+            <label className="text-sm">
+              First name *
+              <input className="mt-1 w-full rounded-md border px-3 py-2" value={staffForm.first_name} onChange={(e) => setStaffForm({ ...staffForm, first_name: e.target.value })} />
+            </label>
+            <label className="text-sm">
+              Last name *
+              <input className="mt-1 w-full rounded-md border px-3 py-2" value={staffForm.last_name} onChange={(e) => setStaffForm({ ...staffForm, last_name: e.target.value })} />
+            </label>
+            <label className="text-sm md:col-span-2">
+              Email *
+              <input type="email" className="mt-1 w-full rounded-md border px-3 py-2" value={staffForm.email} onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })} />
+            </label>
+            <label className="text-sm">
+              Phone
+              <input className="mt-1 w-full rounded-md border px-3 py-2" value={staffForm.phone} onChange={(e) => setStaffForm({ ...staffForm, phone: e.target.value })} />
+            </label>
+            <label className="text-sm">
+              Date of birth
+              <input type="date" className="mt-1 w-full rounded-md border px-3 py-2" value={staffForm.date_of_birth} onChange={(e) => setStaffForm({ ...staffForm, date_of_birth: e.target.value })} />
+            </label>
+            <label className="text-sm md:col-span-2">
+              Address
+              <input className="mt-1 w-full rounded-md border px-3 py-2" value={staffForm.address} onChange={(e) => setStaffForm({ ...staffForm, address: e.target.value })} />
+            </label>
+            <label className="text-sm">
+              Country
+              <input className="mt-1 w-full rounded-md border px-3 py-2" value={staffForm.country} onChange={(e) => setStaffForm({ ...staffForm, country: e.target.value })} />
+            </label>
+            <label className="text-sm">
+              Temp password
+              <input className="mt-1 w-full rounded-md border px-3 py-2" value={staffForm.password} onChange={(e) => setStaffForm({ ...staffForm, password: e.target.value })} />
+            </label>
+            <label className="text-sm md:col-span-2">
+              Notes
+              <textarea className="mt-1 w-full rounded-md border px-3 py-2" rows={2} value={staffForm.notes} onChange={(e) => setStaffForm({ ...staffForm, notes: e.target.value })} />
+            </label>
+            <div className="md:col-span-2">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium">
+                <Camera className="h-3.5 w-3.5" />
+                {pendingPhoto ? pendingPhoto.name : "Add photo"}
+                <input type="file" accept="image/*" className="hidden" onChange={(e) => { setPendingPhoto(e.target.files?.[0] || null); e.target.value = ""; }} />
+              </label>
+            </div>
+            <div className="space-y-2 rounded-2xl border bg-background p-3 md:col-span-2">
+              <div className="text-sm font-semibold">Documents</div>
+              <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+                <input
+                  className="rounded-md border px-3 py-2 text-sm"
+                  placeholder="Document title (e.g. DBS, certificate)"
+                  value={pendingDocTitle}
+                  onChange={(e) => setPendingDocTitle(e.target.value)}
+                />
+                <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-2 text-xs font-medium">
+                  <FileUp className="h-3.5 w-3.5" />
+                  {pendingDocFile ? pendingDocFile.name.slice(0, 18) : "Choose file"}
+                  <input
+                    type="file"
+                    accept="image/*,.pdf,.doc,.docx"
+                    className="hidden"
+                    onChange={(e) => {
+                      setPendingDocFile(e.target.files?.[0] || null);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={!pendingDocFile}
+                  onClick={() => {
+                    if (!pendingDocFile) return;
+                    setPendingDocs((d) => [
+                      ...d,
+                      { title: pendingDocTitle.trim() || pendingDocFile.name, file: pendingDocFile },
+                    ]);
+                    setPendingDocTitle("");
+                    setPendingDocFile(null);
+                  }}
+                >
+                  Add
+                </Button>
+              </div>
+              {pendingDocs.length ? (
+                <ul className="space-y-1.5">
+                  {pendingDocs.map((d, i) => (
+                    <li key={`${d.title}-${i}`} className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
+                      <div>
+                        <div className="font-medium">{d.title}</div>
+                        <div className="text-xs text-muted-foreground">{d.file.name}</div>
+                      </div>
+                      <Button type="button" size="sm" variant="ghost" onClick={() => setPendingDocs((list) => list.filter((_, idx) => idx !== i))}>
+                        Remove
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-muted-foreground">Add a title, choose a file, then Add.</p>
+              )}
+            </div>
+          </div>
+          <Button disabled={busy} onClick={() => void addStaff()}>
+            <Plus className="h-4 w-4" /> {busy ? "Saving…" : "Save staff"}
+          </Button>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={!!detail} onOpenChange={(open) => !open && setDetail(null)}>
+        <SheetContent className="flex w-full flex-col gap-3 overflow-y-auto p-5 sm:max-w-xl">
+          {detail && (
+            <>
+              <SheetHeader className="text-start">
+                <SheetTitle>{detail.full_name || "Staff"}</SheetTitle>
+              </SheetHeader>
+              <div className="flex items-center gap-4 rounded-2xl border bg-card p-4">
+                <div className="relative h-20 w-20 overflow-hidden rounded-2xl border bg-muted">
+                  {detail.photo_url ? (
+                    <img src={detail.photo_url} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="grid h-full place-items-center text-xs text-muted-foreground">No photo</div>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm text-muted-foreground capitalize">{detail.role.replace(/_/g, " ")} · {detail.frozen ? "Frozen" : "Active"}</div>
+                  <div className="mt-1 text-sm break-all">{detail.email}</div>
+                  <label className="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium">
+                    <Camera className="h-3.5 w-3.5" /> Update photo
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        void uploadStaffPhoto(detail.user_id, f)
+                          .then(() => openStaff(detail.user_id))
+                          .catch((err) => toast.error(String(err)));
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <section className="rounded-2xl border bg-card p-3 space-y-2">
+                <h3 className="text-sm font-semibold">Details</h3>
+                <div className="grid gap-2 text-sm sm:grid-cols-2">
+                  <div className="rounded-xl border bg-background px-3 py-2">
+                    <div className="text-xs text-muted-foreground">First name</div>
+                    <div className="font-medium">{detail.first_name || "—"}</div>
+                  </div>
+                  <div className="rounded-xl border bg-background px-3 py-2">
+                    <div className="text-xs text-muted-foreground">Last name</div>
+                    <div className="font-medium">{detail.last_name || "—"}</div>
+                  </div>
+                  <div className="rounded-xl border bg-background px-3 py-2">
+                    <div className="text-xs text-muted-foreground">Phone</div>
+                    <div className="font-medium">{detail.phone || "—"}</div>
+                  </div>
+                  <div className="rounded-xl border bg-background px-3 py-2">
+                    <div className="text-xs text-muted-foreground">DOB</div>
+                    <div className="font-medium">{detail.date_of_birth ? new Date(detail.date_of_birth).toLocaleDateString() : "—"}</div>
+                  </div>
+                  <div className="rounded-xl border bg-background px-3 py-2">
+                    <div className="text-xs text-muted-foreground">Country</div>
+                    <div className="font-medium">{detail.country || "—"}</div>
+                  </div>
+                  <div className="rounded-xl border bg-background px-3 py-2">
+                    <div className="text-xs text-muted-foreground">Title</div>
+                    <div className="font-medium">{detail.title || "—"}</div>
+                  </div>
+                  <div className="rounded-xl border bg-background px-3 py-2 sm:col-span-2">
+                    <div className="text-xs text-muted-foreground">Address</div>
+                    <div className="font-medium">{detail.address || "—"}</div>
+                  </div>
+                </div>
+              </section>
+
+              <section className="rounded-2xl border bg-card p-3 space-y-3">
+                <h3 className="text-sm font-semibold">Documents & certificates</h3>
+                <div className="space-y-2">
+                  {(detail.docs || []).map((d) => (
+                    <div key={d.id || d.url} className="flex items-center justify-between gap-2 rounded-xl border bg-background px-3 py-2 text-sm">
+                      <div className="min-w-0">
+                        <div className="font-medium truncate">{d.label || "Document"}</div>
+                        <div className="text-xs text-muted-foreground truncate">{d.filename || ""}</div>
+                      </div>
+                      {d.url ? (
+                        <a
+                          href={d.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-primary"
+                        >
+                          View
+                        </a>
+                      ) : null}
+                    </div>
+                  ))}
+                  {!(detail.docs || []).length && <p className="text-sm text-muted-foreground">No documents yet.</p>}
+                </div>
+                <div className="grid gap-2 rounded-xl border border-dashed bg-background p-3 sm:grid-cols-[1fr_auto_auto]">
+                  <input
+                    className="rounded-md border px-3 py-2 text-sm"
+                    placeholder="Title for new document"
+                    value={detailDocTitle}
+                    onChange={(e) => setDetailDocTitle(e.target.value)}
+                  />
+                  <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-2 text-xs font-medium">
+                    <FileUp className="h-3.5 w-3.5" />
+                    {detailDocFile ? detailDocFile.name.slice(0, 16) : "File"}
+                    <input
+                      type="file"
+                      accept="image/*,.pdf,.doc,.docx"
+                      className="hidden"
+                      onChange={(e) => {
+                        setDetailDocFile(e.target.files?.[0] || null);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={busy || !detailDocFile}
+                    onClick={() => {
+                      if (!detailDocFile) return;
+                      const title = detailDocTitle.trim() || detailDocFile.name;
+                      setBusy(true);
+                      void uploadStaffDoc(detail.user_id, detailDocFile, title)
+                        .then(() => openStaff(detail.user_id))
+                        .then(() => {
+                          toast.success("Document uploaded");
+                          setDetailDocTitle("");
+                          setDetailDocFile(null);
+                        })
+                        .catch((err) => toast.error(String(err)))
+                        .finally(() => setBusy(false));
+                    }}
+                  >
+                    Upload
+                  </Button>
+                </div>
+              </section>
+
+              {detail.notes ? (
+                <section className="rounded-2xl border bg-card p-3">
+                  <h3 className="mb-1 text-sm font-semibold">Notes</h3>
+                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">{detail.notes}</p>
+                </section>
+              ) : null}
+
+              {detail.role === "assistant" ? (
+                <section className="space-y-3 rounded-2xl border bg-card p-3">
+                  <h3 className="text-sm font-semibold">Assistant link</h3>
+                  <label className="block text-sm">
+                    Linked teacher
+                    <select
+                      className="mt-1 w-full rounded-md border px-3 py-2"
+                      value={detail.linked_teacher_user_id ? String(detail.linked_teacher_user_id) : ""}
+                      onChange={(e) =>
+                        setDetail({
+                          ...detail,
+                          linked_teacher_user_id: e.target.value ? Number(e.target.value) : null,
+                        })
+                      }
+                    >
+                      <option value="">Select teacher…</option>
+                      {teacherOptions.map((t) => (
+                        <option key={t.user_id} value={String(t.user_id)}>
+                          {t.full_name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className="space-y-2">
+                    {ASSISTANT_TASK_OPTIONS.map((opt) => (
+                      <label key={opt.code} className="flex items-center justify-between gap-3 text-sm">
+                        <span>{opt.label}</span>
+                        <Switch
+                          checked={(detail.assistant_tasks || []).includes(opt.code)}
+                          onCheckedChange={(v) => toggleAssistantTask(opt.code, v, "detail")}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                  <Button type="button" variant="outline" disabled={busy} onClick={() => void saveAssistantLink()}>
+                    <Save className="h-4 w-4" /> Save assistant link
+                  </Button>
+                </section>
+              ) : null}
+
+              <section className="space-y-3 rounded-2xl border bg-card p-3">
+                <h3 className="text-sm font-semibold">Join QR</h3>
+                <Button disabled={busy || !detail.email} onClick={() => void sendJoinQr(detail.user_id)}>
+                  <Send className="h-4 w-4" /> {busy ? "Sending…" : "Send QR to staff"}
+                </Button>
+                {joinPreview ? (
+                  <div className="rounded-xl border bg-background p-3 text-sm">
+                    {joinPreview.qr_image_url ? (
+                      <img
+                        src={String(joinPreview.qr_image_url)}
+                        alt="Staff join QR"
+                        className="mx-auto mb-2 h-40 w-40 rounded-lg bg-white p-2"
+                      />
+                    ) : (
+                      <div className="mb-2 flex items-center justify-center gap-2 text-muted-foreground">
+                        <QrCode className="h-5 w-5" /> QR ready
+                      </div>
+                    )}
+                    <div className="break-all text-xs text-muted-foreground">{String(joinPreview.join_url || "")}</div>
+                    <div className="mt-1 font-mono text-sm font-semibold">
+                      Code: {String(joinPreview.invite_code || joinPreview.join_code || "")}
+                    </div>
+                  </div>
+                ) : null}
+              </section>
+
+              <Button
+                variant={detail.frozen ? "default" : "destructive"}
+                disabled={busy}
+                onClick={() => void freezeStaff(detail.user_id, !detail.frozen)}
+              >
+                {detail.frozen ? <Sun className="h-4 w-4" /> : <Snowflake className="h-4 w-4" />}
+                {detail.frozen ? "Unfreeze account" : "Freeze account"}
+              </Button>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}

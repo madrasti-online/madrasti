@@ -1,0 +1,122 @@
+// Soft-launch dashboards — only pages wired to the MariaDB API.
+import type { Role } from "@/lib/demo-accounts";
+
+export type PageSpec = {
+  id: string;
+  label: string;
+  icon: string;
+  group: string;
+  desc?: string;
+  kpis?: string;
+  chart?: string;
+  cols?: string;
+  rows?: string;
+  feed?: string;
+  actions?: string;
+};
+
+const P = (
+  group: string,
+  id: string,
+  label: string,
+  icon: string,
+  s: Omit<PageSpec, "id" | "label" | "icon" | "group"> = {},
+): PageSpec => ({ id, label, icon, group, ...s });
+
+const parent: PageSpec[] = [
+  P("Overview", "dashboard", "Dashboard", "LayoutDashboard", { desc: "Your family at a glance." }),
+  P("Learning", "children", "My children", "Users"),
+  P("Learning", "courses", "Courses & classes", "BookOpen"),
+  P("Learning", "attendance", "Attendance", "CheckCircle2"),
+  P("Learning", "live", "Live classes", "Radio"),
+  P("School", "myschools", "My schools", "School"),
+  P("School", "updates", "School updates", "Megaphone"),
+  P("Communication", "messages", "Messages", "MessageSquare"),
+  P("Money", "payments", "Payments", "CreditCard"),
+  P("More", "account", "Account", "UserCircle"),
+];
+
+const tutor: PageSpec[] = [
+  P("Overview", "home", "Home", "LayoutDashboard", { desc: "Your teaching workspace." }),
+  P("Teaching", "classes", "My classes", "BookOpen"),
+  P("Teaching", "bookings", "Bookings", "CalendarCheck"),
+  P("Teaching", "students", "Students", "Users"),
+  P("Teaching", "profit", "Profit", "PoundSterling"),
+  P("Content", "live", "Live classroom", "Radio"),
+  P("Communication", "messages", "Messages", "MessageSquare"),
+  P("Profile", "profile", "Public profile", "UserCircle"),
+  P("Profile", "availability", "Availability", "Clock"),
+  P("Profile", "registration", "Registration details", "ClipboardCheck"),
+];
+
+const school: PageSpec[] = [
+  P("Overview", "dashboard", "Dashboard", "LayoutDashboard", { desc: "School operations." }),
+  P("People", "students", "Students", "Users"),
+  P("People", "parents", "Parents", "Users"),
+  P("People", "qr", "Join QR", "QrCode"),
+  P("People", "staff", "Staff", "UserCog"),
+  P("Academic", "classes", "Classes", "BookOpen"),
+  P("Academic", "attendance", "Attendance", "CheckCircle2"),
+  P("Academic", "live", "Live classes", "Radio"),
+  P("Academic", "safeguarding", "Safeguarding", "ShieldAlert"),
+  P("Communication", "announcements", "Announcements", "Megaphone"),
+  P("Communication", "messages", "Messages", "MessageSquare"),
+  P("Communication", "enquiries", "Enquiries", "Inbox"),
+  P("Communication", "campaigns", "Campaigns", "Megaphone"),
+  P("Operations", "finance", "Finance", "PoundSterling"),
+  P("Settings", "modules", "Modules", "Blocks"),
+  P("Settings", "settings", "Settings", "Settings"),
+  P("Settings", "theme", "Theme", "Palette"),
+  P("Settings", "registration", "Registration details", "ClipboardCheck"),
+];
+
+/** Invited school teacher — assigned classes/students only (+ meetings later). */
+const school_teacher: PageSpec[] = [
+  P("Overview", "home", "Home", "LayoutDashboard", { desc: "Your assigned classes." }),
+  P("Teaching", "classes", "My classes", "BookOpen"),
+  P("Teaching", "students", "Students", "Users"),
+  P("Teaching", "attendance", "Attendance", "CheckCircle2"),
+  P("Teaching", "live", "Live classes", "Radio"),
+  P("Communication", "announcements", "Announcements", "Megaphone"),
+  P("Communication", "messages", "Messages", "MessageSquare"),
+  P("Schedule", "availability", "Availability", "Clock"),
+];
+
+/** Teaching assistant — tasks delegated by a linked teacher (attendance, homework check, …). */
+const school_assistant: PageSpec[] = [
+  P("Overview", "home", "Home", "LayoutDashboard", { desc: "Tasks from your linked teacher." }),
+  P("Teaching", "attendance", "Attendance", "CheckCircle2"),
+  P("Teaching", "students", "Students", "Users"),
+  P("Communication", "messages", "Messages", "MessageSquare"),
+];
+
+const admin: PageSpec[] = [
+  P("Overview", "dashboard", "Dashboard", "LayoutDashboard", { desc: "Platform health." }),
+  P("Customers", "schools", "Schools", "School"),
+  P("Customers", "tutors", "Tutors", "GraduationCap"),
+  P("Customers", "users", "Users", "Users"),
+  P("Customers", "invites", "School invites", "MailPlus"),
+  P("Customers", "approvals", "Approvals", "ShieldCheck"),
+  P("Customers", "subscriptions", "Subscriptions", "Gem"),
+  P("Customers", "tutorVerification", "Tutor verification", "BadgeCheck"),
+  P("Customers", "onlineOps", "Online classes", "Radio"),
+  P("Customers", "risk", "Risk & trust", "ShieldAlert"),
+  P("Customers", "apiOps", "API & integrations", "Plug"),
+  P("Marketplace", "products", "Products", "Package"),
+  P("Marketplace", "orders", "Orders", "ShoppingCart"),
+  P("Moderation", "safeguarding", "Safeguarding", "Shield"),
+  P("Growth", "campaigns", "Campaigns", "Megaphone"),
+  P("Growth", "seo", "SEO & indexing", "Search"),
+  P("System", "teachingCatalog", "Teaching catalog", "BookOpen"),
+  P("System", "emailTemplates", "Email templates", "Mails"),
+  P("System", "settings", "Platform settings", "Settings"),
+];
+
+export const dashboards: Record<Role, PageSpec[]> = {
+  parent,
+  tutor,
+  school,
+  school_teacher,
+  school_assistant,
+  admin,
+};

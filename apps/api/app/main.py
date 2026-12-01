@@ -1,0 +1,96 @@
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import PlainTextResponse, Response
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.v1.router import api_router
+from app.core.config import settings
+from app.db.session import get_db
+
+_UPLOADS_DIR = Path(__file__).resolve().parents[1] / "uploads"
+_UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Ensure module packages are imported for registry side effects
+    import app.modules  # noqa: F401
+    from app.db.base import Base
+    from app.db.session import engine
+    import app.models  # noqa: F401
+
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+        from app.db.migrate_lite import ensure_invite_columns
+
+        await ensure_invite_columns(conn)
+
+    from app.db.session import AsyncSessionLocal
+    from app.services.templates import ensure_default_templates
+
+    async with AsyncSessionLocal() as session:
+        await ensure_default_templates(session)
+
+    yield
+
+
+app = FastAPI(
+    title="Madrasti API",
+    version="0.1.0",
+    description="Modular FastAPI backend for Madrasti.online (MariaDB).",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(api_router, prefix="/api/v1")
+app.mount("/uploads", StaticFiles(directory=str(_UPLOADS_DIR)), name="uploads")
+
+
+@app.get("/")
+def root() -> dict[str, str]:
+    return {"service": "madrasti-api", "docs": "/docs", "health": "/api/v1/health"}
+
+
+@app.get("/robots.txt", response_class=PlainTextResponse)
+async def robots_txt(db: AsyncSession = Depends(get_db)) -> str:
+    from app.modules.seo import _get_or_create
+
+    row = await _get_or_create(db)
+    text = row.robots_txt or "User-agent: *\nAllow: /\n"
+    # Ensure sitemap points at hub (crawler-facing host)
+    if "Sitemap:" not in text:
+        text = text.rstrip() + f"\nSitemap: {settings.hub_public_url.rstrip('/')}/sitemap.xml\n"
+    return text
+
+
+@app.get("/sitemap.xml")
+async def sitemap_xml(db: AsyncSession = Depends(get_db)) -> Response:
+    from app.modules.seo import _sitemap_xml, sitemap_url_list
+
+    entries = await sitemap_url_list(db)
+    return Response(content=_sitemap_xml(entries), media_type="application/xml")
+
+
+@app.get("/{key}.txt", response_class=PlainTextResponse)
+async def indexnow_key_file(key: str, db: AsyncSession = Depends(get_db)) -> PlainTextResponse:
+    """IndexNow key verification file (also proxy this path on the public hub host)."""
+    from fastapi import HTTPException
+
+    from app.modules.seo import _get_or_create
+
+    row = await _get_or_create(db)
+    expected = (row.indexnow_key or "").strip()
+    if not expected or key != expected:
+        raise HTTPException(status_code=404, detail="Not found")
+    return PlainTextResponse(expected)

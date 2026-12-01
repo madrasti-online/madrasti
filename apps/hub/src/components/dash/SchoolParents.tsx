@@ -1,0 +1,436 @@
+import { useEffect, useState } from "react";
+import { Eye, MailPlus, RefreshCw, Send, Snowflake, Sun } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
+import { GuideButton, GuideDrawer } from "@/components/dash/GuideDrawer";
+import { toast } from "sonner";
+import { API_BASE } from "@/lib/api";
+import { getAccessToken } from "@/lib/api-auth";
+
+type ParentRow = {
+  user_id?: number | null;
+  membership_id?: number | null;
+  full_name: string;
+  email: string;
+  phone?: string | null;
+  is_active?: boolean;
+  frozen?: boolean;
+  children_count: number;
+  children?: { id: number; full_name: string; year_label?: string | null; status?: string }[];
+  via?: string;
+};
+
+type ParentDetail = {
+  user_id?: number | null;
+  full_name: string;
+  email: string;
+  phone?: string | null;
+  is_active: boolean;
+  frozen: boolean;
+  has_account: boolean;
+  year: number;
+  children: { id: number; full_name: string; year_label?: string | null; status?: string }[];
+  invoices: {
+    id: number;
+    invoice_no: string;
+    description: string;
+    student_name?: string | null;
+    amount: number;
+    currency: string;
+    status: string;
+    due_on?: string | null;
+    paid_at?: string | null;
+  }[];
+  invoices_to_pay: {
+    id: number;
+    invoice_no: string;
+    description: string;
+    student_name?: string | null;
+    amount: number;
+    currency: string;
+    status: string;
+    due_on?: string | null;
+  }[];
+  invoices_to_pay_total: number;
+};
+
+type Invite = {
+  id: number;
+  email: string;
+  parent_name?: string | null;
+  short_code?: string | null;
+  status: string;
+  invite_url: string;
+};
+
+export function SchoolParents() {
+  const [rows, setRows] = useState<ParentRow[]>([]);
+  const [invites, setInvites] = useState<Invite[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [detail, setDetail] = useState<ParentDetail | null>(null);
+  const [msgOpen, setMsgOpen] = useState(false);
+  const [msg, setMsg] = useState({ subject: "", body: "", send_email: true, send_push: true });
+  const [inviteForm, setInviteForm] = useState({ email: "", parent_name: "", message: "" });
+
+  const headers = (): HeadersInit => {
+    const h: Record<string, string> = { "Content-Type": "application/json" };
+    const t = getAccessToken();
+    if (t) h.Authorization = `Bearer ${t}`;
+    return h;
+  };
+
+  const load = async () => {
+    const [pRes, iRes] = await Promise.all([
+      fetch(`${API_BASE}/modules/ops/school/parents`, { headers: headers() }),
+      fetch(`${API_BASE}/modules/academic/parent-invites`, { headers: headers() }),
+    ]);
+    if (!pRes.ok) throw new Error(`Parents failed (${pRes.status})`);
+    setRows((await pRes.json()) as ParentRow[]);
+    if (iRes.ok) setInvites((await iRes.json()) as Invite[]);
+  };
+
+  useEffect(() => {
+    void load().catch((e) => toast.error(e instanceof Error ? e.message : "Load failed"));
+  }, []);
+
+  const openParent = async (email: string) => {
+    try {
+      const res = await fetch(
+        `${API_BASE}/modules/ops/school/parents/detail?email=${encodeURIComponent(email)}`,
+        { headers: headers() },
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `Failed (${res.status})`);
+      setDetail(data as ParentDetail);
+      setMsg({ subject: "", body: "", send_email: true, send_push: true });
+      setMsgOpen(false);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Load failed");
+    }
+  };
+
+  const freezeParent = async (freeze: boolean) => {
+    if (!detail?.user_id && !detail?.email) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/ops/school/parents/freeze`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({
+          freeze,
+          user_id: detail.user_id || undefined,
+          email: detail.email,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Failed");
+      toast.success(freeze ? "Parent frozen" : "Parent unfrozen");
+      await openParent(detail.email);
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sendMessage = async () => {
+    if (!detail) return;
+    if (!msg.subject.trim() || !msg.body.trim()) {
+      toast.error("Subject and message required");
+      return;
+    }
+    if (!msg.send_email && !msg.send_push) {
+      toast.error("Choose email and/or push");
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/ops/messages`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({
+          recipient_email: detail.email,
+          subject: msg.subject.trim(),
+          body: msg.body.trim(),
+          send_email: msg.send_email,
+          send_push: msg.send_push,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `Send failed (${res.status})`);
+      toast.success(data.message || "Message sent");
+      setMsgOpen(false);
+      setMsg({ subject: "", body: "", send_email: true, send_push: true });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Send failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const createInvite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/academic/parent-invites`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({
+          email: inviteForm.email.trim(),
+          parent_name: inviteForm.parent_name.trim() || undefined,
+          message: inviteForm.message.trim() || undefined,
+          send_email: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `Failed (${res.status})`);
+      toast.success(`Invite ${data.short_code}`);
+      setInviteForm({ email: "", parent_name: "", message: "" });
+      await load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Create failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-bold">Parents</h1>
+        </div>
+        <div className="flex items-center gap-2">
+          <GuideButton onClick={() => setGuideOpen(true)} />
+          <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>
+            <RefreshCw className="h-4 w-4" /> Refresh
+          </Button>
+        </div>
+      </div>
+
+      <GuideDrawer
+        open={guideOpen}
+        onOpenChange={setGuideOpen}
+        title="Parents guide"
+        description="View parents, freeze accounts, check invoices, and message families."
+      >
+        <ol className="list-decimal space-y-2 ps-4 text-sm text-muted-foreground">
+          <li>Open a parent to see children, invoices for this year, and account status.</li>
+          <li>Freeze blocks login. Unfreeze restores access.</li>
+          <li>Send a message with email and/or push notification.</li>
+          <li>Use Invite for parents who are not on Madrasti yet.</li>
+        </ol>
+      </GuideDrawer>
+
+      <div className="overflow-x-auto rounded-2xl border bg-card">
+        <table className="w-full min-w-[760px] text-left text-sm">
+          <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
+            <tr>
+              <th className="px-3 py-2">Parent</th>
+              <th className="px-3 py-2">Email</th>
+              <th className="px-3 py-2">Phone</th>
+              <th className="px-3 py-2">Children</th>
+              <th className="px-3 py-2">Status</th>
+              <th className="px-3 py-2" />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.email} className="border-b last:border-0">
+                <td className="px-3 py-2 font-medium">{r.full_name}</td>
+                <td className="px-3 py-2">{r.email}</td>
+                <td className="px-3 py-2">{r.phone || "—"}</td>
+                <td className="px-3 py-2">{r.children_count}</td>
+                <td className="px-3 py-2">
+                  {r.frozen ? "Frozen" : r.user_id ? "Active" : "No account"}
+                </td>
+                <td className="px-3 py-2 text-end">
+                  <Button size="sm" variant="outline" onClick={() => void openParent(r.email)}>
+                    <Eye className="h-3.5 w-3.5" /> Open
+                  </Button>
+                </td>
+              </tr>
+            ))}
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
+                  No parents yet
+                </td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+      </div>
+
+      <form onSubmit={createInvite} className="grid gap-3 rounded-2xl border bg-card p-5 md:grid-cols-2">
+        <h2 className="md:col-span-2 flex items-center gap-2 font-semibold">
+          <MailPlus className="h-4 w-4 text-primary" /> Invite parent
+        </h2>
+        <input
+          className="rounded-md border bg-background px-3 py-2"
+          type="email"
+          required
+          placeholder="Parent email *"
+          value={inviteForm.email}
+          onChange={(e) => setInviteForm((f) => ({ ...f, email: e.target.value }))}
+        />
+        <input
+          className="rounded-md border bg-background px-3 py-2"
+          placeholder="Parent name"
+          value={inviteForm.parent_name}
+          onChange={(e) => setInviteForm((f) => ({ ...f, parent_name: e.target.value }))}
+        />
+        <textarea
+          className="md:col-span-2 min-h-20 rounded-md border bg-background px-3 py-2"
+          placeholder="Optional message"
+          value={inviteForm.message}
+          onChange={(e) => setInviteForm((f) => ({ ...f, message: e.target.value }))}
+        />
+        <Button type="submit" disabled={busy} className="md:col-span-2">
+          Send invite
+        </Button>
+        {invites.length ? (
+          <p className="md:col-span-2 text-xs text-muted-foreground">
+            {invites.filter((i) => i.status === "pending").length} pending invite
+            {invites.filter((i) => i.status === "pending").length === 1 ? "" : "s"}
+          </p>
+        ) : null}
+      </form>
+
+      <Sheet open={!!detail} onOpenChange={(open) => !open && setDetail(null)}>
+        <SheetContent className="flex w-full flex-col gap-4 overflow-y-auto p-5 sm:max-w-xl">
+          {detail ? (
+            <>
+              <SheetHeader className="text-start">
+                <SheetTitle>{detail.full_name}</SheetTitle>
+              </SheetHeader>
+              <div className="space-y-1 text-sm text-muted-foreground">
+                <div>{detail.email}</div>
+                <div>{detail.phone || "No phone"}</div>
+                <div>
+                  {detail.has_account
+                    ? detail.frozen
+                      ? "Account frozen"
+                      : "Account active"
+                    : "No Madrasti account yet"}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {detail.has_account ? (
+                  detail.frozen ? (
+                    <Button size="sm" variant="outline" disabled={busy} onClick={() => void freezeParent(false)}>
+                      <Sun className="h-3.5 w-3.5" /> Unfreeze
+                    </Button>
+                  ) : (
+                    <Button size="sm" variant="outline" disabled={busy} onClick={() => void freezeParent(true)}>
+                      <Snowflake className="h-3.5 w-3.5" /> Freeze
+                    </Button>
+                  )
+                ) : null}
+                <Button size="sm" onClick={() => setMsgOpen((v) => !v)}>
+                  <Send className="h-3.5 w-3.5" /> Message
+                </Button>
+              </div>
+
+              {msgOpen ? (
+                <div className="space-y-3 rounded-2xl border bg-card p-3">
+                  <div className="text-sm font-semibold">Send a message</div>
+                  <input
+                    className="w-full rounded-md border px-3 py-2 text-sm"
+                    placeholder="Subject"
+                    value={msg.subject}
+                    onChange={(e) => setMsg((m) => ({ ...m, subject: e.target.value }))}
+                  />
+                  <textarea
+                    className="min-h-24 w-full rounded-md border px-3 py-2 text-sm"
+                    placeholder="Write your message…"
+                    value={msg.body}
+                    onChange={(e) => setMsg((m) => ({ ...m, body: e.target.value }))}
+                  />
+                  <div className="flex flex-wrap gap-4 text-sm">
+                    <label className="flex items-center gap-2">
+                      <Switch checked={msg.send_email} onCheckedChange={(v) => setMsg((m) => ({ ...m, send_email: v }))} />
+                      Email
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <Switch checked={msg.send_push} onCheckedChange={(v) => setMsg((m) => ({ ...m, send_push: v }))} />
+                      Push
+                    </label>
+                  </div>
+                  <Button disabled={busy} onClick={() => void sendMessage()}>
+                    <Send className="h-4 w-4" /> Send
+                  </Button>
+                </div>
+              ) : null}
+
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold">Children</h3>
+                {detail.children.length ? (
+                  detail.children.map((c) => (
+                    <div key={c.id} className="rounded-xl border px-3 py-2 text-sm">
+                      <div className="font-medium">{c.full_name}</div>
+                      <div className="text-muted-foreground">
+                        {[c.year_label, c.status].filter(Boolean).join(" · ") || "—"}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-sm text-muted-foreground">No linked children</p>
+                )}
+              </section>
+
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold">Invoices to pay · {detail.year}</h3>
+                <div className="rounded-xl bg-muted/40 px-3 py-2 text-sm">
+                  Outstanding: <b>{detail.invoices_to_pay_total.toFixed(2)}</b>
+                </div>
+                {detail.invoices_to_pay.length ? (
+                  detail.invoices_to_pay.map((inv) => (
+                    <div key={inv.id} className="rounded-xl border px-3 py-2 text-sm">
+                      <div className="flex justify-between gap-2">
+                        <b>{inv.invoice_no}</b>
+                        <span>
+                          {inv.currency} {inv.amount.toFixed(2)}
+                        </span>
+                      </div>
+                      <div className="text-muted-foreground">
+                        {inv.description}
+                        {inv.student_name ? ` · ${inv.student_name}` : ""} · {inv.status}
+                        {inv.due_on ? ` · due ${inv.due_on}` : ""}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-sm text-muted-foreground">No unpaid invoices this year</p>
+                )}
+              </section>
+
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold">All invoices · {detail.year}</h3>
+                {detail.invoices.length ? (
+                  detail.invoices.map((inv) => (
+                    <div key={inv.id} className="rounded-xl border px-3 py-2 text-sm">
+                      <div className="flex justify-between gap-2">
+                        <b>{inv.invoice_no}</b>
+                        <span>
+                          {inv.currency} {inv.amount.toFixed(2)} · {inv.status}
+                        </span>
+                      </div>
+                      <div className="text-muted-foreground">{inv.description}</div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-sm text-muted-foreground">No invoices this year</p>
+                )}
+              </section>
+            </>
+          ) : null}
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}

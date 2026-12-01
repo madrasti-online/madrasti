@@ -1,0 +1,347 @@
+"""Stripe + PayPal + bank wire payment sessions. Falls back to local simulate when keys missing."""
+
+from __future__ import annotations
+
+import logging
+from contextvars import ContextVar
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Literal
+
+import httpx
+
+from app.core.config import settings
+
+logger = logging.getLogger("madrasti.payments")
+
+Provider = Literal["stripe", "paypal", "simulate", "bank_wire"]
+
+# Per-request overlay from platform_settings DB (set by marketplace/fees modules)
+_cfg_overlay: ContextVar[dict[str, str | None] | None] = ContextVar("pay_cfg", default=None)
+
+
+def use_payment_config(cfg: dict[str, str | None] | None) -> None:
+    _cfg_overlay.set(cfg)
+
+
+def _p(key: str, default: str | None = None) -> str | None:
+    overlay = _cfg_overlay.get() or {}
+    if key in overlay and overlay[key] not in (None, ""):
+        return overlay[key]
+    return getattr(settings, key, default)
+
+
+@dataclass
+class PaymentSession:
+    provider: Provider
+    payment_ref: str
+    pay_url: str
+    raw: dict | None = None
+
+
+def available_providers() -> list[dict]:
+    out: list[dict] = []
+    stripe_key = (_p("stripe_secret_key") or "").strip()
+    if stripe_key:
+        out.append(
+            {
+                "id": "stripe",
+                "label": "Card (Stripe)",
+                "configured": True,
+                "publishable_key": _p("stripe_publishable_key"),
+            }
+        )
+    else:
+        out.append({"id": "stripe", "label": "Card (Stripe)", "configured": False})
+    if (_p("paypal_client_id") or "").strip() and (_p("paypal_client_secret") or "").strip():
+        out.append(
+            {
+                "id": "paypal",
+                "label": "PayPal",
+                "configured": True,
+                "client_id": _p("paypal_client_id"),
+                "mode": _p("paypal_mode") or "sandbox",
+            }
+        )
+    else:
+        out.append({"id": "paypal", "label": "PayPal", "configured": False})
+    wire_on = (_p("bank_wire_enabled") or "").strip().lower() in ("1", "true", "yes", "on")
+    out.append(
+        {
+            "id": "bank_wire",
+            "label": "Bank transfer",
+            "configured": wire_on and bool((_p("bank_account_name") or "").strip()),
+        }
+    )
+    allow_sim = settings.allow_simulate_payments and settings.environment != "production"
+    if allow_sim:
+        out.append(
+            {
+                "id": "simulate",
+                "label": "Simulate payment (local)",
+                "configured": True,
+            }
+        )
+    return out
+
+
+def _currency(override: str | None = None) -> str:
+    from app.services.currency import normalize_currency
+
+    if override:
+        return normalize_currency(override)
+    return normalize_currency(_p("payments_currency") or settings.payments_currency or "gbp")
+
+
+def _hub() -> str:
+    return settings.hub_public_url.rstrip("/")
+
+
+def _api() -> str:
+    return settings.api_public_url.rstrip("/")
+
+
+def create_payment_session(
+    *,
+    provider: Provider,
+    order_id: int,
+    amount_gbp: Decimal,
+    product_name: str,
+    buyer_email: str,
+    kind: str = "marketplace",  # marketplace | fee
+    currency: str | None = None,
+) -> PaymentSession:
+    if provider == "simulate" and (
+        settings.environment == "production" or not settings.allow_simulate_payments
+    ):
+        raise ValueError("Simulate payments are disabled in this environment")
+    cur = _currency(currency)
+    if provider == "stripe":
+        return _stripe_checkout(order_id, amount_gbp, product_name, buyer_email, kind, cur)
+    if provider == "paypal":
+        return _paypal_order(order_id, amount_gbp, product_name, kind, cur)
+    if provider == "bank_wire":
+        return _bank_wire(order_id, amount_gbp, product_name, kind, cur)
+    return _simulate(order_id, kind)
+
+
+def _bank_wire(
+    order_id: int, amount_gbp: Decimal, product_name: str, kind: str, currency: str = "gbp"
+) -> PaymentSession:
+    ref = f"wire_{kind}_{order_id}"
+    name = (_p("bank_account_name") or "").strip() or "Madrasti"
+    bank = (_p("bank_name") or "").strip() or "Bank"
+    instructions = (_p("bank_instructions") or "").strip() or "Pay by bank transfer and use the reference below."
+    path = _pay_path(kind)
+    return PaymentSession(
+        provider="bank_wire",
+        payment_ref=ref,
+        pay_url=(
+            f"{_hub()}{path}?order={order_id}&provider=bank_wire&ref={ref}"
+            f"&amount={amount_gbp}&currency={currency}&product={product_name}"
+        ),
+        raw={
+            "account_name": name,
+            "bank_name": bank,
+            "sort_code": _p("bank_sort_code"),
+            "account_number": _p("bank_account_number"),
+            "iban": _p("bank_iban"),
+            "bic": _p("bank_bic"),
+            "instructions": instructions,
+            "reference": ref,
+            "amount_gbp": str(amount_gbp),
+            "currency": currency,
+        },
+    )
+
+
+def _pay_path(kind: str) -> str:
+    return "/fees/pay" if kind == "fee" else "/marketplace/pay"
+
+
+def _simulate_allowed() -> bool:
+    return settings.allow_simulate_payments and settings.environment != "production"
+
+
+def _simulate(order_id: int, kind: str = "marketplace") -> PaymentSession:
+    if not _simulate_allowed():
+        raise ValueError("Simulate payments are disabled in this environment")
+    ref = f"sim_{kind}_{order_id}"
+    return PaymentSession(
+        provider="simulate",
+        payment_ref=ref,
+        pay_url=f"{_hub()}{_pay_path(kind)}?order={order_id}&provider=simulate&ref={ref}",
+    )
+
+
+def _stripe_checkout(
+    order_id: int,
+    amount_gbp: Decimal,
+    product_name: str,
+    buyer_email: str,
+    kind: str = "marketplace",
+    currency: str = "gbp",
+) -> PaymentSession:
+    key = (_p("stripe_secret_key") or "").strip()
+    if not key:
+        if _simulate_allowed():
+            logger.warning("Stripe not configured — using simulate")
+            return _simulate(order_id, kind)
+        raise ValueError("Stripe is not configured")
+
+    try:
+        import stripe
+
+        stripe.api_key = key
+        unit_amount = int((amount_gbp * 100).quantize(Decimal("1")))
+        meta_key = "madrasti_fee_id" if kind == "fee" else "madrasti_order_id"
+        path = _pay_path(kind)
+        session = stripe.checkout.Session.create(
+            mode="payment",
+            customer_email=buyer_email,
+            line_items=[
+                {
+                    "quantity": 1,
+                    "price_data": {
+                        "currency": currency,
+                        "unit_amount": unit_amount,
+                        "product_data": {"name": product_name},
+                    },
+                }
+            ],
+            success_url=f"{_hub()}{path}?order={order_id}&provider=stripe&status=success&session_id={{CHECKOUT_SESSION_ID}}",
+            cancel_url=f"{_hub()}{path}?order={order_id}&provider=stripe&status=cancel",
+            metadata={meta_key: str(order_id), "madrasti_kind": kind, "currency": currency},
+            client_reference_id=f"{kind}:{order_id}",
+        )
+        return PaymentSession(
+            provider="stripe",
+            payment_ref=session.id,
+            pay_url=session.url,
+            raw={"id": session.id},
+        )
+    except ValueError:
+        raise
+    except Exception as exc:
+        if _simulate_allowed():
+            logger.exception("Stripe checkout failed — falling back to simulate")
+            return _simulate(order_id, kind)
+        logger.exception("Stripe checkout failed")
+        raise ValueError(f"Stripe checkout failed: {exc}") from exc
+
+
+def _paypal_base() -> str:
+    if (_p("paypal_mode") or "sandbox").lower() == "live":
+        return "https://api-m.paypal.com"
+    return "https://api-m.sandbox.paypal.com"
+
+
+def _paypal_token() -> str:
+    client_id = (_p("paypal_client_id") or "").strip()
+    secret = (_p("paypal_client_secret") or "").strip()
+    if not client_id or not secret:
+        raise RuntimeError("PayPal not configured")
+    with httpx.Client(timeout=20) as client:
+        res = client.post(
+            f"{_paypal_base()}/v1/oauth2/token",
+            data={"grant_type": "client_credentials"},
+            auth=(client_id, secret),
+            headers={"Accept": "application/json"},
+        )
+        res.raise_for_status()
+        return res.json()["access_token"]
+
+
+def _paypal_order(
+    order_id: int,
+    amount_gbp: Decimal,
+    product_name: str,
+    kind: str = "marketplace",
+    currency: str = "gbp",
+) -> PaymentSession:
+    if not (_p("paypal_client_id") or "").strip():
+        if _simulate_allowed():
+            logger.warning("PayPal not configured — using simulate")
+            return _simulate(order_id, kind)
+        raise ValueError("PayPal is not configured")
+    try:
+        token = _paypal_token()
+        amount = f"{amount_gbp.quantize(Decimal('0.01'))}"
+        currency = (currency or _currency()).upper()
+        path = _pay_path(kind)
+        payload = {
+            "intent": "CAPTURE",
+            "purchase_units": [
+                {
+                    "reference_id": f"{kind}:{order_id}",
+                    "description": product_name[:127],
+                    "custom_id": f"{kind}:{order_id}",
+                    "amount": {"currency_code": currency, "value": amount},
+                }
+            ],
+            "application_context": {
+                "brand_name": "Madrasti",
+                "landing_page": "NO_PREFERENCE",
+                "user_action": "PAY_NOW",
+                "return_url": f"{_hub()}{path}?order={order_id}&provider=paypal&status=success",
+                "cancel_url": f"{_hub()}{path}?order={order_id}&provider=paypal&status=cancel",
+            },
+        }
+        with httpx.Client(timeout=20) as client:
+            res = client.post(
+                f"{_paypal_base()}/v2/checkout/orders",
+                json=payload,
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "Content-Type": "application/json",
+                },
+            )
+            res.raise_for_status()
+            data = res.json()
+        approve = next((l["href"] for l in data.get("links", []) if l.get("rel") == "approve"), None)
+        if not approve:
+            raise RuntimeError("PayPal approve link missing")
+        return PaymentSession(
+            provider="paypal",
+            payment_ref=data["id"],
+            pay_url=approve,
+            raw=data,
+        )
+    except ValueError:
+        raise
+    except Exception as exc:
+        if _simulate_allowed():
+            logger.exception("PayPal order failed — falling back to simulate")
+            return _simulate(order_id, kind)
+        logger.exception("PayPal order failed")
+        raise ValueError(f"PayPal checkout failed: {exc}") from exc
+
+
+def capture_paypal(order_ref: str) -> dict:
+    token = _paypal_token()
+    with httpx.Client(timeout=20) as client:
+        res = client.post(
+            f"{_paypal_base()}/v2/checkout/orders/{order_ref}/capture",
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Content-Type": "application/json",
+            },
+        )
+        res.raise_for_status()
+        return res.json()
+
+
+def verify_stripe_session(session_id: str) -> dict:
+    key = (_p("stripe_secret_key") or "").strip()
+    if not key:
+        raise RuntimeError("Stripe not configured")
+    import stripe
+
+    stripe.api_key = key
+    session = stripe.checkout.Session.retrieve(session_id)
+    return {
+        "id": session.id,
+        "payment_status": session.payment_status,
+        "madrasti_order_id": (session.metadata or {}).get("madrasti_order_id")
+        or session.client_reference_id,
+    }
