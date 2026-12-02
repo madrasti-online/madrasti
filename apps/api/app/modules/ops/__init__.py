@@ -19,6 +19,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
 from app.core.deps import get_current_user
+from app.core.management_access import management_open, require_management
 from app.core.security import hash_password
 from app.db.session import get_db
 from app.models import (
@@ -29,6 +30,7 @@ from app.models import (
     DirectMessage,
     Enrollment,
     FeeInvoice,
+    SchoolExpense,
     GlobalRole,
     HomeworkAssignment,
     HomeworkSubmission,
@@ -107,6 +109,7 @@ PACKAGE_OPTION_CATALOG: list[dict[str, str]] = [
     {"code": "marketing", "label": "Marketing campaigns", "group": "App"},
     {"code": "join_qr", "label": "Join QR / code", "group": "App"},
     {"code": "custom_theme", "label": "Custom school theme", "group": "Branding"},
+    {"code": "hr_finance", "label": "HR & Finance module", "group": "App"},
 ]
 
 
@@ -146,7 +149,7 @@ def _require_admin(user: User) -> None:
         raise HTTPException(status_code=403, detail="Platform admin only")
 
 
-async def _school_org_id(db: AsyncSession, user: User) -> int:
+async def _school_org_id(db: AsyncSession, user: User, *, enforce_management: bool = True) -> int:
     result = await db.execute(
         select(Membership).where(
             Membership.user_id == user.id,
@@ -164,6 +167,11 @@ async def _school_org_id(db: AsyncSession, user: User) -> int:
     m = result.scalars().first()
     if not m:
         raise HTTPException(status_code=403, detail="School staff only")
+    if enforce_management:
+        org = await db.get(Organisation, m.organisation_id)
+        if org is None:
+            raise HTTPException(status_code=404, detail="Organisation not found")
+        await require_management(db, org)
     return m.organisation_id
 
 
@@ -327,6 +335,7 @@ class TutorProfilePatch(BaseModel):
     timezone: str | None = None
     bank_details: TutorBankDetails | None = None
     details: dict[str, Any] | None = None  # full registration form dump
+    classroom_password: str | None = Field(default=None, min_length=4, max_length=64)
 
 
 class TutorPayoutRequestIn(BaseModel):
@@ -389,8 +398,16 @@ class OfferingNotifyIn(BaseModel):
     kind: str = Field(default="general", pattern="^(general|emergency|cancelled)$")
 
 
+class OfferingCancelIn(BaseModel):
+    reason: str = Field(min_length=3, max_length=2000)
+
+
 class BookingPatch(BaseModel):
-    status: str  # Pending | Confirmed | Cancelled | Declined
+    status: str | None = None  # Pending | Confirmed | Cancelled | Declined
+    offering_id: int | None = None
+    assessed_level: str | None = None
+    assessment_notes: str | None = None
+    note: str | None = None
 
 
 class BookingCreate(BaseModel):
@@ -1096,6 +1113,8 @@ def register(router: APIRouter) -> None:
             }
             for p in payments
         ]
+        out["management_demo"] = bool(getattr(org, "management_demo", False))
+        out["management_open"] = await management_open(db, org)
         return out
 
     @router.get("/admin/schools/{org_id}")
@@ -1334,6 +1353,7 @@ def register(router: APIRouter) -> None:
         amount_gbp: Decimal | None = None
         renews_on: str | None = None
         status: str = "Active"
+        management_demo: bool | None = None
 
     @router.put("/admin/schools/{org_id}/subscription")
     async def admin_school_subscription_upsert(
@@ -1346,7 +1366,7 @@ def register(router: APIRouter) -> None:
         org = await db.get(Organisation, org_id)
         if not org:
             raise HTTPException(status_code=404, detail="School not found")
-        if payload.status not in ("Active", "Trial", "Past due", "Cancelled"):
+        if payload.status not in ("Active", "Trial", "Past due", "Cancelled", "Expired"):
             raise HTTPException(status_code=400, detail="Invalid status")
         pkg = None
         if payload.package_id is not None:
@@ -1375,6 +1395,8 @@ def register(router: APIRouter) -> None:
                 sub.amount_gbp = payload.amount_gbp
         sub.renews_on = payload.renews_on
         sub.status = payload.status
+        if payload.management_demo is not None:
+            org.management_demo = payload.management_demo
         await db.commit()
         await db.refresh(org)
         return await _school_detail_payload(db, org)
@@ -1760,7 +1782,270 @@ def register(router: APIRouter) -> None:
             )
         return out
 
+    def _frappe_health() -> dict:
+        from app.services import frappe_client
+
+        return frappe_client.ping()
+
     # ---------- School ----------
+    @router.get("/school/management")
+    async def school_management_status(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        org_id = await _school_org_id(db, user, enforce_management=False)
+        org = await db.get(Organisation, org_id)
+        if not org:
+            raise HTTPException(status_code=404, detail="Organisation not found")
+        return {
+            "open": await management_open(db, org),
+            "demo": bool(getattr(org, "management_demo", False)),
+            "name": org.name,
+            "slug": org.slug,
+        }
+
+    @router.get("/school/frappe")
+    async def school_frappe_status(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        await _school_org_id(db, user)
+        return _frappe_health()
+
+    @router.get("/admin/frappe")
+    async def admin_frappe_status(
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        _require_admin(user)
+        from app.services import frappe_client
+
+        return frappe_client.inventory()
+
+    @router.get("/school/reports")
+    async def school_reports(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        org_id = await _school_org_id(db, user)
+        students = (
+            await db.execute(
+                select(StudentProfile).where(StudentProfile.organisation_id == org_id).order_by(StudentProfile.full_name)
+            )
+        ).scalars().all()
+        classes = (
+            await db.execute(
+                select(ClassGroup).where(ClassGroup.organisation_id == org_id).order_by(ClassGroup.name)
+            )
+        ).scalars().all()
+        marks = (
+            await db.execute(
+                select(AttendanceMark.student_id, AttendanceMark.status, AttendanceSession.class_group_id)
+                .join(AttendanceSession, AttendanceSession.id == AttendanceMark.session_id)
+                .join(ClassGroup, ClassGroup.id == AttendanceSession.class_group_id)
+                .where(ClassGroup.organisation_id == org_id)
+            )
+        ).all()
+        invoices = (
+            await db.execute(select(FeeInvoice).where(FeeInvoice.organisation_id == org_id))
+        ).scalars().all()
+        staff = (
+            await db.execute(
+                select(Membership, User)
+                .join(User, User.id == Membership.user_id)
+                .where(
+                    Membership.organisation_id == org_id,
+                    Membership.role.in_([MembershipRole.teacher, MembershipRole.assistant]),
+                )
+                .order_by(User.full_name)
+            )
+        ).all()
+        by_student: dict[int, list[str]] = {}
+        by_class: dict[int, list[str]] = {}
+        for student_id, status, class_id in marks:
+            by_student.setdefault(student_id, []).append(status)
+            by_class.setdefault(class_id, []).append(status)
+        fees_by_name: dict[str, list[FeeInvoice]] = {}
+        for inv in invoices:
+            key = (inv.student_name or "").strip().lower()
+            fees_by_name.setdefault(key, []).append(inv)
+
+        def rate(statuses: list[str]) -> str:
+            if not statuses:
+                return "—"
+            present = sum(1 for s in statuses if s in ("present", "late"))
+            return f"{int(round(100 * present / len(statuses)))}%"
+
+        class_by_id = {c.id: c for c in classes}
+        enrollments = (
+            await db.execute(
+                select(Enrollment).where(Enrollment.class_group_id.in_([c.id for c in classes] or [0]))
+            )
+        ).scalars().all() if classes else []
+        class_of: dict[int, str] = {}
+        headcount: dict[int, int] = {}
+        for en in enrollments:
+            if en.status != "Active":
+                continue
+            cg = class_by_id.get(en.class_group_id)
+            if cg:
+                class_of[en.student_id] = cg.name
+                headcount[cg.id] = headcount.get(cg.id, 0) + 1
+
+        student_rows = []
+        for s in students:
+            own = fees_by_name.get(s.full_name.strip().lower(), [])
+            due = sum(float(i.amount_gbp or 0) for i in own if i.status in ("Due", "Overdue"))
+            paid = sum(float(i.amount_gbp or 0) for i in own if i.status == "Paid")
+            student_rows.append(
+                {
+                    "id": s.id,
+                    "name": s.full_name,
+                    "class_name": class_of.get(s.id),
+                    "guardian": s.guardian_name,
+                    "attendance": rate(by_student.get(s.id, [])),
+                    "fees_due": round(due, 2),
+                    "fees_paid": round(paid, 2),
+                }
+            )
+        class_rows = []
+        for c in classes:
+            fees = []
+            if c.semester_fees_json:
+                try:
+                    parsed = json.loads(c.semester_fees_json)
+                    if isinstance(parsed, list):
+                        fees = parsed
+                except json.JSONDecodeError:
+                    fees = []
+            class_rows.append(
+                {
+                    "id": c.id,
+                    "name": c.name,
+                    "teacher": c.teacher_name,
+                    "students": headcount.get(c.id, 0),
+                    "attendance": rate(by_class.get(c.id, [])),
+                    "semester_fees": fees,
+                }
+            )
+        registers = (
+            await db.execute(
+                select(AttendanceSession.class_group_id, func.count())
+                .join(ClassGroup, ClassGroup.id == AttendanceSession.class_group_id)
+                .where(ClassGroup.organisation_id == org_id)
+                .group_by(AttendanceSession.class_group_id)
+            )
+        ).all()
+        registers_by_class = {cid: int(n) for cid, n in registers}
+        teacher_rows = []
+        for m, u in staff:
+            owned = [c for c in classes if c.teacher_user_id == u.id or (c.teacher_name or "").strip().lower() == u.full_name.strip().lower()]
+            teacher_rows.append(
+                {
+                    "name": u.full_name,
+                    "email": u.email,
+                    "role": m.role.value if hasattr(m.role, "value") else str(m.role),
+                    "classes": [c.name for c in owned],
+                    "registers": sum(registers_by_class.get(c.id, 0) for c in owned),
+                }
+            )
+        org = await db.get(Organisation, org_id)
+        currency = (getattr(org, "currency", None) or "gbp") if org else "gbp"
+        expenses = (
+            await db.execute(
+                select(SchoolExpense)
+                .where(SchoolExpense.organisation_id == org_id)
+                .order_by(SchoolExpense.expense_on.desc())
+            )
+        ).scalars().all()
+        today = date.today()
+        month_keys: list[str] = []
+        year, month = today.year, today.month
+        for _ in range(6):
+            month_keys.append(f"{year:04d}-{month:02d}")
+            month -= 1
+            if month == 0:
+                month, year = 12, year - 1
+        month_keys.reverse()
+        income_m = {key: 0.0 for key in month_keys}
+        expense_m = {key: 0.0 for key in month_keys}
+        collected = outstanding = overdue = 0.0
+        for inv in invoices:
+            amount = float(inv.amount_gbp or 0)
+            if inv.status == "Paid":
+                collected += amount
+                stamp = inv.paid_at or inv.created_at
+                if stamp is not None:
+                    key = stamp.date().isoformat()[:7] if hasattr(stamp, "date") else str(stamp)[:7]
+                    if key in income_m:
+                        income_m[key] += amount
+            elif inv.status in ("Due", "Overdue"):
+                outstanding += amount
+                if inv.status == "Overdue" or (inv.due_on and inv.due_on < today):
+                    overdue += amount
+        teacher_due = 0.0
+        try:
+            from app.models import TeacherPayment
+
+            teacher_due = float(
+                (
+                    await db.execute(
+                        select(func.coalesce(func.sum(TeacherPayment.amount), 0)).where(
+                            TeacherPayment.organisation_id == org_id,
+                            TeacherPayment.status == "Due",
+                        )
+                    )
+                ).scalar_one()
+                or 0
+            )
+        except Exception:
+            teacher_due = 0.0
+        by_category: dict[str, float] = {}
+        spent = 0.0
+        recent_expenses = []
+        for ex in expenses:
+            amount = float(ex.amount or 0)
+            spent += amount
+            by_category[ex.category] = by_category.get(ex.category, 0.0) + amount
+            key = ex.expense_on.isoformat()[:7]
+            if key in expense_m:
+                expense_m[key] += amount
+            if len(recent_expenses) < 12:
+                recent_expenses.append(
+                    {
+                        "id": ex.id,
+                        "expense_no": ex.expense_no,
+                        "expense_on": ex.expense_on.isoformat(),
+                        "category": ex.category,
+                        "payee": ex.payee,
+                        "description": ex.description,
+                        "amount": round(amount, 2),
+                        "payment_method": ex.payment_method,
+                    }
+                )
+        return {
+            "students": student_rows,
+            "classes": class_rows,
+            "teachers": teacher_rows,
+            "finance": {
+                "currency": currency,
+                "collected": round(collected, 2),
+                "outstanding": round(outstanding, 2),
+                "overdue": round(overdue, 2),
+                "expenses": round(spent, 2),
+                "net": round(collected - spent, 2),
+                "teacher_pay_due": round(teacher_due, 2),
+                "categories": [
+                    {"category": name, "amount": round(total, 2)}
+                    for name, total in sorted(by_category.items(), key=lambda item: item[1], reverse=True)
+                ],
+                "months": [
+                    {"month": key, "income": round(income_m[key], 2), "expenses": round(expense_m[key], 2)}
+                    for key in month_keys
+                ],
+                "recent_expenses": recent_expenses,
+            },
+        }
+
     @router.get("/school/settings")
     async def school_settings(
         db: AsyncSession = Depends(get_db),
@@ -2867,6 +3152,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
+        from app.models.hr_finance import PlatformHrSettings
         from app.services.currency import format_money, normalize_currency
 
         tp = await _tutor_profile(db, user)
@@ -2890,6 +3176,15 @@ def register(router: APIRouter) -> None:
                 details = json.loads(tp.details_json) or {}
             except Exception:
                 details = {}
+        plat = await db.get(PlatformHrSettings, 1)
+        default_pct = float(plat.default_commission_percent) if plat else 30.0
+        own_pct = float(tp.commission_percent) if getattr(tp, "commission_percent", None) is not None else None
+        admin_charge_percent = own_pct if own_pct is not None else default_pct
+        # Ensure every tutor has a classroom password they can see and change
+        if not (getattr(tp, "classroom_password", None) or "").strip():
+            tp.classroom_password = f"TC-{tp.id}-{secrets.token_hex(3).upper()}"
+            await db.commit()
+            await db.refresh(tp)
         return {
             "id": tp.id,
             "display_name": tp.display_name,
@@ -2918,6 +3213,10 @@ def register(router: APIRouter) -> None:
             "bank_details": bank,
             "payout_requests": payouts,
             "details": details,
+            "admin_charge_percent": admin_charge_percent,
+            "commission_percent": own_pct,
+            "default_commission_percent": default_pct,
+            "classroom_password": tp.classroom_password,
         }
 
     @router.patch("/tutor/profile")
@@ -3005,13 +3304,28 @@ def register(router: APIRouter) -> None:
                 user.full_name = composed
         if "currency" in data and data["currency"] is not None:
             data["currency"] = await resolve_allowed(db, data["currency"])
+        if "classroom_password" in data:
+            pw = (str(data.pop("classroom_password") or "").strip())
+            if len(pw) < 4:
+                raise HTTPException(status_code=400, detail="Classroom password must be at least 4 characters")
+            clash = (
+                await db.execute(
+                    select(TutorProfile).where(
+                        TutorProfile.classroom_password == pw,
+                        TutorProfile.id != tp.id,
+                    )
+                )
+            ).scalar_one_or_none()
+            if clash:
+                raise HTTPException(status_code=400, detail="That classroom password is already in use")
+            tp.classroom_password = pw
         for drop in ("phone", "email", "country", "date_of_birth", "details", "first_name", "last_name"):
             data.pop(drop, None)
         for k, v in data.items():
             if hasattr(tp, k):
                 setattr(tp, k, v)
         await db.commit()
-        return {"ok": True}
+        return {"ok": True, "classroom_password": tp.classroom_password}
 
     @router.post("/tutor/media")
     async def tutor_media_self(
@@ -3166,12 +3480,30 @@ def register(router: APIRouter) -> None:
         confirmed_n = len(rows)
         pending_n = int(pending or 0)
         cancelled_n = int(cancelled or 0)
+        from app.models.hr_finance import PlatformHrSettings
+
+        plat = await db.get(PlatformHrSettings, 1)
+        default_pct = float(plat.default_commission_percent) if plat else 30.0
+        own_pct = float(tp.commission_percent) if getattr(tp, "commission_percent", None) is not None else None
+        admin_charge_percent = own_pct if own_pct is not None else default_pct
+        admin_charge_amount = round(total * admin_charge_percent / 100.0, 2)
+        net_total = round(total - admin_charge_amount, 2)
+        payouts: list[dict] = []
+        if getattr(tp, "payout_requests_json", None):
+            try:
+                payouts = json.loads(tp.payout_requests_json) or []
+            except Exception:
+                payouts = []
         return {
             "currency": currency,
             "confirmed_bookings": confirmed_n,
             "pending_bookings": pending_n,
             "cancelled_bookings": cancelled_n,
             "estimated_total": round(total, 2),
+            "admin_charge_percent": admin_charge_percent,
+            "admin_charge_amount": admin_charge_amount,
+            "net_total": net_total,
+            "payout_requests": payouts[:20],
             "by_offering": list(by_offering.values()),
             "trend_7d": trend,
             "health": {
@@ -3232,6 +3564,29 @@ def register(router: APIRouter) -> None:
             "cancelled": by.get("Cancelled", 0) + by.get("Declined", 0),
         }
 
+    async def _offering_delete_meta(db: AsyncSession, o: TutorOffering) -> dict:
+        """Guard rails for delete vs archive."""
+        counts = await _offering_counts(db, o.id)
+        confirmed = int(counts.get("confirmed") or 0)
+        pending = int(counts.get("pending") or 0)
+        paid = bool(o.price_gbp is not None and float(o.price_gbp) > 0)
+        blockers: list[str] = []
+        if confirmed > 0 and paid:
+            blockers.append(
+                f"{confirmed} paid student(s) still enrolled — move them to another class or cancel/refund first"
+            )
+        elif confirmed > 0:
+            blockers.append(f"{confirmed} confirmed student(s) still enrolled — move or remove them first")
+        if pending > 0 and not blockers:
+            blockers.append(f"{pending} pending request(s) — cancel them first")
+        return {
+            **counts,
+            "paid_class": paid,
+            "can_delete": len(blockers) == 0,
+            "can_archive": True,
+            "delete_blockers": blockers,
+        }
+
     @router.get("/tutor/offerings")
     async def tutor_offerings(
         db: AsyncSession = Depends(get_db),
@@ -3248,8 +3603,7 @@ def register(router: APIRouter) -> None:
         out: list[dict] = []
         for o in rows:
             item = _offering_base(o)
-            counts = await _offering_counts(db, o.id)
-            item.update(counts)
+            item.update(await _offering_delete_meta(db, o))
             out.append(item)
         return out
 
@@ -3278,13 +3632,15 @@ def register(router: APIRouter) -> None:
                 "requested_slot": b.requested_slot,
                 "status": b.status,
                 "note": b.note,
+                "assessed_level": b.assessed_level,
+                "assessment_notes": b.assessment_notes,
                 "created_at": b.created_at.isoformat() if b.created_at else None,
             }
             for b in bookings
             if b.status in ("Pending", "Confirmed")
         ]
         item = _offering_base(o)
-        item.update(await _offering_counts(db, o.id))
+        item.update(await _offering_delete_meta(db, o))
         item["students_list"] = students
         item["bookings"] = [
             {
@@ -3294,6 +3650,8 @@ def register(router: APIRouter) -> None:
                 "requested_slot": b.requested_slot,
                 "status": b.status,
                 "note": b.note,
+                "assessed_level": b.assessed_level,
+                "assessment_notes": b.assessment_notes,
                 "created_at": b.created_at.isoformat() if b.created_at else None,
             }
             for b in bookings
@@ -3332,9 +3690,25 @@ def register(router: APIRouter) -> None:
             status=payload.status,
         )
         db.add(o)
+        await db.flush()
+        from app.services.tutor_sessions import materialise_offering_sessions
+
+        created_sessions = await materialise_offering_sessions(
+            db,
+            o,
+            weeks=4,
+            host_user_id=user.id,
+            host_name=tp.display_name or user.full_name or user.email,
+        )
         await db.commit()
         await db.refresh(o)
-        return {"id": o.id, "title": o.title, "status": o.status}
+        return {
+            "id": o.id,
+            "class_id": o.id,
+            "title": o.title,
+            "status": o.status,
+            "sessions_created": len(created_sessions),
+        }
 
     @router.patch("/tutor/offerings/{offering_id}")
     async def tutor_offering_patch(
@@ -3353,6 +3727,16 @@ def register(router: APIRouter) -> None:
         # Keep schedule string in sync when times/days change
         if any(k in data for k in ("start_time", "end_time", "days_of_week")) and "schedule" not in data:
             o.schedule = _compose_schedule(o)
+        if any(k in data for k in ("start_time", "end_time", "days_of_week")):
+            from app.services.tutor_sessions import materialise_offering_sessions
+
+            await materialise_offering_sessions(
+                db,
+                o,
+                weeks=4,
+                host_user_id=user.id,
+                host_name=tp.display_name or user.full_name or user.email,
+            )
         await db.commit()
         return {"ok": True}
 
@@ -3426,19 +3810,111 @@ def register(router: APIRouter) -> None:
         await db.commit()
         return {"ok": True, "sent": sent, "kind": payload.kind}
 
-    @router.delete("/tutor/offerings/{offering_id}", status_code=204)
-    async def tutor_offering_delete(
+    @router.post("/tutor/offerings/{offering_id}/cancel")
+    async def tutor_offering_cancel(
         offering_id: int,
+        payload: OfferingCancelIn,
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
-    ) -> Response:
+    ) -> dict:
+        """Cancel class for enrolled parents only, archive offering, end future sessions."""
+        from app.models import LiveClassSession
+
         tp = await _tutor_profile(db, user)
         o = await db.get(TutorOffering, offering_id)
         if not o or o.tutor_profile_id != tp.id:
             raise HTTPException(status_code=404, detail="Offering not found")
+        reason = payload.reason.strip()
+        notify = await tutor_offering_notify(
+            offering_id,
+            OfferingNotifyIn(
+                title=f"Class cancelled: {o.title}",
+                message=reason,
+                kind="cancelled",
+            ),
+            db=db,
+            user=user,
+        )
+        o.status = "Archived"
+        # Cancel pending bookings; leave Confirmed for tutor to move/refund
+        pending = (
+            await db.execute(
+                select(TutorBooking).where(
+                    TutorBooking.offering_id == o.id,
+                    TutorBooking.status == "Pending",
+                )
+            )
+        ).scalars().all()
+        for b in pending:
+            b.status = "Cancelled"
+            b.note = ((b.note or "") + f"\nCancelled with class: {reason}").strip()
+        # End future scheduled sessions for this class
+        future = (
+            await db.execute(
+                select(LiveClassSession).where(
+                    LiveClassSession.offering_id == o.id,
+                    LiveClassSession.status.in_(("scheduled", "live")),
+                )
+            )
+        ).scalars().all()
+        now = datetime.now(timezone.utc)
+        for s in future:
+            s.status = "ended"
+            s.ended_at = now
+        await db.commit()
+        return {
+            "ok": True,
+            "status": o.status,
+            "notified": notify.get("sent", 0),
+            "sessions_ended": len(future),
+            "pending_cancelled": len(pending),
+        }
+
+    @router.delete("/tutor/offerings/{offering_id}")
+    async def tutor_offering_delete(
+        offering_id: int,
+        archive: bool = Query(default=False),
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        from app.models import LiveClassSession
+
+        tp = await _tutor_profile(db, user)
+        o = await db.get(TutorOffering, offering_id)
+        if not o or o.tutor_profile_id != tp.id:
+            raise HTTPException(status_code=404, detail="Offering not found")
+        meta = await _offering_delete_meta(db, o)
+        if archive:
+            o.status = "Archived"
+            await db.commit()
+            return {"ok": True, "status": "Archived", "deleted": False}
+        if not meta["can_delete"]:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "message": "Cannot delete this class yet",
+                    "blockers": meta["delete_blockers"],
+                    "can_archive": True,
+                    "confirmed": meta["confirmed"],
+                    "pending": meta["pending"],
+                    "paid_class": meta["paid_class"],
+                },
+            )
+        # Clear scheduled sessions first
+        sessions = (
+            await db.execute(select(LiveClassSession).where(LiveClassSession.offering_id == o.id))
+        ).scalars().all()
+        for s in sessions:
+            await db.delete(s)
+        # Remaining bookings should be none / non-active; delete strays
+        leftovers = (
+            await db.execute(select(TutorBooking).where(TutorBooking.offering_id == o.id))
+        ).scalars().all()
+        for b in leftovers:
+            await db.delete(b)
         await db.delete(o)
         await db.commit()
-        return Response(status_code=204)
+        return {"ok": True, "deleted": True}
 
     @router.get("/tutor/bookings")
     async def tutor_bookings(
@@ -3460,6 +3936,10 @@ def register(router: APIRouter) -> None:
                 "student_name": b.student_name,
                 "parent_email": b.parent_email,
                 "offering": o.title,
+                "offering_id": o.id,
+                "class_id": o.id,
+                "assessed_level": b.assessed_level,
+                "assessment_notes": b.assessment_notes,
                 "requested_slot": b.requested_slot,
                 "status": b.status,
                 "note": b.note,
@@ -3482,11 +3962,68 @@ def register(router: APIRouter) -> None:
         o = await db.get(TutorOffering, b.offering_id)
         if not o or o.tutor_profile_id != tp.id:
             raise HTTPException(status_code=403, detail="Not your booking")
-        if payload.status not in ("Pending", "Confirmed", "Cancelled", "Declined"):
-            raise HTTPException(status_code=400, detail="Invalid status")
-        b.status = payload.status
+        data = payload.model_dump(exclude_unset=True)
+        if "offering_id" in data and data["offering_id"] is not None:
+            target = await db.get(TutorOffering, int(data["offering_id"]))
+            if target is None or target.tutor_profile_id != tp.id:
+                raise HTTPException(status_code=404, detail="Target class not found")
+            if target.capacity is not None:
+                confirmed_n = (
+                    await db.execute(
+                        select(func.count())
+                        .select_from(TutorBooking)
+                        .where(
+                            TutorBooking.offering_id == target.id,
+                            TutorBooking.status == "Confirmed",
+                            TutorBooking.id != b.id,
+                        )
+                    )
+                ).scalar_one()
+                if int(confirmed_n or 0) >= int(target.capacity):
+                    raise HTTPException(status_code=400, detail="Class is at capacity")
+            b.offering_id = target.id
+            o = target
+        if "assessed_level" in data:
+            b.assessed_level = (data["assessed_level"] or "").strip() or None
+        if "assessment_notes" in data:
+            b.assessment_notes = (data["assessment_notes"] or "").strip() or None
+        if "note" in data:
+            b.note = (data["note"] or "").strip() or None
+        if "status" in data and data["status"] is not None:
+            if data["status"] not in ("Pending", "Confirmed", "Cancelled", "Declined"):
+                raise HTTPException(status_code=400, detail="Invalid status")
+            b.status = data["status"]
+            # Single-gate approve: notify parent once when confirmed
+            if b.status == "Confirmed":
+                parent = (
+                    await db.execute(select(User).where(func.lower(User.email) == (b.parent_email or "").lower()))
+                ).scalar_one_or_none()
+                uid = b.parent_user_id or (parent.id if parent else None)
+                if uid:
+                    db.add(
+                        AppNotification(
+                            user_id=uid,
+                            title="Approved into class",
+                            body=f"{b.student_name} is confirmed for {o.title if o else 'class'}.",
+                            kind="booking_approved",
+                            read=False,
+                        )
+                    )
+                    await _push_user(
+                        db,
+                        uid,
+                        title="Approved into class",
+                        body=f"{b.student_name} · {o.title if o else 'class'}",
+                        kind="booking_approved",
+                    )
         await db.commit()
-        return {"ok": True, "status": b.status}
+        return {
+            "ok": True,
+            "status": b.status,
+            "offering_id": b.offering_id,
+            "assessed_level": b.assessed_level,
+            "assessment_notes": b.assessment_notes,
+        }
 
     @router.delete("/tutor/bookings/{booking_id}", status_code=204)
     async def tutor_booking_delete(
@@ -3722,6 +4259,10 @@ def register(router: APIRouter) -> None:
         by_org: dict[int, list[str]] = {}
         for s in students:
             by_org.setdefault(s.organisation_id, []).append(s.full_name)
+        open_orgs = []
+        for o in orgs:
+            if await management_open(db, o):
+                open_orgs.append(o)
         return [
             {
                 "id": o.id,
@@ -3730,7 +4271,7 @@ def register(router: APIRouter) -> None:
                 "city": o.city,
                 "children": by_org.get(o.id, []),
             }
-            for o in orgs
+            for o in open_orgs
         ]
 
     @router.get("/parent/courses")
@@ -3844,7 +4385,7 @@ def register(router: APIRouter) -> None:
             raise HTTPException(status_code=404, detail="Booking not found")
         if b.parent_user_id != user.id and (b.parent_email or "").lower() != user.email.lower():
             raise HTTPException(status_code=403, detail="Not your booking")
-        if payload.status not in ("Confirmed", "Declined", "Cancelled"):
+        if not payload.status or payload.status not in ("Confirmed", "Declined", "Cancelled"):
             raise HTTPException(status_code=400, detail="Parent may Confirm, Decline, or Cancel")
         b.status = payload.status
         await db.commit()
@@ -3866,17 +4407,30 @@ def register(router: APIRouter) -> None:
             "created_at": m.created_at.isoformat() if m.created_at else None,
         }
 
+    def _assessment_join_url(meeting_id: int) -> str:
+        from urllib.parse import quote
+
+        room = f"assess-{meeting_id}"
+        base = (settings.classroom_web_url or "https://class.madrasti.online").rstrip("/")
+        return f"{base}/room/{quote(room)}"
+
     async def _notify_parent_meeting(db: AsyncSession, m: ParentMeeting, teacher_name: str) -> None:
-        subject = "Madrasti: parents’ evening — please confirm"
-        when = m.starts_at.isoformat() if m.starts_at else "TBC"
+        is_assess = (m.note or "").lower().startswith("assessment")
+        subject = (
+            "Madrasti: assessment meeting — please confirm"
+            if is_assess
+            else "Madrasti: parents’ evening — please confirm"
+        )
+        when = m.starts_at.strftime("%d %b %Y %H:%M") if m.starts_at else "TBC"
+        kind_label = "assessment meeting" if is_assess else "parents’ evening"
         body = (
             f"Hello,\n\n"
-            f"{teacher_name} invited you to a parents’ evening.\n\n"
+            f"{teacher_name} invited you to an {kind_label}.\n\n"
             f"Child: {m.child_name or '—'}\n"
             f"When: {when} ({m.timezone})\n"
             f"Format: {m.format}\n"
-            f"{('Link: ' + m.online_url) if m.online_url else ''}\n\n"
-            f"Open the Madrasti parent app to Confirm or Decline.\n"
+            f"{('Join link (after you confirm): ' + m.online_url) if m.online_url else ''}\n\n"
+            f"Open Madrasti (parent app or dashboard → Live classes) to Confirm or Decline.\n"
         )
         try:
             dispatch_email(to=m.parent_email, subject=subject, body=body)
@@ -3886,7 +4440,7 @@ def register(router: APIRouter) -> None:
             db.add(
                 AppNotification(
                     user_id=m.parent_user_id,
-                    title="Confirm parents’ evening",
+                    title=f"Confirm {kind_label}",
                     body=f"{teacher_name} · {when}",
                     kind="meeting_confirm",
                     read=False,
@@ -3895,10 +4449,63 @@ def register(router: APIRouter) -> None:
             await _push_user(
                 db,
                 m.parent_user_id,
-                title="Confirm parents’ evening",
+                title=f"Confirm {kind_label}",
                 body=f"{teacher_name} · {when}",
                 kind="meeting_confirm",
             )
+
+    async def _notify_meeting_confirmed(db: AsyncSession, m: ParentMeeting) -> None:
+        """Parent confirmed — email join link + notify tutor."""
+        when = m.starts_at.strftime("%d %b %Y %H:%M") if m.starts_at else "TBC"
+        if m.online_url:
+            try:
+                dispatch_email(
+                    to=m.parent_email,
+                    subject="Madrasti: meeting confirmed — join link",
+                    body=(
+                        f"Hello,\n\n"
+                        f"Your meeting for {m.child_name or 'your child'} is confirmed.\n\n"
+                        f"When: {when} ({m.timezone})\n"
+                        f"Join link: {m.online_url}\n\n"
+                        f"— Madrasti\n"
+                    ),
+                )
+            except Exception:
+                pass
+            if m.parent_user_id:
+                db.add(
+                    AppNotification(
+                        user_id=m.parent_user_id,
+                        title="Meeting confirmed",
+                        body=f"{when} · tap Live classes for join link",
+                        kind="meeting_confirmed",
+                        read=False,
+                    )
+                )
+                await _push_user(
+                    db,
+                    m.parent_user_id,
+                    title="Meeting confirmed",
+                    body=f"{when} · join from Live classes",
+                    kind="meeting_confirmed",
+                )
+        # Tutor notification
+        db.add(
+            AppNotification(
+                user_id=m.teacher_user_id,
+                title="Meeting confirmed",
+                body=f"{m.child_name or m.parent_email} · {when}",
+                kind="meeting_confirmed",
+                read=False,
+            )
+        )
+        await _push_user(
+            db,
+            m.teacher_user_id,
+            title="Meeting confirmed",
+            body=f"{m.child_name or m.parent_email} · {when}",
+            kind="meeting_confirmed",
+        )
 
     @router.post("/device/push-token")
     async def register_push_token(
@@ -3956,8 +4563,6 @@ def register(router: APIRouter) -> None:
             await db.execute(select(User).where(User.email == payload.parent_email.lower()))
         ).scalar_one_or_none()
         online_url = payload.online_url
-        if payload.format == "online" and not online_url:
-            online_url = None  # filled when online class room is created later
         m = ParentMeeting(
             teacher_user_id=user.id,
             parent_user_id=parent.id if parent else None,
@@ -3974,6 +4579,8 @@ def register(router: APIRouter) -> None:
         )
         db.add(m)
         await db.flush()
+        if payload.format == "online" and not (m.online_url or "").strip():
+            m.online_url = _assessment_join_url(m.id)
         await _notify_parent_meeting(db, m, user.full_name or user.email)
         await db.commit()
         await db.refresh(m)
@@ -4029,8 +4636,12 @@ def register(router: APIRouter) -> None:
         if payload.status not in ("Confirmed", "Declined", "Cancelled"):
             raise HTTPException(status_code=400, detail="Invalid status")
         m.status = payload.status
+        if payload.status == "Confirmed":
+            if m.format == "online" and not (m.online_url or "").strip():
+                m.online_url = _assessment_join_url(m.id)
+            await _notify_meeting_confirmed(db, m)
         await db.commit()
-        return {"ok": True, "status": m.status}
+        return {"ok": True, "status": m.status, "online_url": m.online_url}
 
     # ---------- Account + messages ----------
     @router.get("/account")
@@ -4216,7 +4827,7 @@ def register(router: APIRouter) -> None:
                 out.append(_case_out(c, org.name if org else "Platform"))
             return out
 
-        org_id = await _school_org_id(db, user)
+        org_id = await _school_org_id(db, user, enforce_management=False)
         stmt = (
             select(SafeguardingCase)
             .where(SafeguardingCase.organisation_id == org_id)
@@ -4241,7 +4852,7 @@ def register(router: APIRouter) -> None:
 
         org_id: int | None = None
         if user.global_role != GlobalRole.platform_admin:
-            org_id = await _school_org_id(db, user)
+            org_id = await _school_org_id(db, user, enforce_management=False)
 
         count = (await db.execute(select(func.count()).select_from(SafeguardingCase))).scalar() or 0
         ref = f"SG-{count + 1:04d}"
@@ -4272,7 +4883,7 @@ def register(router: APIRouter) -> None:
         if not c:
             raise HTTPException(status_code=404, detail="Case not found")
         if user.global_role != GlobalRole.platform_admin:
-            org_id = await _school_org_id(db, user)
+            org_id = await _school_org_id(db, user, enforce_management=False)
             if c.organisation_id != org_id:
                 raise HTTPException(status_code=403, detail="Not your case")
         data = payload.model_dump(exclude_unset=True)

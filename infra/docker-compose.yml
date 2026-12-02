@@ -52,8 +52,11 @@ services:
       context: ../apps/web
       dockerfile: Dockerfile
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:8000
-      NEXT_PUBLIC_LIVEKIT_URL: ws://localhost:7880
+      LIVEKIT_URL: ${LIVEKIT_URL:-wss://daddyservices-5x0y1mfp.livekit.cloud}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
+      CLASSROOM_ADMIN_CODE: ${CLASSROOM_TEACHER_CODE:-TEACH-DEMO-2026}
+      PORT: "3000"
     ports:
       - "3000:3000"
     depends_on:

@@ -585,6 +585,19 @@ export function SchoolStaff({ page }: { page: Page }) {
         </div>
         <div className="flex items-center gap-2">
           {page === "staff" ? <GuideButton onClick={() => setGuideOpen(true)} /> : null}
+          {page === "staff" ? (
+            <Button
+              type="button"
+              onClick={() => {
+                setPendingDocs([]);
+                setPendingPhoto(null);
+                setStaffForm(emptyStaffForm);
+                setAddOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4" /> Create staff
+            </Button>
+          ) : null}
           {page === "messages" ? (
             <Button
               onClick={() => {
@@ -619,19 +632,6 @@ export function SchoolStaff({ page }: { page: Page }) {
 
       {page === "staff" && (
         <>
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              onClick={() => {
-                setPendingDocs([]);
-                setPendingPhoto(null);
-                setStaffForm(emptyStaffForm);
-                setAddOpen(true);
-              }}
-            >
-              <Plus className="h-4 w-4" /> Create staff
-            </Button>
-          </div>
           {invites.length ? (
             <div className="overflow-x-auto rounded-2xl border bg-card">
               <table className="w-full min-w-[560px] text-left text-sm">

@@ -60,6 +60,8 @@ export type SchoolDetail = {
   is_verified: boolean;
   is_featured: boolean;
   is_claimed: boolean;
+  management_demo?: boolean;
+  management_open?: boolean;
   staff_list?: PersonRow[];
   students_list?: StudentRow[];
   parents_list?: PersonRow[];
@@ -234,7 +236,7 @@ export function AdminSchoolEditor({
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<Tab>("profile");
   const [confirmVerify, setConfirmVerify] = useState(false);
-  const [subForm, setSubForm] = useState({ package_id: "", renews_on: "", status: "Active" });
+  const [subForm, setSubForm] = useState({ package_id: "", renews_on: "", status: "Active", management_demo: false });
   const [packages, setPackages] = useState<PkgRow[]>([]);
   const logoRef = useRef<HTMLInputElement>(null);
   const coverRef = useRef<HTMLInputElement>(null);
@@ -248,7 +250,10 @@ export function AdminSchoolEditor({
         package_id: data.subscription.package_id != null ? String(data.subscription.package_id) : "",
         renews_on: data.subscription.renews_on || "",
         status: data.subscription.status,
+        management_demo: Boolean(data.management_demo),
       });
+    } else {
+      setSubForm((prev) => ({ ...prev, management_demo: Boolean(data.management_demo) }));
     }
   };
 
@@ -349,6 +354,7 @@ export function AdminSchoolEditor({
           package_id: Number(subForm.package_id),
           renews_on: subForm.renews_on || null,
           status: subForm.status,
+          management_demo: subForm.management_demo,
         }),
       });
       if (!res.ok) throw new Error((await res.json()).detail || `Save failed (${res.status})`);
@@ -690,9 +696,14 @@ export function AdminSchoolEditor({
               <h2 className="flex items-center gap-2 text-xl font-bold">
                 <Gem className="h-5 w-5" /> Subscription
               </h2>
-              <p className="text-sm text-muted-foreground">
-                Assign a package to this school. Create / edit packages under Customers → Subscriptions.
-              </p>
+              <div className="mt-2 flex items-center gap-2 text-sm">
+                <Switch
+                  checked={subForm.management_demo}
+                  onCheckedChange={(checked) => setSubForm({ ...subForm, management_demo: checked })}
+                  aria-label="Demo unlock"
+                />
+                <span>Demo unlock</span>
+              </div>
             </div>
             <Button asChild variant="outline">
               <Link to="/dashboard/$page" params={{ page: "subscriptions" }}>
@@ -715,6 +726,7 @@ export function AdminSchoolEditor({
               <option>Trial</option>
               <option>Past due</option>
               <option>Cancelled</option>
+              <option>Expired</option>
             </select>
             <input className="rounded-md border px-3 py-2 text-sm" type="date" value={subForm.renews_on} onChange={(e) => setSubForm({ ...subForm, renews_on: e.target.value })} />
           </div>

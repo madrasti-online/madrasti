@@ -33,6 +33,15 @@ import { AdminPlatformPages } from "@/components/dash/AdminPlatformPages";
 import { AdminTeachingCatalog } from "@/components/dash/AdminTeachingCatalog";
 import { AdminEmailTemplates } from "@/components/dash/AdminEmailTemplates";
 import { ParentMeetingsPanel } from "@/components/dash/ParentMeetingsPanel";
+import { SchoolHr } from "@/components/dash/SchoolHr";
+import { SchoolReports } from "@/components/dash/SchoolReports";
+import { SchoolExpenses } from "@/components/dash/SchoolExpenses";
+import { SchoolTeacherPay } from "@/components/dash/SchoolTeacherPay";
+import { SchoolLeave } from "@/components/dash/SchoolLeave";
+import { SchoolAccounting } from "@/components/dash/SchoolAccounting";
+import { SchoolHrSettings } from "@/components/dash/SchoolHrSettings";
+import { AdminFrappe } from "@/components/dash/AdminFrappe";
+import { AdminHrFinance } from "@/components/dash/AdminHrFinance";
 
 export const Route = createFileRoute("/dashboard/$page")({
   validateSearch: (search: Record<string, unknown>): { drawer?: "settings" } =>
@@ -60,6 +69,8 @@ function PageView() {
     if (page === "approvals") return <AdminApprovals />;
     if (page === "products") return <AdminProducts />;
     if (page === "settings") return <AdminPlatformSettings />;
+    if (page === "frappe") return <AdminFrappe />;
+    if (page === "hrFinanceAdmin") return <AdminHrFinance />;
     if (page === "teachingCatalog") return <AdminTeachingCatalog />;
     if (page === "emailTemplates") return <AdminEmailTemplates />;
     if (page === "seo") return <AdminSeo />;
@@ -88,6 +99,13 @@ function PageView() {
     if (page === "parents" || page === "families") return <SchoolParents />;
     if (page === "qr") return <SchoolJoinQr />;
     if (page === "finance") return <SchoolFees />;
+    if (page === "expenses") return <SchoolExpenses />;
+    if (page === "reports") return <SchoolReports />;
+    if (page === "hr") return <SchoolHr />;
+    if (page === "teacherPay") return <SchoolTeacherPay />;
+    if (page === "leave") return <SchoolLeave />;
+    if (page === "accounting") return <SchoolAccounting />;
+    if (page === "hrSettings") return <SchoolHrSettings />;
     if (page === "live") return <SchoolLive />;
     if (page === "announcements") return <SchoolAnnouncements />;
     if (page === "enquiries") return <SchoolEnquiries />;

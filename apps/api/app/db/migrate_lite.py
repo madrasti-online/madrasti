@@ -54,6 +54,31 @@ async def ensure_invite_columns(conn: AsyncConnection) -> None:
             await conn.execute(text("CREATE INDEX ix_organisations_join_code ON organisations (join_code)"))
         if "is_featured" not in org_cols:
             await conn.execute(text("ALTER TABLE organisations ADD COLUMN is_featured TINYINT(1) NOT NULL DEFAULT 0"))
+        if "management_demo" not in org_cols:
+            await conn.execute(
+                text("ALTER TABLE organisations ADD COLUMN management_demo TINYINT(1) NOT NULL DEFAULT 0")
+            )
+        hr_org_alters: list[str] = []
+        if "frappe_company" not in org_cols:
+            hr_org_alters.append("ADD COLUMN frappe_company VARCHAR(140) NULL")
+        if "commission_percent" not in org_cols:
+            hr_org_alters.append("ADD COLUMN commission_percent DECIMAL(6,3) NULL")
+        if "payment_gateway_mode" not in org_cols:
+            hr_org_alters.append("ADD COLUMN payment_gateway_mode VARCHAR(16) NOT NULL DEFAULT 'platform'")
+        if "school_stripe_secret" not in org_cols:
+            hr_org_alters.append("ADD COLUMN school_stripe_secret VARCHAR(255) NULL")
+        if "school_stripe_publishable" not in org_cols:
+            hr_org_alters.append("ADD COLUMN school_stripe_publishable VARCHAR(255) NULL")
+        if "school_paypal_client_id" not in org_cols:
+            hr_org_alters.append("ADD COLUMN school_paypal_client_id VARCHAR(255) NULL")
+        if "school_paypal_secret" not in org_cols:
+            hr_org_alters.append("ADD COLUMN school_paypal_secret VARCHAR(255) NULL")
+        if "hr_expiry_notified" not in org_cols:
+            hr_org_alters.append("ADD COLUMN hr_expiry_notified VARCHAR(64) NULL")
+        if "teacher_pay_months_json" not in org_cols:
+            hr_org_alters.append("ADD COLUMN teacher_pay_months_json TEXT NULL")
+        for clause in hr_org_alters:
+            await conn.execute(text(f"ALTER TABLE organisations {clause}"))
         org_profile_alters: list[str] = []
         if "phone" not in org_cols:
             org_profile_alters.append("ADD COLUMN phone VARCHAR(64) NULL")
@@ -256,4 +281,108 @@ async def ensure_invite_columns(conn: AsyncConnection) -> None:
         for clause in user_alters:
             await conn.execute(text(f"ALTER TABLE users {clause}"))
 
-    # teacher_invites / parent_meetings via Base.metadata.create_all when missing
+    fee_cols = await _existing_columns(conn, "fee_invoices")
+    if fee_cols:
+        fee_alters: list[str] = []
+        if "discount_amount" not in fee_cols:
+            fee_alters.append("ADD COLUMN discount_amount DECIMAL(10,2) NOT NULL DEFAULT 0")
+        if "refund_amount" not in fee_cols:
+            fee_alters.append("ADD COLUMN refund_amount DECIMAL(10,2) NOT NULL DEFAULT 0")
+        if "receipt_no" not in fee_cols:
+            fee_alters.append("ADD COLUMN receipt_no VARCHAR(64) NULL")
+        for clause in fee_alters:
+            await conn.execute(text(f"ALTER TABLE fee_invoices {clause}"))
+
+    # teacher_invites / parent_meetings / hr_finance tables via Base.metadata.create_all when missing
+
+    live_cols = await _existing_columns(conn, "live_class_sessions")
+    if live_cols:
+        live_alters: list[str] = []
+        if "tutor_profile_id" not in live_cols:
+            live_alters.append("ADD COLUMN tutor_profile_id INT NULL")
+        if "delivery_mode" not in live_cols:
+            live_alters.append("ADD COLUMN delivery_mode VARCHAR(32) NOT NULL DEFAULT 'online'")
+        if "recording_url" not in live_cols:
+            live_alters.append("ADD COLUMN recording_url VARCHAR(500) NULL")
+        if "offering_id" not in live_cols:
+            live_alters.append("ADD COLUMN offering_id INT NULL")
+        for clause in live_alters:
+            await conn.execute(text(f"ALTER TABLE live_class_sessions {clause}"))
+        if "tutor_profile_id" not in live_cols:
+            await conn.execute(
+                text("CREATE INDEX ix_live_class_sessions_tutor_profile_id ON live_class_sessions (tutor_profile_id)")
+            )
+        if "offering_id" not in live_cols:
+            try:
+                await conn.execute(
+                    text("CREATE INDEX ix_live_class_sessions_offering_id ON live_class_sessions (offering_id)")
+                )
+            except Exception:
+                pass
+        # Allow tutor-only sessions without a school org
+        try:
+            await conn.execute(text("ALTER TABLE live_class_sessions MODIFY COLUMN organisation_id INT NULL"))
+        except Exception:
+            pass
+
+    join_cols = await _existing_columns(conn, "live_class_joins")
+    if join_cols and "access_via" not in join_cols:
+        await conn.execute(text("ALTER TABLE live_class_joins ADD COLUMN access_via VARCHAR(32) NULL"))
+
+    tutor_cols2 = await _existing_columns(conn, "tutor_profiles")
+    if tutor_cols2:
+        if "commission_percent" not in tutor_cols2:
+            await conn.execute(text("ALTER TABLE tutor_profiles ADD COLUMN commission_percent DECIMAL(6,3) NULL"))
+        if "max_free_demos" not in tutor_cols2:
+            await conn.execute(text("ALTER TABLE tutor_profiles ADD COLUMN max_free_demos INT NULL"))
+        if "classroom_password" not in tutor_cols2:
+            await conn.execute(text("ALTER TABLE tutor_profiles ADD COLUMN classroom_password VARCHAR(64) NULL"))
+
+    plat_cols = await _existing_columns(conn, "platform_hr_settings")
+    if plat_cols and "max_free_demos_per_email" not in plat_cols:
+        await conn.execute(
+            text(
+                "ALTER TABLE platform_hr_settings "
+                "ADD COLUMN max_free_demos_per_email INT NOT NULL DEFAULT 2"
+            )
+        )
+    if plat_cols:
+        # Prefer 30% default for Live Classroom economics when still at legacy 0
+        try:
+            await conn.execute(
+                text(
+                    "UPDATE platform_hr_settings SET default_commission_percent = 30 "
+                    "WHERE id = 1 AND default_commission_percent = 0"
+                )
+            )
+        except Exception:
+            pass
+
+    booking_cols = await _existing_columns(conn, "tutor_bookings")
+    if booking_cols:
+        booking_alters: list[str] = []
+        if "assessed_level" not in booking_cols:
+            booking_alters.append("ADD COLUMN assessed_level VARCHAR(64) NULL")
+        if "assessment_notes" not in booking_cols:
+            booking_alters.append("ADD COLUMN assessment_notes TEXT NULL")
+        for clause in booking_alters:
+            await conn.execute(text(f"ALTER TABLE tutor_bookings {clause}"))
+
+    demo_cols = await _existing_columns(conn, "live_class_demo_redemptions")
+    if not demo_cols:
+        await conn.execute(
+            text(
+                """
+                CREATE TABLE IF NOT EXISTS live_class_demo_redemptions (
+                  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                  email VARCHAR(255) NOT NULL,
+                  tutor_profile_id INT NULL,
+                  session_id INT NULL,
+                  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                  INDEX ix_live_demo_email (email),
+                  INDEX ix_live_demo_tutor (tutor_profile_id),
+                  INDEX ix_live_demo_session (session_id)
+                )
+                """
+            )
+        )

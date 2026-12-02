@@ -14,15 +14,15 @@ import { SvgXml } from "react-native-svg";
 
 const LOGO_LOCKUP = require("../../assets/splash/logo-lockup-boot.png");
 
-/** Brand splash palette from the design kit / reference mock. */
+/** Brand splash palette — white ground, teal + gold accents (icon language). */
 export const splashColors = {
   background: "#FFFFFF",
-  teal: "#117A83",
+  teal: "#11818F",
   navy: "#0E3A47",
-  gold: "#D9B675",
+  gold: "#E5B445",
   muted: "#6B818A",
-  peach: "#F2C4AE",
-  mist: "#BCE0E2",
+  peach: "#BCE0E2",
+  mist: "#E8F4F6",
 } as const;
 
 const CORNER_TL = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 260" fill="none">

@@ -2,21 +2,40 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   BookOpen,
-  Calendar,
+  Calendar as CalendarIcon,
   Bell,
   RefreshCw,
   Users,
   Wallet,
   ClipboardList,
   ArrowRight,
+  Clock,
   type LucideIcon,
 } from "lucide-react";
+import { format, isSameDay, startOfDay } from "date-fns";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+
+function asDate(value: unknown): Date | null {
+  if (!value) return null;
+  try {
+    const d = typeof value === "string" || typeof value === "number" ? new Date(value) : value instanceof Date ? value : null;
+    if (!d || Number.isNaN(d.getTime())) return null;
+    return d;
+  } catch {
+    return null;
+  }
+}
+
+function timeLabel(d: Date | null): string {
+  if (!d) return "—";
+  return format(d, "HH:mm");
+}
 
 type GlanceCard = {
   key: string;
@@ -52,19 +71,23 @@ export function TutorHome() {
   const [bookings, setBookings] = useState<Record<string, unknown>[]>([]);
   const [meetings, setMeetings] = useState<Record<string, unknown>[]>([]);
   const [classes, setClasses] = useState<Record<string, unknown>[]>([]);
+  const [calendarSessions, setCalendarSessions] = useState<Record<string, unknown>[]>([]);
   const [notifications, setNotifications] = useState<Record<string, unknown>[]>([]);
   const [studentsN, setStudentsN] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [goLiveBusy, setGoLiveBusy] = useState(false);
+  const [selectedDay, setSelectedDay] = useState<Date>(() => startOfDay(new Date()));
 
   const load = async () => {
     setLoading(true);
-    const [pr, bk, mt, of, nf, st] = await Promise.all([
+    const [pr, bk, mt, of, nf, st, cal] = await Promise.all([
       fetch(`${API_BASE}/modules/ops/tutor/profit`, { headers: headers() }),
       fetch(`${API_BASE}/modules/ops/tutor/bookings`, { headers: headers() }),
       fetch(`${API_BASE}/modules/ops/meetings/mine`, { headers: headers() }),
       fetch(`${API_BASE}/modules/ops/tutor/offerings`, { headers: headers() }),
       fetch(`${API_BASE}/modules/learning/notifications?limit=8`, { headers: headers() }),
       fetch(`${API_BASE}/modules/ops/tutor/students`, { headers: headers() }),
+      fetch(`${API_BASE}/modules/classroom/tutor/calendar?weeks=4`, { headers: headers() }),
     ]);
     if (pr.ok) setProfit((await pr.json()) as Record<string, unknown>);
     if (bk.ok) setBookings(((await bk.json()) as Record<string, unknown>[]) || []);
@@ -72,7 +95,56 @@ export function TutorHome() {
     if (of.ok) setClasses(((await of.json()) as Record<string, unknown>[]) || []);
     if (nf.ok) setNotifications(((await nf.json()) as Record<string, unknown>[]) || []);
     if (st.ok) setStudentsN((((await st.json()) as unknown[]) || []).length);
+    if (cal.ok) {
+      const agenda = (await cal.json()) as { sessions?: Record<string, unknown>[] };
+      setCalendarSessions(agenda.sessions || []);
+    }
     setLoading(false);
+  };
+
+  const openSession = async (sessionId: number) => {
+    try {
+      const res = await fetch(`${API_BASE}/modules/classroom/sessions/${sessionId}/join`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({ role: "teacher" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const detail =
+          typeof (data as { detail?: unknown }).detail === "string"
+            ? (data as { detail: string }).detail
+            : `Join failed (${res.status})`;
+        throw new Error(detail);
+      }
+      const url = (data as { classroom_url?: string }).classroom_url;
+      if (!url) throw new Error("No classroom URL");
+      window.open(url, "_blank", "noopener,noreferrer");
+      toast.success("Opening classroom…");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Join failed");
+    }
+  };
+
+  const goLive = async (offeringId: number, title?: string) => {
+    setGoLiveBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/classroom/tutor/start`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({ offering_id: offeringId, title: title || "Live class" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof (data as { detail?: string }).detail === "string" ? (data as { detail: string }).detail : "Go live failed");
+      const url = (data as { classroom_url?: string }).classroom_url;
+      if (url) window.open(url, "_blank", "noopener,noreferrer");
+      toast.success(`Live · Session #${(data as { session_id?: number; id?: number }).session_id || (data as { id?: number }).id}`);
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Go live failed");
+    } finally {
+      setGoLiveBusy(false);
+    }
   };
 
   useEffect(() => {
@@ -83,8 +155,76 @@ export function TutorHome() {
   }, []);
 
   const pending = bookings.filter((b) => b.status === "Pending");
-  const upcomingMeetings = meetings.slice(0, 5);
+  const calendarMeetings = useMemo(
+    () =>
+      meetings.filter((m) => {
+        const st = String(m.status || "");
+        return st === "Confirmed" || st === "Pending";
+      }),
+    [meetings],
+  );
+  const liveNow = calendarSessions.filter((s) => s.status === "live").slice(0, 8);
   const liveClasses = classes.filter((c) => c.status === "Live").slice(0, 6);
+
+  const busyDays = useMemo(() => {
+    const days: Date[] = [];
+    for (const s of calendarSessions) {
+      const d = asDate(s.scheduled_start) || (s.status === "live" ? new Date() : null);
+      if (d) days.push(startOfDay(d));
+    }
+    for (const m of calendarMeetings) {
+      const d = asDate(m.starts_at);
+      if (d) days.push(startOfDay(d));
+    }
+    return days;
+  }, [calendarSessions, calendarMeetings]);
+
+  const dayAgenda = useMemo(() => {
+    type Item = {
+      key: string;
+      kind: "session" | "meeting";
+      title: string;
+      subtitle: string;
+      status: string;
+      starts: Date | null;
+      sort: number;
+      raw: Record<string, unknown>;
+    };
+    const items: Item[] = [];
+    for (const s of calendarSessions) {
+      const starts = asDate(s.scheduled_start) || (s.status === "live" ? new Date() : null);
+      if (!starts || !isSameDay(starts, selectedDay)) continue;
+      items.push({
+        key: `s-${String(s.id)}`,
+        kind: "session",
+        title: String(s.title || "Class"),
+        subtitle: `Class #${String(s.class_id || s.offering_id || "—")} · Session #${String(s.session_id || s.id)}`,
+        status: String(s.status || "scheduled"),
+        starts,
+        sort: starts.getTime(),
+        raw: s,
+      });
+    }
+    for (const m of calendarMeetings) {
+      const starts = asDate(m.starts_at);
+      if (!starts || !isSameDay(starts, selectedDay)) continue;
+      const isAssess = String(m.note || "").toLowerCase().startsWith("assessment");
+      items.push({
+        key: `m-${String(m.id)}`,
+        kind: "meeting",
+        title: isAssess
+          ? `Assessment · ${String(m.child_name || m.parent_email || "Meeting")}`
+          : String(m.child_name || m.parent_email || "Meeting"),
+        subtitle: `${String(m.format || "Online")}${m.note ? ` · ${String(m.note)}` : ""}`,
+        status: String(m.status || "Pending"),
+        starts,
+        sort: starts.getTime(),
+        raw: m,
+      });
+    }
+    items.sort((a, b) => a.sort - b.sort);
+    return items;
+  }, [calendarSessions, calendarMeetings, selectedDay]);
   const currency = String(profit?.currency || "GBP");
   const confirmed = Number(profit?.confirmed_bookings ?? 0);
   const pendingN = Number(profit?.pending_bookings ?? pending.length);
@@ -317,57 +457,148 @@ export function TutorHome() {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border bg-card p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2 font-semibold">
-              <Calendar className="h-4 w-4 text-primary" /> Calendar · meetings
-            </div>
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/dashboard/$page" params={{ page: "availability" }}>Availability</Link>
-            </Button>
+      <div className="rounded-2xl border bg-card p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 font-semibold">
+            <CalendarIcon className="h-4 w-4 text-primary" /> Calendar · click a day
           </div>
-          <div className="space-y-2">
-            {upcomingMeetings.map((m) => (
-              <div key={String(m.id)} className="rounded-xl border bg-background px-3 py-2 text-sm">
-                <div className="font-medium">{String(m.child_name || m.parent_email || "Meeting")}</div>
-                <div className="text-xs text-muted-foreground">
-                  {m.starts_at ? new Date(String(m.starts_at)).toLocaleString() : "—"} · {String(m.format || "")} · {String(m.status || "")}
-                </div>
-              </div>
-            ))}
-            {!upcomingMeetings.length && (
-              <p className="rounded-xl border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
-                No meetings yet — send one from Availability.
-              </p>
-            )}
+          <div className="flex gap-2">
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/dashboard/$page" params={{ page: "live" }}>Live classroom</Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/dashboard/$page" params={{ page: "classes" }}>Classes</Link>
+            </Button>
           </div>
         </div>
 
-        <div className="rounded-2xl border bg-card p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2 font-semibold">
-              <BookOpen className="h-4 w-4 text-primary" /> Live classes
-            </div>
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/dashboard/$page" params={{ page: "classes" }}>Manage</Link>
-            </Button>
+        {liveNow.length > 0 && (
+          <div className="mb-4 space-y-2">
+            <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Live now</div>
+            {liveNow.map((s) => (
+              <div key={`live-${String(s.id)}`} className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-3 py-2 text-sm">
+                <div className="min-w-0">
+                  <div className="truncate font-medium">{String(s.title)}</div>
+                  <div className="text-xs text-muted-foreground">
+                    Class #{String(s.class_id || s.offering_id || "—")} · Session #{String(s.session_id || s.id)}
+                  </div>
+                </div>
+                <Button size="sm" onClick={() => void openSession(Number(s.session_id || s.id))}>
+                  Open
+                </Button>
+              </div>
+            ))}
           </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {liveClasses.map((c) => (
-              <div key={String(c.id)} className="rounded-xl border bg-background px-3 py-2 text-sm">
-                <div className="font-medium">{String(c.title)}</div>
+        )}
+
+        <div className="grid gap-4 lg:grid-cols-[auto_1fr]">
+          <div className="rounded-xl border bg-background p-1">
+            <Calendar
+              mode="single"
+              selected={selectedDay}
+              onSelect={(d) => d && setSelectedDay(startOfDay(d))}
+              modifiers={{ busy: busyDays }}
+              modifiersClassNames={{
+                busy: "relative after:absolute after:bottom-1 after:left-1/2 after:h-1.5 after:w-1.5 after:-translate-x-1/2 after:rounded-full after:bg-primary",
+              }}
+              className="[--cell-size:2.4rem]"
+            />
+            <div className="flex items-center gap-3 border-t px-3 py-2 text-[11px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-primary" /> Has classes / assessments
+              </span>
+            </div>
+          </div>
+
+          <div className="min-w-0 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-sm font-semibold">{format(selectedDay, "EEEE d MMMM")}</div>
                 <div className="text-xs text-muted-foreground">
-                  {String(c.schedule || c.level || "—")}
-                  {c.price_gbp != null ? ` · £${c.price_gbp}` : ""}
+                  {dayAgenda.length ? `${dayAgenda.length} item${dayAgenda.length === 1 ? "" : "s"}` : "Nothing scheduled"}
+                </div>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setSelectedDay(startOfDay(new Date()))}
+              >
+                Today
+              </Button>
+            </div>
+
+            {dayAgenda.map((item) => (
+              <div
+                key={item.key}
+                className={`flex items-start justify-between gap-3 rounded-xl border px-3 py-2.5 text-sm ${
+                  item.status === "live" || item.status === "Confirmed"
+                    ? "border-emerald-500/30 bg-emerald-500/5"
+                    : item.status === "Pending"
+                      ? "border-amber-500/30 bg-amber-500/5"
+                      : "bg-background"
+                }`}
+              >
+                <div className="flex min-w-0 gap-3">
+                  <div className="flex w-14 shrink-0 flex-col items-center justify-center rounded-lg bg-muted/60 px-1 py-1.5">
+                    <Clock className="mb-0.5 h-3 w-3 text-muted-foreground" />
+                    <span className="text-xs font-semibold tabular-nums">{timeLabel(item.starts)}</span>
+                  </div>
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">{item.title}</div>
+                    <div className="truncate text-xs text-muted-foreground">{item.subtitle}</div>
+                    <div className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      {item.kind === "meeting" ? "Assessment / meeting" : "Class session"} · {item.status}
+                    </div>
+                  </div>
+                </div>
+                <div className="shrink-0">
+                  {item.kind === "session" && item.status === "live" ? (
+                    <Button size="sm" onClick={() => void openSession(Number(item.raw.session_id || item.raw.id))}>
+                      Open
+                    </Button>
+                  ) : null}
+                  {item.kind === "session" && item.status === "scheduled" && (item.raw.offering_id || item.raw.class_id) ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={goLiveBusy}
+                      onClick={() => void goLive(Number(item.raw.offering_id || item.raw.class_id), String(item.raw.title || ""))}
+                    >
+                      Go live
+                    </Button>
+                  ) : null}
+                  {item.kind === "meeting" && item.status === "Confirmed" && item.raw.online_url ? (
+                    <Button size="sm" variant="outline" onClick={() => window.open(String(item.raw.online_url), "_blank")}>
+                      Join
+                    </Button>
+                  ) : null}
                 </div>
               </div>
             ))}
-            {!liveClasses.length && (
-              <p className="col-span-2 rounded-xl border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
-                No live classes yet.
+
+            {!dayAgenda.length && (
+              <p className="rounded-xl border border-dashed px-3 py-8 text-center text-sm text-muted-foreground">
+                No classes or assessment meetings on this day. Dots on the calendar mark busy days.
               </p>
             )}
+
+            <div className="pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your classes</div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {liveClasses.map((c) => (
+                <div key={String(c.id)} className="rounded-xl border bg-background px-3 py-2 text-sm">
+                  <div className="font-medium">#{String(c.id)} · {String(c.title)}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {String(c.schedule || c.level || "—")}
+                    {c.price_gbp != null ? ` · £${c.price_gbp}` : ""}
+                  </div>
+                </div>
+              ))}
+              {!liveClasses.length && (
+                <p className="col-span-2 rounded-xl border border-dashed px-3 py-4 text-center text-sm text-muted-foreground">
+                  No classes yet.
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </div>

@@ -1,0 +1,199 @@
+"""Management and HR & Finance gates.
+
+Free directory listing stays public. School tools and parent/student connection
+open only for the demo school or an active paid subscription that has not expired.
+HR & Finance can be subscribed independently via the hr_finance package option.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import date
+
+from fastapi import HTTPException
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import Membership, MembershipRole, Organisation, SchoolSubscription, SubscriptionPackage, User
+
+DEMO_ADMIN_EMAIL = "school@madrasti.online"
+# School 1 in the demo pack, plus the soft-launch school signed in as school@madrasti.online.
+DEMO_SLUGS = {"test-noor"}
+LOCKED_DETAIL = "Management subscription required. The public listing stays available."
+HR_LOCKED_DETAIL = "HR & Finance subscription required."
+HR_EXPORT_DETAIL = "HR & Finance subscription expired. Export-only access."
+
+
+def _package_options(pkg: SubscriptionPackage | None) -> list[str]:
+    if pkg is None or not pkg.options_json:
+        return []
+    try:
+        parsed = json.loads(pkg.options_json)
+        if isinstance(parsed, list):
+            return [str(x) for x in parsed]
+    except json.JSONDecodeError:
+        return []
+    return []
+
+
+def _is_management_package(pkg: SubscriptionPackage | None) -> bool:
+    if pkg is None:
+        return False
+    if (pkg.code or "").strip().lower() == "free_listing":
+        return False
+    opts = _package_options(pkg)
+    if "school_app" in opts or "parent_app" in opts:
+        return True
+    return float(pkg.price_gbp or 0) > 0
+
+
+def _is_hr_finance_package(pkg: SubscriptionPackage | None) -> bool:
+    if pkg is None:
+        return False
+    opts = _package_options(pkg)
+    if "hr_finance" in opts:
+        return True
+    # Paid management packages include HR & Finance until packages are split.
+    return _is_management_package(pkg)
+
+
+def _subscription_current(sub: SchoolSubscription, today: date) -> bool:
+    if sub.status not in ("Active", "Trial"):
+        return False
+    raw = (sub.renews_on or "").strip()
+    if not raw:
+        return True
+    try:
+        renews = date.fromisoformat(raw[:10])
+    except ValueError:
+        return False
+    return renews >= today
+
+
+def _days_until_renewal(sub: SchoolSubscription, today: date) -> int | None:
+    raw = (sub.renews_on or "").strip()
+    if not raw:
+        return None
+    try:
+        renews = date.fromisoformat(raw[:10])
+    except ValueError:
+        return None
+    return (renews - today).days
+
+
+async def _demo_open(db: AsyncSession, org: Organisation) -> bool:
+    if (org.slug or "") in DEMO_SLUGS or bool(getattr(org, "management_demo", False)):
+        return True
+    demo = (
+        await db.execute(
+            select(User.id)
+            .join(Membership, Membership.user_id == User.id)
+            .where(
+                Membership.organisation_id == org.id,
+                Membership.role == MembershipRole.school_admin,
+                func.lower(User.email) == DEMO_ADMIN_EMAIL,
+            )
+            .limit(1)
+        )
+    ).first()
+    return demo is not None
+
+
+async def _latest_subscription(db: AsyncSession, org_id: int) -> SchoolSubscription | None:
+    return (
+        await db.execute(
+            select(SchoolSubscription)
+            .where(SchoolSubscription.organisation_id == org_id)
+            .order_by(SchoolSubscription.updated_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
+async def management_open(db: AsyncSession, org: Organisation) -> bool:
+    if await _demo_open(db, org):
+        return True
+    sub = await _latest_subscription(db, org.id)
+    if sub is None or not _subscription_current(sub, date.today()):
+        return False
+    if sub.package_id:
+        pkg = await db.get(SubscriptionPackage, sub.package_id)
+        return _is_management_package(pkg)
+    return float(sub.amount_gbp or 0) > 0
+
+
+async def require_management(db: AsyncSession, org: Organisation) -> None:
+    if not await management_open(db, org):
+        raise HTTPException(status_code=403, detail=LOCKED_DETAIL)
+
+
+async def hr_finance_status(db: AsyncSession, org: Organisation) -> dict:
+    """open | export_only | locked."""
+    today = date.today()
+    if await _demo_open(db, org):
+        return {"mode": "open", "open": True, "export_only": False, "days_left": None, "demo": True}
+    sub = await _latest_subscription(db, org.id)
+    if sub is None:
+        return {"mode": "locked", "open": False, "export_only": False, "days_left": None, "demo": False}
+    pkg = await db.get(SubscriptionPackage, sub.package_id) if sub.package_id else None
+    if not _is_hr_finance_package(pkg) and not (sub.package_id is None and float(sub.amount_gbp or 0) > 0):
+        return {"mode": "locked", "open": False, "export_only": False, "days_left": None, "demo": False}
+    days = _days_until_renewal(sub, today)
+    if _subscription_current(sub, today):
+        return {
+            "mode": "open",
+            "open": True,
+            "export_only": False,
+            "days_left": days,
+            "demo": False,
+            "renews_on": sub.renews_on,
+            "status": sub.status,
+        }
+    # Expired but previously had HR & Finance → export only
+    return {
+        "mode": "export_only",
+        "open": False,
+        "export_only": True,
+        "days_left": days,
+        "demo": False,
+        "renews_on": sub.renews_on,
+        "status": sub.status,
+    }
+
+
+async def hr_finance_open(db: AsyncSession, org: Organisation) -> bool:
+    status = await hr_finance_status(db, org)
+    return bool(status.get("open"))
+
+
+async def require_hr_finance(db: AsyncSession, org: Organisation, *, allow_export: bool = False) -> dict:
+    status = await hr_finance_status(db, org)
+    if status["mode"] == "open":
+        return status
+    if allow_export and status["mode"] == "export_only":
+        return status
+    if status["mode"] == "export_only":
+        raise HTTPException(status_code=403, detail=HR_EXPORT_DETAIL)
+    raise HTTPException(status_code=403, detail=HR_LOCKED_DETAIL)
+
+
+ONLINE_CLASSES_LOCKED = "Live Classroom subscription required for this school."
+
+
+async def online_classes_open(db: AsyncSession, org: Organisation) -> bool:
+    """Schools need online_classes on an active paid/demo package. Tutors do not use this gate."""
+    if await _demo_open(db, org):
+        return True
+    if not await management_open(db, org):
+        return False
+    sub = await _latest_subscription(db, org.id)
+    if sub is None:
+        return False
+    pkg = await db.get(SubscriptionPackage, sub.package_id) if sub.package_id else None
+    opts = _package_options(pkg)
+    return "online_classes" in opts
+
+
+async def require_online_classes(db: AsyncSession, org: Organisation) -> None:
+    if not await online_classes_open(db, org):
+        raise HTTPException(status_code=403, detail=ONLINE_CLASSES_LOCKED)

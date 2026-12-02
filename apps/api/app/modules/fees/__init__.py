@@ -1,3 +1,4 @@
+import secrets
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Literal
@@ -8,14 +9,17 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_current_user
+from app.core.management_access import hr_finance_open, management_open, require_management
 from app.db.session import get_db
 from app.models import (
     FeeInvoice,
     GlobalRole,
     MembershipRole,
     Organisation,
+    SchoolExpense,
     User,
 )
+from app.models.expense import EXPENSE_CATEGORIES, EXPENSE_METHODS
 from app.modules.registry import ModuleSpec, register_module
 from app.services.currency import format_money, normalize_currency
 from app.services.email import send_email
@@ -34,6 +38,18 @@ STAFF_ROLES = {
     MembershipRole.teacher,
     MembershipRole.accountant,
 }
+LEDGER_ROLES = {
+    MembershipRole.school_admin,
+    MembershipRole.school_manager,
+    MembershipRole.accountant,
+}
+
+
+def _require_ledger(user: User) -> None:
+    if user.global_role == GlobalRole.platform_admin:
+        return
+    if not any(m.role in LEDGER_ROLES for m in (user.memberships or [])):
+        raise HTTPException(status_code=403, detail="School accounts only")
 
 
 class InvoiceBody(BaseModel):
@@ -77,6 +93,8 @@ async def _org_for_staff(db: AsyncSession, user: User, organisation_id: int | No
     org = (await db.execute(select(Organisation).where(Organisation.id == oid))).scalar_one_or_none()
     if org is None:
         raise HTTPException(status_code=404, detail="Organisation not found")
+    if not (await management_open(db, org) or await hr_finance_open(db, org)):
+        await require_management(db, org)
     return org
 
 
@@ -89,6 +107,9 @@ def _invoice_out(inv: FeeInvoice, school_name: str | None = None) -> dict:
     if status == "Due" and inv.due_on and inv.due_on < date.today():
         status = "Overdue"
     cur = _invoice_currency(inv)
+    discount = float(getattr(inv, "discount_amount", 0) or 0)
+    refund = float(getattr(inv, "refund_amount", 0) or 0)
+    net = max(float(inv.amount_gbp or 0) - discount, 0)
     return {
         "id": inv.id,
         "invoice_no": inv.invoice_no,
@@ -99,8 +120,12 @@ def _invoice_out(inv: FeeInvoice, school_name: str | None = None) -> dict:
         "student_name": inv.student_name,
         "description": inv.description,
         "amount_gbp": float(inv.amount_gbp),
+        "discount_amount": discount,
+        "refund_amount": refund,
+        "net_amount": net,
         "currency": cur,
-        "amount_label": format_money(inv.amount_gbp, cur),
+        "amount_label": format_money(net, cur),
+        "receipt_no": getattr(inv, "receipt_no", None),
         "due_on": inv.due_on.isoformat() if inv.due_on else None,
         "status": status,
         "payment_provider": inv.payment_provider,
@@ -233,7 +258,11 @@ def register(router: APIRouter) -> None:
                 .order_by(FeeInvoice.created_at.desc())
             )
         ).all()
-        return [_invoice_out(inv, org.name) for inv, org in rows]
+        out = []
+        for inv, org in rows:
+            if await management_open(db, org):
+                out.append(_invoice_out(inv, org.name))
+        return out
 
     @router.post("/invoices/{invoice_id}/pay", status_code=201)
     async def pay_invoice(
@@ -257,6 +286,8 @@ def register(router: APIRouter) -> None:
         org = (
             await db.execute(select(Organisation).where(Organisation.id == inv.organisation_id))
         ).scalar_one_or_none()
+        if org is None or not await management_open(db, org):
+            raise HTTPException(status_code=403, detail="This school is not accepting payments right now")
         use_payment_config(await payment_config_dict(db))
         try:
             session = create_payment_session(
@@ -330,18 +361,239 @@ def register(router: APIRouter) -> None:
         inv.status = "Paid"
         inv.payment_provider = payload.provider
         inv.paid_at = datetime.now(timezone.utc)
+        if not getattr(inv, "receipt_no", None):
+            inv.receipt_no = f"RCP-{inv.organisation_id}-{inv.id}-{int(datetime.now(timezone.utc).timestamp()) % 100000}"
+        # Commission record (platform default or school override)
+        try:
+            from app.models import FeeCommission, PlatformHrSettings
+
+            settings_row = await db.get(PlatformHrSettings, 1)
+            default_pct = Decimal(str(settings_row.default_commission_percent)) if settings_row else Decimal("0")
+            pct = (
+                Decimal(str(org.commission_percent))
+                if org is not None and getattr(org, "commission_percent", None) is not None
+                else default_pct
+            )
+            gross = Decimal(str(inv.amount_gbp or 0)) - Decimal(str(getattr(inv, "discount_amount", 0) or 0))
+            if gross < 0:
+                gross = Decimal("0")
+            commission_amount = (gross * pct / Decimal("100")).quantize(Decimal("0.01"))
+            db.add(
+                FeeCommission(
+                    organisation_id=inv.organisation_id,
+                    invoice_id=inv.id,
+                    payment_ref=inv.payment_ref,
+                    gross_amount=gross,
+                    commission_percent=pct,
+                    commission_amount=commission_amount,
+                    net_amount=gross - commission_amount,
+                    currency=_invoice_currency(inv),
+                    status="Recorded",
+                )
+            )
+        except Exception:
+            pass
         await db.commit()
         await db.refresh(inv)
+        net = Decimal(str(inv.amount_gbp or 0)) - Decimal(str(getattr(inv, "discount_amount", 0) or 0))
         send_email(
             to=inv.payer_email,
             subject=f"Payment received — {inv.invoice_no}",
             body=(
                 f"Hello {inv.family_name},\n\n"
-                f"We received {format_money(inv.amount_gbp, _invoice_currency(inv))} for {inv.description}.\n"
+                f"We received {format_money(net, _invoice_currency(inv))} for {inv.description}.\n"
+                f"Receipt: {inv.receipt_no}\n"
                 f"Thank you.\n\n— Madrasti\n"
             ),
         )
         return {**_invoice_out(inv, org.name if org else None), "message": "Fee payment confirmed"}
+
+    class DiscountBody(BaseModel):
+        discount_amount: Decimal = Field(ge=0)
+
+    class RefundBody(BaseModel):
+        refund_amount: Decimal = Field(gt=0)
+        notes: str | None = None
+
+    @router.post("/invoices/{invoice_id}/discount")
+    async def apply_discount(
+        invoice_id: int,
+        payload: DiscountBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        org = await _org_for_staff(db, user, None)
+        inv = await db.get(FeeInvoice, invoice_id)
+        if inv is None or inv.organisation_id != org.id:
+            raise HTTPException(status_code=404, detail="Invoice not found")
+        if inv.status == "Paid":
+            raise HTTPException(status_code=400, detail="Cannot discount a paid invoice")
+        if payload.discount_amount > inv.amount_gbp:
+            raise HTTPException(status_code=400, detail="Discount exceeds invoice amount")
+        inv.discount_amount = payload.discount_amount
+        await db.commit()
+        await db.refresh(inv)
+        return _invoice_out(inv, org.name)
+
+    @router.post("/invoices/{invoice_id}/refund")
+    async def refund_invoice(
+        invoice_id: int,
+        payload: RefundBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        org = await _org_for_staff(db, user, None)
+        inv = await db.get(FeeInvoice, invoice_id)
+        if inv is None or inv.organisation_id != org.id:
+            raise HTTPException(status_code=404, detail="Invoice not found")
+        if inv.status != "Paid":
+            raise HTTPException(status_code=400, detail="Only paid invoices can be refunded")
+        net = Decimal(str(inv.amount_gbp or 0)) - Decimal(str(getattr(inv, "discount_amount", 0) or 0))
+        if payload.refund_amount > net:
+            raise HTTPException(status_code=400, detail="Refund exceeds paid amount")
+        inv.refund_amount = payload.refund_amount
+        inv.status = "Refunded"
+        if payload.notes:
+            inv.notes = ((inv.notes or "") + f"\nRefund: {payload.notes}").strip()
+        await db.commit()
+        await db.refresh(inv)
+        return _invoice_out(inv, org.name)
+
+    class ExpenseBody(BaseModel):
+        expense_on: date
+        category: str = Field(min_length=1, max_length=32)
+        payee: str = Field(min_length=1, max_length=200)
+        description: str = Field(min_length=1, max_length=500)
+        amount: Decimal = Field(gt=0)
+        payment_method: str = "Bank transfer"
+        reference: str | None = Field(default=None, max_length=120)
+        notes: str | None = None
+
+    class ExpensePatch(BaseModel):
+        expense_on: date | None = None
+        category: str | None = Field(default=None, max_length=32)
+        payee: str | None = Field(default=None, max_length=200)
+        description: str | None = Field(default=None, max_length=500)
+        amount: Decimal | None = Field(default=None, gt=0)
+        payment_method: str | None = None
+        reference: str | None = None
+        notes: str | None = None
+
+    def _expense_out(row: SchoolExpense) -> dict:
+        cur = normalize_currency(row.currency)
+        return {
+            "id": row.id,
+            "expense_no": row.expense_no,
+            "expense_on": row.expense_on.isoformat(),
+            "category": row.category,
+            "payee": row.payee,
+            "description": row.description,
+            "amount": float(row.amount),
+            "currency": cur,
+            "amount_label": format_money(row.amount, cur),
+            "payment_method": row.payment_method,
+            "reference": row.reference,
+            "notes": row.notes,
+            "created_at": row.created_at.isoformat() if row.created_at else None,
+        }
+
+    def _check_expense(category: str, method: str) -> None:
+        if category not in EXPENSE_CATEGORIES:
+            raise HTTPException(status_code=400, detail="Choose a category")
+        if method not in EXPENSE_METHODS:
+            raise HTTPException(status_code=400, detail="Choose a payment method")
+
+    @router.get("/expenses/categories")
+    async def expense_categories() -> dict:
+        return {"categories": list(EXPENSE_CATEGORIES), "methods": list(EXPENSE_METHODS)}
+
+    @router.get("/expenses")
+    async def list_expenses(
+        organisation_id: int | None = None,
+        category: str | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> list[dict]:
+        _require_ledger(user)
+        org = await _org_for_staff(db, user, organisation_id)
+        stmt = (
+            select(SchoolExpense)
+            .where(SchoolExpense.organisation_id == org.id)
+            .order_by(SchoolExpense.expense_on.desc(), SchoolExpense.id.desc())
+        )
+        if category:
+            stmt = stmt.where(SchoolExpense.category == category)
+        rows = (await db.execute(stmt)).scalars().all()
+        return [_expense_out(row) for row in rows]
+
+    @router.post("/expenses", status_code=201)
+    async def create_expense(
+        payload: ExpenseBody,
+        organisation_id: int | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        _require_ledger(user)
+        org = await _org_for_staff(db, user, organisation_id)
+        _check_expense(payload.category, payload.payment_method)
+        row = SchoolExpense(
+            organisation_id=org.id,
+            expense_no=f"EXP-{org.id}-{secrets.token_hex(3).upper()}",
+            expense_on=payload.expense_on,
+            category=payload.category,
+            payee=payload.payee.strip(),
+            description=payload.description.strip(),
+            amount=payload.amount,
+            currency=normalize_currency(getattr(org, "currency", None)),
+            payment_method=payload.payment_method,
+            reference=(payload.reference or "").strip() or None,
+            notes=(payload.notes or "").strip() or None,
+            created_by_user_id=user.id,
+        )
+        db.add(row)
+        await db.commit()
+        await db.refresh(row)
+        return _expense_out(row)
+
+    @router.patch("/expenses/{expense_id}")
+    async def update_expense(
+        expense_id: int,
+        payload: ExpensePatch,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        _require_ledger(user)
+        org = await _org_for_staff(db, user, None)
+        row = await db.get(SchoolExpense, expense_id)
+        if row is None or row.organisation_id != org.id:
+            raise HTTPException(status_code=404, detail="Expense not found")
+        data = payload.model_dump(exclude_unset=True)
+        category = data.get("category", row.category)
+        method = data.get("payment_method", row.payment_method)
+        _check_expense(category, method)
+        for key, value in data.items():
+            if isinstance(value, str):
+                value = value.strip()
+                if key in ("reference", "notes") and value == "":
+                    value = None
+            setattr(row, key, value)
+        await db.commit()
+        await db.refresh(row)
+        return _expense_out(row)
+
+    @router.delete("/expenses/{expense_id}", status_code=204)
+    async def delete_expense(
+        expense_id: int,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> None:
+        _require_ledger(user)
+        org = await _org_for_staff(db, user, None)
+        row = await db.get(SchoolExpense, expense_id)
+        if row is None or row.organisation_id != org.id:
+            raise HTTPException(status_code=404, detail="Expense not found")
+        await db.delete(row)
+        await db.commit()
 
 
 register_module(

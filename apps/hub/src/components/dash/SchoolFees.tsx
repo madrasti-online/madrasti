@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Plus, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
@@ -13,6 +14,8 @@ type Invoice = {
   student_name?: string | null;
   description: string;
   amount_label: string;
+  amount_gbp?: number;
+  receipt_no?: string | null;
   due_on?: string | null;
   status: string;
 };
@@ -28,18 +31,23 @@ type Summary = {
   overdue_label?: string;
 };
 
+const emptyForm = {
+  family_name: "",
+  payer_email: "",
+  student_name: "",
+  description: "",
+  amount_gbp: "",
+  due_on: "",
+};
+
 export function SchoolFees() {
   const [rows, setRows] = useState<Invoice[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({
-    family_name: "",
-    payer_email: "",
-    student_name: "",
-    description: "",
-    amount_gbp: "",
-    due_on: "",
-  });
+  const [open, setOpen] = useState(false);
+  const [discountOpen, setDiscountOpen] = useState<Invoice | null>(null);
+  const [discountAmount, setDiscountAmount] = useState("");
+  const [form, setForm] = useState(emptyForm);
 
   const headers = (): HeadersInit => {
     const h: Record<string, string> = { "Content-Type": "application/json" };
@@ -83,12 +91,56 @@ export function SchoolFees() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `Create failed (${res.status})`);
+      if (!res.ok) throw new Error(data.detail || "Create failed");
       toast.success(`Created ${data.invoice_no}`);
-      setForm({ family_name: "", payer_email: "", student_name: "", description: "", amount_gbp: "", due_on: "" });
+      setForm(emptyForm);
+      setOpen(false);
       await load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Create failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const applyDiscount = async () => {
+    if (!discountOpen) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/fees/invoices/${discountOpen.id}/discount`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({ discount_amount: discountAmount || "0" }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Discount failed");
+      toast.success("Discount applied");
+      setDiscountOpen(null);
+      setDiscountAmount("");
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Discount failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const refund = async (row: Invoice) => {
+    const raw = window.prompt(`Refund amount for ${row.invoice_no}`, String(row.amount_gbp ?? ""));
+    if (raw == null) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/fees/invoices/${row.id}/refund`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({ refund_amount: raw }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Refund failed");
+      toast.success("Refund recorded");
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Refund failed");
     } finally {
       setBusy(false);
     }
@@ -98,12 +150,17 @@ export function SchoolFees() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Finance</h1>
-          <p className="mt-1 text-sm text-muted-foreground">School fee invoices — parents pay online via Stripe, PayPal, or simulate.</p>
+          <h1 className="text-3xl font-bold">Student fees</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Invoices parents pay online.</p>
         </div>
-        <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>
-          <RefreshCw className="h-4 w-4" /> Refresh
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>
+            <RefreshCw className="h-4 w-4" /> Refresh
+          </Button>
+          <Button onClick={() => { setForm(emptyForm); setOpen(true); }}>
+            <Plus className="h-4 w-4" /> Create invoice
+          </Button>
+        </div>
       </div>
 
       {summary ? (
@@ -122,24 +179,6 @@ export function SchoolFees() {
         </div>
       ) : null}
 
-      <div className="rounded-2xl border bg-card p-4">
-        <h2 className="font-semibold">Create invoice</h2>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Amounts use the school currency{summary?.currency ? ` (${summary.currency.toUpperCase()})` : ""}. Changing currency later does not convert old invoices.
-        </p>
-        <div className="mt-3 grid gap-2 sm:grid-cols-3">
-          <input className="rounded-md border px-3 py-2 text-sm" placeholder="Family name" value={form.family_name} onChange={(e) => setForm({ ...form, family_name: e.target.value })} />
-          <input className="rounded-md border px-3 py-2 text-sm" placeholder="Payer email" value={form.payer_email} onChange={(e) => setForm({ ...form, payer_email: e.target.value })} />
-          <input className="rounded-md border px-3 py-2 text-sm" placeholder="Student (optional)" value={form.student_name} onChange={(e) => setForm({ ...form, student_name: e.target.value })} />
-          <input className="rounded-md border px-3 py-2 text-sm sm:col-span-2" placeholder="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-          <input className="rounded-md border px-3 py-2 text-sm" placeholder={`Amount${summary?.currency ? ` (${summary.currency.toUpperCase()})` : ""}`} value={form.amount_gbp} onChange={(e) => setForm({ ...form, amount_gbp: e.target.value })} />
-          <input className="rounded-md border px-3 py-2 text-sm" type="date" value={form.due_on} onChange={(e) => setForm({ ...form, due_on: e.target.value })} />
-        </div>
-        <Button className="mt-3" disabled={busy} onClick={() => void create()}>
-          <Plus className="h-4 w-4" /> Create invoice
-        </Button>
-      </div>
-
       <div className="overflow-x-auto rounded-2xl border bg-card">
         <table className="w-full min-w-[800px] text-left text-sm">
           <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
@@ -150,12 +189,16 @@ export function SchoolFees() {
               <th className="px-3 py-2">Amount</th>
               <th className="px-3 py-2">Due</th>
               <th className="px-3 py-2">Status</th>
+              <th className="px-3 py-2"></th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-b last:border-0">
-                <td className="px-3 py-2 font-medium">{r.invoice_no}</td>
+                <td className="px-3 py-2 font-medium">
+                  {r.invoice_no}
+                  {r.receipt_no ? <div className="text-xs text-muted-foreground">{r.receipt_no}</div> : null}
+                </td>
                 <td className="px-3 py-2">
                   {r.family_name}
                   <div className="text-xs text-muted-foreground">{r.payer_email}</div>
@@ -165,18 +208,71 @@ export function SchoolFees() {
                 <td className="px-3 py-2">{r.amount_label}</td>
                 <td className="px-3 py-2">{r.due_on || "—"}</td>
                 <td className="px-3 py-2">{r.status}</td>
+                <td className="px-3 py-2">
+                  {r.status === "Due" || r.status === "Overdue" ? (
+                    <button type="button" className="text-primary" onClick={() => { setDiscountOpen(r); setDiscountAmount(""); }}>Discount</button>
+                  ) : null}
+                  {r.status === "Paid" ? (
+                    <button type="button" className="text-destructive" onClick={() => void refund(r)}>Refund</button>
+                  ) : null}
+                </td>
               </tr>
             ))}
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
-                  No invoices yet
-                </td>
+                <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">No invoices yet</td>
               </tr>
             ) : null}
           </tbody>
         </table>
       </div>
+
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent className="flex w-full flex-col gap-4 overflow-y-auto p-5 sm:max-w-lg">
+          <SheetHeader className="text-start">
+            <SheetTitle>Create invoice</SheetTitle>
+          </SheetHeader>
+          <label className="text-sm font-semibold">
+            Family name
+            <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" value={form.family_name} onChange={(e) => setForm({ ...form, family_name: e.target.value })} />
+          </label>
+          <label className="text-sm font-semibold">
+            Payer email
+            <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" value={form.payer_email} onChange={(e) => setForm({ ...form, payer_email: e.target.value })} />
+          </label>
+          <label className="text-sm font-semibold">
+            Student
+            <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" value={form.student_name} onChange={(e) => setForm({ ...form, student_name: e.target.value })} />
+          </label>
+          <label className="text-sm font-semibold">
+            Description
+            <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+          </label>
+          <label className="text-sm font-semibold">
+            Amount{summary?.currency ? ` (${summary.currency.toUpperCase()})` : ""}
+            <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" type="number" min="0.01" step="0.01" value={form.amount_gbp} onChange={(e) => setForm({ ...form, amount_gbp: e.target.value })} />
+          </label>
+          <label className="text-sm font-semibold">
+            Due date
+            <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" type="date" value={form.due_on} onChange={(e) => setForm({ ...form, due_on: e.target.value })} />
+          </label>
+          <Button disabled={busy} onClick={() => void create()}>Save invoice</Button>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={!!discountOpen} onOpenChange={(o) => !o && setDiscountOpen(null)}>
+        <SheetContent className="flex w-full flex-col gap-4 overflow-y-auto p-5 sm:max-w-md">
+          <SheetHeader className="text-start">
+            <SheetTitle>Discount {discountOpen?.invoice_no}</SheetTitle>
+          </SheetHeader>
+          <p className="text-sm text-muted-foreground">{discountOpen?.student_name || discountOpen?.family_name}</p>
+          <label className="text-sm font-semibold">
+            Discount amount
+            <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" type="number" min="0" step="0.01" value={discountAmount} onChange={(e) => setDiscountAmount(e.target.value)} />
+          </label>
+          <Button disabled={busy} onClick={() => void applyDiscount()}>Apply discount</Button>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

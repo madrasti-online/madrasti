@@ -37,6 +37,8 @@ class TutorBooking(Base):
     parent_email: Mapped[str] = mapped_column(String(255), index=True)
     requested_slot: Mapped[str | None] = mapped_column(String(120), nullable=True)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    assessed_level: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    assessment_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(32), default="Pending")  # Pending | Confirmed | Cancelled
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

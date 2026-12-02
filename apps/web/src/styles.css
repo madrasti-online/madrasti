@@ -1,0 +1,1074 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * - Keep every @import in this top block, above @theme and the rest of the file. Install an
+ *   npm package before @importing its CSS. Never @import a remote URL (web fonts, CDN CSS): the
+ *   build resolves @import from the filesystem. Load those with a <link> in the head() of
+ *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
+ */
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design system definition.
+ *
+ * The design lives in this file: oklch color tokens on the shadcn variables
+ * (--background, --foreground, --primary, --secondary, --muted, --accent, ...) plus
+ * new tokens as needed, font tokens, and custom styles and animations.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root and .dark blocks define the actual color values using oklch.
+ * All colors MUST use oklch format.
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.129 0.042 264.695);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.129 0.042 264.695);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.129 0.042 264.695);
+  --primary: oklch(0.208 0.042 265.755);
+  --primary-foreground: oklch(0.984 0.003 247.858);
+  --secondary: oklch(0.968 0.007 247.896);
+  --secondary-foreground: oklch(0.208 0.042 265.755);
+  --muted: oklch(0.968 0.007 247.896);
+  --muted-foreground: oklch(0.554 0.046 257.417);
+  --accent: oklch(0.968 0.007 247.896);
+  --accent-foreground: oklch(0.208 0.042 265.755);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.984 0.003 247.858);
+  --border: oklch(0.929 0.013 255.508);
+  --input: oklch(0.929 0.013 255.508);
+  --ring: oklch(0.704 0.04 256.788);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.984 0.003 247.858);
+  --sidebar-foreground: oklch(0.129 0.042 264.695);
+  --sidebar-primary: oklch(0.208 0.042 265.755);
+  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-accent: oklch(0.968 0.007 247.896);
+  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
+  --sidebar-border: oklch(0.929 0.013 255.508);
+  --sidebar-ring: oklch(0.704 0.04 256.788);
+}
+
+.dark {
+  --background: oklch(0.129 0.042 264.695);
+  --foreground: oklch(0.984 0.003 247.858);
+  --card: oklch(0.208 0.042 265.755);
+  --card-foreground: oklch(0.984 0.003 247.858);
+  --popover: oklch(0.208 0.042 265.755);
+  --popover-foreground: oklch(0.984 0.003 247.858);
+  --primary: oklch(0.929 0.013 255.508);
+  --primary-foreground: oklch(0.208 0.042 265.755);
+  --secondary: oklch(0.279 0.041 260.031);
+  --secondary-foreground: oklch(0.984 0.003 247.858);
+  --muted: oklch(0.279 0.041 260.031);
+  --muted-foreground: oklch(0.704 0.04 256.788);
+  --accent: oklch(0.279 0.041 260.031);
+  --accent-foreground: oklch(0.984 0.003 247.858);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.984 0.003 247.858);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.551 0.027 264.364);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.208 0.042 265.755);
+  --sidebar-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-accent: oklch(0.279 0.041 260.031);
+  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.551 0.027 264.364);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+}
+
+/* ===== Classroom design system ===== */
+@theme inline {
+  --font-display: var(--f-display);
+  --font-body: var(--f-body);
+}
+:root {
+  /* Madrasti brand: teal-green #0d9488 + white (no beige) */
+  --f-display: "Amiri", serif;
+  --f-body: "Cairo", sans-serif;
+  --font-board: "Cairo", sans-serif;
+  --surface: oklch(0.985 0.02 185);
+  --panel: oklch(1 0 0);
+  --ink: oklch(0.28 0.04 200);
+  --brand: oklch(0.6 0.11 185);
+  --brand-ink: oklch(1 0 0);
+  --gold: oklch(0.78 0.12 85);
+  --line: oklch(0.9 0.02 185);
+  --danger: oklch(0.58 0.2 27);
+  --success: oklch(0.55 0.14 155);
+  --shadow-panel: 0 20px 50px -25px color-mix(in oklab, var(--brand) 40%, transparent);
+  --ornament:
+    radial-gradient(
+      circle at 12% 0%,
+      color-mix(in oklab, var(--brand) 16%, transparent),
+      transparent 42%
+    ),
+    radial-gradient(
+      circle at 100% 100%,
+      color-mix(in oklab, var(--brand) 12%, transparent),
+      transparent 48%
+    );
+}
+[data-template="quran"] {
+  --surface: oklch(0.985 0.02 185);
+  --panel: oklch(1 0 0);
+  --ink: oklch(0.28 0.04 200);
+  --brand: oklch(0.58 0.11 185);
+  --brand-ink: oklch(1 0 0);
+  --gold: oklch(0.78 0.12 85);
+  --line: oklch(0.9 0.02 185);
+  --f-display: "Amiri Quran", "Amiri", serif;
+  --f-body: "Cairo", sans-serif;
+  --font-board: "Amiri", serif;
+}
+[data-template="arabic"] {
+  --surface: oklch(0.985 0.02 185);
+  --panel: oklch(1 0 0);
+  --ink: oklch(0.28 0.04 200);
+  --brand: oklch(0.6 0.11 185);
+  --brand-ink: oklch(1 0 0);
+  --gold: oklch(0.78 0.12 85);
+  --line: oklch(0.9 0.02 185);
+  --f-display: "Amiri", serif;
+  --f-body: "Cairo", sans-serif;
+  --font-board: "Cairo", sans-serif;
+}
+[data-template="english"] {
+  --surface: oklch(0.985 0.02 185);
+  --panel: oklch(1 0 0);
+  --ink: oklch(0.28 0.04 200);
+  --brand: oklch(0.6 0.11 185);
+  --brand-ink: oklch(1 0 0);
+  --gold: oklch(0.78 0.12 85);
+  --line: oklch(0.9 0.02 185);
+  --f-display: "Fraunces", serif;
+  --f-body: "Outfit", sans-serif;
+  --font-board: "Outfit", sans-serif;
+}
+
+@layer components {
+  .lobby {
+    @apply min-h-screen grid place-items-center p-4;
+    background: var(--ornament), var(--surface);
+    color: var(--ink);
+    font-family: var(--f-body);
+  }
+  .lobby-card {
+    @apply w-full max-w-md rounded-3xl p-8 flex flex-col gap-4;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-panel);
+  }
+  .lobby-mark {
+    display: block;
+    margin: 0 auto 0.5rem;
+    height: auto;
+    width: min(100%, 280px);
+    max-height: 140px;
+    object-fit: contain;
+  }
+  .lobby-title {
+    @apply text-2xl text-center font-semibold;
+    font-family: var(--f-display);
+    color: var(--brand);
+  }
+  .lobby-sub {
+    @apply text-center text-sm opacity-70;
+  }
+  .role-switch {
+    @apply grid grid-cols-2 gap-1 rounded-full p-1;
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+  .role-switch button {
+    @apply rounded-full py-2 text-sm font-semibold transition;
+  }
+  .role-switch button[data-active="true"] {
+    background: var(--brand);
+    color: var(--brand-ink);
+  }
+  .field {
+    @apply flex flex-col gap-1 text-sm font-semibold;
+  }
+  .field input {
+    @apply rounded-xl px-4 py-3 font-normal outline-none;
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+  .field input:focus {
+    border-color: var(--brand);
+  }
+  .lobby-err {
+    @apply text-sm rounded-lg px-3 py-2;
+    color: var(--danger);
+    background: color-mix(in oklab, var(--danger) 10%, transparent);
+  }
+  .lobby-join {
+    @apply rounded-xl py-3 font-bold transition hover:brightness-110 disabled:opacity-60;
+    background: linear-gradient(
+      135deg,
+      var(--brand),
+      color-mix(in oklab, var(--brand) 70%, var(--gold))
+    );
+    color: var(--brand-ink);
+  }
+
+  .classroom {
+    @apply relative h-screen flex flex-col gap-3 p-3 overflow-hidden;
+    background: var(--ornament), var(--surface);
+    color: var(--ink);
+    font-family: var(--f-body);
+    transition: background 0.4s;
+  }
+  .classroom-ornament {
+    @apply pointer-events-none absolute inset-x-0 top-0 h-1;
+    background: linear-gradient(90deg, var(--brand), var(--gold), var(--brand));
+  }
+  .classroom-grid {
+    @apply flex-1 min-h-0 grid gap-3 grid-cols-1 lg:grid-cols-[1fr_300px];
+  }
+  .panel {
+    @apply rounded-2xl p-3 min-h-0;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-panel);
+  }
+  .board-panel {
+    @apply flex flex-col;
+  }
+  .video-panel {
+    @apply flex flex-col gap-2 overflow-hidden;
+  }
+  .panel-title {
+    @apply flex items-center gap-2 text-sm font-semibold;
+    color: var(--brand);
+    font-family: var(--f-body);
+  }
+  .video-list {
+    @apply flex-1 overflow-y-auto flex flex-row lg:flex-col gap-2;
+  }
+  .video-tile {
+    @apply relative rounded-xl overflow-hidden aspect-video shrink-0 w-56 lg:w-full;
+    background: var(--ink);
+    border: 2px solid transparent;
+  }
+  .video-tile[data-admin="true"] {
+    border-color: var(--gold);
+  }
+  .video-tile .lk-participant-tile {
+    @apply h-full w-full;
+  }
+  .tile-badge {
+    @apply absolute top-2 start-2 rounded-full px-2 py-0.5 text-xs font-bold;
+    background: var(--gold);
+    color: var(--ink);
+  }
+
+  .board-toolbar {
+    @apply flex flex-nowrap items-center gap-1 overflow-x-auto rounded-xl p-1.5;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    scrollbar-width: thin;
+  }
+  .board-toolbar .toolbar-end {
+    @apply ms-auto;
+  }
+  .tool-btn {
+    @apply grid place-items-center h-9 w-9 rounded-lg transition disabled:opacity-30;
+    color: var(--ink);
+  }
+  .tool-btn:hover {
+    background: color-mix(in oklab, var(--brand) 10%, transparent);
+  }
+  .tool-btn[data-active="true"] {
+    background: var(--brand);
+    color: var(--brand-ink);
+  }
+  .tool-sep {
+    @apply mx-1 h-6 w-px;
+    background: var(--line);
+  }
+  .swatch {
+    @apply h-6 w-6 rounded-full transition;
+    border: 2px solid var(--line);
+  }
+  .swatch[data-active="true"] {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+  .swatch-current {
+    @apply h-4 w-4 shrink-0;
+  }
+  .tool-menu-btn {
+    @apply w-auto gap-0.5 px-1.5;
+    min-width: 2.25rem;
+  }
+  .tool-menu-pop {
+    z-index: 120 !important;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .swatch-grid {
+    @apply grid grid-cols-4 gap-2;
+  }
+  .size-grid {
+    @apply flex items-center gap-1;
+  }
+  .tool-select {
+    @apply h-9 rounded-lg px-2 text-sm;
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+  .board-surface {
+    @apply relative flex-1 min-h-0 grid place-items-center overflow-hidden rounded-xl;
+    background: var(--surface);
+  }
+  .board-canvas {
+    @apply max-h-full max-w-full rounded-lg touch-none;
+    aspect-ratio: 16/10;
+    border: 1px solid var(--line);
+    cursor: crosshair;
+  }
+  .board-canvas[data-tool="text"] {
+    cursor: text;
+  }
+  .board-canvas[data-locked="true"] {
+    cursor: not-allowed;
+  }
+  .board-lock {
+    @apply absolute bottom-3 rounded-full px-3 py-1 text-xs font-semibold;
+    background: var(--ink);
+    color: var(--panel);
+  }
+  .board-text {
+    @apply absolute min-w-40 resize bg-transparent outline-none rounded p-1;
+    border: 1px dashed var(--brand);
+    font-family: var(--font-board);
+  }
+
+  .control-bar {
+    @apply flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-2;
+    background: var(--brand);
+    color: var(--brand-ink);
+  }
+  .me-chip {
+    @apply text-sm font-semibold opacity-90;
+    font-family: var(--f-display);
+  }
+  .ctrl-btn {
+    @apply inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition disabled:opacity-40;
+    background: color-mix(in oklab, var(--brand-ink) 14%, transparent);
+    color: var(--brand-ink);
+  }
+  .ctrl-btn:hover {
+    background: color-mix(in oklab, var(--brand-ink) 24%, transparent);
+  }
+  .ctrl-btn[data-lk-enabled="false"] {
+    background: var(--danger);
+  }
+  .ctrl-btn[data-active="true"] {
+    background: var(--gold);
+    color: var(--ink);
+  }
+  .ctrl-btn svg {
+    @apply h-4 w-4;
+  }
+  .ctrl-select {
+    @apply bg-transparent outline-none;
+    color: inherit;
+  }
+  .ctrl-select option {
+    color: var(--ink);
+  }
+  .ctrl-leave {
+    background: var(--danger);
+  }
+  .bg-pop {
+    @apply absolute bottom-12 start-0 z-50 grid grid-cols-3 gap-2 rounded-2xl p-3 w-80;
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-panel);
+  }
+  .bg-opt {
+    @apply aspect-video rounded-lg overflow-hidden grid place-items-center text-xs font-semibold;
+    background: var(--surface);
+    border: 2px solid var(--line);
+  }
+  .bg-opt img {
+    @apply h-full w-full object-cover;
+  }
+  .bg-opt[data-active="true"] {
+    border-color: var(--brand);
+  }
+}
+@layer components {
+  .classroom {
+    gap: 0.5rem;
+  }
+  .session-header {
+    @apply flex items-center gap-3 rounded-2xl px-4 py-2 text-sm font-semibold;
+    background: linear-gradient(
+      90deg,
+      var(--brand),
+      color-mix(in oklab, var(--brand) 70%, var(--gold))
+    );
+    color: var(--brand-ink);
+  }
+  .session-name {
+    @apply me-auto flex min-w-0 items-center gap-2 truncate;
+    font-family: var(--f-display);
+  }
+  .session-timer {
+    @apply flex items-center gap-1 rounded-full px-3 py-1 tabular-nums;
+    background: color-mix(in oklab, var(--brand-ink) 18%, transparent);
+  }
+  .recording-status {
+    @apply hidden items-center gap-1 sm:flex;
+  }
+  .recording-status[data-recording="true"] svg {
+    fill: var(--danger);
+    color: var(--danger);
+  }
+  .session-toolbar {
+    @apply flex flex-wrap items-center gap-2 rounded-2xl p-2;
+    background: var(--brand);
+    color: var(--brand-ink);
+    animation: slide-down 0.2s ease-out;
+  }
+  @keyframes slide-down {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+  .class-notice {
+    @apply flex items-center gap-2 rounded-xl px-3 py-2 text-sm;
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+  .classroom-footer {
+    @apply flex items-center justify-end gap-2 text-sm;
+  }
+  .classroom-footer > span {
+    @apply me-auto;
+  }
+  .video-content,
+  .chat-content {
+    @apply flex min-h-0 flex-1 flex-col;
+  }
+  .chat-panel {
+    @apply flex min-h-0 flex-1 flex-col gap-2;
+  }
+  .chat-panel .panel-title button {
+    @apply ms-auto;
+  }
+  .chat-messages {
+    @apply flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto;
+  }
+  .chat-message {
+    @apply max-w-[90%] rounded-xl p-2 text-sm;
+    background: var(--surface);
+  }
+  .chat-message[data-own="true"] {
+    @apply self-end;
+    background: color-mix(in oklab, var(--brand) 14%, var(--panel));
+  }
+  .chat-message time {
+    @apply text-xs opacity-60;
+  }
+  .chat-compose {
+    @apply flex gap-2;
+  }
+  .chat-compose textarea {
+    @apply min-h-10 flex-1 resize-none rounded-lg p-2 text-sm;
+    border: 1px solid var(--line);
+  }
+  .room-settings {
+    @apply fixed end-4 top-20 z-50 flex max-h-[80vh] w-[min(380px,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto rounded-2xl p-4;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-panel);
+  }
+  .room-settings .panel-title button {
+    @apply ms-auto;
+  }
+  .moderation-actions {
+    @apply grid gap-2;
+  }
+  .permission-settings label,
+  .student-control {
+    @apply flex items-center gap-2 text-sm;
+  }
+  .permission-settings input {
+    @apply ms-auto;
+  }
+  .student-control span {
+    @apply me-auto min-w-0 truncate;
+  }
+  .room-settings h3 {
+    @apply flex items-center gap-2 text-sm font-bold;
+  }
+  .lesson-viewer {
+    @apply flex h-full min-h-0 flex-col gap-2;
+  }
+  .lesson-bar,
+  .lesson-pagination {
+    @apply flex items-center gap-2;
+  }
+  .lesson-bar strong {
+    @apply me-auto truncate;
+  }
+  .lesson-pagination {
+    @apply justify-center;
+  }
+  .lesson-page {
+    @apply flex min-h-0 flex-1 flex-col items-center gap-3 overflow-auto rounded-xl p-4;
+    background: var(--surface);
+  }
+  .lesson-page img {
+    @apply max-h-full max-w-full rounded-lg object-contain;
+  }
+  .lesson-text {
+    @apply w-full max-w-3xl whitespace-pre-wrap text-lg leading-relaxed;
+  }
+}
+
+/* ===== Redesigned classroom shell ===== */
+@layer components {
+  .session-header {
+    @apply py-2.5;
+  }
+  .live-pill {
+    @apply flex shrink-0 items-center gap-2 rounded-full px-3 py-1 tabular-nums text-xs;
+    background: color-mix(in oklab, var(--brand-ink) 18%, transparent);
+  }
+  .live-dot {
+    @apply h-2 w-2 rounded-full;
+    background: oklch(0.7 0.2 25);
+    box-shadow: 0 0 0 3px color-mix(in oklab, oklch(0.7 0.2 25) 35%, transparent);
+    animation: pulse-dot 1.6s infinite;
+  }
+  @keyframes pulse-dot {
+    50% {
+      opacity: 0.4;
+    }
+  }
+  .lang-toggle {
+    @apply inline-flex shrink-0 rounded-full p-0.5 text-xs font-bold;
+    background: color-mix(in oklab, var(--brand-ink) 18%, transparent);
+  }
+  .lang-toggle button {
+    @apply rounded-full px-3 py-1 transition;
+  }
+  .lang-toggle button[data-active="true"] {
+    background: var(--brand-ink);
+    color: var(--brand);
+  }
+  .lobby {
+    @apply relative;
+  }
+  .lobby-lang {
+    @apply absolute top-4 end-4;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .lobby-lang button[data-active="true"] {
+    background: var(--brand);
+    color: var(--brand-ink);
+  }
+
+  .notice-stack {
+    @apply pointer-events-none fixed inset-x-0 top-16 z-40 flex flex-col items-center gap-2 px-3;
+  }
+  .notice-stack > * {
+    @apply pointer-events-auto w-full max-w-lg;
+    box-shadow: var(--shadow-panel);
+    animation: slide-down 0.2s ease-out;
+  }
+  .class-notice[data-tone="error"] {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  .class-notice[data-tone="chat"] {
+    border-color: var(--brand);
+  }
+
+  .classroom-grid {
+    @apply lg:grid-cols-1;
+  }
+  .classroom-grid[data-side="true"] {
+    @apply lg:grid-cols-[minmax(0,1fr)_340px];
+  }
+  .side-panel {
+    @apply flex flex-col gap-2 overflow-hidden max-lg:max-h-[45vh];
+  }
+  .side-tabs {
+    @apply flex items-center gap-1 rounded-xl p-1;
+    background: var(--surface);
+  }
+  .side-tabs > button:not([aria-label]) {
+    @apply inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition;
+    color: var(--ink);
+  }
+  .side-tabs > button[data-active="true"] {
+    background: var(--panel);
+    color: var(--brand);
+    box-shadow: 0 1px 3px color-mix(in oklab, var(--ink) 15%, transparent);
+  }
+  .tab-count {
+    @apply text-xs opacity-60;
+  }
+  .side-body {
+    @apply flex min-h-0 flex-1 flex-col overflow-hidden;
+  }
+  .side-body[hidden] {
+    display: none;
+  }
+
+  .count-badge {
+    @apply inline-grid min-w-5 h-5 place-items-center rounded-full px-1.5 text-[11px] font-bold leading-none;
+    background: var(--danger);
+    color: oklch(1 0 0);
+  }
+  .avatar {
+    @apply grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold;
+    background: color-mix(in oklab, var(--brand) 15%, var(--panel));
+    color: var(--brand);
+  }
+  .empty-note {
+    @apply py-6 text-center text-sm opacity-60;
+  }
+
+  .chat-list {
+    @apply flex flex-col gap-1 overflow-y-auto;
+  }
+  .chat-person {
+    @apply flex w-full items-center gap-3 rounded-xl p-2 text-sm transition;
+  }
+  .chat-person:hover {
+    background: var(--surface);
+  }
+  .chat-person[data-unread="true"] {
+    background: color-mix(in oklab, var(--brand) 8%, var(--panel));
+  }
+  .chat-head {
+    @apply flex items-center gap-2 border-b pb-2 text-sm;
+    border-color: var(--line);
+  }
+  .chat-messages {
+    @apply py-1;
+  }
+  .chat-message {
+    @apply flex flex-col gap-0.5 rounded-2xl rounded-ss-sm px-3 py-2;
+  }
+  .chat-message[data-own="true"] {
+    @apply rounded-ss-2xl rounded-se-sm;
+    background: var(--brand);
+    color: var(--brand-ink);
+  }
+  .chat-meta {
+    @apply text-[11px] font-semibold opacity-70;
+  }
+  .chat-compose {
+    @apply items-end;
+  }
+  .chat-compose textarea {
+    @apply rounded-xl;
+    background: var(--surface);
+    max-height: 7rem;
+  }
+
+  .dock {
+    @apply flex flex-wrap items-center justify-center gap-2 rounded-2xl px-2 py-2 sm:gap-4;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-panel);
+  }
+  .dock-group {
+    @apply flex items-center gap-1;
+  }
+  .dock-group + .dock-group {
+    @apply border-s ps-2 sm:ps-4;
+    border-color: var(--line);
+  }
+  .dock-btn {
+    @apply relative inline-flex h-12 min-w-12 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-semibold transition disabled:opacity-35 disabled:cursor-not-allowed;
+    color: var(--ink);
+  }
+  .dock-btn:hover:not(:disabled) {
+    background: var(--surface);
+  }
+  .dock-btn svg {
+    @apply h-5 w-5;
+  }
+  .dock-btn[data-active="true"] {
+    background: color-mix(in oklab, var(--brand) 14%, var(--panel));
+    color: var(--brand);
+  }
+  .dock-btn[data-lk-enabled="false"] {
+    background: color-mix(in oklab, var(--danger) 12%, var(--panel));
+    color: var(--danger);
+  }
+  .dock-btn[data-lk-enabled="true"] {
+    color: var(--brand);
+  }
+  .dock-btn[data-danger="true"] {
+    background: var(--danger);
+    color: oklch(1 0 0);
+    @apply px-4;
+  }
+  .dock-label {
+    @apply hidden md:block whitespace-nowrap;
+  }
+  .dock-badge {
+    @apply absolute -top-1 -end-1;
+  }
+
+  .bg-pop {
+    @apply block w-[min(36rem,calc(100vw-1.5rem))] rounded-2xl p-3;
+  }
+  .bg-pop-title {
+    @apply mb-2 text-sm font-bold;
+  }
+  .bg-opt {
+    @apply relative aspect-video overflow-hidden rounded-lg grid place-items-center text-xs font-semibold;
+    background: var(--surface);
+    border: 2px solid var(--line);
+  }
+  .bg-opt img {
+    @apply h-full w-full object-cover;
+  }
+  .bg-opt[data-active="true"] {
+    border-color: var(--brand);
+  }
+  .bg-check {
+    @apply absolute end-1 top-1 h-4 w-4 rounded-full p-0.5;
+    background: var(--brand);
+    color: var(--brand-ink);
+  }
+
+  .settings-sheet {
+    @apply flex w-full flex-col gap-4 sm:max-w-md;
+    font-family: var(--f-body);
+    background: var(--panel);
+    color: var(--ink);
+  }
+  .settings-title {
+    @apply flex items-center gap-2;
+    color: var(--brand);
+    font-family: var(--f-display);
+    font-size: 1.35rem;
+  }
+  .settings-body {
+    @apply mt-3 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-6;
+  }
+  .settings-card {
+    @apply flex flex-col gap-2 rounded-2xl p-3;
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+  .settings-card[data-tone="gold"] {
+    border-color: var(--gold);
+    background: color-mix(in oklab, var(--gold) 12%, var(--panel));
+  }
+  .settings-card h3 {
+    @apply flex items-center gap-2 text-sm font-bold;
+  }
+  .people-body {
+    @apply flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto;
+  }
+  .people-body .video-list {
+    @apply flex-none;
+  }
+  .student-row {
+    @apply flex flex-col items-stretch gap-2 rounded-xl p-2 text-sm;
+    background: var(--panel);
+    border: 1px solid transparent;
+  }
+  .student-row[data-hand="true"] {
+    border-color: var(--gold);
+  }
+  .student-main {
+    @apply flex items-center gap-2;
+  }
+  .student-actions {
+    @apply flex flex-wrap items-center gap-1.5;
+  }
+  .student-actions > button {
+    @apply h-8 text-xs;
+  }
+  .student-row [data-danger="true"] {
+    color: var(--danger);
+  }
+  .hand-request {
+    @apply flex flex-wrap items-center gap-2 rounded-xl p-2;
+    background: var(--panel);
+  }
+  .hand-chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold;
+    background: var(--gold);
+    color: var(--ink);
+  }
+  .class-notice[data-tone="hand"] {
+    border-color: var(--gold);
+    background: color-mix(in oklab, var(--gold) 14%, var(--panel));
+  }
+  .chat-privacy {
+    @apply block truncate text-[11px] font-normal opacity-60;
+  }
+  .clear-marks {
+    color: var(--danger);
+  }
+  .clear-marks:hover {
+    background: color-mix(in oklab, var(--danger) 12%, transparent);
+    color: var(--danger);
+  }
+  .perm-row {
+    @apply flex cursor-pointer items-center gap-3 rounded-xl p-3 text-sm font-medium;
+    background: var(--panel);
+  }
+  .look-opt {
+    @apply flex flex-col items-center gap-2 rounded-xl p-2 text-sm font-semibold;
+    background: var(--panel);
+    border: 2px solid var(--line);
+  }
+  .look-opt[data-active="true"] {
+    border-color: var(--brand);
+  }
+  .look-swatch {
+    @apply h-8 w-full rounded-lg;
+    background: linear-gradient(135deg, var(--brand), var(--gold));
+  }
+
+  .student-permissions {
+    @apply grid grid-cols-3 gap-1.5;
+  }
+  .student-toggle {
+    @apply flex min-w-0 items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition disabled:opacity-40;
+    border: 1px solid;
+  }
+  .student-toggle svg {
+    @apply h-4 w-4 shrink-0;
+  }
+  .status-line {
+    @apply -mt-1 flex min-w-0 items-center justify-center gap-1.5 px-3 text-[11px] font-medium opacity-70;
+    color: var(--ink);
+  }
+  .status-line svg {
+    @apply shrink-0;
+    color: var(--danger);
+  }
+  .student-toggle strong {
+    @apply text-[10px] uppercase;
+  }
+  .student-toggle[data-enabled="true"] {
+    color: var(--success);
+    background: color-mix(in oklab, var(--success) 12%, var(--panel));
+    border-color: color-mix(in oklab, var(--success) 45%, var(--line));
+  }
+  .student-toggle[data-enabled="false"] {
+    color: var(--danger);
+    background: color-mix(in oklab, var(--danger) 12%, var(--panel));
+    border-color: color-mix(in oklab, var(--danger) 45%, var(--line));
+  }
+  .whiteboard {
+    @apply flex h-full min-h-0 flex-col gap-2;
+  }
+  .whiteboard[data-fullscreen="true"] {
+    @apply fixed inset-0 z-[100] p-3 sm:p-5;
+    background: var(--surface);
+  }
+  .whiteboard[data-fullscreen="true"] .board-surface {
+    @apply min-h-0;
+  }
+  .fullscreen-btn[data-exit="true"] {
+    background: color-mix(in oklab, var(--danger) 14%, var(--panel));
+    color: var(--danger);
+  }
+  .whiteboard:fullscreen {
+    @apply p-3 sm:p-5;
+    background: var(--surface);
+  }
+  .fullscreen-btn {
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+  .whiteboard[data-preview="true"] {
+    @apply h-40 rounded-lg overflow-hidden;
+  }
+  .whiteboard[data-preview="true"] .board-surface {
+    @apply rounded-lg;
+  }
+  .whiteboard[data-preview="true"] .board-canvas {
+    @apply rounded-none;
+  }
+  .collab-sheet {
+    @apply sm:max-w-2xl;
+  }
+  .collab-layout {
+    @apply flex flex-col gap-4;
+  }
+  .collab-input {
+    @apply w-full rounded-xl px-3 py-2.5 text-sm font-normal outline-none;
+    color: var(--ink);
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+  .collab-input:focus {
+    border-color: var(--brand);
+  }
+  .student-picker {
+    @apply grid max-h-44 grid-cols-1 gap-1 overflow-y-auto rounded-xl p-2 sm:grid-cols-2;
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+  .student-picker label {
+    @apply flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm;
+  }
+  .student-picker label:hover {
+    background: var(--surface);
+  }
+  .student-picker input {
+    @apply h-4 w-4;
+    accent-color: var(--brand);
+  }
+  .group-list {
+    @apply flex flex-col gap-3;
+  }
+  .group-card,
+  .assignment-card {
+    @apply flex flex-col gap-3 rounded-2xl p-3;
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+  .group-card[data-open="false"] {
+    @apply opacity-65;
+  }
+  .group-title {
+    @apply flex items-center gap-2 text-sm;
+  }
+  .group-title small {
+    @apply text-xs opacity-60;
+  }
+  .member-chips {
+    @apply flex flex-wrap gap-1;
+  }
+  .member-chips span {
+    @apply rounded-full px-2 py-1 text-[11px];
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+  .group-actions {
+    @apply flex flex-wrap gap-1.5;
+  }
+  .group-actions button[data-active="true"] {
+    color: var(--success);
+    border-color: var(--success);
+  }
+  .group-chat {
+    @apply flex min-h-0 flex-col gap-2 rounded-xl p-2;
+    background: var(--panel);
+  }
+  .group-messages {
+    @apply flex max-h-72 min-h-20 flex-col gap-2 overflow-y-auto p-1;
+  }
+  .assignment-file {
+    @apply flex cursor-pointer items-center gap-2 rounded-xl px-3 py-3 text-sm;
+    background: var(--panel);
+    border: 1px dashed var(--brand);
+  }
+  .assignment-file input {
+    @apply hidden;
+  }
+  .assignment-monitors {
+    @apply grid gap-3 md:grid-cols-2;
+  }
+  .assignment-monitor {
+    @apply min-w-0 rounded-xl p-2;
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+  .assignment-monitor > div:first-child {
+    @apply mb-2 flex items-center gap-2 text-sm;
+  }
+}

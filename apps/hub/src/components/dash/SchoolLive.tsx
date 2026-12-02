@@ -27,7 +27,12 @@ export function SchoolLive() {
   const [joins, setJoins] = useState<JoinRow[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ title: "", class_group_id: "", start_now: true });
+  const [form, setForm] = useState({
+    title: "",
+    class_group_id: "",
+    start_now: true,
+    delivery_mode: "online" as "online" | "in_school",
+  });
 
   const headers = (): HeadersInit => {
     const h: Record<string, string> = { "Content-Type": "application/json" };
@@ -73,15 +78,20 @@ export function SchoolLive() {
         body: JSON.stringify({
           title: form.title.trim(),
           class_group_id: form.class_group_id ? Number(form.class_group_id) : null,
-          start_now: form.start_now,
+          start_now: form.start_now && form.delivery_mode === "online",
+          delivery_mode: form.delivery_mode,
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `Create failed (${res.status})`);
+      if (!res.ok) {
+        const detail = typeof data.detail === "string" ? data.detail : data.detail?.message || `Create failed (${res.status})`;
+        throw new Error(detail);
+      }
       toast.success(`Created ${data.title}`);
-      setForm({ title: "", class_group_id: "", start_now: true });
+      const reopenOnline = form.start_now && form.delivery_mode === "online";
+      setForm({ title: "", class_group_id: "", start_now: true, delivery_mode: "online" });
       await load();
-      if (form.start_now) await join(data.id, "teacher");
+      if (reopenOnline) await join(data.id, "teacher");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Create failed");
     } finally {
@@ -97,10 +107,15 @@ export function SchoolLive() {
         body: JSON.stringify({ role }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `Join failed (${res.status})`);
+      if (!res.ok) {
+        const detail = typeof data.detail === "string" ? data.detail : data.detail?.message || `Join failed (${res.status})`;
+        throw new Error(detail);
+      }
       if (data.classroom_url) {
         window.open(data.classroom_url as string, "_blank", "noopener,noreferrer");
         toast.success("Opening classroom…");
+      } else {
+        toast.message("In-school class — no live room");
       }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Join failed");
@@ -158,10 +173,23 @@ export function SchoolLive() {
             ))}
           </select>
         </div>
-        <label className="mt-3 flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm">
-          <span>Start now and open classroom</span>
-          <Switch checked={form.start_now} onCheckedChange={(v) => setForm({ ...form, start_now: v })} />
-        </label>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm">
+            <span>Online (LiveKit)</span>
+            <Switch
+              checked={form.delivery_mode === "online"}
+              onCheckedChange={(v) => setForm({ ...form, delivery_mode: v ? "online" : "in_school" })}
+            />
+          </label>
+          <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm">
+            <span>Start now and open classroom</span>
+            <Switch
+              checked={form.start_now}
+              disabled={form.delivery_mode !== "online"}
+              onCheckedChange={(v) => setForm({ ...form, start_now: v })}
+            />
+          </label>
+        </div>
         <Button className="mt-3" disabled={busy} onClick={() => void create()}>
           <Plus className="h-4 w-4" /> Create session
         </Button>

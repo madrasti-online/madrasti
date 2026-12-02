@@ -8,6 +8,7 @@ from app.modules import (  # noqa: F401
     classroom,
     directory,
     fees,
+    hr_finance,
     learning,
     marketplace,
     onboarding,

@@ -1,15 +1,15 @@
-/** Design tokens from madrati-learning-hub (oklch → hex). */
+/** Design tokens: Madrasti teal + white (match web / launcher icon). */
 export const colors = {
-  bg: "#F7F4ED",
-  bgDeep: "#EFE9DF",
+  bg: "#F4FBFC",
+  bgDeep: "#E5F4F6",
   panel: "#FFFFFF",
   ink: "#1A353F",
   muted: "#6B818A",
-  line: "#E2E8EA",
-  brand: "#2A7D8F",
-  brandDeep: "#1A5560",
+  line: "#D7EBEE",
+  brand: "#11818F",
+  brandDeep: "#0d6f7a",
   brandSoft: "#E8F4F6",
-  onBrand: "#FBF9F4",
+  onBrand: "#FFFFFF",
   saffron: "#E5B445",
   saffronSoft: "#F8EED6",
   saffronInk: "#9A6B1C",

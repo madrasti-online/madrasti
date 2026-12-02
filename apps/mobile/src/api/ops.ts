@@ -153,4 +153,48 @@ export const opsApi = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  liveSessions: () =>
+    api<
+      {
+        id: number;
+        title: string;
+        status: string;
+        room_name: string;
+        host_name?: string | null;
+        classroom_url?: string | null;
+        delivery_mode?: string;
+        tutor_profile_id?: number | null;
+      }[]
+    >("/modules/classroom/sessions/live"),
+  tutorLiveStart: (title: string) =>
+    api<{
+      id: number;
+      token: string;
+      url: string;
+      classroom_url: string;
+      room_name: string;
+      title: string;
+    }>("/modules/classroom/tutor/start", {
+      method: "POST",
+      body: JSON.stringify({ title }),
+    }),
+  liveJoin: (sessionId: number, body?: { role?: string; use_free_demo?: boolean }) =>
+    api<{
+      token: string;
+      url: string;
+      classroom_url: string;
+      access_via?: string;
+      detail?: unknown;
+    }>(`/modules/classroom/sessions/${sessionId}/join`, {
+      method: "POST",
+      body: JSON.stringify(body || { role: "student" }),
+    }),
+  liveAccess: (sessionId: number) =>
+    api<{
+      paid: boolean;
+      demos_used: number;
+      demos_max: number;
+      demos_remaining: number;
+      can_join: boolean;
+    }>(`/modules/classroom/access/${sessionId}`),
 };

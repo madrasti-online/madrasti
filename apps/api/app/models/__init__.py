@@ -11,11 +11,23 @@ from app.models.academic import (
 )
 from app.models.learning import AppNotification, HomeworkAssignment, HomeworkSubmission, ProgressEntry
 from app.models.announcement import Announcement
-from app.models.classroom import LiveClassJoin, LiveClassSession
+from app.models.classroom import LiveClassDemoRedemption, LiveClassJoin, LiveClassSession
 from app.models.email_template import EmailTemplate
 from app.models.platform_setting import OAuthIdentity, PlatformSetting
 from app.models.entitlement import Entitlement, EntitlementStatus
 from app.models.fees import FeeInvoice
+from app.models.expense import SchoolExpense
+from app.models.hr_finance import (
+    FeeCommission,
+    FrappeSyncLog,
+    LeaveRequest,
+    PlatformHrSettings,
+    SchoolSupplier,
+    StaffAttendanceDay,
+    StaffHrProfile,
+    TeacherPayAgreement,
+    TeacherPayment,
+)
 from app.models.invite import SchoolInvite
 from app.models.marketplace import MarketplaceOrder, MarketplaceProduct
 from app.models.membership import Membership, MembershipRole
@@ -78,8 +90,19 @@ __all__ = [
     "MarketplaceProduct",
     "MarketplaceOrder",
     "FeeInvoice",
+    "SchoolExpense",
+    "TeacherPayAgreement",
+    "TeacherPayment",
+    "FeeCommission",
+    "FrappeSyncLog",
+    "StaffHrProfile",
+    "LeaveRequest",
+    "StaffAttendanceDay",
+    "SchoolSupplier",
+    "PlatformHrSettings",
     "LiveClassSession",
     "LiveClassJoin",
+    "LiveClassDemoRedemption",
     "Announcement",
     "PlatformSetting",
     "OAuthIdentity",

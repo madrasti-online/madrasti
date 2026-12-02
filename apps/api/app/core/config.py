@@ -50,6 +50,10 @@ class Settings(BaseSettings):
     paypal_client_secret: str | None = None
     paypal_mode: str = "sandbox"  # sandbox | live
     payments_currency: str = "gbp"
+    frappe_base_url: str = "http://127.0.0.1:8088"
+    frappe_site: str = "hr.madrasti.online"
+    frappe_api_key: str | None = None
+    frappe_api_secret: str | None = None
 
 
 @lru_cache

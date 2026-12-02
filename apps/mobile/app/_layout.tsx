@@ -11,7 +11,7 @@ import {
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useCallback, useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { FadeOut } from "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -22,6 +22,16 @@ import { BootSplash, splashColors } from "../src/components/BootSplash";
 import { I18nProvider } from "../src/i18n";
 import { loadOnboardingDone } from "../src/onboarding/storage";
 import { colors } from "../src/theme/colors";
+
+// LiveKit WebRTC globals — required before any Room is created (native builds only).
+if (Platform.OS !== "web") {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require("@livekit/react-native").registerGlobals();
+  } catch {
+    /* Expo Go / web without native module */
+  }
+}
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   /* already hidden / unavailable in some environments */

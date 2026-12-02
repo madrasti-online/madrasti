@@ -43,6 +43,7 @@ import { BottomNav, type TabId } from "../../src/components/BottomNav";
 import { Drawer } from "../../src/components/Drawer";
 import { SwipeAttendanceRow } from "../../src/components/SwipeAttendanceRow";
 import { FreelancerClassesPanel } from "../../src/components/FreelancerClassesPanel";
+import { LiveClassroomPanel } from "../../src/components/LiveClassroomPanel";
 import { MoreMenu } from "../../src/components/MoreMenu";
 import { AvailabilityEditor } from "../../src/components/AvailabilityEditor";
 import { ProfilePanel } from "../../src/components/ProfilePanel";
@@ -290,6 +291,12 @@ function AppHomeSession() {
       >
         <Screen>
           {error ? <Text style={styles.err}>{error}</Text> : null}
+
+          {tab === "home" && (role === "parent" || role === "student") ? (
+            <View style={{ marginBottom: 18 }}>
+              <LiveClassroomPanel mode="student" />
+            </View>
+          ) : null}
 
           {tab === "home" && role === "parent" && (
             <View>
@@ -718,18 +725,26 @@ function AppHomeSession() {
             </View>
           )}
 
-          {tab === "classes" && isPrivateTutor ? <FreelancerClassesPanel mode="classes" /> : null}
+          {tab === "classes" && isPrivateTutor ? (
+            <View style={{ gap: 18 }}>
+              <LiveClassroomPanel mode="tutor" />
+              <FreelancerClassesPanel mode="classes" />
+            </View>
+          ) : null}
 
           {tab === "classes" && isSchoolTeacher && (
-            <View>
-              <Eyebrow>{t("nav.classes")}</Eyebrow>
-              <Title>{t("nav.classes")}</Title>
-              <Card style={{ marginTop: 14 }}>
-                {classes.map((c) => (
-                  <ListItem key={c.id} title={c.name} subtitle={`${c.student_count} students`} right={<Chip>{c.status}</Chip>} />
-                ))}
-                {!classes.length ? <Empty text={t("common.empty")} /> : null}
-              </Card>
+            <View style={{ gap: 18 }}>
+              <LiveClassroomPanel mode="tutor" />
+              <View>
+                <Eyebrow>{t("nav.classes")}</Eyebrow>
+                <Title>{t("nav.classes")}</Title>
+                <Card style={{ marginTop: 14 }}>
+                  {classes.map((c) => (
+                    <ListItem key={c.id} title={c.name} subtitle={`${c.student_count} students`} right={<Chip>{c.status}</Chip>} />
+                  ))}
+                  {!classes.length ? <Empty text={t("common.empty")} /> : null}
+                </Card>
+              </View>
             </View>
           )}
 

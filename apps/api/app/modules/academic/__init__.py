@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.deps import get_current_user
+from app.core.management_access import LOCKED_DETAIL, management_open, require_management
 from app.core.security import hash_password, verify_password
 from app.db.session import get_db
 
@@ -238,6 +239,7 @@ async def _org_for_user(db: AsyncSession, user: User, organisation_id: int | Non
     org = (await db.execute(select(Organisation).where(Organisation.id == oid))).scalar_one_or_none()
     if org is None:
         raise HTTPException(status_code=404, detail="Organisation not found")
+    await require_management(db, org)
     return org
 
 
@@ -2079,6 +2081,9 @@ def register(router: APIRouter) -> None:
             raise HTTPException(status_code=404, detail="Invite not found")
         if invite.status != "pending":
             raise HTTPException(status_code=410, detail=f"Invite is {invite.status}")
+        invite_org = await db.get(Organisation, invite.organisation_id)
+        if invite_org is None or not await management_open(db, invite_org):
+            raise HTTPException(status_code=403, detail=LOCKED_DETAIL)
 
         existing = (await db.execute(select(User).where(User.email == invite.email))).scalar_one_or_none()
         if existing is not None:
@@ -2451,6 +2456,8 @@ def register(router: APIRouter) -> None:
         ).scalar_one_or_none()
         if org is None:
             raise HTTPException(status_code=404, detail="Join code not found")
+        if not await management_open(db, org):
+            raise HTTPException(status_code=403, detail=LOCKED_DETAIL)
         existing = (
             await db.execute(
                 select(Membership).where(
@@ -2519,6 +2526,8 @@ def register(router: APIRouter) -> None:
         rows = (await db.execute(stmt.order_by(StudentProfile.full_name))).all()
         out = []
         for s, org in rows:
+            if not await management_open(db, org):
+                continue
             enroll = (
                 await db.execute(
                     select(Enrollment, ClassGroup)

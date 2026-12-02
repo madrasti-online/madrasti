@@ -20,8 +20,11 @@ class FeeInvoice(Base):
     description: Mapped[str] = mapped_column(String(500))
     amount_gbp: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     currency: Mapped[str] = mapped_column(String(3), default="gbp")  # snapshot at create; no conversion later
+    discount_amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)
+    refund_amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)
+    receipt_no: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     due_on: Mapped[date | None] = mapped_column(Date, nullable=True)
-    status: Mapped[str] = mapped_column(String(32), default="Due")  # Due | Paid | Overdue | Cancelled
+    status: Mapped[str] = mapped_column(String(32), default="Due")  # Due | Paid | Overdue | Cancelled | Refunded
     payment_provider: Mapped[str | None] = mapped_column(String(32), nullable=True)
     payment_ref: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Numeric, String, Text, func
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -27,6 +27,12 @@ class TutorProfile(Base):
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     is_featured: Mapped[bool] = mapped_column(Boolean, default=False)
     can_publish_paid: Mapped[bool] = mapped_column(Boolean, default=False)
+    # NULL = use platform default_commission_percent
+    commission_percent: Mapped[Decimal | None] = mapped_column(Numeric(6, 3), nullable=True)
+    # NULL = use platform max_free_demos_per_email
+    max_free_demos: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Teacher lobby / join code for this tutor's live classes (shown in hub so they can change it)
+    classroom_password: Mapped[str | None] = mapped_column(String(64), nullable=True)
     currency: Mapped[str] = mapped_column(String(3), default="gbp")  # iso 4217 lower-case; no FX
     rate_from_gbp: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
     photo_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
