@@ -375,7 +375,19 @@ export function mediaUrl(url?: string | null): string | null {
   if (!trimmed) return null;
   if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith("//")) return trimmed;
   try {
-    const apiRoot = API_BASE.replace(/\/api\/v1\/?$/, "/");
+    let apiRoot = API_BASE.replace(/\/api\/v1\/?$/, "/");
+    // Production hub must never resolve /uploads against madrasti.online (404)
+    if (typeof window !== "undefined") {
+      const host = window.location.hostname;
+      if (host === "madrasti.online" || host.endsWith(".madrasti.online")) {
+        apiRoot = "https://api.madrasti.online/";
+      }
+    } else if (!/^https?:\/\//i.test(apiRoot) || apiRoot.includes("127.0.0.1") || apiRoot.includes("localhost")) {
+      // SSR/build-time fallback when VITE_API_URL is missing/local
+      if (trimmed.startsWith("/uploads/") || trimmed.startsWith("uploads/")) {
+        apiRoot = "https://api.madrasti.online/";
+      }
+    }
     if (trimmed.startsWith("/uploads/") || trimmed.startsWith("uploads/")) {
       const path = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
       return new URL(path, apiRoot).toString();

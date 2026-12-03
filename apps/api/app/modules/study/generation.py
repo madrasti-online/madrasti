@@ -119,9 +119,30 @@ def estimate_wizard_cost(payload: WizardPayload) -> dict[str, Any]:
         "total_usd": float(total),
         "images": images,
         "deepseek_calls": 2 + (1 if acts_in else 0),
+        "media_workflow": [
+            "generate_structured_content",
+            "select_visual_templates",
+            "select_game_templates",
+            "identify_illustrations_vocabulary_audio",
+            "search_approved_assets_reuse_first",
+            "estimate_cost_budget_approval",
+            "generate_only_missing",
+            "link_page_level_media",
+            "admin_review",
+        ],
+        "audio_tts": {
+            "provider": "deepinfra",
+            "default_model": "ResembleAI/chatterbox-multilingual",
+            "arabic_tts_available": True,
+            "requires_model_category_approval": True,
+            "action": "search_approved_audio_then_generate_missing_via_deepinfra",
+        },
         "notes": [
             "تقدير تقريبي قبل التنفيذ؛ التكلفة الفعلية تُسجَّل في سجل الاستخدام.",
             "لن يُنفَّذ التوليد بدون اعتماد الميزانية وتفعيل التوليد المدفوع.",
+            "ابحث في مكتبة الوسائط المعتمدة قبل توليد أي صورة جديدة.",
+            "الصوت العربي عبر DeepInfra فقط بعد اعتماد النموذج للفئة التعليمية — لا تستخدم نموذجاً غير معتمد.",
+            "Deepgram للنسخ الصوتي (STT) ومقارنة الكلمات فقط — ليس تقييماً لمخارج الحروف.",
         ],
     }
 
@@ -169,10 +190,21 @@ def content_system_prompt(wizard: WizardPayload | None = None) -> str:
     w = wizard or WizardPayload()
     return (
         "اكتب صفحات درس عربية للأطفال. أعد JSON فقط: "
-        '{"title":string,"objectives":string,"pages":[{"id":string,"text":string}]}. '
+        '{"title":string,"objectives":string,"pages":[{"id":string,"text":string,'
+        '"image_concept":string,"audio_script":string,"vocabulary":[string]}],'
+        '"media_requirements":{"cover_concept":string,"diagrams":[string],'
+        '"listening_scripts":[string],"dictation_scripts":[string]},'
+        '"audio_requirements":[{"text_vocalised":string,"purpose":string,'
+        '"educational_category":string,"reading_context":string,'
+        '"connected_or_pausing":"connected|pausing","lesson_page_id":string,'
+        '"student_recording_required":boolean}]}. '
         f"عدد الصفحات: {w.page_count}. نوع المحتوى: {_content_type_ar(w.content_type)}. "
         f"الصعوبة: {w.difficulty}. {_diacritics_instruction(w.diacritics)} "
-        "كل صفحة فقرة إلى ثلاث فقرات قصيرة. بدون ماركداون."
+        "كل صفحة فقرة إلى ثلاث فقرات قصيرة. بدون ماركداون. "
+        "حدّد متطلبات الوسائط لكل صفحة (مفهوم الصورة ونص السرد) دون تخطيط بصري يدوي. "
+        "أنتج audio_requirements بنص مشكّل كامل وغرض تعليمي (story|reading|vocab|letter|grammar|morphology|dictation|conversation). "
+        "لا تولّد الصوت بنفسك — المنصة تبحث في المكتبة المعتمدة ثم DeepInfra بعد الاعتماد. "
+        "لا تضع نصاً عربياً داخل أوامر الصور — النحو والألوان عبر قوالب الشرح المرئي."
     )
 
 
@@ -180,11 +212,13 @@ def activities_system_prompt(wizard: WizardPayload | None = None) -> str:
     w = wizard or WizardPayload()
     return (
         "صمّم أنشطة تفاعلية عربية مبنية على نص الدرس الفعلي. أعد JSON فقط: "
-        '{"activities":[{"activity_type":"true_false|fill_blanks|drag_text|matching|custom",'
+        '{"activities":[{"activity_type":"true_false|fill_blanks|drag_text|matching|read_record|custom",'
         '"title":string,"engine":"h5p|custom","payload":object,"max_score":number}]}. '
         f"نوع النشاط المفضل: {w.activity_type}. عدد الأنشطة: {w.activity_count}. "
         f"عدد الأسئلة تقريباً: {w.question_count}. "
         "إذا كان النوع مدعوماً في H5P اجعل engine=h5p وإلا custom. "
+        "يمكن إضافة نشاط read_record مع payload: "
+        '{"text_vocalised":string,"reference_audio_url":string|null,"max_attempts":number,"recording_required":boolean}. '
         "payload يجب أن يحتوي أسئلة مرتبطة بنص الدرس."
     )
 

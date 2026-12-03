@@ -526,17 +526,37 @@ def register_asset_routes(router: APIRouter) -> None:
         name_ar: str = Query(...),
         category: str = Query(...),
         kind: str = Query(default="icon"),
+        role: str = Query(default="page"),
         db: AsyncSession = Depends(get_db),
         user: User = Depends(require_study_admin),
     ) -> dict:
+        from app.modules.study.image_optimize import IMAGE_SIZE_GUIDE, optimize_image_bytes
+
         data = await file.read()
-        if len(data) > 8_000_000:
+        if len(data) > 12_000_000:
             raise HTTPException(400, "الملف كبير جداً")
         fname = file.filename or "upload.bin"
         ext = Path(fname).suffix.lower() or ".bin"
         mime = file.content_type or "application/octet-stream"
         if ext == ".svg":
             mime = "image/svg+xml"
+        optimized_meta: dict[str, Any] = {}
+        if mime.startswith("image/") and mime != "image/svg+xml":
+            opt_role = role if role in IMAGE_SIZE_GUIDE else "page"
+            try:
+                opt = optimize_image_bytes(data, role=opt_role, prefer_webp=True, source_mime=mime)  # type: ignore[arg-type]
+                data = opt.data
+                mime = opt.mime_type
+                ext = opt.ext
+                optimized_meta = {
+                    "width": opt.width,
+                    "height": opt.height,
+                    "bytes_in": opt.original_bytes,
+                    "bytes_out": opt.optimized_bytes,
+                    "role": opt_role,
+                }
+            except Exception:
+                pass
         row, created = await persist_asset_bytes(
             db,
             data=data,
@@ -552,7 +572,7 @@ def register_asset_routes(router: APIRouter) -> None:
             user_id=user.id,
         )
         await db.commit()
-        return {"created": created, "asset": _asset_out(row)}
+        return {"created": created, "asset": _asset_out(row), "optimized": optimized_meta or None}
 
     @router.post("/assets/bulk-category")
     async def bulk_category(

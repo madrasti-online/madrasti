@@ -104,7 +104,91 @@ export const studyApi = {
     testDeepseek: () => studyFetch<Record<string, unknown>>("/providers/deepseek/test", { method: "POST", body: "{}" }),
     testRecraft: () => studyFetch<Record<string, unknown>>("/providers/recraft/test", { method: "POST", body: "{}" }),
     testDeepgram: () => studyFetch<Record<string, unknown>>("/providers/deepgram/test", { method: "POST", body: "{}" }),
+    testDeepinfra: () => studyFetch<Record<string, unknown>>("/providers/deepinfra/test", { method: "POST", body: "{}" }),
     usage: () => studyFetch<Record<string, unknown>>("/providers/usage"),
+  },
+  audioLab: {
+    dataset: () =>
+      studyFetch<{
+        categories: Record<string, unknown>[];
+        evaluation_criteria: string[];
+        approval_categories: string[];
+        library_categories: string[];
+        chatterbox: Record<string, unknown>;
+      }>("/audio-lab/dataset"),
+    estimate: (text: string) =>
+      studyFetch<{ chars: number; estimate_usd: number; model: string; enabled: boolean }>(
+        `/audio-lab/estimate?text=${encodeURIComponent(text)}`,
+      ),
+    generate: (body: Record<string, unknown>) =>
+      studyFetch<Record<string, unknown>>("/audio-lab/generate", { method: "POST", body: JSON.stringify(body) }),
+    library: (q?: { status?: string; category?: string; q?: string }) => {
+      const sp = new URLSearchParams();
+      if (q?.status) sp.set("status", q.status);
+      if (q?.category) sp.set("category", q.category);
+      if (q?.q) sp.set("q", q.q);
+      const s = sp.toString();
+      return studyFetch<{ items: Record<string, unknown>[]; categories: string[] }>(
+        `/audio-library${s ? `?${s}` : ""}`,
+      );
+    },
+    evaluate: (audioId: number, body: Record<string, unknown>) =>
+      studyFetch<Record<string, unknown>>(`/audio-library/${audioId}/evaluate`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    upload: async (file: File, meta: { title_ar: string; text_vocalised: string; category?: string; purpose?: string }) => {
+      const form = new FormData();
+      form.append("file", file);
+      const sp = new URLSearchParams({
+        title_ar: meta.title_ar,
+        text_vocalised: meta.text_vocalised,
+        category: meta.category || "القراءة",
+      });
+      if (meta.purpose) sp.set("purpose", meta.purpose);
+      return studyFetch<Record<string, unknown>>(`/audio-library/upload?${sp}`, {
+        method: "POST",
+        body: form,
+        json: false,
+      });
+    },
+  },
+  reading: {
+    analyze: async (args: {
+      file: File;
+      lesson_id: number;
+      expected_vocalised: string;
+      activity_id?: number;
+      mime_type?: string;
+      lesson_version?: number;
+    }) => {
+      const form = new FormData();
+      form.append("file", args.file);
+      form.append("lesson_id", String(args.lesson_id));
+      form.append("expected_vocalised", args.expected_vocalised);
+      if (args.activity_id != null) form.append("activity_id", String(args.activity_id));
+      form.append("mime_type", args.mime_type || args.file.type || "audio/webm");
+      form.append("lesson_version", String(args.lesson_version ?? 1));
+      return studyFetch<{
+        attempt_id: number;
+        transcript: string;
+        confidence?: number;
+        comparison: Record<string, unknown>;
+        words: unknown[];
+        label: string;
+        not_pronunciation_accuracy: boolean;
+      }>("/reading/analyze", { method: "POST", body: form, json: false });
+    },
+    teacherReview: (attemptId: number, body: Record<string, unknown>) =>
+      studyFetch<Record<string, unknown>>(`/reading/attempts/${attemptId}/teacher-review`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    listAttempts: (lessonId: number, activityId?: number) => {
+      const sp = new URLSearchParams({ lesson_id: String(lessonId) });
+      if (activityId != null) sp.set("activity_id", String(activityId));
+      return studyFetch<{ items: Record<string, unknown>[] }>(`/reading/attempts?${sp}`);
+    },
   },
   templates: {
     list: (q?: { status?: string; category?: string }) => {
@@ -198,6 +282,71 @@ export const studyApi = {
     list: () => studyFetch<Record<string, unknown>[]>("/h5p/packages"),
     demoLesson: () =>
       studyFetch<{ id: number; slug: string; samples: string[] }>("/h5p/demo-lesson"),
+  },
+  media: {
+    upload: async (file: File, opts?: { kind?: string; role?: string; title?: string }) => {
+      const form = new FormData();
+      form.append("file", file);
+      const sp = new URLSearchParams();
+      if (opts?.kind) sp.set("kind", opts.kind);
+      if (opts?.role) sp.set("role", opts.role);
+      if (opts?.title) sp.set("title", opts.title);
+      const q = sp.toString();
+      return studyFetch<Record<string, unknown>>(`/media/upload${q ? `?${q}` : ""}`, {
+        method: "POST",
+        body: form,
+        json: false,
+      });
+    },
+  },
+  lessonsCompletion: {
+    report: () => studyFetch<Record<string, unknown>>("/lessons-completion/report"),
+    migrateVisual: (dry_run = false) =>
+      studyFetch<Record<string, unknown>>(
+        `/lessons-completion/migrate-visual?dry_run=${dry_run ? "true" : "false"}`,
+        { method: "POST", body: "{}" },
+      ),
+  },
+  mediaCompletion: {
+    report: () => studyFetch<Record<string, unknown>>("/media-completion/report"),
+    imageGuide: () => studyFetch<{ roles: Record<string, Record<string, unknown>> }>("/media-completion/image-guide"),
+    importPack: (pack_path?: string) =>
+      studyFetch<Record<string, unknown>>(
+        `/media-completion/import${pack_path ? `?pack_path=${encodeURIComponent(pack_path)}` : ""}`,
+        { method: "POST", body: "{}" },
+      ),
+    apply: (only_missing = true, pack_path?: string) => {
+      const sp = new URLSearchParams({ only_missing: String(only_missing) });
+      if (pack_path) sp.set("pack_path", pack_path);
+      return studyFetch<Record<string, unknown>>(`/media-completion/apply?${sp}`, {
+        method: "POST",
+        body: "{}",
+      });
+    },
+    importLessonCovers: (pack_path?: string) =>
+      studyFetch<Record<string, unknown>>(
+        `/media-completion/import-lesson-covers${pack_path ? `?pack_path=${encodeURIComponent(pack_path)}` : ""}`,
+        { method: "POST", body: "{}" },
+      ),
+    applyLessonCovers: (opts?: { only_missing?: boolean; update_draft_covers?: boolean; pack_path?: string }) => {
+      const sp = new URLSearchParams({
+        only_missing: String(opts?.only_missing ?? true),
+        update_draft_covers: String(opts?.update_draft_covers ?? true),
+      });
+      if (opts?.pack_path) sp.set("pack_path", opts.pack_path);
+      return studyFetch<Record<string, unknown>>(`/media-completion/apply-lesson-covers?${sp}`, {
+        method: "POST",
+        body: "{}",
+      });
+    },
+    reuse: (q?: { q?: string; category?: string; concept?: string }) => {
+      const sp = new URLSearchParams();
+      if (q?.q) sp.set("q", q.q);
+      if (q?.category) sp.set("category", q.category);
+      if (q?.concept) sp.set("concept", q.concept);
+      const s = sp.toString();
+      return studyFetch<{ items: Record<string, unknown>[] }>(`/media-completion/reuse${s ? `?${s}` : ""}`);
+    },
   },
   assets: {
     categories: () => studyFetch<{ categories: string[] }>("/assets/categories"),

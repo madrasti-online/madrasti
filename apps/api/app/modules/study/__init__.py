@@ -59,8 +59,17 @@ from app.modules.study.generation import (
 )
 from app.modules.study import providers as provider_clients
 from app.modules.study.asset_library import register_asset_routes
+from app.modules.study.audio_routes import register_audio_routes
 from app.modules.study.characters import register_character_routes
-from app.modules.study.lesson_flow import ensure_flow, lesson_counts, parse_content, resolve_flow_steps
+from app.modules.study.lesson_flow import (
+    absolute_media_url,
+    ensure_flow,
+    lesson_counts,
+    normalize_page_media,
+    parse_content,
+    resolve_flow_steps,
+    sync_page_images_after_cover_change,
+)
 from app.modules.study.school_surfaces import register_school_routes
 
 _UPLOAD_ROOT = Path(__file__).resolve().parents[3] / "uploads" / "study"
@@ -211,6 +220,15 @@ class ProviderSettingsIn(BaseModel):
     deepgram_max_retries: int | None = None
     deepgram_daily_limit: int | None = None
     deepgram_monthly_limit: int | None = None
+    deepinfra_api_key: str | None = None
+    deepinfra_tts_model: str | None = None
+    deepinfra_tts_language: str | None = None
+    deepinfra_tts_output_format: str | None = None
+    deepinfra_tts_voice_id: str | None = None
+    deepinfra_tts_enabled: bool | None = None
+    deepinfra_max_cost_usd: float | None = None
+    deepinfra_daily_limit_usd: float | None = None
+    deepinfra_monthly_limit_usd: float | None = None
     generation_budget_usd: float | None = None
     duplicate_similarity_threshold: float | None = None
 
@@ -500,8 +518,21 @@ def register(router: APIRouter) -> None:
             ver.content_json = json.dumps(content, ensure_ascii=False)
             await db.commit()
         acts_out = [_activity_out(a) for a in acts]
-        pages = content.get("pages") if isinstance(content.get("pages"), list) else []
-        images = content.get("images") if isinstance(content.get("images"), list) else []
+        pages_raw = content.get("pages") if isinstance(content.get("pages"), list) else []
+        pages = [normalize_page_media(p) if isinstance(p, dict) else p for p in pages_raw]
+        images_raw = content.get("images") if isinstance(content.get("images"), list) else []
+        images: list[dict[str, Any]] = []
+        for im in images_raw:
+            if not isinstance(im, dict):
+                continue
+            row = dict(im)
+            if row.get("url"):
+                row["url"] = absolute_media_url(str(row.get("url")))
+            images.append(row)
+        # Player/editor must see absolute media URLs (relative /uploads 404 on hub)
+        content_out = dict(content)
+        content_out["pages"] = pages
+        content_out["images"] = images
         steps = resolve_flow_steps(
             flow,
             pages=pages,
@@ -511,7 +542,11 @@ def register(router: APIRouter) -> None:
         )
         counts = lesson_counts(content, acts)
         out = _lesson_out(lesson)
-        out["version"] = _version_out(ver) if ver else None
+        out["cover_url"] = absolute_media_url(lesson.cover_url) or lesson.cover_url
+        version_payload = _version_out(ver) if ver else None
+        if version_payload is not None:
+            version_payload["content"] = content_out
+        out["version"] = version_payload
         out["activities"] = acts_out
         out["flow"] = flow
         out["steps"] = steps
@@ -544,21 +579,50 @@ def register(router: APIRouter) -> None:
         data = body.model_dump(exclude_unset=True)
         tags = data.pop("tags", None)
         objectives = data.pop("objectives", None)
+        old_cover = lesson.cover_url
+        new_cover = data.get("cover_url") if "cover_url" in data else None
         for k, v in data.items():
             setattr(lesson, k, v)
         if tags is not None:
             lesson.tags_json = json.dumps(tags, ensure_ascii=False)
-        if objectives is not None:
-            ver = (
-                await db.execute(
-                    select(StudyLessonVersion).where(
-                        StudyLessonVersion.lesson_id == lesson.id,
-                        StudyLessonVersion.version == lesson.current_version,
-                    )
+        ver = (
+            await db.execute(
+                select(StudyLessonVersion).where(
+                    StudyLessonVersion.lesson_id == lesson.id,
+                    StudyLessonVersion.version == lesson.current_version,
                 )
-            ).scalar_one_or_none()
-            if ver:
-                ver.objectives = objectives
+            )
+        ).scalar_one_or_none()
+        if objectives is not None and ver:
+            ver.objectives = objectives
+        # Cover change → sync shared / previous page illustrations (same file, not new artwork)
+        if ver and new_cover and str(new_cover).strip() and str(new_cover) != str(old_cover or ""):
+            content = parse_content(ver.content_json)
+            content, n_synced = sync_page_images_after_cover_change(
+                content, old_cover=old_cover, new_cover=str(new_cover)
+            )
+            if n_synced:
+                acts = (
+                    await db.execute(
+                        select(StudyActivity).where(
+                            StudyActivity.lesson_id == lesson.id,
+                            StudyActivity.lesson_version == lesson.current_version,
+                        )
+                    )
+                ).scalars().all()
+                act_dicts = [
+                    {
+                        "id": a.id,
+                        "title": a.title,
+                        "activity_type": a.activity_type,
+                        "sequence": a.sequence,
+                    }
+                    for a in acts
+                ]
+                content["flow"] = ensure_flow(content, activities=act_dicts, cover_url=str(new_cover))
+                ver.content_json = json.dumps(content, ensure_ascii=False)
+                if not ver.change_note:
+                    ver.change_note = f"مزامنة صور الصفحات مع الغلاف ({n_synced})"
         # Editing published content creates a draft marker — caller should use new-version for pages
         if lesson.status == "published" and data:
             # Keep published snapshot; metadata-only edits stay on current version but note review
@@ -591,6 +655,21 @@ def register(router: APIRouter) -> None:
         content = parse_content(ver.content_json)
         if body.pages is not None:
             content["pages"] = body.pages
+            # Keep content.images aligned with page-level media
+            synced_images: list[dict[str, Any]] = []
+            for p in body.pages:
+                if not isinstance(p, dict):
+                    continue
+                url = p.get("image_url") or p.get("image")
+                if url:
+                    synced_images.append(
+                        {
+                            "url": url,
+                            "page_id": p.get("id"),
+                            "alt": p.get("image_alt") or "",
+                        }
+                    )
+            content["images"] = synced_images
         content["flow"] = body.flow
         ver.content_json = json.dumps(content, ensure_ascii=False)
         if body.change_note:
@@ -673,6 +752,43 @@ def register(router: APIRouter) -> None:
             pages = content.get("pages") or []
             if not pages:
                 raise HTTPException(status_code=400, detail="محتوى الصفحات مطلوب قبل الاعتماد/النشر")
+            if body.status == "published":
+                missing_page_imgs = [
+                    str(p.get("id") or i)
+                    for i, p in enumerate(pages)
+                    if isinstance(p, dict) and not (p.get("image") or p.get("image_url"))
+                ]
+                if missing_page_imgs:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"صور الصفحات مطلوبة قبل النشر (ناقص: {', '.join(missing_page_imgs[:8])})",
+                    )
+                acts = (
+                    await db.execute(select(StudyActivity).where(StudyActivity.lesson_id == lesson.id))
+                ).scalars().all()
+                for act in acts:
+                    if act.activity_type == "interactive_video":
+                        try:
+                            payload = json.loads(act.payload_json or "{}")
+                        except json.JSONDecodeError:
+                            payload = {}
+                        if not (payload.get("video_url") or payload.get("src") or act.h5p_package_path):
+                            raise HTTPException(
+                                status_code=400,
+                                detail="نشاط الفيديو التفاعلي يحتاج ملف فيديو قبل النشر",
+                            )
+                    if act.activity_type in ("dictation", "pronunciation"):
+                        try:
+                            payload = json.loads(act.payload_json or "{}")
+                        except json.JSONDecodeError:
+                            payload = {}
+                        if act.activity_type == "dictation" and not (
+                            payload.get("audio_url") or payload.get("audio")
+                        ):
+                            raise HTTPException(
+                                status_code=400,
+                                detail="نشاط الإملاء يحتاج تسجيلاً صوتياً معتمداً قبل النشر",
+                            )
         prev_status = lesson.status
         lesson.status = body.status
         if body.status == "published":
@@ -819,6 +935,21 @@ def register(router: APIRouter) -> None:
                     "not_phonetic_pronunciation_scoring",
                 ],
             },
+            "deepinfra": {
+                "api_key_masked": _mask_secret(settings.study_deepinfra_api_key),
+                "base_url": settings.study_deepinfra_base_url,
+                "tts_model": settings.study_deepinfra_tts_model,
+                "tts_language": settings.study_deepinfra_tts_language,
+                "tts_output_format": settings.study_deepinfra_tts_output_format,
+                "tts_voice_id": settings.study_deepinfra_tts_voice_id,
+                "tts_enabled": bool(settings.study_deepinfra_tts_enabled),
+                "max_cost_usd": settings.study_deepinfra_max_cost_usd,
+                "daily_limit_usd": settings.study_deepinfra_daily_limit_usd,
+                "monthly_limit_usd": settings.study_deepinfra_monthly_limit_usd,
+                "configured": bool(settings.study_deepinfra_api_key),
+                "menu_name_ar": "DeepInfra — توليد الأصوات",
+                "chatterbox": provider_clients.DEEPINFRA_CHATTERBOX_PARAMS,
+            },
             "paid_generation_enabled": paid_generation_on(),
             "generation_budget_usd": settings.study_generation_budget_usd,
             "duplicate_similarity_threshold": settings.study_duplicate_similarity_threshold,
@@ -877,6 +1008,33 @@ def register(router: APIRouter) -> None:
         if body.deepgram_monthly_limit is not None:
             settings.study_deepgram_monthly_limit = int(body.deepgram_monthly_limit)
             updates["STUDY_DEEPGRAM_MONTHLY_LIMIT"] = str(body.deepgram_monthly_limit)
+        if body.deepinfra_api_key is not None:
+            settings.study_deepinfra_api_key = body.deepinfra_api_key.strip() or None
+            updates["STUDY_DEEPINFRA_API_KEY"] = body.deepinfra_api_key.strip()
+        if body.deepinfra_tts_model:
+            settings.study_deepinfra_tts_model = body.deepinfra_tts_model.strip()
+            updates["STUDY_DEEPINFRA_TTS_MODEL"] = settings.study_deepinfra_tts_model
+        if body.deepinfra_tts_language:
+            settings.study_deepinfra_tts_language = body.deepinfra_tts_language.strip()
+            updates["STUDY_DEEPINFRA_TTS_LANGUAGE"] = settings.study_deepinfra_tts_language
+        if body.deepinfra_tts_output_format:
+            settings.study_deepinfra_tts_output_format = body.deepinfra_tts_output_format.strip()
+            updates["STUDY_DEEPINFRA_TTS_OUTPUT_FORMAT"] = settings.study_deepinfra_tts_output_format
+        if body.deepinfra_tts_voice_id is not None:
+            settings.study_deepinfra_tts_voice_id = body.deepinfra_tts_voice_id.strip() or None
+            updates["STUDY_DEEPINFRA_TTS_VOICE_ID"] = body.deepinfra_tts_voice_id.strip()
+        if body.deepinfra_tts_enabled is not None:
+            settings.study_deepinfra_tts_enabled = bool(body.deepinfra_tts_enabled)
+            updates["STUDY_DEEPINFRA_TTS_ENABLED"] = "true" if settings.study_deepinfra_tts_enabled else "false"
+        if body.deepinfra_max_cost_usd is not None:
+            settings.study_deepinfra_max_cost_usd = float(body.deepinfra_max_cost_usd)
+            updates["STUDY_DEEPINFRA_MAX_COST_USD"] = str(body.deepinfra_max_cost_usd)
+        if body.deepinfra_daily_limit_usd is not None:
+            settings.study_deepinfra_daily_limit_usd = float(body.deepinfra_daily_limit_usd)
+            updates["STUDY_DEEPINFRA_DAILY_LIMIT_USD"] = str(body.deepinfra_daily_limit_usd)
+        if body.deepinfra_monthly_limit_usd is not None:
+            settings.study_deepinfra_monthly_limit_usd = float(body.deepinfra_monthly_limit_usd)
+            updates["STUDY_DEEPINFRA_MONTHLY_LIMIT_USD"] = str(body.deepinfra_monthly_limit_usd)
         if body.generation_budget_usd is not None:
             settings.study_generation_budget_usd = float(body.generation_budget_usd)
             updates["STUDY_GENERATION_BUDGET_USD"] = str(body.generation_budget_usd)
@@ -904,6 +1062,13 @@ def register(router: APIRouter) -> None:
     async def test_deepgram(user: User = Depends(require_study_admin)) -> dict:
         try:
             return await provider_clients.deepgram_test_connection()
+        except Exception as e:
+            return {"ok": False, "detail": str(e)}
+
+    @router.post("/providers/deepinfra/test")
+    async def test_deepinfra(user: User = Depends(require_study_admin)) -> dict:
+        try:
+            return await provider_clients.deepinfra_test_connection()
         except Exception as e:
             return {"ok": False, "detail": str(e)}
 
@@ -1173,15 +1338,38 @@ def register(router: APIRouter) -> None:
         file: UploadFile = File(...),
         kind: str = Query("image"),
         title: str | None = None,
+        role: str = Query("page"),
         db: AsyncSession = Depends(get_db),
         user: User = Depends(require_study_admin),
     ) -> dict:
+        from app.modules.study.image_optimize import IMAGE_SIZE_GUIDE, optimize_image_bytes
+
         _IMAGE_ROOT.mkdir(parents=True, exist_ok=True)
         raw_name = file.filename or "upload.bin"
-        ext = Path(raw_name).suffix.lower() or ".bin"
+        content = await file.read()
+        mime = file.content_type or "application/octet-stream"
+        meta: dict[str, Any] = {}
+        if kind in ("image", "illustration", "cover") or mime.startswith("image/"):
+            opt_role = role if role in IMAGE_SIZE_GUIDE else ("cover" if kind == "cover" else "page")
+            try:
+                opt = optimize_image_bytes(content, role=opt_role, prefer_webp=True, source_mime=mime)  # type: ignore[arg-type]
+                content = opt.data
+                mime = opt.mime_type
+                ext = opt.ext
+                meta = {
+                    "width": opt.width,
+                    "height": opt.height,
+                    "bytes_in": opt.original_bytes,
+                    "bytes_out": opt.optimized_bytes,
+                    "role": opt_role,
+                    "guide": IMAGE_SIZE_GUIDE.get(opt_role),
+                }
+            except Exception:
+                ext = Path(raw_name).suffix.lower() or ".bin"
+        else:
+            ext = Path(raw_name).suffix.lower() or ".bin"
         fname = f"{uuid.uuid4().hex}{ext}"
         dest = _IMAGE_ROOT / fname
-        content = await file.read()
         dest.write_bytes(content)
         url = f"{settings.api_public_url.rstrip('/')}/uploads/study/images/{fname}"
         asset = StudyMediaAsset(
@@ -1189,7 +1377,7 @@ def register(router: APIRouter) -> None:
             title=title or raw_name,
             file_path=str(dest),
             public_url=url,
-            mime_type=file.content_type,
+            mime_type=mime,
             created_by_user_id=user.id,
         )
         db.add(asset)
@@ -1200,6 +1388,9 @@ def register(router: APIRouter) -> None:
             "url": asset.public_url,
             "kind": asset.kind,
             "title": asset.title,
+            "mime_type": mime,
+            "optimized": bool(meta),
+            **meta,
         }
 
     @router.post("/h5p/upload")
@@ -1812,7 +2003,208 @@ def register(router: APIRouter) -> None:
             created_by_user_id=user.id,
         )
 
+    # ---------- Media completion ----------
+    def _media_pack_dir(pack_path: str | None = None) -> Path:
+        root = Path(__file__).resolve().parents[5]
+        api_root = Path(__file__).resolve().parents[3]
+        candidates: list[Path] = []
+        if pack_path:
+            candidates.append(Path(pack_path))
+        candidates.extend(
+            [
+                root / "_tmp_media_completion",
+                Path(r"C:\Madrasti\_tmp_media_completion"),
+                api_root / "uploads" / "study" / "seed_packs" / "media_completion_v1",
+            ]
+        )
+        pack = next(
+            (p for p in candidates if p.is_dir() and (p / "image_mapping.json").is_file()),
+            None,
+        )
+        if not pack:
+            raise HTTPException(400, "Media completion pack not found (_tmp_media_completion)")
+        return pack
+
+    @router.get("/media-completion/report")
+    async def media_completion_report_route(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        from app.modules.study.media_completion import media_completion_report
+
+        return await media_completion_report(db)
+
+    @router.get("/lessons-completion/report")
+    async def lessons_completion_report(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        """اكتمال الدروس التعليمية — visual wrap + games + audio gaps (no invented content)."""
+        from app.modules.study.visual_migrate import lesson_completion_row
+
+        lessons = (await db.execute(select(StudyLesson).order_by(StudyLesson.id))).scalars().all()
+        rows = []
+        for les in lessons:
+            ver = (
+                await db.execute(
+                    select(StudyLessonVersion).where(
+                        StudyLessonVersion.lesson_id == les.id,
+                        StudyLessonVersion.version == les.current_version,
+                    )
+                )
+            ).scalar_one_or_none()
+            content = json.loads(ver.content_json) if ver and ver.content_json else {}
+            pages = content.get("pages") or []
+            acts = (
+                await db.execute(
+                    select(StudyActivity).where(
+                        StudyActivity.lesson_id == les.id,
+                        StudyActivity.lesson_version == les.current_version,
+                    )
+                )
+            ).scalars().all()
+            # Required audio ≈ pages with text + vocabulary-like sentences (estimate only)
+            audio_required = sum(
+                1
+                for p in pages
+                if isinstance(p, dict) and str(p.get("sentence") or p.get("text") or "").strip()
+            )
+            linked = sum(1 for p in pages if isinstance(p, dict) and p.get("audio"))
+            rows.append(
+                lesson_completion_row(
+                    lesson=les,
+                    content=content,
+                    activities=list(acts),
+                    audio_required=audio_required,
+                    audio_linked=linked,
+                    audio_approved=linked,  # linked audio assumed pending human approval unless flagged
+                )
+            )
+        return {
+            "lessons": rows,
+            "totals": {
+                "lessons": len(rows),
+                "visual_wrapped": sum(1 for r in rows if r["visual_templates"]),
+                "technically_complete": sum(1 for r in rows if r["technically_complete"]),
+                "awaiting_audio": sum(1 for r in rows if r["awaiting_audio_approval"]),
+                "recording_ready": sum(1 for r in rows if r["recording_ready"]),
+            },
+            "notes": [
+                "لا توليد صور أو نصوص جديدة في هذا التقرير.",
+                "الصوت المعتمد يتطلب مراجعة بشرية في مختبر النطق.",
+            ],
+        }
+
+    @router.post("/lessons-completion/migrate-visual")
+    async def migrate_visual_teaching(
+        dry_run: bool = False,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        """Wrap existing demo lessons into visual teaching templates — presentation only."""
+        from app.modules.study.visual_migrate import migrate_all_demo_lessons
+
+        return await migrate_all_demo_lessons(db, dry_run=dry_run)
+
+    @router.get("/media-completion/image-guide")
+    async def media_image_guide(user: User = Depends(require_study_access)) -> dict:
+        from app.modules.study.image_optimize import IMAGE_SIZE_GUIDE
+
+        return {"roles": IMAGE_SIZE_GUIDE}
+
+    @router.post("/media-completion/import")
+    async def media_completion_import(
+        pack_path: str | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        from app.modules.study.media_completion import import_media_pack_images
+
+        pack = _media_pack_dir(pack_path)
+        result = await import_media_pack_images(db, pack, user_id=user.id)
+        await db.commit()
+        return result
+
+    @router.post("/media-completion/apply")
+    async def media_completion_apply(
+        pack_path: str | None = None,
+        only_missing: bool = True,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        from app.modules.study.media_completion import apply_image_mappings
+
+        pack = _media_pack_dir(pack_path)
+        return await apply_image_mappings(db, pack, only_missing=only_missing, user_id=user.id)
+
+    @router.get("/media-completion/reuse")
+    async def media_reuse_search(
+        q: str | None = None,
+        category: str | None = None,
+        concept: str | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        from app.modules.study.media_reuse import find_reusable_images
+
+        items = await find_reusable_images(db, query=q, category=category, concept=concept)
+        return {"items": items}
+
+    def _lesson_images_pack_dir(pack_path: str | None = None) -> Path:
+        root = Path(__file__).resolve().parents[5]
+        api_root = Path(__file__).resolve().parents[3]
+        candidates: list[Path] = []
+        if pack_path:
+            candidates.append(Path(pack_path))
+        candidates.extend(
+            [
+                root / "_tmp_lesson_images",
+                Path(r"C:\Madrasti\_tmp_lesson_images"),
+                api_root / "uploads" / "study" / "seed_packs" / "lesson_images_v1",
+            ]
+        )
+        pack = next(
+            (p for p in candidates if p.is_dir() and (p / "image_mapping.json").is_file()),
+            None,
+        )
+        if not pack:
+            raise HTTPException(400, "Lesson images pack not found (_tmp_lesson_images)")
+        return pack
+
+    @router.post("/media-completion/import-lesson-covers")
+    async def import_lesson_covers(
+        pack_path: str | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        from app.modules.study.media_completion import import_lesson_cover_pack
+
+        pack = _lesson_images_pack_dir(pack_path)
+        result = await import_lesson_cover_pack(db, pack, user_id=user.id)
+        await db.commit()
+        return result
+
+    @router.post("/media-completion/apply-lesson-covers")
+    async def apply_lesson_covers(
+        pack_path: str | None = None,
+        only_missing: bool = True,
+        update_draft_covers: bool = True,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        from app.modules.study.media_completion import apply_lesson_cover_candidates
+
+        pack = _lesson_images_pack_dir(pack_path)
+        return await apply_lesson_cover_candidates(
+            db,
+            pack,
+            only_missing=only_missing,
+            update_draft_covers=update_draft_covers,
+            user_id=user.id,
+        )
+
     register_asset_routes(router)
+    register_audio_routes(router)
     register_character_routes(router)
     register_school_routes(router)
 

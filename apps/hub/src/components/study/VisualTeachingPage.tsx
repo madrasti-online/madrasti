@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Volume2 } from "lucide-react";
+import { mediaUrl } from "@/lib/api";
 
 /** Central semantic colours — must match apps/api/.../grammar_roles.py */
 export const GRAMMAR_ROLE_COLORS: Record<string, { label: string; color: string; kind: string }> = {
@@ -69,7 +70,7 @@ export function isVisualTeachingPage(page: Record<string, unknown> | null | unde
 
 export function VisualTeachingPage({ page }: { page: VisualTeachingContent }) {
   const [selected, setSelected] = useState<number | null>(null);
-  const image = page.image_url || page.image;
+  const image = mediaUrl(page.image_url || page.image) || undefined;
   const tokens = page.tokens || [];
   const definitions = page.definitions || [];
   const legend = useMemo(() => {
@@ -91,11 +92,7 @@ export function VisualTeachingPage({ page }: { page: VisualTeachingContent }) {
           <img src={image} alt={page.image_alt || ""} />
           {page.image_alt ? <figcaption>{page.image_alt}</figcaption> : null}
         </figure>
-      ) : (
-        <div className="vt-missing-media" role="status">
-          هذه الصفحة تتطلب صورة تعليمية معتمدة — لم تُعرض لأنها غير متوفرة.
-        </div>
-      )}
+      ) : null}
 
       {legend.length ? (
         <ul className="vt-legend" aria-label="مفتاح الألوان">

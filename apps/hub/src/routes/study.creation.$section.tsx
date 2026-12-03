@@ -21,6 +21,8 @@ import {
   StudioIconLibrary,
   StudioMediaHub,
 } from "@/components/study/AssetLibraryPages";
+import { StudioMediaCompletion } from "@/components/study/StudioMediaCompletion";
+import { StudioPronunciationLab } from "@/components/study/StudioPronunciationLab";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 
@@ -52,7 +54,10 @@ const map: Record<string, () => JSX.Element> = {
   icons: StudioIconLibrary,
   characters: StudioCharacters,
   images: () => <StudioMediaHub tab="images" />,
+  "media-completion": StudioMediaCompletion,
   sounds: () => <StudioMediaHub tab="sounds" />,
+  "pronunciation-lab": StudioPronunciationLab,
+  "audio-review": StudioPronunciationLab,
   rewards: () => <StudioMediaHub tab="rewards" />,
   "h5p-admin": () => <StudioMediaHub tab="h5p-admin" />,
   quality: StudioQuality,

@@ -40,14 +40,17 @@ const navigation = [
   { to: "/study/creation/icons", label: "مكتبة الأيقونات", icon: Image },
   { to: "/study/creation/characters", label: "الشخصيات الثابتة", icon: Image },
   { to: "/study/creation/images", label: "مكتبة الصور", icon: Image },
+  { to: "/study/creation/media-completion", label: "اكتمال الوسائط التعليمية", icon: Image },
   { to: "/study/creation/vocabulary", label: "مكتبة المفردات", icon: BookOpen },
-  { to: "/study/creation/sounds", label: "مكتبة الأصوات", icon: Image },
+  { to: "/study/creation/sounds", label: "مكتبة الأصوات التعليمية", icon: Image },
+  { to: "/study/creation/pronunciation-lab", label: "مختبر النطق والأصوات", icon: Image },
+  { to: "/study/creation/audio-review", label: "مراجعة واعتماد الأصوات", icon: ShieldCheck },
   { to: "/study/creation/rewards", label: "المكافآت والمؤثرات", icon: Image },
   { to: "/study/creation/quality", label: "الجودة والمراجعة", icon: ShieldCheck },
   { to: "/study/creation/publishing", label: "النشر والإصدارات", icon: Send },
   { to: "/study/creation/schools", label: "المدارس والتوزيع", icon: School },
   { to: "/study/creation/providers", label: "إعدادات الذكاء الاصطناعي", icon: SlidersHorizontal },
-  { to: "/study/creation/costs", label: "التكاليف والاستخدام", icon: BarChart3 },
+  { to: "/study/creation/costs", label: "الاستخدام والتكاليف", icon: BarChart3 },
   { to: "/study/creation/h5p-admin", label: "إعدادات متقدمة", icon: Settings },
   { to: "/study/creation/settings", label: "إعدادات النظام", icon: Settings },
 ] as const;
@@ -109,8 +112,8 @@ export function StudioShell({ children }: { children?: ReactNode }) {
               {i === 0 && <div className="nav-group">مساحة العمل</div>}
               {i === 6 && <div className="nav-group">الألعاب والشرح</div>}
               {i === 11 && <div className="nav-group">الشخصيات والوسائط</div>}
-              {i === 17 && <div className="nav-group">المراجعة والتوزيع</div>}
-              {i === 20 && <div className="nav-group">إعدادات الذكاء الاصطناعي</div>}
+              {i === 20 && <div className="nav-group">المراجعة والتوزيع</div>}
+              {i === 23 && <div className="nav-group">إعدادات الذكاء الاصطناعي</div>}
               <Link
                 to={n.to}
                 className={`nav-item ${pathname === n.to || (!n.end && pathname.startsWith(n.to + "/")) ? "active" : ""}`}

@@ -651,6 +651,65 @@ async def ensure_invite_columns(conn: AsyncConnection) -> None:
     await conn.execute(
         text(
             """
+            CREATE TABLE IF NOT EXISTS study_audio_clips (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              audio_uid VARCHAR(64) NOT NULL,
+              title_ar VARCHAR(300) NOT NULL,
+              text_raw TEXT NOT NULL,
+              text_vocalised TEXT NOT NULL,
+              reuse_key VARCHAR(64) NOT NULL,
+              category VARCHAR(64) NOT NULL DEFAULT 'القراءة',
+              purpose VARCHAR(64) NULL,
+              language VARCHAR(16) NOT NULL DEFAULT 'ar',
+              provider VARCHAR(64) NOT NULL DEFAULT 'upload',
+              model VARCHAR(120) NULL,
+              voice_id VARCHAR(120) NULL,
+              settings_json TEXT NULL,
+              file_path VARCHAR(500) NOT NULL,
+              public_url VARCHAR(500) NOT NULL,
+              mime_type VARCHAR(120) NULL,
+              duration_ms INT NULL,
+              generation_cost_usd DECIMAL(12,6) NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'pending',
+              evaluation_json TEXT NULL,
+              reviewer_notes TEXT NULL,
+              approved_categories_json TEXT NULL,
+              version INT NOT NULL DEFAULT 1,
+              usage_count INT NOT NULL DEFAULT 0,
+              replaces_audio_id INT NULL,
+              meta_json TEXT NULL,
+              created_by_user_id INT NULL,
+              approved_at DATETIME NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_study_audio_uid (audio_uid),
+              INDEX ix_study_audio_reuse (reuse_key),
+              INDEX ix_study_audio_cat (category),
+              INDEX ix_study_audio_status (status),
+              INDEX ix_study_audio_provider (provider)
+            )
+            """
+        )
+    )
+
+    # Pronunciation dictionary fields on audio clips (display vs TTS input)
+    for _col, ddl in (
+        ("display_text", "ALTER TABLE study_audio_clips ADD COLUMN display_text TEXT NULL"),
+        ("tts_input", "ALTER TABLE study_audio_clips ADD COLUMN tts_input TEXT NULL"),
+        ("pronunciation_type", "ALTER TABLE study_audio_clips ADD COLUMN pronunciation_type VARCHAR(64) NULL"),
+        (
+            "pronunciation_context",
+            "ALTER TABLE study_audio_clips ADD COLUMN pronunciation_context VARCHAR(32) NULL",
+        ),
+    ):
+        try:
+            await conn.execute(text(ddl))
+        except Exception:
+            pass
+
+    await conn.execute(
+        text(
+            """
             CREATE TABLE IF NOT EXISTS study_vocabulary_entries (
               id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
               vocab_uid VARCHAR(64) NOT NULL,

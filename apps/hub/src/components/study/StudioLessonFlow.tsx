@@ -24,12 +24,17 @@ export function StudioLessonFlow({ initialLessonId }: { initialLessonId?: number
   const [lessonId, setLessonId] = useState<number | "">(initialLessonId || "");
   const [lesson, setLesson] = useState<Record<string, unknown> | null>(null);
   const [flow, setFlow] = useState<FlowStep[]>([]);
-  const [pages, setPages] = useState<{ id: string; text: string }[]>([]);
+  const [pages, setPages] = useState<
+    { id: string; text: string; image?: string; image_url?: string; image_alt?: string; audio?: string }[]
+  >([]);
   const [activities, setActivities] = useState<Record<string, unknown>[]>([]);
   const [editPageId, setEditPageId] = useState<string | null>(null);
   const [pageDraft, setPageDraft] = useState("");
+  const [pageAlt, setPageAlt] = useState("");
+  const [pageImage, setPageImage] = useState("");
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [sizeGuide, setSizeGuide] = useState<Record<string, Record<string, unknown>>>({});
   const [newGameTitle, setNewGameTitle] = useState("");
   const [newGameType, setNewGameType] = useState("true_false");
   const [standalone, setStandalone] = useState(false);
@@ -40,13 +45,17 @@ export function StudioLessonFlow({ initialLessonId }: { initialLessonId?: number
     setLesson(data);
     setFlow(((data.flow as FlowStep[]) || []).map((s) => ({ ...s })));
     const content = ((data.version as Record<string, unknown>)?.content || {}) as {
-      pages?: { id: string; text: string }[];
+      pages?: { id: string; text: string; image?: string; image_url?: string; image_alt?: string; audio?: string }[];
     };
     setPages([...(content.pages || [])]);
     setActivities([...((data.activities as Record<string, unknown>[]) || [])]);
   };
 
   useEffect(() => {
+    void studyApi.mediaCompletion
+      .imageGuide()
+      .then((g) => setSizeGuide(g.roles || {}))
+      .catch(() => undefined);
     void studyApi.lessons
       .list()
       .then((rows) => {
@@ -81,18 +90,40 @@ export function StudioLessonFlow({ initialLessonId }: { initialLessonId?: number
     setDragIdx(null);
   };
 
-  const saveFlow = async () => {
+  const saveFlow = async (
+    pagesOverride?: {
+      id: string;
+      text: string;
+      image?: string;
+      image_url?: string;
+      image_alt?: string;
+      audio?: string;
+    }[],
+    note = "تحديث تسلسل الدرس الموحد",
+  ) => {
     if (!lessonId) return;
     setBusy(true);
     try {
+      const pagesToSave = pagesOverride ?? pages;
       const data = await studyApi.lessons.putFlow(Number(lessonId), {
         flow: flow as Record<string, unknown>[],
-        pages,
-        change_note: "تحديث تسلسل الدرس الموحد",
+        pages: pagesToSave,
+        change_note: note,
       });
       setLesson(data);
       setFlow(((data.flow as FlowStep[]) || []).map((s) => ({ ...s })));
-      toast.success("حُفظ تسلسل الدرس");
+      const content = ((data.version as Record<string, unknown>)?.content || {}) as {
+        pages?: {
+          id: string;
+          text: string;
+          image?: string;
+          image_url?: string;
+          image_alt?: string;
+          audio?: string;
+        }[];
+      };
+      if (content.pages) setPages([...content.pages]);
+      toast.success("حُفظ الدرس (النص والصور)");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
@@ -197,9 +228,84 @@ export function StudioLessonFlow({ initialLessonId }: { initialLessonId?: number
 
   const savePageText = () => {
     if (!editPageId) return;
-    setPages((p) => p.map((x) => (x.id === editPageId ? { ...x, text: pageDraft } : x)));
+    const nextPages = pages.map((x) =>
+      x.id === editPageId
+        ? {
+            ...x,
+            text: pageDraft,
+            image: pageImage || undefined,
+            image_url: pageImage || undefined,
+            image_alt: pageAlt || undefined,
+          }
+        : x,
+    );
+    setPages(nextPages);
     setEditPageId(null);
-    toast.success("حُدّث نص الصفحة — احفظ التسلسل");
+    void saveFlow(nextPages, "تحديث نص/صورة الصفحة");
+  };
+
+  const uploadPageImage = async (file: File, role: "page" | "cover" = "page") => {
+    setBusy(true);
+    try {
+      const res = await studyApi.media.upload(file, { kind: role === "cover" ? "cover" : "image", role, title: file.name });
+      const url = String(res.url || "");
+      if (!url) throw new Error("لم يُرجع الرفع رابطاً");
+      if (role === "cover" && lessonId) {
+        const prevCover = String(lesson?.cover_url || "");
+        await studyApi.lessons.patch(Number(lessonId), { cover_url: url });
+        // Keep story/shared page images on the same file as the new cover
+        const prevBase = prevCover.split("/").pop()?.split("?")[0] || "";
+        const pageBases = pages
+          .map((p) => String(p.image_url || p.image || "").split("/").pop()?.split("?")[0] || "")
+          .filter(Boolean);
+        const uniqueBases = new Set(pageBases);
+        const monoShared = uniqueBases.size === 1;
+        const nextPages = pages.map((x) => {
+          const cur = String(x.image_url || x.image || "");
+          const base = cur.split("/").pop()?.split("?")[0] || "";
+          const matchOld = Boolean(prevBase && base === prevBase);
+          const empty = !base;
+          if (empty || matchOld || (monoShared && base)) {
+            return { ...x, image: url, image_url: url };
+          }
+          return x;
+        });
+        const synced = nextPages.some((p, i) => String(p.image_url || p.image || "") !== String(pages[i]?.image_url || pages[i]?.image || ""));
+        if (synced) {
+          setPages(nextPages);
+          await saveFlow(nextPages, "مزامنة صور الصفحات مع الغلاف الجديد");
+        }
+        await loadLesson(Number(lessonId));
+        toast.success(
+          synced
+            ? `غلاف + صور الصفحات · ${res.bytes_out ? `${res.bytes_in}→${res.bytes_out} بايت` : "محسّن"}`
+            : `غلاف محفوظ · ${res.bytes_out ? `${res.bytes_in}→${res.bytes_out} بايت` : "محسّن"}`,
+        );
+      } else if (editPageId) {
+        const nextPages = pages.map((x) =>
+          x.id === editPageId
+            ? {
+                ...x,
+                text: pageDraft || x.text,
+                image: url,
+                image_url: url,
+                image_alt: pageAlt || x.image_alt,
+              }
+            : x,
+        );
+        setPageImage(url);
+        setPages(nextPages);
+        await saveFlow(nextPages, "رفع صورة الصفحة");
+        toast.success(`صورة الصفحة محفوظة · ${res.width || "?"}×${res.height || "?"}`);
+      } else {
+        setPageImage(url);
+        toast.success("ارفع الصورة بعد فتح تحرير الصفحة");
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const toggleActivityStandalone = async (actId: number, value: boolean) => {
@@ -250,9 +356,7 @@ export function StudioLessonFlow({ initialLessonId }: { initialLessonId?: number
         {lessonId ? (
           <>
             <Button variant="outline" asChild>
-              <Link to="/study/lesson/$id" params={{ id: String(lessonId) }}>
-                معاينة الدرس كاملاً
-              </Link>
+              <a href={`/study/lesson/${lessonId}?preview=1`}>معاينة الدرس كاملاً</a>
             </Button>
             <Button disabled={busy} onClick={() => void saveFlow()}>
               حفظ التسلسل
@@ -294,6 +398,8 @@ export function StudioLessonFlow({ initialLessonId }: { initialLessonId?: number
                         const page = pages.find((p) => p.id === String(step.page_id));
                         setEditPageId(String(step.page_id));
                         setPageDraft(page?.text || "");
+                        setPageAlt(page?.image_alt || "");
+                        setPageImage(page?.image_url || page?.image || "");
                       }}
                     >
                       <Pencil size={14} className="ms-1" />
@@ -379,7 +485,8 @@ export function StudioLessonFlow({ initialLessonId }: { initialLessonId?: number
                   <option value="dialogue">محادثة</option>
                   <option value="assessment">اختبار نهائي</option>
                   <option value="dictation">إملاء (يحتاج صوت)</option>
-                  <option value="pronunciation">نطق (يحتاج ميكروفون)</option>
+                  <option value="read_record">اقرأ وسجّل صوتك</option>
+                  <option value="pronunciation">نطق (قديم — استخدم اقرأ وسجّل)</option>
                   <option value="interactive_video">فيديو تفاعلي</option>
                   <option value="custom">مخصص</option>
                 </select>
@@ -396,19 +503,89 @@ export function StudioLessonFlow({ initialLessonId }: { initialLessonId?: number
 
             {editPageId ? (
               <div className="panel space-y-2">
-                <h3 className="font-bold">تحرير الصفحة</h3>
+                <h3 className="font-bold">تحرير الصفحة (النص والصورة)</h3>
                 <textarea
                   className="w-full rounded-md border px-3 py-2 min-h-[140px]"
                   value={pageDraft}
                   onChange={(e) => setPageDraft(e.target.value)}
                   dir="rtl"
                 />
-                <div className="text-sm font-medium">استبدال أيقونة / شخصية</div>
+                <label className="text-sm block">
+                  نص بديل للصورة
+                  <input
+                    className="mt-1 w-full rounded-md border px-3 py-2"
+                    value={pageAlt}
+                    onChange={(e) => setPageAlt(e.target.value)}
+                  />
+                </label>
+                {pageImage ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={pageImage} alt={pageAlt || ""} className="max-h-40 w-full rounded-xl object-cover" />
+                ) : (
+                  <div className="text-xs text-muted-foreground">لا توجد صورة لهذه الصفحة بعد</div>
+                )}
+                <div className="text-xs text-muted-foreground">
+                  الحجم الموصى به للصفحة:{" "}
+                  {sizeGuide.page
+                    ? `${String(sizeGuide.page.max_width)}×${String(sizeGuide.page.max_height)}`
+                    : "1024×1024"}{" "}
+                  — يُضغط الرفع تلقائياً إلى WebP
+                </div>
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm">
+                  رفع صورة الصفحة
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void uploadPageImage(f, "page");
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                <div className="text-sm font-medium">أو اختيار من المكتبة</div>
                 <AssetPicker
-                  onPick={(a) => toast.success(`تم اختيار: ${String(a.name_ar)} — اربطه يدوياً عند الحفظ`)}
+                  onPick={(a) => {
+                    const url = String(a.public_url || "");
+                    if (!url || !editPageId) return;
+                    const nextPages = pages.map((x) =>
+                      x.id === editPageId
+                        ? {
+                            ...x,
+                            text: pageDraft || x.text,
+                            image: url,
+                            image_url: url,
+                            image_alt: pageAlt || x.image_alt || String(a.name_ar || ""),
+                          }
+                        : x,
+                    );
+                    setPageImage(url);
+                    setPages(nextPages);
+                    void saveFlow(nextPages, `اختيار صورة من المكتبة: ${String(a.name_ar || "")}`);
+                  }}
                 />
                 <div className="flex gap-2">
-                  <Button onClick={savePageText}>تطبيق النص</Button>
+                  <Button disabled={busy} onClick={savePageText}>
+                    حفظ النص والصورة
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => {
+                      if (!editPageId) return;
+                      const nextPages = pages.map((x) =>
+                        x.id === editPageId
+                          ? { ...x, text: pageDraft, image: undefined, image_url: undefined, image_alt: pageAlt || undefined }
+                          : x,
+                      );
+                      setPageImage("");
+                      setPages(nextPages);
+                      void saveFlow(nextPages, "إزالة صورة الصفحة");
+                    }}
+                  >
+                    إزالة الصورة
+                  </Button>
                   <Button variant="outline" onClick={() => setEditPageId(null)}>
                     إلغاء
                   </Button>
@@ -416,7 +593,7 @@ export function StudioLessonFlow({ initialLessonId }: { initialLessonId?: number
               </div>
             ) : null}
 
-            <div className="panel text-sm space-y-1">
+            <div className="panel text-sm space-y-2">
               <div className="font-bold">{String(lesson.title)}</div>
               <div className="text-muted-foreground">
                 {String(lesson.category)} · {String(lesson.age_band)} · {String(lesson.status)}
@@ -424,7 +601,28 @@ export function StudioLessonFlow({ initialLessonId }: { initialLessonId?: number
               {lesson.cover_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={String(lesson.cover_url)} alt="" className="mt-2 max-h-40 w-full rounded-xl object-cover" />
-              ) : null}
+              ) : (
+                <div className="text-xs text-amber-700">الغلاف ناقص</div>
+              )}
+              <div className="text-xs text-muted-foreground">
+                غلاف موصى به:{" "}
+                {sizeGuide.cover
+                  ? `${String(sizeGuide.cover.max_width)}×${String(sizeGuide.cover.max_height)}`
+                  : "1280×720"}
+              </div>
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm">
+                رفع / استبدال الغلاف
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void uploadPageImage(f, "cover");
+                    e.target.value = "";
+                  }}
+                />
+              </label>
             </div>
           </div>
         </div>

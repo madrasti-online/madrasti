@@ -1,0 +1,149 @@
+"""Educational image size guidelines + upload optimization (small file, good quality)."""
+
+from __future__ import annotations
+
+import io
+from dataclasses import dataclass
+from typing import Literal
+
+Role = Literal["cover", "page", "vocab", "diagram", "thumb", "icon"]
+
+# Recommended max dimensions (px) for web/mobile educational assets
+IMAGE_SIZE_GUIDE: dict[str, dict[str, int | str]] = {
+    "cover": {
+        "max_width": 1280,
+        "max_height": 720,
+        "aspect": "16:9 preferred",
+        "note": "غلاف الدرس في المكتبة والمشغّل",
+    },
+    "page": {
+        "max_width": 1024,
+        "max_height": 1024,
+        "aspect": "1:1 or 4:3",
+        "note": "صورة صفحة الشرح / القصة",
+    },
+    "vocab": {
+        "max_width": 768,
+        "max_height": 768,
+        "aspect": "1:1",
+        "note": "بطاقة مفردات",
+    },
+    "diagram": {
+        "max_width": 1280,
+        "max_height": 960,
+        "aspect": "4:3",
+        "note": "مخطط تعليمي / إعراب",
+    },
+    "thumb": {
+        "max_width": 320,
+        "max_height": 320,
+        "aspect": "1:1",
+        "note": "مصغّر للمكتبة",
+    },
+    "icon": {
+        "max_width": 256,
+        "max_height": 256,
+        "aspect": "1:1",
+        "note": "أيقونة تعليمية",
+    },
+}
+
+JPEG_QUALITY = 82
+WEBP_QUALITY = 80
+
+
+@dataclass
+class OptimizedImage:
+    data: bytes
+    mime_type: str
+    ext: str
+    width: int
+    height: int
+    original_bytes: int
+    optimized_bytes: int
+
+
+def optimize_image_bytes(
+    data: bytes,
+    *,
+    role: Role = "page",
+    prefer_webp: bool = True,
+    source_mime: str | None = None,
+) -> OptimizedImage:
+    """Resize + compress raster images. SVG/passthrough left unchanged."""
+    original = len(data)
+    mime = (source_mime or "").lower()
+    if mime == "image/svg+xml" or data.lstrip().startswith(b"<svg") or data.lstrip().startswith(b"<?xml"):
+        return OptimizedImage(
+            data=data,
+            mime_type="image/svg+xml",
+            ext=".svg",
+            width=0,
+            height=0,
+            original_bytes=original,
+            optimized_bytes=original,
+        )
+
+    try:
+        from PIL import Image
+    except ImportError as e:
+        raise RuntimeError("Pillow is required for image optimization") from e
+
+    img = Image.open(io.BytesIO(data))
+    img.load()
+    guide = IMAGE_SIZE_GUIDE.get(role) or IMAGE_SIZE_GUIDE["page"]
+    max_w = int(guide["max_width"])
+    max_h = int(guide["max_height"])
+
+    # Convert mode for web
+    has_alpha = "A" in img.getbands()
+    if img.mode not in ("RGB", "RGBA"):
+        img = img.convert("RGBA" if has_alpha else "RGB")
+
+    w, h = img.size
+    scale = min(1.0, max_w / max(w, 1), max_h / max(h, 1))
+    if scale < 1.0:
+        nw = max(1, int(w * scale))
+        nh = max(1, int(h * scale))
+        img = img.resize((nw, nh), Image.Resampling.LANCZOS)
+        w, h = img.size
+
+    out = io.BytesIO()
+    if prefer_webp:
+        save_img = img
+        if not has_alpha and save_img.mode == "RGBA":
+            save_img = save_img.convert("RGB")
+        save_img.save(out, format="WEBP", quality=WEBP_QUALITY, method=4)
+        return OptimizedImage(
+            data=out.getvalue(),
+            mime_type="image/webp",
+            ext=".webp",
+            width=w,
+            height=h,
+            original_bytes=original,
+            optimized_bytes=out.tell() if False else len(out.getvalue()),
+        )
+
+    if has_alpha:
+        img.save(out, format="PNG", optimize=True)
+        return OptimizedImage(
+            data=out.getvalue(),
+            mime_type="image/png",
+            ext=".png",
+            width=w,
+            height=h,
+            original_bytes=original,
+            optimized_bytes=len(out.getvalue()),
+        )
+
+    rgb = img.convert("RGB")
+    rgb.save(out, format="JPEG", quality=JPEG_QUALITY, optimize=True, progressive=True)
+    return OptimizedImage(
+        data=out.getvalue(),
+        mime_type="image/jpeg",
+        ext=".jpg",
+        width=w,
+        height=h,
+        original_bytes=original,
+        optimized_bytes=len(out.getvalue()),
+    )

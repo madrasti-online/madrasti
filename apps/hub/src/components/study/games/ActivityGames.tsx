@@ -33,6 +33,7 @@ import {
   TokenOrderGame,
   TracingGame,
 } from "./ExtraGames";
+import { ReadRecordGame } from "./ReadRecordGame";
 
 type Activity = Record<string, unknown>;
 
@@ -112,8 +113,33 @@ export function renderSingleActivity(act: Activity, ctx: ActivityRenderCtx) {
     if (!hasPayload) return null;
   }
 
-  if (payload.disabled || type === "dictation" || type === "pronunciation" || type === "interactive_video") {
-    if (type === "dictation" || type === "pronunciation" || type === "interactive_video" || payload.disabled) {
+  if (type === "read_record" || type === "pronunciation") {
+    const text =
+      String(payload.text_vocalised || payload.text || act.description || pages[0]?.text || "").trim();
+    if (!text) {
+      return (
+        <PendingMediaGame
+          key={`rr-pending-${activityId}`}
+          {...common}
+          reason="يلزم نص مشكّل لنشاط اقرأ وسجّل صوتك"
+        />
+      );
+    }
+    return (
+      <ReadRecordGame
+        key={`rr-${activityId}`}
+        {...common}
+        textVocalised={text}
+        imageUrl={String(payload.image_url || pages[0]?.image_url || cover || "") || undefined}
+        referenceAudioUrl={String(payload.reference_audio_url || payload.audio_url || "") || undefined}
+        maxAttempts={Number(payload.max_attempts || 5)}
+        recordingRequired={payload.recording_required !== false}
+      />
+    );
+  }
+
+  if (payload.disabled || type === "dictation" || type === "interactive_video") {
+    if (type === "dictation" || type === "interactive_video" || payload.disabled) {
       return (
         <PendingMediaGame
           key={`pending-${activityId}`}

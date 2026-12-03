@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+from pathlib import PurePosixPath
 from typing import Any
+from urllib.parse import urlparse
 
 
 def parse_content(raw: str | None) -> dict[str, Any]:
@@ -14,6 +16,118 @@ def parse_content(raw: str | None) -> dict[str, Any]:
         return data if isinstance(data, dict) else {}
     except json.JSONDecodeError:
         return {}
+
+
+def media_basename(url: str | None) -> str:
+    """Filename of a media URL (ignores host/query) for equality checks."""
+    if not url:
+        return ""
+    path = urlparse(str(url).strip()).path or str(url).strip()
+    return PurePosixPath(path).name.lower()
+
+
+def sync_page_images_after_cover_change(
+    content: dict[str, Any],
+    *,
+    old_cover: str | None,
+    new_cover: str,
+) -> tuple[dict[str, Any], int]:
+    """Keep page illustrations aligned when the lesson cover changes.
+
+    Updates pages that:
+    - have no image yet, or
+    - still use the previous cover file, or
+    - all share one common illustration (typical story / single-hero lesson).
+    Does not invent new media — only reuses the new cover URL.
+    """
+    pages = content.get("pages")
+    if not isinstance(pages, list) or not new_cover:
+        return content, 0
+
+    old_base = media_basename(old_cover)
+    new_base = media_basename(new_cover)
+    page_bases = [
+        media_basename(str(p.get("image_url") or p.get("image") or ""))
+        for p in pages
+        if isinstance(p, dict)
+    ]
+    unique = {b for b in page_bases if b}
+    mono_shared = len(unique) == 1
+
+    changed = 0
+    for p in pages:
+        if not isinstance(p, dict):
+            continue
+        cur = str(p.get("image_url") or p.get("image") or "").strip()
+        cur_base = media_basename(cur)
+        should = False
+        if not cur_base:
+            should = True
+        elif old_base and cur_base == old_base:
+            should = True
+        elif mono_shared and cur_base != new_base:
+            should = True
+        if should and cur_base != new_base:
+            p["image"] = new_cover
+            p["image_url"] = new_cover
+            changed += 1
+
+    images = content.get("images")
+    if isinstance(images, list) and images:
+        for im in images:
+            if not isinstance(im, dict):
+                continue
+            ub = media_basename(str(im.get("url") or ""))
+            if (not ub) or (old_base and ub == old_base) or (mono_shared and ub != new_base):
+                im["url"] = new_cover
+    else:
+        content["images"] = [
+            {
+                "url": p.get("image_url") or p.get("image"),
+                "page_id": p.get("id"),
+                "alt": p.get("image_alt") or "",
+            }
+            for p in pages
+            if isinstance(p, dict) and (p.get("image_url") or p.get("image"))
+        ]
+
+    content["pages"] = pages
+    return content, changed
+
+
+def absolute_media_url(url: str | None) -> str | None:
+    """Make /uploads/... absolute against the API host (hub /uploads is 404)."""
+    if not url:
+        return None
+    u = str(url).strip()
+    if not u:
+        return None
+    if u.startswith(("http://", "https://", "//")):
+        return u
+    try:
+        from app.core.config import settings
+
+        base = (settings.api_public_url or "").rstrip("/")
+    except Exception:
+        base = ""
+    if not base:
+        return u
+    if u.startswith("uploads/"):
+        u = f"/{u}"
+    if u.startswith("/"):
+        return f"{base}{u}"
+    return u
+
+
+def normalize_page_media(page: dict[str, Any]) -> dict[str, Any]:
+    """Return a shallow copy with absolute image/audio URLs for the player."""
+    out = dict(page)
+    for key in ("image", "image_url", "audio", "audio_url"):
+        if out.get(key):
+            abs_url = absolute_media_url(str(out.get(key)))
+            if abs_url:
+                out[key] = abs_url
+    return out
 
 
 def build_default_flow(
@@ -121,10 +235,14 @@ def resolve_flow_steps(
             "number": idx + 1,
         }
         if kind == "cover":
-            item["cover_url"] = cover_url
-            item["image_url"] = cover_url or (images[0].get("url") if images else None)
+            cov = absolute_media_url(cover_url)
+            fallback = absolute_media_url(images[0].get("url") if images else None)
+            item["cover_url"] = cov
+            item["image_url"] = cov or fallback
         elif kind == "page":
             page = page_map.get(str(step.get("page_id")))
+            if isinstance(page, dict):
+                page = normalize_page_media(page)
             item["page"] = page
             # Prefer page-owned illustration (visual teaching / structured pages)
             page_img = None
@@ -133,11 +251,15 @@ def resolve_flow_steps(
             page_keys = [s for s in flow if s.get("kind") == "page"]
             pi = next((i for i, s in enumerate(page_keys) if s.get("page_id") == step.get("page_id")), 0)
             if page_img:
-                item["image_url"] = page_img
+                item["image_url"] = absolute_media_url(str(page_img))
             elif pi < len(images) and images[pi].get("url"):
-                item["image_url"] = images[pi].get("url")
-            elif cover_url and pi == 0:
-                item["image_url"] = cover_url
+                item["image_url"] = absolute_media_url(str(images[pi].get("url")))
+            else:
+                # If the page has no illustration yet, reuse the lesson cover / first image
+                # so preview never shows an empty "no image" slot while a cover exists.
+                item["image_url"] = absolute_media_url(cover_url) or absolute_media_url(
+                    images[0].get("url") if images else None
+                )
         elif kind == "activity":
             try:
                 aid = int(step.get("activity_id"))

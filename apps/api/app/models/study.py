@@ -465,6 +465,57 @@ class StudyVisualTeachingTemplate(Base):
     )
 
 
+class StudyAudioClip(Base):
+    """Permanent educational Arabic audio library (مكتبة الأصوات التعليمية)."""
+
+    __tablename__ = "study_audio_clips"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    audio_uid: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    title_ar: Mapped[str] = mapped_column(String(300))
+    text_raw: Mapped[str] = mapped_column(Text)
+    text_vocalised: Mapped[str] = mapped_column(Text)
+    # Display text for the student (may differ from TTS input, e.g. أ vs أَلِف)
+    display_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Exact string sent to the TTS provider — never mutate educational display text
+    tts_input: Mapped[str | None] = mapped_column(Text, nullable=True)
+    pronunciation_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # letter_name | phonetic_sound | fatha | kasra | damma | story | …
+    pronunciation_context: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # connected | stopping | isolated
+    # Preserve diacritics for reuse keys — عَلِمَ ≠ عَلَّمَ
+    reuse_key: Mapped[str] = mapped_column(String(64), index=True)
+    category: Mapped[str] = mapped_column(String(64), index=True, default="القراءة")
+    purpose: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # story | reading | vocab | letter | grammar | morphology | dictation | conversation
+    language: Mapped[str] = mapped_column(String(16), default="ar")
+    provider: Mapped[str] = mapped_column(String(64), default="upload")
+    # deepinfra | upload | human
+    model: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    voice_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    settings_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    file_path: Mapped[str] = mapped_column(String(500))
+    public_url: Mapped[str] = mapped_column(String(500))
+    mime_type: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    generation_cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6), nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="pending", index=True)
+    # pending | review | approved | rejected | archived
+    evaluation_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reviewer_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    approved_categories_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    usage_count: Mapped[int] = mapped_column(Integer, default=0)
+    replaces_audio_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    meta_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
 class StudyVocabularyEntry(Base):
     """Central reusable Arabic vocabulary library (مكتبة المفردات)."""
 

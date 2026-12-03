@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { ActivityStep } from "@/components/study/games/ActivityGames";
 import { isVisualTeachingPage, VisualTeachingPage } from "@/components/study/VisualTeachingPage";
+import { mediaUrl } from "@/lib/api";
 import { studyApi } from "@/lib/study-api";
 import "@/styles/study-player.css";
 
@@ -65,7 +66,7 @@ function LessonPlayerPage() {
   };
   const pages = content.pages || [];
   const images = content.images || [];
-  const cover = String(lesson?.cover_url || images[0]?.url || "");
+  const cover = mediaUrl(String(lesson?.cover_url || images[0]?.url || "")) || "";
   const sequential = content.player_mode === "sequential";
 
   const storySteps = useMemo(
@@ -151,39 +152,49 @@ function LessonPlayerPage() {
           for (const s of stories) doneMap[s.key] = true;
         }
 
+        const qs = new URLSearchParams(window.location.search);
+        const freshPreview = qs.get("preview") === "1" || qs.get("from") === "studio";
+
         try {
-          const prog = await studyApi.progress.mine(lessonId);
-          const row = prog.find((p) => Number(p.lesson_id) === lessonId);
-          const resume = (row?.resume || {}) as {
-            play_index?: number;
-            step_index?: number;
-            step_key?: string;
-            completed_keys?: Record<string, boolean>;
-            scores?: Record<string, { score: number; maxScore: number; passed?: boolean; title?: string }>;
-            mode?: string;
-          };
-          if (resume.completed_keys) doneMap = { ...doneMap, ...resume.completed_keys };
-          if (resume.scores) setScores(resume.scores);
+          if (!freshPreview) {
+            const prog = await studyApi.progress.mine(lessonId);
+            const row = prog.find((p) => Number(p.lesson_id) === lessonId);
+            const resume = (row?.resume || {}) as {
+              play_index?: number;
+              step_index?: number;
+              step_key?: string;
+              completed_keys?: Record<string, boolean>;
+              scores?: Record<string, { score: number; maxScore: number; passed?: boolean; title?: string }>;
+              mode?: string;
+            };
+            if (resume.completed_keys) doneMap = { ...doneMap, ...resume.completed_keys };
+            if (resume.scores) setScores(resume.scores);
 
-          if (typeof resume.play_index === "number") {
-            startIdx = resume.play_index;
-          } else if (typeof resume.step_index === "number") {
-            const legacy = resolved[resume.step_index];
-            if (legacy) {
-              const pi = plays.findIndex((s) => s.key === legacy.key);
-              startIdx = pi >= 0 ? pi : 0;
+            if (typeof resume.play_index === "number") {
+              startIdx = resume.play_index;
+            } else if (typeof resume.step_index === "number") {
+              const legacy = resolved[resume.step_index];
+              if (legacy) {
+                const pi = plays.findIndex((s) => s.key === legacy.key);
+                startIdx = pi >= 0 ? pi : 0;
+              }
+            } else if (resume.step_key) {
+              const pi = plays.findIndex((s) => s.key === resume.step_key);
+              if (pi >= 0) startIdx = pi;
             }
-          } else if (resume.step_key) {
-            const pi = plays.findIndex((s) => s.key === resume.step_key);
-            if (pi >= 0) startIdx = pi;
-          }
 
-          const landing = plays[startIdx];
-          if (!landing || landing.kind === "results" || row?.completed) {
-            const firstOpen = plays.findIndex(
-              (s) => (s.kind === "activity" || (isSequential && s.kind === "page")) && !doneMap[s.key],
-            );
-            startIdx = firstOpen >= 0 ? firstOpen : 0;
+            const landing = plays[startIdx];
+            if (!landing || landing.kind === "results" || row?.completed) {
+              const firstOpen = plays.findIndex(
+                (s) => (s.kind === "activity" || (isSequential && s.kind === "page")) && !doneMap[s.key],
+              );
+              startIdx = firstOpen >= 0 ? firstOpen : 0;
+            }
+          } else {
+            // Studio preview: always start on the first page/cover so illustrations are visible
+            const firstPage = plays.findIndex((s) => s.kind === "page" || s.kind === "cover");
+            startIdx = firstPage >= 0 ? firstPage : 0;
+            doneMap = {};
           }
         } catch {
           /* first visit */
@@ -429,36 +440,42 @@ function LessonPlayerPage() {
           </div>
         </div>
 
+        {/* Sequential: illustration lives inside each page stage — do not hang a duplicate cover outside the lesson box. */}
+
         {!sequential ? (
           <section className="kid-story-flow" ref={storyRef}>
             {(() => {
-              const seen = new Set<string>();
               const blocks: { key: string; img?: string; text: string }[] = [];
               for (let i = 0; i < storyPageSteps.length; i++) {
                 const s = storyPageSteps[i];
-                const page = s.page || pages.find((p) => p.id === s.page_id);
-                const raw = String(s.image_url || images[i]?.url || (i === 0 ? cover : "") || "").trim();
-                const img = raw && !seen.has(raw) ? raw : undefined;
-                if (raw) seen.add(raw);
-                blocks.push({ key: s.key, img, text: page?.text || "" });
-              }
-              if (!seen.size && cover) {
-                return (
-                  <>
-                    <img className="kid-cover" src={cover} alt="" />
-                    {blocks.map((b) =>
-                      b.text ? (
-                        <p key={b.key} className="kid-story-text-block">
-                          {b.text}
-                        </p>
-                      ) : null,
-                    )}
-                  </>
-                );
+                const page = (s.page || pages.find((p) => p.id === s.page_id) || {}) as Record<
+                  string,
+                  unknown
+                >;
+                const raw = String(
+                  s.image_url ||
+                    page.image_url ||
+                    page.image ||
+                    images[i]?.url ||
+                    images[0]?.url ||
+                    cover ||
+                    "",
+                ).trim();
+                const img = mediaUrl(raw) || undefined;
+                blocks.push({ key: s.key, img, text: String(page.text || "") });
               }
               return blocks.map((b) => (
                 <div key={b.key} className="kid-story-flow-block">
-                  {b.img ? <img className="kid-page-illust" src={b.img} alt="" /> : null}
+                  {b.img ? (
+                    <img
+                      className="kid-page-illust"
+                      src={b.img}
+                      alt=""
+                      onError={(e) => {
+                        if (cover && e.currentTarget.src !== cover) e.currentTarget.src = cover;
+                      }}
+                    />
+                  ) : null}
                   {b.text ? <p className="kid-page-text">{b.text}</p> : null}
                 </div>
               ));
@@ -486,29 +503,48 @@ function LessonPlayerPage() {
                     pages.find((p) => p.id === current.page_id) ||
                     {}) as Record<string, unknown>;
                   if (isVisualTeachingPage(page)) {
+                    // Prefer page art; fall back to lesson cover so the stage never looks empty.
+                    const visualImg = String(
+                      page.image_url || page.image || current.image_url || cover || "",
+                    );
                     const visual = {
                       ...page,
-                      image: String(page.image_url || page.image || current.image_url || ""),
-                      image_url: String(page.image_url || page.image || current.image_url || ""),
+                      image: visualImg,
+                      image_url: visualImg,
                     };
                     return <VisualTeachingPage page={visual} />;
                   }
                   const pageIdx = storyPageSteps.findIndex((s) => s.key === current.key);
                   const img =
-                    current.image_url ||
-                    page.image_url ||
-                    page.image ||
-                    images[pageIdx]?.url ||
-                    (pageIdx === 0 ? cover : undefined);
+                    mediaUrl(
+                      String(
+                        current.image_url ||
+                          page.image_url ||
+                          page.image ||
+                          images[pageIdx]?.url ||
+                          images[0]?.url ||
+                          cover ||
+                          "",
+                      ),
+                    ) || undefined;
                   return (
                     <>
                       {img ? (
-                        <img className="kid-page-illust" src={String(img)} alt={String(page.image_alt || "")} />
-                      ) : (
-                        <div className="vt-missing-media" role="status">
-                          لا توجد صورة تعليمية مرتبطة بهذه الصفحة.
-                        </div>
-                      )}
+                        <img
+                          className="kid-page-illust"
+                          src={img}
+                          alt={String(page.image_alt || "")}
+                          onError={(e) => {
+                            // Last resort: swap to lesson cover instead of a blank "no image" box
+                            const el = e.currentTarget;
+                            if (cover && el.src !== cover) {
+                              el.src = cover;
+                              return;
+                            }
+                            el.style.display = "none";
+                          }}
+                        />
+                      ) : null}
                       <h2 className="kid-page-heading">{current.title || String(page.title || "صفحة")}</h2>
                       <p className="kid-page-text">{String(page.text || "")}</p>
                     </>

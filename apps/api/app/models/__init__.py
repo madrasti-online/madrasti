@@ -13,6 +13,7 @@ from app.models.learning import AppNotification, HomeworkAssignment, HomeworkSub
 from app.models.study import (
     StudyActivity,
     StudyActivityTemplate,
+    StudyAudioClip,
     StudyVisualTeachingTemplate,
     StudyAssetUsage,
     StudyAttempt,
@@ -147,6 +148,7 @@ __all__ = [
     "StudyAssetUsage",
     "StudyActivityTemplate",
     "StudyVisualTeachingTemplate",
+    "StudyAudioClip",
     "StudyVocabularyEntry",
     "StudyContentIndex",
     "StudyGenerationJob",

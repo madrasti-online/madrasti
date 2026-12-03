@@ -209,6 +209,199 @@ async def deepgram_test_connection() -> dict[str, Any]:
         }
 
 
+def _deepinfra_headers() -> dict[str, str]:
+    key = (settings.study_deepinfra_api_key or "").strip()
+    if not key:
+        raise ValueError("DeepInfra API key is not configured")
+    return {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+
+
+DEEPINFRA_CHATTERBOX_PARAMS = {
+    "model_id": "ResembleAI/chatterbox-multilingual",
+    "pricing_usd_per_1m_chars": 1.0,
+    "arabic_supported": True,
+    # Official DeepInfra UI documents language as language_id (e.g. ar); some clients also send language_code.
+    "language_id": "ar",
+    "output_formats": ["mp3", "opus", "flac", "wav", "pcm"],
+    "supported_params": [
+        "text",
+        "language_id",
+        "output_format",
+        "exaggeration",
+        "cfg",
+        "temperature",
+        "seed",
+        "top_p",
+        "repetition_penalty",
+    ],
+    "optional_voice_ref": "voice cloning via reference clip where supported by DeepInfra inference schema",
+    "unsupported_params": ["speech_speed"],
+    "note": "Speech speed is not a documented Chatterbox Multilingual parameter — do not invent it. Arabic listed among 23 languages.",
+}
+
+
+async def deepinfra_test_connection() -> dict[str, Any]:
+    """Lightweight auth check against DeepInfra models catalog."""
+    if not settings.study_deepinfra_api_key:
+        return {"ok": False, "detail": "DeepInfra API key is not configured", "arabic_tts": False}
+    base = settings.study_deepinfra_base_url.rstrip("/")
+    timeout = settings.study_deepinfra_timeout_seconds
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        res = await client.get(f"{base}/models/list", headers=_deepinfra_headers())
+        if res.status_code in (401, 403):
+            return {"ok": False, "status": res.status_code, "detail": res.text[:500]}
+        if res.status_code >= 400:
+            # Fallback: OpenAI-compatible models list
+            res2 = await client.get(f"{base}/v1/models", headers=_deepinfra_headers())
+            if res2.status_code >= 400:
+                return {"ok": False, "status": res2.status_code, "detail": res2.text[:500]}
+            data = res2.json()
+        else:
+            data = res.json()
+        models: list[str] = []
+        raw = data if isinstance(data, list) else (data.get("data") or data.get("models") or [])
+        for item in raw:
+            if isinstance(item, str):
+                models.append(item)
+            elif isinstance(item, dict):
+                mid = item.get("model_name") or item.get("id") or item.get("name")
+                if mid:
+                    models.append(str(mid))
+        tts_hits = [m for m in models if "chatterbox" in m.lower() or "tts" in m.lower() or "kokoro" in m.lower()]
+        return {
+            "ok": True,
+            "models_sample": models[:40],
+            "tts_related": tts_hits[:20],
+            "default_model": settings.study_deepinfra_tts_model,
+            "chatterbox": DEEPINFRA_CHATTERBOX_PARAMS,
+            "arabic_tts": True,
+            "enabled": bool(settings.study_deepinfra_tts_enabled),
+        }
+
+
+def estimate_deepinfra_tts_cost_usd(text: str) -> float:
+    chars = max(len(text or ""), 1)
+    return round((chars / 1_000_000.0) * float(DEEPINFRA_CHATTERBOX_PARAMS["pricing_usd_per_1m_chars"]), 6)
+
+
+async def deepinfra_tts_generate(
+    *,
+    text: str,
+    model: str | None = None,
+    language_code: str | None = None,
+    output_format: str | None = None,
+    voice_id: str | None = None,
+    exaggeration: float | None = None,
+    cfg: float | None = None,
+    temperature: float | None = None,
+    seed: int | None = None,
+    top_p: float | None = None,
+    repetition_penalty: float | None = None,
+) -> dict[str, Any]:
+    """
+    Generate Arabic TTS via DeepInfra inference API.
+    Documented for ResembleAI/chatterbox-multilingual: text + language_code=ar.
+    """
+    if not settings.study_deepinfra_tts_enabled:
+        raise RuntimeError("DeepInfra TTS is disabled by administrator")
+    if not (text or "").strip():
+        raise ValueError("text is required")
+    base = settings.study_deepinfra_base_url.rstrip("/")
+    timeout = settings.study_deepinfra_timeout_seconds
+    model_id = (model or settings.study_deepinfra_tts_model).strip()
+    fmt = (output_format or settings.study_deepinfra_tts_output_format or "mp3").strip()
+    lang = language_code or settings.study_deepinfra_tts_language or "ar"
+    payload: dict[str, Any] = {
+        "text": text,
+        # Prefer documented language_id; keep language_code for older clients/schemas.
+        "language_id": lang,
+        "language_code": lang,
+        "output_format": fmt,
+    }
+    # Voice cloning / speaker id only when administrator configured a supported value —
+    # do not invent a default voice catalog that DeepInfra does not publish for this model.
+    vid = voice_id if voice_id is not None else settings.study_deepinfra_tts_voice_id
+    if vid:
+        payload["voice"] = vid
+    if exaggeration is not None:
+        payload["exaggeration"] = float(exaggeration)
+    if cfg is not None:
+        payload["cfg"] = float(cfg)
+    if temperature is not None:
+        payload["temperature"] = float(temperature)
+    if seed is not None:
+        payload["seed"] = int(seed)
+    if top_p is not None:
+        payload["top_p"] = float(top_p)
+    if repetition_penalty is not None:
+        payload["repetition_penalty"] = float(repetition_penalty)
+
+    estimate = estimate_deepinfra_tts_cost_usd(text)
+    if settings.study_deepinfra_max_cost_usd and estimate > float(settings.study_deepinfra_max_cost_usd):
+        raise RuntimeError(
+            f"Estimated cost ${estimate} exceeds max per-request ${settings.study_deepinfra_max_cost_usd}"
+        )
+
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        res = await client.post(
+            f"{base}/v1/inference/{model_id}",
+            headers=_deepinfra_headers(),
+            json=payload,
+        )
+        if res.status_code >= 400:
+            raise RuntimeError(f"DeepInfra TTS error {res.status_code}: {res.text[:800]}")
+        ctype = (res.headers.get("content-type") or "").lower()
+        audio_bytes: bytes | None = None
+        meta: dict[str, Any] = {"model": model_id, "request": payload, "estimate_usd": estimate}
+        if "application/json" in ctype:
+            data = res.json()
+            meta["response_keys"] = list(data.keys()) if isinstance(data, dict) else []
+            # Common DeepInfra shapes: audio base64, audio URL, or nested output
+            b64 = None
+            url = None
+            if isinstance(data, dict):
+                b64 = data.get("audio") or data.get("audio_base64") or ((data.get("output") or {}) if isinstance(data.get("output"), dict) else {}).get("audio")
+                url = data.get("audio_url") or data.get("url")
+                if isinstance(b64, str) and b64.startswith("data:") and "," in b64:
+                    import base64
+
+                    audio_bytes = base64.b64decode(b64.split(",", 1)[1])
+                elif isinstance(b64, str) and len(b64) > 64 and not b64.startswith("http"):
+                    import base64
+
+                    try:
+                        audio_bytes = base64.b64decode(b64)
+                    except Exception:
+                        audio_bytes = None
+                if not audio_bytes and isinstance(url, str) and url.startswith("http"):
+                    audio_bytes = await download_bytes(url)
+            if not audio_bytes:
+                raise RuntimeError(f"DeepInfra returned JSON without decodable audio: {str(data)[:400]}")
+        else:
+            audio_bytes = res.content
+            if not audio_bytes:
+                raise RuntimeError("DeepInfra returned empty audio body")
+
+        mime = {
+            "mp3": "audio/mpeg",
+            "wav": "audio/wav",
+            "opus": "audio/opus",
+            "flac": "audio/flac",
+            "pcm": "audio/L16",
+        }.get(fmt, "audio/mpeg")
+        return {
+            "audio_bytes": audio_bytes,
+            "mime_type": mime,
+            "ext": f".{fmt if fmt != 'pcm' else 'pcm'}",
+            "model": model_id,
+            "language_code": payload["language_code"],
+            "estimate_usd": estimate,
+            "actual_cost_usd": estimate,  # billed per-character; exact invoice may differ
+            "chars": len(text),
+            "meta": meta,
+        }
+
+
 async def deepgram_transcribe_arabic(
     audio_bytes: bytes,
     *,

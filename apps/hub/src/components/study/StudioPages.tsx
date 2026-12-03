@@ -355,9 +355,7 @@ export function StudioLessons() {
                     <a href={`/study/creation/editor?lesson=${l.id}`}>تعديل</a>
                   </Button>
                   <Button size="sm" variant="outline" asChild>
-                    <Link to="/study/lesson/$id" params={{ id: String(l.id) }}>
-                      معاينة
-                    </Link>
+                    <a href={`/study/lesson/${l.id}?preview=1`}>معاينة</a>
                   </Button>
                   {l.status === "approved" ? (
                     <Button
@@ -970,6 +968,8 @@ export function StudioProviders() {
   const [deepseekKey, setDeepseekKey] = useState("");
   const [recraftKey, setRecraftKey] = useState("");
   const [deepgramKey, setDeepgramKey] = useState("");
+  const [deepinfraKey, setDeepinfraKey] = useState("");
+  const [deepinfraModel, setDeepinfraModel] = useState("ResembleAI/chatterbox-multilingual");
   const [guide, setGuide] = useState(false);
   const load = () => void studyApi.providers.settings().then(setSettings).catch((e) => toast.error(String(e)));
   useEffect(() => {
@@ -978,9 +978,13 @@ export function StudioProviders() {
   const deepseek = (settings?.deepseek || {}) as Record<string, unknown>;
   const recraft = (settings?.recraft || {}) as Record<string, unknown>;
   const deepgram = (settings?.deepgram || {}) as Record<string, unknown>;
+  const deepinfra = (settings?.deepinfra || {}) as Record<string, unknown>;
+  useEffect(() => {
+    if (deepinfra.tts_model) setDeepinfraModel(String(deepinfra.tts_model));
+  }, [deepinfra.tts_model]);
   return (
     <>
-      <PageTitle title="إعدادات الذكاء الاصطناعي" description="DeepSeek · Recraft · Deepgram — المفاتيح على الخادم فقط">
+      <PageTitle title="إعدادات الذكاء الاصطناعي" description="DeepSeek · Recraft · DeepInfra · Deepgram — المفاتيح على الخادم فقط">
         <GuideButton onClick={() => setGuide(true)} />
       </PageTitle>
       <div className="grid gap-4 md:grid-cols-2">
@@ -1049,12 +1053,73 @@ export function StudioProviders() {
           </div>
         </section>
         <section className="panel space-y-3 md:col-span-2">
+          <h2 className="font-bold">DeepInfra — توليد الأصوات</h2>
+          <p className="text-xs text-muted-foreground">
+            المفتاح: {String(deepinfra.api_key_masked || "غير مضبوط")} · النموذج الافتراضي: {String(deepinfra.tts_model || "ResembleAI/chatterbox-multilingual")} · اللغة: {String(deepinfra.tts_language || "ar")}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Chatterbox Multilingual يدعم العربية (~1$ / مليون حرف). لا يوجد معامل سرعة رسمي — لا تُخترع معاملات غير موثّقة.
+          </p>
+          <div className="flex items-center gap-3">
+            <span className="text-sm">تفعيل توليد الصوت</span>
+            <Switch
+              checked={Boolean(deepinfra.tts_enabled)}
+              onCheckedChange={(v) =>
+                void studyApi.providers
+                  .save({ deepinfra_tts_enabled: v })
+                  .then(load)
+                  .catch((e) => toast.error(String(e)))
+              }
+            />
+          </div>
+          <input className="w-full rounded-md border px-3 py-2 text-sm md:max-w-md" type="password" placeholder="API key" value={deepinfraKey} onChange={(e) => setDeepinfraKey(e.target.value)} />
+          <label className="text-sm block md:max-w-md">
+            نموذج TTS (يمكن تغييره دون تعديل الكود)
+            <input className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={deepinfraModel} onChange={(e) => setDeepinfraModel(e.target.value)} />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              onClick={() =>
+                void studyApi.providers
+                  .save({
+                    deepinfra_api_key: deepinfraKey || undefined,
+                    deepinfra_tts_model: deepinfraModel,
+                    deepinfra_tts_language: "ar",
+                    deepinfra_tts_output_format: String(deepinfra.tts_output_format || "mp3"),
+                  })
+                  .then(() => {
+                    toast.success("حُفظ");
+                    setDeepinfraKey("");
+                    load();
+                  })
+                  .catch((e) => toast.error(String(e)))
+              }
+            >
+              حفظ
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() =>
+                void studyApi.providers
+                  .testDeepinfra()
+                  .then((r) => toast[r.ok ? "success" : "error"](JSON.stringify(r)))
+                  .catch((e) => toast.error(String(e)))
+              }
+            >
+              اختبار الاتصال
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/study/creation/pronunciation-lab">مختبر النطق والأصوات</Link>
+            </Button>
+          </div>
+        </section>
+        <section className="panel space-y-3 md:col-span-2">
           <h2 className="font-bold">Deepgram (نسخ صوت → نص)</h2>
           <p className="text-xs text-muted-foreground">
             المفتاح: {String(deepgram.api_key_masked || "غير مضبوط")} · {String(deepgram.model || "nova-3")} · {String(deepgram.language || "ar")}
           </p>
           <p className="text-xs text-muted-foreground">
-            STT عربي مدعوم. TTS عربي غير متوفر في كتالوج Deepgram — استخدم رفع الصوت اليدوي.
+            STT عربي (Nova-3). TTS عبر DeepInfra فقط. نتائج المقارنة تُسمّى «تطابق الكلمات المقروءة» وليست دقة مخارج أو تشكيل.
           </p>
           <div className="flex items-center gap-3">
             <span className="text-sm">تفعيل</span>
@@ -1103,9 +1168,10 @@ export function StudioProviders() {
         <span>التوليد المدفوع: {settings?.paid_generation_enabled ? "مفعّل" : "متوقف"} — لن يُشغَّل حتى تعتمد الميزانية.</span>
       </div>
       <GuideDrawer open={guide} onOpenChange={setGuide} title="مزوّدو الذكاء الاصطناعي">
-        <p>
-          Deepgram يحوّل كلام الطالب إلى نص عربي للمقارنة مع النص التعليمي. لا يُستخدم كمحرّك تقييم نطق صوتي ولا تُولَّد درجات نطق اصطناعية.
-        </p>
+        <div className="space-y-2 text-sm">
+          <p>DeepInfra يولّد أصواتاً عربية معتمدة بعد مراجعة المختبر — لا اعتماد تلقائي.</p>
+          <p>Deepgram يحوّل كلام الطالب إلى نص للمقارنة. لا يُستخدم كمحرّك تقييم نطق صوتي ولا تُولَّد درجات مخارج اصطناعية.</p>
+        </div>
       </GuideDrawer>
     </>
   );

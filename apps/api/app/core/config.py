@@ -83,6 +83,18 @@ class Settings(BaseSettings):
     study_deepgram_max_retries: int = 2
     study_deepgram_daily_limit: int = 0  # 0 = unlimited until admin sets
     study_deepgram_monthly_limit: int = 0
+    # DeepInfra Arabic TTS (e.g. ResembleAI/chatterbox-multilingual — language_code=ar)
+    study_deepinfra_api_key: str | None = None
+    study_deepinfra_base_url: str = "https://api.deepinfra.com"
+    study_deepinfra_tts_model: str = "ResembleAI/chatterbox-multilingual"
+    study_deepinfra_tts_language: str = "ar"
+    study_deepinfra_tts_output_format: str = "mp3"
+    study_deepinfra_tts_voice_id: str | None = None
+    study_deepinfra_tts_enabled: bool = False
+    study_deepinfra_timeout_seconds: int = 120
+    study_deepinfra_max_cost_usd: float = 0.05
+    study_deepinfra_daily_limit_usd: float = 0.0  # 0 = use generation budget only
+    study_deepinfra_monthly_limit_usd: float = 0.0
     study_generation_budget_usd: float = 0.0
     study_duplicate_similarity_threshold: float = 0.86
 
