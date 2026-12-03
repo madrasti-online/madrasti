@@ -1,5 +1,6 @@
 import * as DocumentPicker from "expo-document-picker";
-import { Landmark, Link2, School, Trash2, Upload } from "lucide-react-native";
+import * as ImagePicker from "expo-image-picker";
+import { Camera, Landmark, Link2, School, Trash2, Upload } from "lucide-react-native";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
@@ -8,7 +9,7 @@ import { userMessageFromError } from "../api/client";
 import { opsApi, type TutorDoc, type TutorProfile } from "../api/ops";
 import { useI18n } from "../i18n";
 import { colors, type AppRole } from "../theme/colors";
-import { Button, Card, Chip, Empty, Eyebrow, Field, ListItem, Title } from "./ui";
+import { Avatar, Button, Card, Chip, Empty, Eyebrow, Field, ListItem, Title } from "./ui";
 
 type Props = {
   user: UserOut | null;
@@ -53,9 +54,17 @@ export function ProfilePanel({
     iban: "",
   });
   const [docs, setDocs] = useState<TutorDoc[]>([]);
+  const [avatarUri, setAvatarUri] = useState<string | null>(user?.avatar_url || null);
   const [error, setError] = useState("");
   const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const initials = useMemo(() => {
+    const parts = (fullName || user?.full_name || "?").trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return "?";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0] || ""}${parts[1][0] || ""}`.toUpperCase();
+  }, [fullName, user?.full_name]);
 
   const schoolLinks = useMemo(
     () =>
@@ -74,7 +83,8 @@ export function ProfilePanel({
     setFullName(user?.full_name || "");
     setPhone(user?.phone || "");
     setCountry(user?.country_code || "");
-  }, [user?.id, user?.full_name, user?.phone, user?.country_code]);
+    setAvatarUri(user?.avatar_url || null);
+  }, [user?.id, user?.full_name, user?.phone, user?.country_code, user?.avatar_url]);
 
   const loadTutor = useCallback(async () => {
     if (!isPrivate) {
@@ -175,6 +185,39 @@ export function ProfilePanel({
     }
   };
 
+  const changeAvatar = async () => {
+    setError("");
+    setOk("");
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        setError(t("common.error"));
+        return;
+      }
+      const picked = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.85,
+      });
+      if (picked.canceled || !picked.assets?.[0]) return;
+      const asset = picked.assets[0];
+      setBusy(true);
+      const name =
+        asset.fileName ||
+        `avatar.${(asset.mimeType || "image/jpeg").includes("png") ? "png" : "jpg"}`;
+      const out = await opsApi.accountUploadAvatar(asset.uri, name, asset.mimeType || "image/jpeg");
+      setAvatarUri(out.avatar_url || asset.uri);
+      setOk(t("profile.photo_updated"));
+      await onSaved();
+      if (isPrivate) await loadTutor();
+    } catch (e) {
+      setError(userMessageFromError(e, t("common.error")));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const confirmDelete = () => {
     Alert.alert(t("profile.delete_title"), t("profile.delete_body"), [
       { text: t("common.cancel"), style: "cancel" },
@@ -217,6 +260,21 @@ export function ProfilePanel({
       {ok ? <Text style={styles.ok}>{ok}</Text> : null}
 
       <Card style={{ marginTop: 12 }}>
+        <View style={styles.avatarRow}>
+          <Avatar initials={initials} uri={avatarUri || tutor?.photo_url} size={72} />
+          <View style={{ flex: 1, gap: 6 }}>
+            <Text style={styles.photoLabel}>{t("profile.photo")}</Text>
+            <Pressable
+              onPress={() => void changeAvatar()}
+              style={styles.photoBtn}
+              disabled={busy}
+              accessibilityLabel={t("profile.change_photo")}
+            >
+              <Camera size={16} color={colors.brand} strokeWidth={2.2} />
+              <Text style={styles.photoBtnText}>{t("profile.change_photo")}</Text>
+            </Pressable>
+          </View>
+        </View>
         <Field label={t("auth.full_name")} value={fullName} onChangeText={setFullName} autoCapitalize="words" />
         <Field label={t("auth.email")} value={user?.email || ""} editable={false} />
         <Field
@@ -381,6 +439,19 @@ export function ProfilePanel({
 const styles = StyleSheet.create({
   err: { color: colors.rose, marginTop: 8, fontWeight: "600", fontSize: 13 },
   ok: { color: colors.good, marginTop: 8, fontWeight: "600", fontSize: 13 },
+  avatarRow: { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 12 },
+  photoLabel: { fontWeight: "700", color: colors.ink, fontSize: 13 },
+  photoBtn: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: colors.brandSoft,
+  },
+  photoBtnText: { fontWeight: "700", color: colors.brand, fontSize: 13 },
   labelInline: { fontWeight: "700", color: colors.ink, flex: 1 },
   section: { fontWeight: "800", color: colors.ink, fontSize: 14, marginBottom: 6, flex: 1 },
   sectionHead: { marginTop: 14, flexDirection: "row", alignItems: "center" },

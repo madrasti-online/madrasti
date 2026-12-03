@@ -16,6 +16,7 @@ export type UserOut = {
   preferred_language: string;
   phone?: string | null;
   country_code?: string | null;
+  avatar_url?: string | null;
   global_role: string;
   memberships: Membership[];
   tutor_profile?: { id: number; slug: string; is_verified: boolean } | null;

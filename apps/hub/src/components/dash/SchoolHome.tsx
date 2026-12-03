@@ -10,26 +10,15 @@ import {
   CheckCircle2,
   ArrowRight,
   Inbox,
-  type LucideIcon,
+  CircleAlert,
 } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { KpiGrid, type KpiItem } from "@/components/dash/KpiCard";
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
-
-type GlanceCard = {
-  key: string;
-  label: string;
-  value: string;
-  hint: string;
-  icon: LucideIcon;
-  card: string;
-  bubble: string;
-  iconWrap: string;
-  iconColor: string;
-};
 
 function headers(): HeadersInit {
   const h: Record<string, string> = { "Content-Type": "application/json" };
@@ -136,17 +125,14 @@ export function SchoolHome() {
     });
   }, []);
 
-  const glance: GlanceCard[] = [
+  const glance: KpiItem[] = [
     {
       key: "students",
       label: "Students · active",
       value: loading ? "…" : String(students),
       hint: "Enrolled profiles",
       icon: Users,
-      card: "bg-[#e8f6ee]",
-      bubble: "bg-[#cfead9]",
-      iconWrap: "bg-[#d7efe2]",
-      iconColor: "text-[#2f6b4f]",
+      tone: "emerald",
     },
     {
       key: "classes",
@@ -154,21 +140,23 @@ export function SchoolHome() {
       value: loading ? "…" : String(classes),
       hint: "Class groups",
       icon: BookOpen,
-      card: "bg-[#e8f0fb]",
-      bubble: "bg-[#d3e2f6]",
-      iconWrap: "bg-[#dbe7f8]",
-      iconColor: "text-[#3b5f8a]",
+      tone: "blue",
     },
     {
-      key: "fees",
+      key: "fees-due",
       label: "Fees due",
       value: loading ? "…" : `${currency} ${feesDue.toFixed(2)}`,
       hint: "Due & overdue invoices",
+      icon: CircleAlert,
+      tone: "amber",
+    },
+    {
+      key: "fees-paid",
+      label: "Fees paid",
+      value: loading ? "…" : `${currency} ${feesPaid.toFixed(2)}`,
+      hint: "Collected invoices",
       icon: PoundSterling,
-      card: "bg-[#f7efe4]",
-      bubble: "bg-[#ecdcc8]",
-      iconWrap: "bg-[#f0e4d4]",
-      iconColor: "text-[#8a5a2b]",
+      tone: "gold",
     },
     {
       key: "staff",
@@ -176,10 +164,15 @@ export function SchoolHome() {
       value: loading ? "…" : String(staff),
       hint: "School memberships",
       icon: UserCog,
-      card: "bg-[#e6f4f4]",
-      bubble: "bg-[#cfe7e7]",
-      iconWrap: "bg-[#d7ecec]",
-      iconColor: "text-[#2f6b6b]",
+      tone: "teal",
+    },
+    {
+      key: "enquiries",
+      label: "New enquiries",
+      value: loading ? "…" : String(enrolRequests.length),
+      hint: "Awaiting follow-up",
+      icon: Inbox,
+      tone: enrolRequests.length ? "rose" : "slate",
     },
   ];
 
@@ -256,26 +249,7 @@ export function SchoolHome() {
         </div>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {glance.map((card, i) => {
-          const Icon = card.icon;
-          return (
-            <div
-              key={card.key}
-              className={`relative overflow-hidden rounded-2xl ${card.card} p-4 shadow-sm animate-in fade-in slide-in-from-bottom-3 fill-mode-both`}
-              style={{ animationDelay: `${i * 70}ms`, animationDuration: "500ms" }}
-            >
-              <div className={`pointer-events-none absolute -end-8 -top-10 h-28 w-28 rounded-full ${card.bubble}`} aria-hidden />
-              <div className={`relative mb-4 grid h-9 w-9 place-items-center rounded-xl ${card.iconWrap}`}>
-                <Icon className={`h-4 w-4 ${card.iconColor}`} />
-              </div>
-              <div className="relative text-sm text-muted-foreground">{card.label}</div>
-              <div className="relative mt-1 text-3xl font-semibold tracking-tight tabular-nums">{card.value}</div>
-              <div className="relative mt-2 text-xs text-muted-foreground">{card.hint}</div>
-            </div>
-          );
-        })}
-      </div>
+      <KpiGrid items={glance} columns="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6" loading={loading} />
 
       <div className="grid gap-4 lg:grid-cols-3 animate-in fade-in slide-in-from-bottom-3 duration-700">
         <div className="rounded-2xl border bg-card p-4 shadow-sm lg:col-span-2">

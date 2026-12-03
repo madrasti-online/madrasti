@@ -12,6 +12,12 @@ import {
   Users,
   AlertTriangle,
   Radio,
+  Download,
+  Wallet,
+  Banknote,
+  Percent,
+  CircleCheck,
+  Camera,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -29,8 +35,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import { API_BASE } from "@/lib/api";
+import { KpiGrid } from "@/components/dash/KpiCard";
+import { API_BASE, mediaUrl } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { reportBrandHeaderHtml } from "@/lib/report-brand";
 
 type Page = "classes" | "bookings" | "students" | "profile" | "availability" | "profit";
 
@@ -78,8 +86,9 @@ type ClassDetail = {
   bookings?: Record<string, unknown>[];
 };
 
-function headers(): HeadersInit {
-  const h: Record<string, string> = { "Content-Type": "application/json" };
+function headers(json = true): HeadersInit {
+  const h: Record<string, string> = {};
+  if (json) h["Content-Type"] = "application/json";
   const t = getAccessToken();
   if (t) h.Authorization = `Bearer ${t}`;
   return h;
@@ -90,8 +99,16 @@ export function TutorOps({ page }: { page: Page }) {
   const [classOptions, setClassOptions] = useState<Record<string, unknown>[]>([]);
   const [profile, setProfile] = useState<Record<string, unknown> | null>(null);
   const [profit, setProfit] = useState<Record<string, unknown> | null>(null);
+  const [balanceSheet, setBalanceSheet] = useState<Record<string, unknown> | null>(null);
   const [cashOutAmount, setCashOutAmount] = useState("");
   const [cashOutBusy, setCashOutBusy] = useState(false);
+  const [exportFrom, setExportFrom] = useState(() => {
+    const d = new Date();
+    d.setMonth(d.getMonth() - 2);
+    d.setDate(1);
+    return d.toISOString().slice(0, 10);
+  });
+  const [exportTo, setExportTo] = useState(() => new Date().toISOString().slice(0, 10));
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<StudentRow | null>(null);
   const [classOpen, setClassOpen] = useState<ClassDetail | null>(null);
@@ -156,9 +173,16 @@ export function TutorOps({ page }: { page: Page }) {
 
   const load = async () => {
     if (page === "profit") {
-      const res = await fetch(`${API_BASE}/modules/ops/tutor/profit`, { headers: headers() });
+      const [res, bk, bs] = await Promise.all([
+        fetch(`${API_BASE}/modules/ops/tutor/profit`, { headers: headers() }),
+        fetch(`${API_BASE}/modules/ops/tutor/bookings`, { headers: headers() }),
+        fetch(`${API_BASE}/modules/ops/tutor/balance-sheet?months=12`, { headers: headers() }),
+      ]);
       if (!res.ok) throw new Error(`Profit failed (${res.status})`);
       setProfit((await res.json()) as Record<string, unknown>);
+      if (bk.ok) setRows(((await bk.json()) as Record<string, unknown>[]) || []);
+      if (bs.ok) setBalanceSheet((await bs.json()) as Record<string, unknown>);
+      else setBalanceSheet(null);
       return;
     }
     if (page === "profile" || page === "availability") {
@@ -241,6 +265,26 @@ export function TutorOps({ page }: { page: Page }) {
       await load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Save failed");
+    }
+  };
+
+  const uploadProfilePhoto = async (file: File | null) => {
+    if (!file) return;
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch(`${API_BASE}/modules/ops/account/avatar`, {
+        method: "POST",
+        headers: headers(false),
+        body: form,
+      });
+      if (!res.ok) throw new Error((await res.json()).detail || "Upload failed");
+      const out = (await res.json()) as { avatar_url?: string; photo_url?: string };
+      const url = out.photo_url || out.avatar_url;
+      if (url) setProfile((p) => (p ? { ...p, photo_url: url } : p));
+      toast.success("Photo updated");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Upload failed");
     }
   };
 
@@ -561,6 +605,25 @@ export function TutorOps({ page }: { page: Page }) {
         <div className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2">
           {page === "profile" ? (
             <>
+              <div className="flex items-center gap-4 md:col-span-2">
+                <div className="h-20 w-20 overflow-hidden rounded-2xl border bg-muted">
+                  {mediaUrl(profile?.photo_url ? String(profile.photo_url) : null) ? (
+                    <img src={mediaUrl(String(profile?.photo_url))!} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="grid h-full place-items-center text-xs text-muted-foreground">No photo</div>
+                  )}
+                </div>
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm">
+                  <Camera className="h-4 w-4" />
+                  Change photo
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    className="hidden"
+                    onChange={(e) => void uploadProfilePhoto(e.target.files?.[0] || null)}
+                  />
+                </label>
+              </div>
               <label className="text-sm">Display name<input className="mt-1 w-full rounded-md border px-3 py-2" value={profileForm.display_name} onChange={(e) => setProfileForm({ ...profileForm, display_name: e.target.value })} /></label>
               <label className="text-sm">Subjects<input className="mt-1 w-full rounded-md border px-3 py-2" value={profileForm.subjects} onChange={(e) => setProfileForm({ ...profileForm, subjects: e.target.value })} /></label>
               <label className="text-sm">City<input className="mt-1 w-full rounded-md border px-3 py-2" value={profileForm.city} onChange={(e) => setProfileForm({ ...profileForm, city: e.target.value })} /></label>
@@ -601,10 +664,162 @@ export function TutorOps({ page }: { page: Page }) {
     const chargePct = Number(profit?.admin_charge_percent ?? 0);
     const chargeAmt = Number(profit?.admin_charge_amount ?? 0);
     const net = Number(profit?.net_total ?? gross);
+    const available = Number(profit?.available_balance ?? net);
+    const paidOut = Number(profit?.paid_out_total ?? 0);
+    const pendingPayout = Number(profit?.pending_payout_total ?? 0);
+    const hasPendingCashout = payouts.some((r) => String(r.status).toLowerCase() === "pending");
+    const paidStudents = rows.filter((b) => b.status === "Confirmed");
+    const unpaidStudents = rows.filter((b) => b.status === "Pending");
+    const monthRows = Array.isArray(balanceSheet?.months)
+      ? (balanceSheet!.months as Record<string, unknown>[])
+      : [];
+    const inExportRange = (iso: unknown) => {
+      if (!iso) return false;
+      const t = new Date(String(iso)).getTime();
+      if (Number.isNaN(t)) return false;
+      const fromT = new Date(`${exportFrom}T00:00:00`).getTime();
+      const toT = new Date(`${exportTo}T23:59:59`).getTime();
+      return t >= fromT && t <= toT;
+    };
+    const monthInExportRange = (r: Record<string, unknown>) => {
+      const y = Number(r.year);
+      const m = Number(r.month);
+      if (!y || !m) return true;
+      const start = new Date(y, m - 1, 1).getTime();
+      const end = new Date(y, m, 0, 23, 59, 59).getTime();
+      const fromT = new Date(`${exportFrom}T00:00:00`).getTime();
+      const toT = new Date(`${exportTo}T23:59:59`).getTime();
+      return start <= toT && end >= fromT;
+    };
+    const exportMonths = monthRows.filter(monthInExportRange);
+    const visibleMonths = monthRows.slice(-5);
+    const visiblePayouts = payouts.slice(0, 5);
+    const recentPayments = [...paidStudents, ...unpaidStudents].slice(0, 5);
+    const exportPayouts = payouts.filter((r) => inExportRange(r.created_at) || inExportRange(r.paid_at));
+    const exportPayments = [...paidStudents, ...unpaidStudents].filter((b) => inExportRange(b.created_at));
+    const escapeHtml = (s: string) =>
+      s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const downloadBlob = (filename: string, content: string, mime: string) => {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.rel = "noopener";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    };
+    const openHtmlReport = (html: string) => {
+      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const win = window.open(url, "_blank");
+      if (!win) {
+        toast.error("Pop-up blocked — allow pop-ups to export PDF");
+        window.location.assign(url);
+        return;
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      toast.success("PDF opened — use Print → Save as PDF");
+    };
+    const balanceSheetHtml = (forPrint: boolean) => {
+      const body = exportMonths
+        .map(
+          (r) => `<tr>
+          <td>${escapeHtml(String(r.label || ""))}</td>
+          <td>${Number(r.bookings || 0)}</td>
+          <td>${Number(r.gross || 0).toFixed(2)}</td>
+          <td>${Number(r.admin_charge || 0).toFixed(2)}</td>
+          <td>${Number(r.net || 0).toFixed(2)}</td>
+          <td>${Number(r.cashouts_paid || 0).toFixed(2)}</td>
+          <td>${Number(r.opening_balance || 0).toFixed(2)}</td>
+          <td>${Number(r.closing_available || r.closing_balance || 0).toFixed(2)}</td>
+        </tr>`,
+        )
+        .join("");
+      const payoutBody = exportPayouts
+        .map(
+          (r) => `<tr>
+          <td>${escapeHtml(r.created_at ? new Date(String(r.created_at)).toLocaleString() : "")}</td>
+          <td>${Number(r.amount || 0).toFixed(2)}</td>
+          <td>${escapeHtml(String(r.status || ""))}</td>
+          <td>${escapeHtml(r.paid_at ? new Date(String(r.paid_at)).toLocaleString() : "")}</td>
+        </tr>`,
+        )
+        .join("");
+      const payBody = exportPayments
+        .map(
+          (b) => `<tr>
+          <td>${escapeHtml(String(b.student_name || ""))}</td>
+          <td>${escapeHtml(String(b.offering || ""))}</td>
+          <td>${escapeHtml(b.status === "Confirmed" ? "Paid" : "Unpaid")}</td>
+          <td>${escapeHtml(b.created_at ? new Date(String(b.created_at)).toLocaleString() : "")}</td>
+        </tr>`,
+        )
+        .join("");
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Tutor balance sheet</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;padding:24px;color:#111}
+table{border-collapse:collapse;width:100%;margin-bottom:18px}
+th,td{border:1px solid #ddd;padding:6px;text-align:left;font-size:12px}
+h2,h3{margin:0 0 8px}
+@media print{body{padding:0}}
+</style>
+</head><body>
+${reportBrandHeaderHtml({ title: "Tutor balance sheet", subtitle: "Finance report" })}
+<p>Currency ${escapeHtml(currency)} · Range ${escapeHtml(exportFrom)} → ${escapeHtml(exportTo)} · Generated ${new Date().toLocaleString()}</p>
+<p>Wallet: Net ${currency} ${net.toFixed(2)} − Paid out ${currency} ${paidOut.toFixed(2)} − Held pending ${currency} ${pendingPayout.toFixed(2)} = Available ${currency} ${available.toFixed(2)}</p>
+<h3>Monthly</h3>
+<table>
+<tr><th>Month</th><th>Bookings</th><th>Gross</th><th>Admin charge</th><th>Net</th><th>Cashouts paid</th><th>Opening</th><th>Closing available</th></tr>
+${body || `<tr><td colspan="8">No months in range</td></tr>`}
+</table>
+<h3>Cashout transactions</h3>
+<table>
+<tr><th>Requested</th><th>Amount</th><th>Status</th><th>Paid at</th></tr>
+${payoutBody || `<tr><td colspan="4">No cashouts in range</td></tr>`}
+</table>
+<h3>Student payments</h3>
+<table>
+<tr><th>Student</th><th>Class</th><th>Payment</th><th>When</th></tr>
+${payBody || `<tr><td colspan="4">No payments in range</td></tr>`}
+</table>
+${
+  forPrint
+    ? `<script>window.addEventListener("load",function(){setTimeout(function(){window.focus();window.print();},400);});</script>`
+    : ""
+}
+</body></html>`;
+    };
+    const exportBalanceExcel = () => {
+      if (exportFrom > exportTo) {
+        toast.error("From date must be before To date");
+        return;
+      }
+      downloadBlob(
+        `tutor-balance-${exportFrom}_${exportTo}.xls`,
+        `\uFEFF${balanceSheetHtml(false)}`,
+        "application/vnd.ms-excel;charset=utf-8",
+      );
+      toast.success("Balance sheet Excel exported");
+    };
+    const exportBalancePdf = () => {
+      if (exportFrom > exportTo) {
+        toast.error("From date must be before To date");
+        return;
+      }
+      openHtmlReport(balanceSheetHtml(true));
+    };
     const requestCashOut = async () => {
       const amount = Number(cashOutAmount);
       if (!Number.isFinite(amount) || amount <= 0) {
         toast.error("Enter a valid cash-out amount");
+        return;
+      }
+      if (amount > available + 1e-6) {
+        toast.error(`Max available is ${currency} ${available.toFixed(2)}`);
         return;
       }
       setCashOutBusy(true);
@@ -620,7 +835,7 @@ export function TutorOps({ page }: { page: Page }) {
             typeof data.detail === "string" ? data.detail : data.detail?.message || "Request failed";
           throw new Error(detail);
         }
-        toast.success("Cash-out requested");
+        toast.success("Cash-out requested — admin will wire and mark paid");
         setCashOutAmount("");
         await load();
       } catch (e) {
@@ -633,41 +848,139 @@ export function TutorOps({ page }: { page: Page }) {
       <div className="space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-3xl font-bold">Profit</h1>
+            <h1 className="text-3xl font-bold">Profit & balance sheet</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Payments from confirmed bookings, admin charge, and cash-out.
+              Available = net − paid out − held cashout. Admin mark paid increases Paid out.
             </p>
           </div>
-          <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>
-            <RefreshCw className="h-4 w-4" /> Refresh
-          </Button>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="text-xs text-muted-foreground">
+              From
+              <input
+                type="date"
+                className="mt-1 block rounded-md border px-2 py-1.5 text-sm text-foreground"
+                value={exportFrom}
+                onChange={(e) => setExportFrom(e.target.value)}
+              />
+            </label>
+            <label className="text-xs text-muted-foreground">
+              To
+              <input
+                type="date"
+                className="mt-1 block rounded-md border px-2 py-1.5 text-sm text-foreground"
+                value={exportTo}
+                onChange={(e) => setExportTo(e.target.value)}
+              />
+            </label>
+            <Button variant="outline" onClick={exportBalanceExcel}>
+              <Download className="h-4 w-4" /> Excel
+            </Button>
+            <Button variant="outline" onClick={exportBalancePdf}>
+              <Download className="h-4 w-4" /> PDF
+            </Button>
+            <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>
+              <RefreshCw className="h-4 w-4" /> Refresh
+            </Button>
+          </div>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border bg-card p-4">
-            <div className="text-xs uppercase text-muted-foreground">Gross</div>
-            <div className="mt-1 text-2xl font-bold">
-              {currency} {gross.toFixed(2)}
+        <KpiGrid
+          columns="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
+          items={[
+            {
+              key: "gross",
+              label: "Gross",
+              value: `${currency} ${gross.toFixed(2)}`,
+              hint: "Confirmed booking total",
+              icon: Wallet,
+              tone: "blue",
+            },
+            {
+              key: "charge",
+              label: "Admin charge",
+              value: `${chargePct}%`,
+              hint: `${currency} ${chargeAmt.toFixed(2)}`,
+              icon: Percent,
+              tone: "violet",
+            },
+            {
+              key: "net",
+              label: "Net earnings",
+              value: `${currency} ${net.toFixed(2)}`,
+              hint: "After platform cut",
+              icon: CircleCheck,
+              tone: "emerald",
+            },
+            {
+              key: "paid-out",
+              label: "Paid out",
+              value: `${currency} ${paidOut.toFixed(2)}`,
+              hint: "After admin marks paid",
+              icon: Banknote,
+              tone: "slate",
+            },
+            {
+              key: "held",
+              label: "Held pending",
+              value: `${currency} ${pendingPayout.toFixed(2)}`,
+              hint: "Cashout waiting for wire",
+              icon: Banknote,
+              tone: "amber",
+            },
+            {
+              key: "available",
+              label: "Available wallet",
+              value: `${currency} ${available.toFixed(2)}`,
+              hint: `${paidStudents.length} paid · ${unpaidStudents.length} unpaid`,
+              icon: Wallet,
+              tone: "emerald",
+            },
+          ]}
+        />
+
+        <div className="overflow-x-auto rounded-2xl border bg-card">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
+            <div className="text-sm font-semibold">Monthly balance sheet</div>
+            <div className="text-xs text-muted-foreground">
+              Showing last 5 · export uses {exportFrom} → {exportTo}
             </div>
           </div>
-          <div className="rounded-2xl border bg-card p-4">
-            <div className="text-xs uppercase text-muted-foreground">Admin charge</div>
-            <div className="mt-1 text-2xl font-bold text-primary">{chargePct}%</div>
-            <div className="mt-1 text-xs text-muted-foreground">
-              {currency} {chargeAmt.toFixed(2)}
-            </div>
-          </div>
-          <div className="rounded-2xl border bg-card p-4">
-            <div className="text-xs uppercase text-muted-foreground">Net (yours)</div>
-            <div className="mt-1 text-2xl font-bold">
-              {currency} {net.toFixed(2)}
-            </div>
-          </div>
-          <div className="rounded-2xl border bg-card p-4">
-            <div className="text-xs uppercase text-muted-foreground">Confirmed / pending</div>
-            <div className="mt-1 text-2xl font-bold">
-              {String(profit?.confirmed_bookings ?? 0)} / {String(profit?.pending_bookings ?? 0)}
-            </div>
-          </div>
+          <table className="w-full text-left text-sm">
+            <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2">Month</th>
+                <th className="px-3 py-2">Bookings</th>
+                <th className="px-3 py-2">Gross</th>
+                <th className="px-3 py-2">Charge</th>
+                <th className="px-3 py-2">Net</th>
+                <th className="px-3 py-2">Cashouts paid</th>
+                <th className="px-3 py-2">Opening</th>
+                <th className="px-3 py-2">Closing avail</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibleMonths.map((r) => (
+                <tr key={String(r.label)} className="border-b last:border-0">
+                  <td className="px-3 py-2 font-medium">{String(r.label)}</td>
+                  <td className="px-3 py-2">{String(r.bookings ?? 0)}</td>
+                  <td className="px-3 py-2 tabular-nums">{Number(r.gross || 0).toFixed(2)}</td>
+                  <td className="px-3 py-2 tabular-nums">{Number(r.admin_charge || 0).toFixed(2)}</td>
+                  <td className="px-3 py-2 tabular-nums">{Number(r.net || 0).toFixed(2)}</td>
+                  <td className="px-3 py-2 tabular-nums">{Number(r.cashouts_paid || 0).toFixed(2)}</td>
+                  <td className="px-3 py-2 tabular-nums">{Number(r.opening_balance || 0).toFixed(2)}</td>
+                  <td className="px-3 py-2 font-semibold tabular-nums">
+                    {Number(r.closing_available ?? r.closing_balance ?? 0).toFixed(2)}
+                  </td>
+                </tr>
+              ))}
+              {!visibleMonths.length && (
+                <tr>
+                  <td colSpan={8} className="px-3 py-8 text-center text-muted-foreground">
+                    No monthly rows yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
 
         <div className="max-w-xl space-y-3 rounded-2xl border bg-card p-4">
@@ -678,43 +991,102 @@ export function TutorOps({ page }: { page: Page }) {
               type="number"
               min="0"
               step="0.01"
-              placeholder={`Amount (${currency})`}
+              max={available}
+              placeholder={`Amount (${currency}) · max ${available.toFixed(2)}`}
               value={cashOutAmount}
               onChange={(e) => setCashOutAmount(e.target.value)}
             />
-            <Button disabled={cashOutBusy} onClick={() => void requestCashOut()}>
+            <Button disabled={cashOutBusy || hasPendingCashout || available <= 0} onClick={() => void requestCashOut()}>
               Request
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">Add bank details in Public profile first.</p>
+          <p className="text-xs text-muted-foreground">
+            {hasPendingCashout
+              ? "You already have a pending request — wait for admin to wire it."
+              : "Add bank details in Public profile first. Admin marks paid after transfer."}
+          </p>
         </div>
 
-        {payouts.length > 0 && (
-          <div className="overflow-x-auto rounded-2xl border bg-card">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
-                <tr>
-                  <th className="px-3 py-2">Requested</th>
-                  <th className="px-3 py-2">Amount</th>
-                  <th className="px-3 py-2">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {payouts.map((r) => (
-                  <tr key={String(r.id)} className="border-b last:border-0">
-                    <td className="px-3 py-2">
-                      {r.created_at ? new Date(String(r.created_at)).toLocaleString() : "—"}
-                    </td>
-                    <td className="px-3 py-2">
-                      {String(r.currency || currency)} {Number(r.amount || 0).toFixed(2)}
-                    </td>
-                    <td className="px-3 py-2">{String(r.status || "—")}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="overflow-x-auto rounded-2xl border bg-card">
+          <div className="flex items-center justify-between border-b px-3 py-2">
+            <div className="text-sm font-semibold">Recent cashouts</div>
+            <div className="text-xs text-muted-foreground">Last 5</div>
           </div>
-        )}
+          <table className="w-full text-left text-sm">
+            <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2">Requested</th>
+                <th className="px-3 py-2">Amount</th>
+                <th className="px-3 py-2">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visiblePayouts.map((r) => (
+                <tr key={String(r.id)} className="border-b last:border-0">
+                  <td className="px-3 py-2">
+                    {r.created_at ? new Date(String(r.created_at)).toLocaleString() : "—"}
+                  </td>
+                  <td className="px-3 py-2">
+                    {String(r.currency || currency)} {Number(r.amount || 0).toFixed(2)}
+                  </td>
+                  <td className="px-3 py-2">{String(r.status || "—")}</td>
+                </tr>
+              ))}
+              {!visiblePayouts.length && (
+                <tr>
+                  <td colSpan={3} className="px-3 py-8 text-center text-muted-foreground">
+                    No cashout transactions yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="overflow-x-auto rounded-2xl border bg-card">
+          <div className="flex items-center justify-between border-b px-3 py-2">
+            <div className="text-sm font-semibold">Recent student payments</div>
+            <div className="text-xs text-muted-foreground">Last 5</div>
+          </div>
+          <table className="w-full text-left text-sm">
+            <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2">Student</th>
+                <th className="px-3 py-2">Class</th>
+                <th className="px-3 py-2">Payment</th>
+              </tr>
+            </thead>
+            <tbody>
+              {recentPayments.map((b) => (
+                <tr key={String(b.id)} className="border-b last:border-0">
+                  <td className="px-3 py-2">
+                    <div className="font-medium">{String(b.student_name || "—")}</div>
+                    <div className="text-xs text-muted-foreground">{String(b.parent_email || "")}</div>
+                  </td>
+                  <td className="px-3 py-2">{String(b.offering || "—")}</td>
+                  <td className="px-3 py-2">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                        b.status === "Confirmed"
+                          ? "bg-emerald-50 text-emerald-800"
+                          : "bg-amber-50 text-amber-800"
+                      }`}
+                    >
+                      {b.status === "Confirmed" ? "Paid" : "Unpaid"}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+              {!recentPayments.length && (
+                <tr>
+                  <td colSpan={3} className="px-3 py-8 text-center text-muted-foreground">
+                    No bookings yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
 
         <div className="overflow-x-auto rounded-2xl border bg-card">
           <table className="w-full text-left text-sm">

@@ -34,6 +34,7 @@ from app.models import (
     GlobalRole,
     HomeworkAssignment,
     HomeworkSubmission,
+    LiveClassSession,
     MarketingCampaign,
     MarketplaceOrder,
     MarketplaceProduct,
@@ -110,6 +111,7 @@ PACKAGE_OPTION_CATALOG: list[dict[str, str]] = [
     {"code": "join_qr", "label": "Join QR / code", "group": "App"},
     {"code": "custom_theme", "label": "Custom school theme", "group": "Branding"},
     {"code": "hr_finance", "label": "HR & Finance module", "group": "App"},
+    {"code": "interactive_learning", "label": "Interactive Learning (/study)", "group": "App"},
 ]
 
 
@@ -147,6 +149,188 @@ def _package_out(p: SubscriptionPackage) -> dict:
 def _require_admin(user: User) -> None:
     if user.global_role != GlobalRole.platform_admin:
         raise HTTPException(status_code=403, detail="Platform admin only")
+
+
+def _tutor_payout_rows(tp: TutorProfile) -> list[dict]:
+    if not getattr(tp, "payout_requests_json", None):
+        return []
+    try:
+        rows = json.loads(tp.payout_requests_json) or []
+        return rows if isinstance(rows, list) else []
+    except Exception:
+        return []
+
+
+def _payout_amount_sum(rows: list[dict], statuses: tuple[str, ...]) -> float:
+    want = {s.lower() for s in statuses}
+    total = 0.0
+    for r in rows:
+        if str(r.get("status") or "").strip().lower() in want:
+            try:
+                total += float(r.get("amount") or 0)
+            except (TypeError, ValueError):
+                continue
+    return round(total, 2)
+
+
+async def _admin_currency_ledger(db: AsyncSession) -> list[dict]:
+    """Native amounts by tutor currency — never sum across currencies."""
+    from app.models.hr_finance import PlatformHrSettings
+
+    plat = await db.get(PlatformHrSettings, 1)
+    default_pct = float(plat.default_commission_percent) if plat else 30.0
+    buckets: dict[str, dict] = {}
+
+    def bucket(cur: str) -> dict:
+        key = (cur or "GBP").strip().upper() or "GBP"
+        if key not in buckets:
+            buckets[key] = {
+                "currency": key,
+                "paid_amount": 0.0,
+                "unpaid_amount": 0.0,
+                "paid_count": 0,
+                "unpaid_count": 0,
+                "expected_profit": 0.0,
+                "pending_cashouts_amount": 0.0,
+                "pending_cashouts_count": 0,
+                "paid_cashouts_amount": 0.0,
+                "paid_cashouts_count": 0,
+                "bookings_count": 0,
+                "tutors_count": 0,
+            }
+        return buckets[key]
+
+    earn_rows = (
+        await db.execute(
+            select(TutorBooking, TutorOffering, TutorProfile)
+            .join(TutorOffering, TutorOffering.id == TutorBooking.offering_id)
+            .join(TutorProfile, TutorProfile.id == TutorOffering.tutor_profile_id)
+        )
+    ).all()
+    for b, o, tp in earn_rows:
+        price = float(o.price_gbp or 0)
+        if price <= 0:
+            continue
+        row = bucket((tp.currency if tp else None) or "gbp")
+        row["bookings_count"] += 1
+        status = str(b.status or "")
+        if status == "Confirmed":
+            row["paid_amount"] += price
+            row["paid_count"] += 1
+            pct = float(tp.commission_percent) if tp.commission_percent is not None else default_pct
+            row["expected_profit"] += price * pct / 100.0
+        elif status == "Pending":
+            row["unpaid_amount"] += price
+            row["unpaid_count"] += 1
+
+    tutor_ccy: dict[str, set[int]] = {}
+    for tp in (await db.execute(select(TutorProfile))).scalars().all():
+        cur = ((tp.currency or "gbp")).strip().upper() or "GBP"
+        tutor_ccy.setdefault(cur, set()).add(tp.id)
+        for r in _tutor_payout_rows(tp):
+            pay_cur = str(r.get("currency") or cur).strip().upper() or cur
+            row = bucket(pay_cur)
+            st = str(r.get("status") or "").strip().lower()
+            try:
+                amt = float(r.get("amount") or 0)
+            except (TypeError, ValueError):
+                amt = 0.0
+            if st == "pending":
+                row["pending_cashouts_amount"] += amt
+                row["pending_cashouts_count"] += 1
+            elif st == "paid":
+                row["paid_cashouts_amount"] += amt
+                row["paid_cashouts_count"] += 1
+
+    for cur, ids in tutor_ccy.items():
+        bucket(cur)["tutors_count"] = len(ids)
+
+    out = []
+    for row in buckets.values():
+        out.append(
+            {
+                **row,
+                "paid_amount": round(row["paid_amount"], 2),
+                "unpaid_amount": round(row["unpaid_amount"], 2),
+                "expected_profit": round(row["expected_profit"], 2),
+                "pending_cashouts_amount": round(row["pending_cashouts_amount"], 2),
+                "paid_cashouts_amount": round(row["paid_cashouts_amount"], 2),
+            }
+        )
+    out.sort(key=lambda r: (-(r["paid_amount"] + r["unpaid_amount"] + r["expected_profit"]), r["currency"]))
+    return out
+
+
+def _parse_iso_dt(value: Any) -> datetime | None:
+    if not value:
+        return None
+    try:
+        if isinstance(value, datetime):
+            return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+        s = str(value).strip()
+        if s.endswith("Z"):
+            s = s[:-1] + "+00:00"
+        d = datetime.fromisoformat(s)
+        return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+    except Exception:
+        return None
+
+
+async def _tutor_earnings_snapshot(db: AsyncSession, tp: TutorProfile) -> dict[str, Any]:
+    """Gross/net from confirmed bookings; available wallet after paid + pending cashouts."""
+    rows = (
+        await db.execute(
+            select(TutorBooking, TutorOffering)
+            .join(TutorOffering, TutorOffering.id == TutorBooking.offering_id)
+            .where(
+                TutorOffering.tutor_profile_id == tp.id,
+                TutorBooking.status == "Confirmed",
+            )
+        )
+    ).all()
+    gross = 0.0
+    for _b, o in rows:
+        gross += float(o.price_gbp or 0)
+    from app.models.hr_finance import PlatformHrSettings
+
+    plat = await db.get(PlatformHrSettings, 1)
+    default_pct = float(plat.default_commission_percent) if plat else 30.0
+    own_pct = float(tp.commission_percent) if getattr(tp, "commission_percent", None) is not None else None
+    admin_charge_percent = own_pct if own_pct is not None else default_pct
+    admin_charge_amount = round(gross * admin_charge_percent / 100.0, 2)
+    net_total = round(gross - admin_charge_amount, 2)
+    payouts = _tutor_payout_rows(tp)
+    paid_out = _payout_amount_sum(payouts, ("Paid",))
+    pending_payout = _payout_amount_sum(payouts, ("Pending",))
+    available = round(max(0.0, net_total - paid_out - pending_payout), 2)
+    return {
+        "currency": (tp.currency or "gbp").upper(),
+        "estimated_total": round(gross, 2),
+        "admin_charge_percent": admin_charge_percent,
+        "admin_charge_amount": admin_charge_amount,
+        "net_total": net_total,
+        "paid_out_total": paid_out,
+        "pending_payout_total": pending_payout,
+        "available_balance": available,
+        "payout_requests": payouts,
+        "confirmed_bookings": len(rows),
+    }
+
+
+async def _notify_platform_admins(
+    db: AsyncSession,
+    *,
+    title: str,
+    body: str,
+    kind: str,
+) -> int:
+    admins = (
+        await db.execute(select(User).where(User.global_role == GlobalRole.platform_admin))
+    ).scalars().all()
+    for admin in admins:
+        db.add(AppNotification(user_id=admin.id, title=title, body=body[:500], kind=kind))
+        await _push_user(db, admin.id, title=title, body=body[:180], kind=kind)
+    return len(admins)
 
 
 async def _school_org_id(db: AsyncSession, user: User, *, enforce_management: bool = True) -> int:
@@ -341,6 +525,16 @@ class TutorProfilePatch(BaseModel):
 class TutorPayoutRequestIn(BaseModel):
     amount: float = Field(gt=0)
     note: str | None = None
+
+
+class AdminPayoutActionIn(BaseModel):
+    note: str | None = None
+    wire_ref: str | None = None
+
+
+class AdminTutorMessageIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    message: str = Field(min_length=1, max_length=4000)
 
 
 class PushTokenIn(BaseModel):
@@ -621,14 +815,101 @@ def register(router: APIRouter) -> None:
                     select(func.count()).select_from(MarketplaceOrder).where(MarketplaceOrder.status == "paid")
                 )
             ).scalar() or 0
+            live_sessions = (
+                await db.execute(
+                    select(func.count())
+                    .select_from(LiveClassSession)
+                    .where(LiveClassSession.status == "live")
+                )
+            ).scalar() or 0
+            live_offerings = (
+                await db.execute(
+                    select(func.count())
+                    .select_from(TutorOffering)
+                    .where(TutorOffering.status == "Live")
+                )
+            ).scalar() or 0
+            confirmed_paid = (
+                await db.execute(
+                    select(func.count())
+                    .select_from(TutorBooking)
+                    .join(TutorOffering, TutorOffering.id == TutorBooking.offering_id)
+                    .where(
+                        TutorBooking.status == "Confirmed",
+                        TutorOffering.price_gbp.is_not(None),
+                        TutorOffering.price_gbp > 0,
+                    )
+                )
+            ).scalar() or 0
+            unpaid_pending = (
+                await db.execute(
+                    select(func.count())
+                    .select_from(TutorBooking)
+                    .join(TutorOffering, TutorOffering.id == TutorBooking.offering_id)
+                    .where(
+                        TutorBooking.status == "Pending",
+                        TutorOffering.price_gbp.is_not(None),
+                        TutorOffering.price_gbp > 0,
+                    )
+                )
+            ).scalar() or 0
+            # Expected platform profit + pending cashouts (scan tutor payout JSON)
+            from app.models.hr_finance import PlatformHrSettings
+
+            plat = await db.get(PlatformHrSettings, 1)
+            default_pct = float(plat.default_commission_percent) if plat else 30.0
+            earn_rows = (
+                await db.execute(
+                    select(TutorBooking, TutorOffering, TutorProfile)
+                    .join(TutorOffering, TutorOffering.id == TutorBooking.offering_id)
+                    .join(TutorProfile, TutorProfile.id == TutorOffering.tutor_profile_id)
+                    .where(TutorBooking.status == "Confirmed")
+                )
+            ).all()
+            expected_profit = 0.0
+            for _b, o, tp in earn_rows:
+                price = float(o.price_gbp or 0)
+                pct = float(tp.commission_percent) if tp.commission_percent is not None else default_pct
+                expected_profit += price * pct / 100.0
+            expected_profit = round(expected_profit, 2)
+            pending_cashouts_n = 0
+            pending_cashouts_sum = 0.0
+            for tp in (await db.execute(select(TutorProfile))).scalars().all():
+                for r in _tutor_payout_rows(tp):
+                    if str(r.get("status") or "") == "Pending":
+                        pending_cashouts_n += 1
+                        try:
+                            pending_cashouts_sum += float(r.get("amount") or 0)
+                        except (TypeError, ValueError):
+                            pass
+            pending_cashouts_sum = round(pending_cashouts_sum, 2)
             return {
                 "role": "admin",
                 "kpis": [
                     {"label": "Schools", "value": str(schools)},
                     {"label": "Tutors", "value": str(tutors)},
                     {"label": "Users", "value": str(users)},
-                    {"label": "Paid orders", "value": str(orders)},
+                    {"label": "Live now", "value": str(live_sessions)},
+                    {"label": "Live classes", "value": str(live_offerings)},
+                    {"label": "Pending cashouts", "value": f"{pending_cashouts_n} · £{pending_cashouts_sum:.2f}"},
+                    {"label": "Expected profit", "value": f"£{expected_profit:.2f}"},
+                    {"label": "Paid students", "value": str(confirmed_paid)},
+                    {"label": "Unpaid / pending", "value": str(unpaid_pending)},
+                    {"label": "Marketplace paid", "value": str(orders)},
                 ],
+                "monitor": {
+                    "schools": schools,
+                    "tutors": tutors,
+                    "users": users,
+                    "live_sessions": live_sessions,
+                    "live_offerings": live_offerings,
+                    "pending_cashouts": pending_cashouts_n,
+                    "pending_cashouts_amount": pending_cashouts_sum,
+                    "expected_profit": expected_profit,
+                    "paid_students": confirmed_paid,
+                    "unpaid_pending": unpaid_pending,
+                    "marketplace_paid_orders": orders,
+                },
             }
 
         # school staff?
@@ -3208,7 +3489,7 @@ def register(router: APIRouter) -> None:
             "rate_label": format_money(rate, cur) if rate is not None else None,
             "is_listed": tp.is_listed,
             "is_verified": tp.is_verified,
-            "photo_url": tp.photo_url,
+            "photo_url": tp.photo_url or getattr(user, "avatar_url", None),
             "cert_docs": _cert_docs_list(getattr(tp, "cert_docs_json", None)),
             "bank_details": bank,
             "payout_requests": payouts,
@@ -3359,6 +3640,7 @@ def register(router: APIRouter) -> None:
         url = f"{settings.api_public_url.rstrip('/')}/uploads/tutors/{tp.id}/{fname}"
         if kind_l == "photo":
             tp.photo_url = url
+            user.avatar_url = url
         else:
             dk = (doc_kind or "cert").strip().lower()
             if dk not in _DOC_KINDS:
@@ -3390,33 +3672,43 @@ def register(router: APIRouter) -> None:
                 bank = {}
         if not (bank.get("account_name") or bank.get("account_number") or bank.get("iban")):
             raise HTTPException(status_code=400, detail="Add bank details in profile first")
-        rows: list[dict] = []
-        if getattr(tp, "payout_requests_json", None):
-            try:
-                rows = json.loads(tp.payout_requests_json) or []
-            except Exception:
-                rows = []
+        snap = await _tutor_earnings_snapshot(db, tp)
+        rows = list(snap["payout_requests"])
         if any(r.get("status") == "Pending" for r in rows):
             raise HTTPException(status_code=400, detail="You already have a pending payout request")
+        amount = round(float(payload.amount), 2)
+        available = float(snap["available_balance"])
+        if amount > available + 1e-6:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Amount exceeds available balance ({snap['currency']} {available:.2f})",
+            )
         item = {
             "id": uuid.uuid4().hex[:12],
-            "amount": round(float(payload.amount), 2),
-            "currency": (tp.currency or "gbp").upper(),
+            "amount": amount,
+            "currency": snap["currency"],
             "note": (payload.note or "").strip() or None,
             "status": "Pending",
             "created_at": datetime.now(timezone.utc).isoformat(),
         }
         rows.insert(0, item)
         tp.payout_requests_json = json.dumps(rows[:50])
+        tutor_label = tp.display_name or user.full_name or user.email
+        await _notify_platform_admins(
+            db,
+            title="Tutor cashout request",
+            body=f"{tutor_label} requested {item['currency']} {amount:.2f}. Open Cashouts to wire and mark paid.",
+            kind="tutor_payout_request",
+        )
         await db.commit()
-        return {"ok": True, "request": item}
+        return {"ok": True, "request": item, "available_balance": round(available - amount, 2)}
 
     @router.get("/tutor/profit")
     async def tutor_profit(
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        """Earnings snapshot from confirmed bookings × offering price (no payouts yet)."""
+        """Earnings snapshot from confirmed bookings × offering price, minus cashouts."""
         from datetime import timedelta
 
         tp = await _tutor_profile(db, user)
@@ -3430,15 +3722,12 @@ def register(router: APIRouter) -> None:
                 )
             )
         ).all()
-        currency = (tp.currency or "gbp").upper()
-        total = 0.0
         by_offering: dict[str, dict] = {}
         today = datetime.now(timezone.utc).date()
         day_keys = [(today - timedelta(days=i)) for i in range(6, -1, -1)]
         trend_map: dict[str, float] = {d.isoformat(): 0.0 for d in day_keys}
         for b, o in rows:
             price = float(o.price_gbp or 0)
-            total += price
             key = o.title
             entry = by_offering.get(key) or {"title": o.title, "confirmed": 0, "amount": 0.0}
             entry["confirmed"] += 1
@@ -3477,33 +3766,32 @@ def register(router: APIRouter) -> None:
             }
             for d in day_keys
         ]
-        confirmed_n = len(rows)
+        snap = await _tutor_earnings_snapshot(db, tp)
+        confirmed_n = int(snap["confirmed_bookings"])
         pending_n = int(pending or 0)
         cancelled_n = int(cancelled or 0)
-        from app.models.hr_finance import PlatformHrSettings
-
-        plat = await db.get(PlatformHrSettings, 1)
-        default_pct = float(plat.default_commission_percent) if plat else 30.0
-        own_pct = float(tp.commission_percent) if getattr(tp, "commission_percent", None) is not None else None
-        admin_charge_percent = own_pct if own_pct is not None else default_pct
-        admin_charge_amount = round(total * admin_charge_percent / 100.0, 2)
-        net_total = round(total - admin_charge_amount, 2)
-        payouts: list[dict] = []
-        if getattr(tp, "payout_requests_json", None):
-            try:
-                payouts = json.loads(tp.payout_requests_json) or []
-            except Exception:
-                payouts = []
         return {
-            "currency": currency,
+            "currency": snap["currency"],
             "confirmed_bookings": confirmed_n,
             "pending_bookings": pending_n,
             "cancelled_bookings": cancelled_n,
-            "estimated_total": round(total, 2),
-            "admin_charge_percent": admin_charge_percent,
-            "admin_charge_amount": admin_charge_amount,
-            "net_total": net_total,
-            "payout_requests": payouts[:20],
+            "estimated_total": snap["estimated_total"],
+            "admin_charge_percent": snap["admin_charge_percent"],
+            "admin_charge_amount": snap["admin_charge_amount"],
+            "net_total": snap["net_total"],
+            "paid_out_total": snap["paid_out_total"],
+            "pending_payout_total": snap["pending_payout_total"],
+            "available_balance": snap["available_balance"],
+            "wallet": {
+                "gross": snap["estimated_total"],
+                "admin_charge": snap["admin_charge_amount"],
+                "net_earnings": snap["net_total"],
+                "held_pending_cashout": snap["pending_payout_total"],
+                "paid_out": snap["paid_out_total"],
+                "available": snap["available_balance"],
+                "formula": "available = net_earnings − paid_out − held_pending_cashout",
+            },
+            "payout_requests": snap["payout_requests"][:20],
             "by_offering": list(by_offering.values()),
             "trend_7d": trend,
             "health": {
@@ -3513,6 +3801,176 @@ def register(router: APIRouter) -> None:
                 "total": confirmed_n + pending_n + cancelled_n,
             },
         }
+
+    @router.get("/tutor/balance-sheet")
+    async def tutor_balance_sheet(
+        months: int = Query(12, ge=1, le=36),
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        """Monthly balance sheet: earnings, cashouts, running wallet."""
+        from calendar import month_abbr
+
+        tp = await _tutor_profile(db, user)
+        snap = await _tutor_earnings_snapshot(db, tp)
+        currency = snap["currency"]
+        admin_pct = float(snap["admin_charge_percent"])
+
+        booking_rows = (
+            await db.execute(
+                select(TutorBooking, TutorOffering)
+                .join(TutorOffering, TutorOffering.id == TutorBooking.offering_id)
+                .where(
+                    TutorOffering.tutor_profile_id == tp.id,
+                    TutorBooking.status == "Confirmed",
+                )
+            )
+        ).all()
+
+        now = datetime.now(timezone.utc)
+        # Build month keys oldest → newest
+        keys: list[tuple[int, int]] = []
+        y, m = now.year, now.month
+        for _ in range(months):
+            keys.append((y, m))
+            m -= 1
+            if m == 0:
+                m = 12
+                y -= 1
+        keys.reverse()
+
+        month_map: dict[tuple[int, int], dict[str, float]] = {
+            k: {"gross": 0.0, "bookings": 0.0, "cashouts_paid": 0.0, "cashouts_requested": 0.0}
+            for k in keys
+        }
+
+        for b, o in booking_rows:
+            if not b.created_at:
+                continue
+            d = b.created_at.astimezone(timezone.utc) if b.created_at.tzinfo else b.created_at.replace(tzinfo=timezone.utc)
+            key = (d.year, d.month)
+            if key not in month_map:
+                continue
+            price = float(o.price_gbp or 0)
+            month_map[key]["gross"] += price
+            month_map[key]["bookings"] += 1
+
+        for r in snap["payout_requests"]:
+            st = str(r.get("status") or "").strip().lower()
+            amount = float(r.get("amount") or 0)
+            created = _parse_iso_dt(r.get("created_at"))
+            paid_at = _parse_iso_dt(r.get("paid_at"))
+            if created:
+                ck = (created.year, created.month)
+                if ck in month_map:
+                    month_map[ck]["cashouts_requested"] += amount
+            if st == "paid":
+                when = paid_at or created
+                if when:
+                    pk = (when.year, when.month)
+                    if pk in month_map:
+                        month_map[pk]["cashouts_paid"] += amount
+
+        rows_out: list[dict] = []
+        running_net = 0.0
+        running_paid = 0.0
+        for y, m in keys:
+            bucket = month_map[(y, m)]
+            gross = round(bucket["gross"], 2)
+            charge = round(gross * admin_pct / 100.0, 2)
+            net = round(gross - charge, 2)
+            paid = round(bucket["cashouts_paid"], 2)
+            opening = round(running_net - running_paid, 2)
+            running_net += net
+            running_paid += paid
+            closing = round(running_net - running_paid, 2)
+            # Current month: also hold pending so closing matches available
+            is_current = y == now.year and m == now.month
+            pending_hold = float(snap["pending_payout_total"]) if is_current else 0.0
+            closing_available = round(max(0.0, closing - pending_hold), 2)
+            rows_out.append(
+                {
+                    "year": y,
+                    "month": m,
+                    "label": f"{month_abbr[m]} {y}",
+                    "gross": gross,
+                    "admin_charge": charge,
+                    "net": net,
+                    "bookings": int(bucket["bookings"]),
+                    "cashouts_requested": round(bucket["cashouts_requested"], 2),
+                    "cashouts_paid": paid,
+                    "opening_balance": opening,
+                    "closing_balance": closing,
+                    "closing_available": closing_available,
+                    "pending_hold": pending_hold,
+                }
+            )
+
+        return {
+            "currency": currency,
+            "admin_charge_percent": admin_pct,
+            "months": rows_out,
+            "totals": {
+                "gross": snap["estimated_total"],
+                "admin_charge": snap["admin_charge_amount"],
+                "net": snap["net_total"],
+                "paid_out": snap["paid_out_total"],
+                "pending": snap["pending_payout_total"],
+                "available": snap["available_balance"],
+            },
+            "wallet": {
+                "gross": snap["estimated_total"],
+                "admin_charge": snap["admin_charge_amount"],
+                "net_earnings": snap["net_total"],
+                "held_pending_cashout": snap["pending_payout_total"],
+                "paid_out": snap["paid_out_total"],
+                "available": snap["available_balance"],
+                "formula": "available = net_earnings − paid_out − held_pending_cashout",
+            },
+            "generated_at": now.isoformat(),
+        }
+
+    def _booking_payment_row(b: TutorBooking, o: TutorOffering, tp: TutorProfile | None = None) -> dict:
+        price = float(o.price_gbp or 0)
+        paid = b.status == "Confirmed" and price > 0
+        return {
+            "booking_id": b.id,
+            "student_name": b.student_name,
+            "parent_email": b.parent_email,
+            "offering_id": o.id,
+            "offering": o.title,
+            "amount": price,
+            "currency": ((tp.currency if tp else None) or "gbp").upper(),
+            "status": b.status,
+            "payment_status": "Paid" if paid else ("Unpaid" if price > 0 and b.status == "Pending" else b.status),
+            "requested_slot": b.requested_slot,
+            "created_at": b.created_at.isoformat() if b.created_at else None,
+            "tutor_id": tp.id if tp else o.tutor_profile_id,
+            "tutor_name": (tp.display_name if tp else None),
+        }
+
+    @router.get("/tutor/students/payments")
+    async def tutor_student_payments(
+        status: str | None = Query(None),
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> list[dict]:
+        """Who paid for this tutor's classes (Confirmed ≈ paid until gateway exists)."""
+        tp = await _tutor_profile(db, user)
+        rows = (
+            await db.execute(
+                select(TutorBooking, TutorOffering)
+                .join(TutorOffering, TutorOffering.id == TutorBooking.offering_id)
+                .where(TutorOffering.tutor_profile_id == tp.id)
+                .order_by(TutorBooking.created_at.desc())
+                .limit(300)
+            )
+        ).all()
+        out = [_booking_payment_row(b, o, tp) for b, o in rows]
+        if status:
+            want = status.strip().lower()
+            out = [r for r in out if str(r["payment_status"]).lower() == want or str(r["status"]).lower() == want]
+        return out
 
     def _compose_schedule(o: TutorOffering) -> str | None:
         parts: list[str] = []
@@ -4653,8 +5111,40 @@ def register(router: APIRouter) -> None:
             "preferred_language": user.preferred_language,
             "phone": getattr(user, "phone", None),
             "country_code": getattr(user, "country_code", None),
+            "avatar_url": getattr(user, "avatar_url", None),
             "global_role": user.global_role.value,
         }
+
+    @router.post("/account/avatar")
+    async def account_upload_avatar(
+        file: UploadFile = File(...),
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        """Upload profile photo for any role (parent / student / teacher / tutor)."""
+        raw_name = file.filename or "avatar.jpg"
+        ext = Path(raw_name).suffix.lower() or ".jpg"
+        if ext not in _IMAGE_EXTS:
+            raise HTTPException(status_code=400, detail="Only image uploads allowed")
+        content = await file.read()
+        if not content:
+            raise HTTPException(status_code=400, detail="Empty file")
+        if len(content) > 8 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="File too large (max 8MB)")
+        dest_dir = _UPLOAD_ROOT / "avatars" / str(user.id)
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        fname = f"avatar-{uuid.uuid4().hex[:12]}{ext}"
+        (dest_dir / fname).write_bytes(content)
+        url = f"{settings.api_public_url.rstrip('/')}/uploads/avatars/{user.id}/{fname}"
+        user.avatar_url = url
+        # Keep public tutor photo in sync when present.
+        tutor = (
+            await db.execute(select(TutorProfile).where(TutorProfile.user_id == user.id))
+        ).scalar_one_or_none()
+        if tutor is not None:
+            tutor.photo_url = url
+        await db.commit()
+        return {"ok": True, "avatar_url": url, "photo_url": url}
 
     @router.patch("/account")
     async def account_patch(
@@ -4757,11 +5247,11 @@ def register(router: APIRouter) -> None:
         await db.flush()
 
         recipient = (
-            await db.execute(select(User).where(User.email == recipient_email))
+            await db.execute(select(User).where(func.lower(User.email) == recipient_email))
         ).scalar_one_or_none()
-        school_label = org_name or "your school"
+        school_label = org_name or (user.full_name or "Madrasti")
         notice_title = f"Message from {school_label}"
-        notice_body = "You received a message from school."
+        notice_body = (m.subject or m.body or "New message")[:180]
         email_body = (
             f"Hello,\n\n"
             f"You received a message from {school_label}.\n\n"
@@ -4782,23 +5272,26 @@ def register(router: APIRouter) -> None:
                 emailed = True
             except Exception:
                 emailed = False
-        if payload.send_push and recipient:
+        # Always create in-app notification when recipient has an account.
+        if recipient:
             db.add(
                 AppNotification(
                     user_id=recipient.id,
                     title=notice_title,
                     body=notice_body,
                     kind="school_message",
+                    read=False,
                 )
             )
-            await _push_user(
-                db,
-                recipient.id,
-                title=notice_title,
-                body=notice_body,
-                kind="school_message",
-            )
-            pushed = True
+            if payload.send_push:
+                await _push_user(
+                    db,
+                    recipient.id,
+                    title=notice_title,
+                    body=notice_body,
+                    kind="school_message",
+                )
+                pushed = True
 
         await db.commit()
         await db.refresh(m)
@@ -4995,6 +5488,494 @@ def register(router: APIRouter) -> None:
         await db.delete(c)
         await db.commit()
         return Response(status_code=204)
+
+    # ---------- Admin: tutor cashouts / payments monitor ----------
+    @router.get("/admin/payouts")
+    async def admin_list_payouts(
+        status: str | None = Query(None),
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        _require_admin(user)
+        tutors = (
+            await db.execute(
+                select(TutorProfile, User)
+                .join(User, User.id == TutorProfile.user_id)
+                .order_by(TutorProfile.id.desc())
+            )
+        ).all()
+        items: list[dict] = []
+        for tp, u in tutors:
+            bank = {}
+            if getattr(tp, "bank_details_json", None):
+                try:
+                    bank = json.loads(tp.bank_details_json) or {}
+                except Exception:
+                    bank = {}
+            snap = await _tutor_earnings_snapshot(db, tp)
+            classes_n = (
+                await db.execute(
+                    select(func.count())
+                    .select_from(TutorOffering)
+                    .where(TutorOffering.tutor_profile_id == tp.id, TutorOffering.status != "Archived")
+                )
+            ).scalar() or 0
+            live_n = (
+                await db.execute(
+                    select(func.count())
+                    .select_from(LiveClassSession)
+                    .where(LiveClassSession.tutor_profile_id == tp.id, LiveClassSession.status == "live")
+                )
+            ).scalar() or 0
+            ended_n = (
+                await db.execute(
+                    select(func.count())
+                    .select_from(LiveClassSession)
+                    .where(LiveClassSession.tutor_profile_id == tp.id, LiveClassSession.status == "ended")
+                )
+            ).scalar() or 0
+            for r in snap["payout_requests"]:
+                st = str(r.get("status") or "Pending")
+                if status and st.lower() != status.strip().lower():
+                    continue
+                items.append(
+                    {
+                        "request_id": r.get("id"),
+                        "tutor_id": tp.id,
+                        "tutor_name": tp.display_name or u.full_name or u.email,
+                        "tutor_email": u.email,
+                        "amount": float(r.get("amount") or 0),
+                        "currency": str(r.get("currency") or snap["currency"]),
+                        "note": r.get("note"),
+                        "status": st,
+                        "created_at": r.get("created_at"),
+                        "paid_at": r.get("paid_at"),
+                        "rejected_at": r.get("rejected_at"),
+                        "wire_ref": r.get("wire_ref"),
+                        "admin_note": r.get("admin_note"),
+                        "bank": {
+                            "account_name": bank.get("account_name"),
+                            "bank_name": bank.get("bank_name"),
+                            "sort_code": bank.get("sort_code"),
+                            "account_number": bank.get("account_number"),
+                            "iban": bank.get("iban"),
+                        },
+                        "available_balance": snap["available_balance"],
+                        "net_total": snap["net_total"],
+                        "paid_out_total": snap["paid_out_total"],
+                        "estimated_total": snap["estimated_total"],
+                        "admin_charge_percent": snap["admin_charge_percent"],
+                        "admin_charge_amount": snap["admin_charge_amount"],
+                        "confirmed_bookings": snap["confirmed_bookings"],
+                        "classes_count": int(classes_n),
+                        "live_sessions": int(live_n),
+                        "ended_sessions": int(ended_n),
+                        "payout_history_count": len(snap["payout_requests"]),
+                    }
+                )
+        items.sort(key=lambda x: str(x.get("created_at") or ""), reverse=True)
+        pending = [i for i in items if i["status"] == "Pending"]
+        return {
+            "items": items,
+            "pending_count": len(pending),
+            "pending_amount": round(sum(float(i["amount"]) for i in pending), 2),
+        }
+
+    @router.get("/admin/payouts/{tutor_id}/dossier")
+    async def admin_payout_dossier(
+        tutor_id: int,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        """Full cashout dossier: wallet, payout history, classes, payments, sessions."""
+        _require_admin(user)
+        tp = await db.get(TutorProfile, tutor_id)
+        if tp is None:
+            raise HTTPException(status_code=404, detail="Tutor not found")
+        u = await db.get(User, tp.user_id)
+        bank = {}
+        if getattr(tp, "bank_details_json", None):
+            try:
+                bank = json.loads(tp.bank_details_json) or {}
+            except Exception:
+                bank = {}
+        snap = await _tutor_earnings_snapshot(db, tp)
+        offerings = (
+            await db.execute(
+                select(TutorOffering)
+                .where(TutorOffering.tutor_profile_id == tp.id)
+                .order_by(TutorOffering.id.desc())
+            )
+        ).scalars().all()
+        booking_rows = (
+            await db.execute(
+                select(TutorBooking, TutorOffering)
+                .join(TutorOffering, TutorOffering.id == TutorBooking.offering_id)
+                .where(TutorOffering.tutor_profile_id == tp.id)
+                .order_by(TutorBooking.created_at.desc())
+                .limit(300)
+            )
+        ).all()
+        sessions = (
+            await db.execute(
+                select(LiveClassSession)
+                .where(LiveClassSession.tutor_profile_id == tp.id)
+                .order_by(LiveClassSession.created_at.desc())
+                .limit(100)
+            )
+        ).scalars().all()
+        classes = []
+        for o in offerings:
+            parts: list[str] = []
+            days = getattr(o, "days_of_week", None)
+            start = getattr(o, "start_time", None)
+            end = getattr(o, "end_time", None)
+            if days:
+                parts.append(str(days))
+            if start and end:
+                parts.append(f"{start}–{end}")
+            elif start:
+                parts.append(str(start))
+            classes.append(
+                {
+                    "id": o.id,
+                    "title": o.title,
+                    "status": o.status,
+                    "level": o.level,
+                    "mode": o.mode,
+                    "price_gbp": float(o.price_gbp) if o.price_gbp is not None else None,
+                    "schedule": " · ".join(parts) if parts else o.schedule,
+                    "days_of_week": days,
+                    "start_time": start,
+                    "end_time": end,
+                    "capacity": o.capacity,
+                }
+            )
+
+        payments = [_booking_payment_row(b, o, tp) for b, o in booking_rows]
+        session_out = [
+            {
+                "id": s.id,
+                "title": s.title,
+                "status": s.status,
+                "offering_id": s.offering_id,
+                "room_name": s.room_name,
+                "scheduled_start": s.scheduled_start.isoformat() if s.scheduled_start else None,
+                "started_at": s.started_at.isoformat() if s.started_at else None,
+                "ended_at": s.ended_at.isoformat() if s.ended_at else None,
+            }
+            for s in sessions
+        ]
+        return {
+            "tutor": {
+                "id": tp.id,
+                "user_id": tp.user_id,
+                "name": tp.display_name or (u.full_name if u else None) or (u.email if u else None),
+                "email": u.email if u else None,
+                "phone": getattr(u, "phone", None) if u else None,
+                "slug": tp.slug,
+                "subjects": tp.subjects,
+                "city": tp.city,
+                "country_code": tp.country_code,
+                "is_verified": tp.is_verified,
+                "is_listed": tp.is_listed,
+                "commission_percent": float(tp.commission_percent) if tp.commission_percent is not None else None,
+            },
+            "bank": bank,
+            "wallet": {
+                "currency": snap["currency"],
+                "estimated_total": snap["estimated_total"],
+                "admin_charge_percent": snap["admin_charge_percent"],
+                "admin_charge_amount": snap["admin_charge_amount"],
+                "net_total": snap["net_total"],
+                "paid_out_total": snap["paid_out_total"],
+                "pending_payout_total": snap["pending_payout_total"],
+                "available_balance": snap["available_balance"],
+                "confirmed_bookings": snap["confirmed_bookings"],
+            },
+            "payouts": snap["payout_requests"],
+            "classes": classes,
+            "payments": payments,
+            "sessions": session_out,
+            "summary": {
+                "classes": len(classes),
+                "live_classes": sum(1 for c in classes if c["status"] == "Live"),
+                "archived_classes": sum(1 for c in classes if c["status"] == "Archived"),
+                "paid_students": sum(1 for p in payments if p["payment_status"] == "Paid"),
+                "unpaid_students": sum(1 for p in payments if p["payment_status"] == "Unpaid"),
+                "live_sessions": sum(1 for s in session_out if s["status"] == "live"),
+                "ended_sessions": sum(1 for s in session_out if s["status"] == "ended"),
+                "pending_cashouts": sum(1 for r in snap["payout_requests"] if str(r.get("status")) == "Pending"),
+                "paid_cashouts": sum(1 for r in snap["payout_requests"] if str(r.get("status")) == "Paid"),
+            },
+        }
+
+    @router.post("/admin/payouts/{tutor_id}/message")
+    async def admin_payout_message(
+        tutor_id: int,
+        payload: AdminTutorMessageIn,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        """Message a tutor from cashouts (notification + email + inbox)."""
+        _require_admin(user)
+        tp = await db.get(TutorProfile, tutor_id)
+        if tp is None:
+            raise HTTPException(status_code=404, detail="Tutor not found")
+        u = await db.get(User, tp.user_id)
+        if u is None or not u.email:
+            raise HTTPException(status_code=404, detail="Tutor user/email not found")
+        title = payload.title.strip()
+        body = payload.message.strip()
+        db.add(AppNotification(user_id=u.id, title=title, body=body[:500], kind="admin_cashout_message"))
+        db.add(
+            DirectMessage(
+                organisation_id=None,
+                sender_user_id=user.id,
+                recipient_email=u.email.lower(),
+                subject=title,
+                body=body,
+            )
+        )
+        await _push_user(db, u.id, title=title, body=body[:180], kind="admin_cashout_message")
+        emailed = False
+        try:
+            dispatch_email(
+                to=u.email,
+                subject=f"Madrasti: {title}",
+                body=f"Hello,\n\n{body}\n\n— Madrasti admin\n",
+            )
+            emailed = True
+        except Exception:
+            emailed = False
+        await db.commit()
+        return {"ok": True, "emailed": emailed}
+
+    async def _admin_mutate_payout(
+        db: AsyncSession,
+        *,
+        tutor_id: int,
+        request_id: str,
+        new_status: str,
+        actor: User,
+        payload: AdminPayoutActionIn | None,
+    ) -> dict:
+        tp = await db.get(TutorProfile, tutor_id)
+        if tp is None:
+            raise HTTPException(status_code=404, detail="Tutor not found")
+        rows = _tutor_payout_rows(tp)
+        found = None
+        for r in rows:
+            if str(r.get("id")) == str(request_id):
+                found = r
+                break
+        if found is None:
+            raise HTTPException(status_code=404, detail="Payout request not found")
+        if str(found.get("status") or "").strip().lower() != "pending":
+            raise HTTPException(status_code=400, detail=f"Request is already {found.get('status')}")
+        before = await _tutor_earnings_snapshot(db, tp)
+        now = datetime.now(timezone.utc).isoformat()
+        found["status"] = new_status
+        found["updated_at"] = now
+        found["acted_by_user_id"] = actor.id
+        if payload and payload.note:
+            found["admin_note"] = payload.note.strip()
+        if payload and payload.wire_ref:
+            found["wire_ref"] = payload.wire_ref.strip()
+        if new_status == "Paid":
+            found["paid_at"] = now
+            found["wallet_cut"] = True
+        elif new_status == "Rejected":
+            found["rejected_at"] = now
+            found["wallet_cut"] = False
+        # Rewrite list so JSON persist is explicit
+        for i, r in enumerate(rows):
+            if str(r.get("id")) == str(request_id):
+                rows[i] = found
+                break
+        tp.payout_requests_json = json.dumps(rows[:50])
+        amount = float(found.get("amount") or 0)
+        currency = str(found.get("currency") or (tp.currency or "GBP")).upper()
+        title = "Cashout paid — wallet updated" if new_status == "Paid" else "Cashout rejected"
+        body = (
+            f"Your cashout of {currency} {amount:.2f} was marked paid. Paid-out total updated on your wallet."
+            if new_status == "Paid"
+            else f"Your cashout of {currency} {amount:.2f} was rejected. Amount returned to available wallet."
+        )
+        if payload and payload.note:
+            body = f"{body} {payload.note.strip()}"
+        db.add(
+            AppNotification(
+                user_id=tp.user_id,
+                title=title,
+                body=body[:500],
+                kind="tutor_payout_paid" if new_status == "Paid" else "tutor_payout_rejected",
+            )
+        )
+        await _push_user(
+            db,
+            tp.user_id,
+            title=title,
+            body=body[:180],
+            kind="tutor_payout_paid" if new_status == "Paid" else "tutor_payout_rejected",
+        )
+        await db.commit()
+        await db.refresh(tp)
+        snap = await _tutor_earnings_snapshot(db, tp)
+        return {
+            "ok": True,
+            "request": found,
+            "wallet_before": {
+                "available_balance": before["available_balance"],
+                "paid_out_total": before["paid_out_total"],
+                "pending_payout_total": before["pending_payout_total"],
+                "net_total": before["net_total"],
+            },
+            "wallet_after": {
+                "available_balance": snap["available_balance"],
+                "paid_out_total": snap["paid_out_total"],
+                "pending_payout_total": snap["pending_payout_total"],
+                "net_total": snap["net_total"],
+            },
+            "available_balance": snap["available_balance"],
+            "paid_out_total": snap["paid_out_total"],
+            "amount_cut": amount if new_status == "Paid" else 0.0,
+        }
+
+    @router.post("/admin/payouts/{tutor_id}/{request_id}/mark-paid")
+    async def admin_mark_payout_paid(
+        tutor_id: int,
+        request_id: str,
+        payload: AdminPayoutActionIn | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        _require_admin(user)
+        return await _admin_mutate_payout(
+            db,
+            tutor_id=tutor_id,
+            request_id=request_id,
+            new_status="Paid",
+            actor=user,
+            payload=payload,
+        )
+
+    @router.post("/admin/payouts/{tutor_id}/{request_id}/reject")
+    async def admin_reject_payout(
+        tutor_id: int,
+        request_id: str,
+        payload: AdminPayoutActionIn | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        _require_admin(user)
+        return await _admin_mutate_payout(
+            db,
+            tutor_id=tutor_id,
+            request_id=request_id,
+            new_status="Rejected",
+            actor=user,
+            payload=payload,
+        )
+
+    @router.get("/admin/booking-payments")
+    async def admin_booking_payments(
+        payment_status: str | None = Query(None),
+        tutor_id: int | None = Query(None),
+        limit: int = Query(200, ge=1, le=500),
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        """Platform view of who paid / didn't pay for tutor classes."""
+        _require_admin(user)
+        stmt = (
+            select(TutorBooking, TutorOffering, TutorProfile)
+            .join(TutorOffering, TutorOffering.id == TutorBooking.offering_id)
+            .join(TutorProfile, TutorProfile.id == TutorOffering.tutor_profile_id)
+            .order_by(TutorBooking.created_at.desc())
+            .limit(limit)
+        )
+        if tutor_id:
+            stmt = stmt.where(TutorProfile.id == tutor_id)
+        rows = (await db.execute(stmt)).all()
+        items = [_booking_payment_row(b, o, tp) for b, o, tp in rows]
+        if payment_status:
+            want = payment_status.strip().lower()
+            items = [
+                r
+                for r in items
+                if str(r["payment_status"]).lower() == want or str(r["status"]).lower() == want
+            ]
+        paid_n = sum(1 for r in items if r["payment_status"] == "Paid")
+        unpaid_n = sum(1 for r in items if r["payment_status"] == "Unpaid")
+        paid_sum = round(sum(float(r["amount"]) for r in items if r["payment_status"] == "Paid"), 2)
+        unpaid_sum = round(sum(float(r["amount"]) for r in items if r["payment_status"] == "Unpaid"), 2)
+        return {
+            "items": items,
+            "paid_count": paid_n,
+            "unpaid_count": unpaid_n,
+            "paid_amount": paid_sum,
+            "unpaid_amount": unpaid_sum,
+        }
+
+    @router.get("/admin/currency-ledger")
+    async def admin_currency_ledger(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        """Per-currency totals for platform admin (no FX conversion)."""
+        _require_admin(user)
+        rows = await _admin_currency_ledger(db)
+        return {
+            "items": rows,
+            "currency_count": len(rows),
+            "note": "Amounts are native per currency — never summed across currencies.",
+        }
+
+    @router.get("/admin/monitor")
+    async def admin_monitor(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        """Rich platform monitor for admin home."""
+        _require_admin(user)
+        overview_data = await overview(db=db, user=user)
+        payouts = await admin_list_payouts(status="Pending", db=db, user=user)
+        payments = await admin_booking_payments(payment_status=None, tutor_id=None, limit=40, db=db, user=user)
+        ledger = await _admin_currency_ledger(db)
+        live_rows = (
+            await db.execute(
+                select(LiveClassSession)
+                .where(LiveClassSession.status == "live")
+                .order_by(LiveClassSession.started_at.desc())
+                .limit(20)
+            )
+        ).scalars().all()
+        return {
+            **(overview_data.get("monitor") or {}),
+            "kpis": overview_data.get("kpis") or [],
+            "pending_payouts": payouts.get("items") or [],
+            "recent_payments": payments.get("items") or [],
+            "payment_summary": {
+                "paid_count": payments.get("paid_count"),
+                "unpaid_count": payments.get("unpaid_count"),
+                "paid_amount": payments.get("paid_amount"),
+                "unpaid_amount": payments.get("unpaid_amount"),
+            },
+            "currency_ledger": ledger,
+            "currency_count": len(ledger),
+            "live_sessions": [
+                {
+                    "id": s.id,
+                    "title": s.title,
+                    "tutor_profile_id": s.tutor_profile_id,
+                    "offering_id": s.offering_id,
+                    "started_at": s.started_at.isoformat() if s.started_at else None,
+                    "room_name": s.room_name,
+                }
+                for s in live_rows
+            ],
+        }
 
     # ---------- Admin: packages / subscriptions / risk / online / integrations ----------
     @router.get("/admin/package-options")

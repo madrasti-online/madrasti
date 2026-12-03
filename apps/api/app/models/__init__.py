@@ -10,6 +10,21 @@ from app.models.academic import (
     StudentProfile,
 )
 from app.models.learning import AppNotification, HomeworkAssignment, HomeworkSubmission, ProgressEntry
+from app.models.study import (
+    StudyActivity,
+    StudyAttempt,
+    StudyAssignment,
+    StudyContentIndex,
+    StudyCurriculumEntry,
+    StudyGenerationJob,
+    StudyGenerationJobStep,
+    StudyLesson,
+    StudyLessonVersion,
+    StudyMediaAsset,
+    StudyProgress,
+    StudyProviderUsage,
+    StudySchoolCurriculum,
+)
 from app.models.announcement import Announcement
 from app.models.classroom import LiveClassDemoRedemption, LiveClassJoin, LiveClassSession
 from app.models.email_template import EmailTemplate
@@ -115,4 +130,17 @@ __all__ = [
     "SubscriptionPackage",
     "RiskFlag",
     "TeachingCatalogOption",
+    "StudyCurriculumEntry",
+    "StudyLesson",
+    "StudyLessonVersion",
+    "StudyActivity",
+    "StudyMediaAsset",
+    "StudyContentIndex",
+    "StudyGenerationJob",
+    "StudyGenerationJobStep",
+    "StudyProviderUsage",
+    "StudySchoolCurriculum",
+    "StudyAssignment",
+    "StudyProgress",
+    "StudyAttempt",
 ]

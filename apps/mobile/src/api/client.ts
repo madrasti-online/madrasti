@@ -54,7 +54,7 @@ export async function api<T>(
   }
   let res: Response;
   const controller = new AbortController();
-  const timeoutMs = 12_000;
+  const timeoutMs = rest.body instanceof FormData ? 60_000 : 12_000;
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     res = await fetch(url, { ...rest, headers: h, signal: rest.signal ?? controller.signal });

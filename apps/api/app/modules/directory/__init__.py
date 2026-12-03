@@ -347,6 +347,13 @@ def register(router: APIRouter) -> None:
         from app.services.currency import normalize_currency
 
         tutors = result.scalars().all()
+        user_ids = [t.user_id for t in tutors if t.user_id]
+        avatars: dict[int, str | None] = {}
+        if user_ids:
+            for u in (
+                await db.execute(select(User).where(User.id.in_(user_ids)))
+            ).scalars().all():
+                avatars[u.id] = getattr(u, "avatar_url", None)
         return [
             {
                 "id": t.id,
@@ -361,7 +368,7 @@ def register(router: APIRouter) -> None:
                 "is_featured": bool(getattr(t, "is_featured", False)),
                 "currency": normalize_currency(getattr(t, "currency", None) or "gbp"),
                 "rate_from_gbp": float(t.rate_from_gbp) if getattr(t, "rate_from_gbp", None) is not None else None,
-                "photo_url": getattr(t, "photo_url", None),
+                "photo_url": getattr(t, "photo_url", None) or avatars.get(t.user_id),
             }
             for t in tutors
         ]
@@ -376,6 +383,10 @@ def register(router: APIRouter) -> None:
             raise HTTPException(status_code=404, detail="Tutor not found")
         cur = normalize_currency(getattr(t, "currency", None) or "gbp")
         rate = float(t.rate_from_gbp) if getattr(t, "rate_from_gbp", None) is not None else None
+        photo = getattr(t, "photo_url", None)
+        if not photo and t.user_id:
+            u = await db.get(User, t.user_id)
+            photo = getattr(u, "avatar_url", None) if u else None
         return {
             "id": t.id,
             "display_name": t.display_name,
@@ -390,7 +401,7 @@ def register(router: APIRouter) -> None:
             "currency": cur,
             "rate_from_gbp": rate,
             "rate_label": format_money(rate, cur) if rate is not None else None,
-            "photo_url": getattr(t, "photo_url", None),
+            "photo_url": photo,
         }
 
     @router.get("/courses")

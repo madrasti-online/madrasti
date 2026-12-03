@@ -1,0 +1,23 @@
+[Unit]
+Description=Madrasti Interactive Learning generation worker
+After=network.target mysql.service madrasti-api.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=qusay
+Group=qusay
+WorkingDirectory=/www/madrasti/apps/api
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=/www/madrasti/apps/api/.env
+ExecStart=/www/madrasti/apps/api/.venv/bin/python -m app.modules.study.worker
+Restart=always
+RestartSec=5
+KillMode=mixed
+KillSignal=SIGTERM
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

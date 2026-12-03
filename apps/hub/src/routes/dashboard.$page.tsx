@@ -42,6 +42,10 @@ import { SchoolAccounting } from "@/components/dash/SchoolAccounting";
 import { SchoolHrSettings } from "@/components/dash/SchoolHrSettings";
 import { AdminFrappe } from "@/components/dash/AdminFrappe";
 import { AdminHrFinance } from "@/components/dash/AdminHrFinance";
+import { AdminMonitor } from "@/components/dash/AdminMonitor";
+import { AdminCashouts } from "@/components/dash/AdminCashouts";
+import { AdminBookingPayments } from "@/components/dash/AdminBookingPayments";
+import { AdminCurrencyLedger } from "@/components/dash/AdminCurrencyLedger";
 
 export const Route = createFileRoute("/dashboard/$page")({
   validateSearch: (search: Record<string, unknown>): { drawer?: "settings" } =>
@@ -64,7 +68,14 @@ function PageView() {
   const { user } = Route.useRouteContext();
 
   if (user.role === "admin") {
-    if (page === "dashboard") return <RoleOverview title="Platform dashboard" />;
+    if (page === "dashboard") return <AdminMonitor />;
+    if (page === "studyStudio") {
+      if (typeof window !== "undefined") window.location.assign("/study/creation");
+      return <div className="p-8 text-sm text-muted-foreground">Opening Learning Studio…</div>;
+    }
+    if (page === "cashouts") return <AdminCashouts />;
+    if (page === "bookingPayments") return <AdminBookingPayments />;
+    if (page === "currencyLedger") return <AdminCurrencyLedger />;
     if (page === "invites") return <AdminInvites />;
     if (page === "approvals") return <AdminApprovals />;
     if (page === "products") return <AdminProducts />;
@@ -110,6 +121,7 @@ function PageView() {
     if (page === "announcements") return <SchoolAnnouncements />;
     if (page === "enquiries") return <SchoolEnquiries />;
     if (page === "staff" || page === "settings" || page === "messages") return <SchoolStaff page={page} />;
+    if (page === "account") return <ParentExtras page="account" />;
     if (page === "safeguarding") return <SafeguardingCases scope="school" />;
     if (page === "campaigns") return <MarketingCampaigns scope="school" />;
   }
@@ -121,12 +133,14 @@ function PageView() {
     if (page === "announcements") return <SchoolAnnouncements />;
     if (page === "messages") return <SchoolStaff page="messages" />;
     if (page === "availability") return <ParentMeetingsPanel mode="school" />;
+    if (page === "account") return <ParentExtras page="account" />;
   }
 
   if (user.role === "school_assistant") {
     if (page === "home") return <RoleOverview title="Assistant home" subtitle="Tasks from your linked teacher will appear here." />;
     if (page === "students" || page === "attendance") return <SchoolOps page={page} />;
     if (page === "messages") return <SchoolStaff page="messages" />;
+    if (page === "account") return <ParentExtras page="account" />;
   }
 
   if (user.role === "tutor") {
@@ -138,6 +152,7 @@ function PageView() {
       return <TutorOps page={page} />;
     }
     if (page === "messages") return <ParentExtras page="messages" />;
+    if (page === "account") return <ParentExtras page="account" />;
   }
 
   if (user.role === "parent") {

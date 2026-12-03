@@ -57,6 +57,7 @@ def _user_out(user: User) -> UserOut:
         preferred_language=user.preferred_language,
         phone=getattr(user, "phone", None),
         country_code=getattr(user, "country_code", None),
+        avatar_url=getattr(user, "avatar_url", None),
         global_role=user.global_role.value,
         memberships=[
             {

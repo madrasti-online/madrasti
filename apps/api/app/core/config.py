@@ -5,7 +5,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=(".env", ".env.study.local"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
 
     app_name: str = "madrasti-api"
     environment: str = "development"  # development | staging | production
@@ -54,6 +58,23 @@ class Settings(BaseSettings):
     frappe_site: str = "hr.madrasti.online"
     frappe_api_key: str | None = None
     frappe_api_secret: str | None = None
+
+    # Interactive Learning (/study) — disabled by default; allowlist only
+    study_module_enabled: bool = False
+    study_paid_generation_enabled: bool = False
+    study_test_account_emails: str = ""  # comma-separated emails
+    study_school_surfaces_enabled: bool = False
+    study_deepseek_api_key: str | None = None
+    study_deepseek_base_url: str = "https://api.deepseek.com"
+    study_deepseek_model: str = "deepseek-flash"
+    study_deepseek_timeout_seconds: int = 120
+    study_deepseek_max_retries: int = 2
+    study_recraft_api_key: str | None = None
+    study_recraft_base_url: str = "https://external.api.recraft.ai/v1"
+    study_recraft_model: str = "recraftv4_1"
+    study_recraft_timeout_seconds: int = 120
+    study_generation_budget_usd: float = 0.0
+    study_duplicate_similarity_threshold: float = 0.86
 
 
 @lru_cache

@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { HomeHero } from "@/components/site/HomeHero";
 import { schools as cSchools, classes as cClasses, tutors as cTutors } from "@/data/catalog";
+import { fetchTutors, mediaUrl } from "@/lib/api";
 import { useLang } from "@/lib/i18n";
 const slugOf = (list: { slug: string; name?: string; title?: string }[], key: string) => list.find((x) => x.name === key || x.title === key)?.slug ?? "";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Apple,
   ArrowRight,
@@ -397,7 +399,19 @@ function Rating({ value, reviews, light = false }: { value: string; reviews?: nu
   );
 }
 
-function Avatar({ name, className = "h-11 w-11 text-sm" }: { name: string; className?: string }) {
+function Avatar({
+  name,
+  src,
+  className = "h-11 w-11 text-sm",
+}: {
+  name: string;
+  src?: string | null;
+  className?: string;
+}) {
+  const photo = mediaUrl(src);
+  if (photo) {
+    return <img src={photo} alt={name} className={`shrink-0 rounded-full object-cover bg-primary ${className}`} />;
+  }
   const initials = name
     .split(" ")
     .map((w) => w[0])
@@ -423,6 +437,41 @@ function Index() {
   useReveal();
   const [favourites, setFavourites] = useState<Set<string>>(new Set());
   const [compare, setCompare] = useState<Set<string>>(new Set());
+  const { data: apiTutors } = useQuery({
+    queryKey: ["home-tutors"],
+    queryFn: () => fetchTutors({ limit: 8 }),
+    staleTime: 60_000,
+  });
+
+  const homeTutors = useMemo(() => {
+    if (apiTutors?.length) {
+      return apiTutors.slice(0, 4).map((tu) => {
+        const subjects = (tu.subjects || "")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .slice(0, 3);
+        return {
+          name: lang === "ar" && tu.display_name_ar ? tu.display_name_ar : tu.display_name,
+          slug: tu.slug,
+          subjects: subjects.length ? subjects : ["Tutor"],
+          languages: tu.city || tu.country_code || "Online",
+          ages: "All ages",
+          price: tu.rate_from_gbp != null ? `from £${tu.rate_from_gbp} / hr` : "Rate on request",
+          rating: "5.0",
+          reviews: 0,
+          photo_url: tu.photo_url || null,
+          verified: tu.is_verified,
+        };
+      });
+    }
+    return tutors.map((tu) => ({
+      ...tu,
+      slug: slugOf(cTutors, tu.name),
+      photo_url: null as string | null,
+      verified: true,
+    }));
+  }, [apiTutors, lang]);
 
   const toggle = (setter: typeof setFavourites, key: string) =>
     setter((prev) => {
@@ -611,19 +660,19 @@ function Index() {
       <section id="tutors" className="mx-auto max-w-7xl px-6 py-20">
         <SectionHead kicker={t("Tutors")} title={t("Find a tutor")} sub={t("One-to-one help from verified teachers, in the languages your family speaks.")} />
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {tutors.map((tu, k) => (
+          {homeTutors.map((tu, k) => (
             <div
-              key={tu.name}
+              key={tu.slug || tu.name}
               className="reveal flex flex-col rounded-3xl border bg-card p-5 transition-all duration-500 hover:-translate-y-1.5 hover:shadow-[var(--shadow-soft)]"
               style={{ transitionDelay: `${k * 80}ms` }}
             >
               <div className="flex items-center gap-3">
-                <Avatar name={tu.name} className="h-12 w-12" />
+                <Avatar name={tu.name} src={tu.photo_url} className="h-12 w-12" />
                 <div>
                   <div className="flex items-center gap-1 font-semibold">
-                    {tu.name} <BadgeCheck className="h-4 w-4 text-primary" />
+                    {tu.name} {tu.verified ? <BadgeCheck className="h-4 w-4 text-primary" /> : null}
                   </div>
-                  <Rating value={tu.rating} reviews={tu.reviews} />
+                  {tu.reviews > 0 ? <Rating value={tu.rating} reviews={tu.reviews} /> : null}
                 </div>
               </div>
               <div className="mt-4 flex flex-wrap gap-1.5">
@@ -638,15 +687,15 @@ function Index() {
               </div>
               <div className="mt-auto flex items-center justify-between pt-5">
                 <b className="font-display text-primary">{opt(tu.price)}</b>
-                <Link to="/tutors/$slug" params={{ slug: slugOf(cTutors, tu.name) }} className="rounded-full border bg-background px-4 py-2 text-sm font-semibold transition-colors hover:border-primary">{t("View Profile")}</Link>
+                <Link to="/tutors/$slug" params={{ slug: tu.slug }} className="rounded-full border bg-background px-4 py-2 text-sm font-semibold transition-colors hover:border-primary">{t("View Profile")}</Link>
               </div>
             </div>
           ))}
         </div>
         <div className="reveal mt-10 text-center">
-          <a href="#tutors" className="inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3.5 font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5">
+          <Link to="/tutors" className="inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3.5 font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5">
             <Search className="h-4 w-4" /> {t("Find a Tutor")}
-          </a>
+          </Link>
         </div>
       </section>
 

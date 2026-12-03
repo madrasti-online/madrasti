@@ -14,10 +14,12 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { CircleAlert, CircleCheck, PoundSterling, Receipt, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import madrastiLogo from "@/assets/madrasti-logo.png.asset.json";
+import { KpiGrid } from "@/components/dash/KpiCard";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { reportBrandHeaderHtml } from "@/lib/report-brand";
 
 type StudentRow = {
   id: number;
@@ -152,18 +154,13 @@ export function SchoolReports() {
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "Could not load reports"));
   }, []);
 
-  const madrastiLogoUrl = absoluteUrl(madrastiLogo.url);
-
-  const brandHeaderHtml = () => {
-    const schoolImg = schoolLogo
-      ? `<img src="${escapeHtml(schoolLogo)}" alt="${escapeHtml(schoolName)}" style="height:56px;max-width:140px;object-fit:contain" />`
-      : `<div style="height:56px;width:56px;border-radius:12px;background:#0d9488;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">${escapeHtml(schoolName.slice(0, 1))}</div>`;
-    const madrastiImg = `<img src="${escapeHtml(madrastiLogoUrl)}" alt="Madrasti" style="height:48px;max-width:140px;object-fit:contain" />`;
-    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:2px solid #0d9488;padding-bottom:16px;margin-bottom:20px">
-      <div style="display:flex;align-items:center;gap:12px">${schoolImg}<div><div style="font-size:22px;font-weight:800">${escapeHtml(schoolName)}</div><div style="font-size:12px;color:#666;text-transform:uppercase;letter-spacing:.04em">${escapeHtml(tab)} report</div></div></div>
-      <div style="text-align:right">${madrastiImg}<div style="font-size:11px;color:#666;margin-top:4px">Powered by Madrasti</div></div>
-    </div>`;
-  };
+  const brandHeaderHtml = () =>
+    reportBrandHeaderHtml({
+      title: schoolName,
+      subtitle: `${tab} report`,
+      leftLogoUrl: schoolLogo ? absoluteUrl(schoolLogo) : null,
+      leftName: schoolName,
+    });
 
   const monthChart = useMemo(
     () =>
@@ -288,24 +285,51 @@ ${reportBodyHtml()}
       </div>
       {tab === "finance" && finance ? (
         <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {[
-              ["Collected", finance.collected, "text-teal-700"],
-              ["Outstanding", finance.outstanding, "text-amber-700"],
-              ["Overdue", finance.overdue, "text-red-700"],
-              ["Expenses", finance.expenses, "text-indigo-700"],
-              ["Net", finance.net, "text-emerald-700"],
-            ].map(([label, value, tone], i) => (
-              <div
-                key={String(label)}
-                style={{ animationDelay: `${i * 70}ms` }}
-                className="animate-in fade-in slide-in-from-bottom-2 fill-mode-both rounded-2xl border bg-card p-4"
-              >
-                <div className="text-xs uppercase text-muted-foreground">{label}</div>
-                <div className={`mt-1 text-2xl font-bold ${tone}`}>{money(Number(value), finance.currency)}</div>
-              </div>
-            ))}
-          </div>
+          <KpiGrid
+            columns="sm:grid-cols-2 lg:grid-cols-5"
+            items={[
+              {
+                key: "collected",
+                label: "Collected",
+                value: money(finance.collected, finance.currency),
+                hint: "Paid invoices",
+                icon: CircleCheck,
+                tone: "emerald",
+              },
+              {
+                key: "outstanding",
+                label: "Outstanding",
+                value: money(finance.outstanding, finance.currency),
+                hint: "Open balances",
+                icon: PoundSterling,
+                tone: "amber",
+              },
+              {
+                key: "overdue",
+                label: "Overdue",
+                value: money(finance.overdue, finance.currency),
+                hint: "Past due",
+                icon: CircleAlert,
+                tone: "rose",
+              },
+              {
+                key: "expenses",
+                label: "Expenses",
+                value: money(finance.expenses, finance.currency),
+                hint: "School spend",
+                icon: Receipt,
+                tone: "violet",
+              },
+              {
+                key: "net",
+                label: "Net",
+                value: money(finance.net, finance.currency),
+                hint: "Collected − expenses",
+                icon: Wallet,
+                tone: "teal",
+              },
+            ]}
+          />
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="animate-in fade-in duration-700 rounded-2xl border bg-card p-4">
               <div className="mb-3 text-sm font-semibold">Income vs expenses</div>

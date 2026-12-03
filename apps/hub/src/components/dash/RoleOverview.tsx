@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { KpiGrid, type KpiItem } from "@/components/dash/KpiCard";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { getDashboardUser } from "@/lib/dashboard-session";
@@ -54,6 +55,17 @@ export function RoleOverview({ title, subtitle }: { title: string; subtitle?: st
     });
   }, []);
 
+  const kpiItems: KpiItem[] = useMemo(
+    () =>
+      kpis.map((k) => ({
+        key: k.label,
+        label: k.label,
+        value: k.value,
+        hint: "Live from your account",
+      })),
+    [kpis],
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -93,18 +105,16 @@ export function RoleOverview({ title, subtitle }: { title: string; subtitle?: st
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {kpis.map((k) => (
-          <div key={k.label} className="rounded-2xl border bg-card p-4">
-            <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{k.label}</div>
-            <div className="mt-2 text-2xl font-bold">{k.value}</div>
-          </div>
-        ))}
-        {!loading && !error && !kpis.length && (
-          <p className="text-sm text-muted-foreground">No metrics yet — add data from the other pages.</p>
-        )}
-        {loading && !kpis.length && !error && <p className="text-sm text-muted-foreground">Loading metrics…</p>}
-      </div>
+      <KpiGrid
+        items={kpiItems}
+        columns="sm:grid-cols-2 lg:grid-cols-4"
+        loading={loading && !error}
+        empty={
+          !error ? (
+            <p className="text-sm text-muted-foreground">No metrics yet — add data from the other pages.</p>
+          ) : null
+        }
+      />
     </div>
   );
 }

@@ -19,11 +19,18 @@ const workspaceKey: Record<AppRole, string> = {
   student: "app.learning_workspace",
 };
 
-export function AppHeader({ onOpenNotifications }: { onOpenNotifications: () => void }) {
+export function AppHeader({
+  onOpenNotifications,
+  unreadCount = 0,
+}: {
+  onOpenNotifications: () => void;
+  unreadCount?: number;
+}) {
   const insets = useSafeAreaInsets();
-  const { role } = useAuth();
+  const { role, user } = useAuth();
   const { t } = useI18n();
-  const initial = t(roleLabelKey[role]).charAt(0).toUpperCase();
+  const initial = (user?.full_name || t(roleLabelKey[role])).trim().charAt(0).toUpperCase() || "?";
+  const badgeLabel = unreadCount > 99 ? "99+" : String(unreadCount);
 
   return (
     <View style={[styles.wrap, { paddingTop: Math.max(insets.top, 10) }]}>
@@ -34,14 +41,22 @@ export function AppHeader({ onOpenNotifications }: { onOpenNotifications: () => 
         </View>
       </View>
       <View style={styles.pill}>
-        <View style={styles.dot}>
-          <Text style={styles.dotText}>{initial}</Text>
-        </View>
+        {user?.avatar_url ? (
+          <Image source={{ uri: user.avatar_url }} style={styles.dotImg} />
+        ) : (
+          <View style={styles.dot}>
+            <Text style={styles.dotText}>{initial}</Text>
+          </View>
+        )}
         <Text style={styles.pillLabel}>{t(roleLabelKey[role])}</Text>
       </View>
       <Pressable onPress={onOpenNotifications} style={styles.iconBtn} accessibilityLabel={t("notifications.title")}>
         <Bell size={18} color={colors.ink} strokeWidth={1.9} />
-        <View style={styles.badge} />
+        {unreadCount > 0 ? (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{badgeLabel}</Text>
+          </View>
+        ) : null}
       </Pressable>
     </View>
   );
@@ -80,6 +95,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  dotImg: { width: 30, height: 30, borderRadius: 10, backgroundColor: colors.brandSoft },
   dotText: { color: colors.onBrand, fontSize: 11, fontWeight: "800" },
   pillLabel: { fontSize: 12, fontWeight: "700", color: colors.ink },
   iconBtn: {
@@ -94,13 +110,17 @@ const styles = StyleSheet.create({
   },
   badge: {
     position: "absolute",
-    top: 9,
-    right: 10,
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: colors.rose,
-    borderWidth: 2,
+    top: 2,
+    right: 2,
+    minWidth: 16,
+    height: 16,
+    paddingHorizontal: 4,
+    borderRadius: 8,
+    backgroundColor: colors.saffron,
+    borderWidth: 1.5,
     borderColor: colors.panel,
+    alignItems: "center",
+    justifyContent: "center",
   },
+  badgeText: { color: colors.ink, fontSize: 9, fontWeight: "800" },
 });

@@ -75,6 +75,7 @@ const school: PageSpec[] = [
   P("Settings", "settings", "Settings", "Settings"),
   P("Settings", "theme", "Theme", "Palette"),
   P("Settings", "registration", "Registration details", "ClipboardCheck"),
+  P("Settings", "account", "My account", "UserCircle"),
 ];
 
 /** Invited school teacher — assigned classes/students only (+ meetings later). */
@@ -87,6 +88,7 @@ const school_teacher: PageSpec[] = [
   P("Communication", "announcements", "Announcements", "Megaphone"),
   P("Communication", "messages", "Messages", "MessageSquare"),
   P("Schedule", "availability", "Availability", "Clock"),
+  P("More", "account", "My account", "UserCircle"),
 ];
 
 /** Teaching assistant — tasks delegated by a linked teacher (attendance, homework check, …). */
@@ -95,10 +97,15 @@ const school_assistant: PageSpec[] = [
   P("Teaching", "attendance", "Attendance", "CheckCircle2"),
   P("Teaching", "students", "Students", "Users"),
   P("Communication", "messages", "Messages", "MessageSquare"),
+  P("More", "account", "My account", "UserCircle"),
 ];
 
 const admin: PageSpec[] = [
   P("Overview", "dashboard", "Dashboard", "LayoutDashboard", { desc: "Platform health." }),
+  P("Learning", "studyStudio", "Learning Studio", "BookOpen", { desc: "Interactive Learning Studio." }),
+  P("Finance", "cashouts", "Tutor cashouts", "Wallet", { desc: "Wire and mark paid." }),
+  P("Finance", "bookingPayments", "Student payments", "CreditCard", { desc: "Who paid / unpaid." }),
+  P("Finance", "currencyLedger", "Currency ledger", "Coins", { desc: "Totals by currency." }),
   P("Customers", "schools", "Schools", "School"),
   P("Customers", "tutors", "Tutors", "GraduationCap"),
   P("Customers", "users", "Users", "Users"),

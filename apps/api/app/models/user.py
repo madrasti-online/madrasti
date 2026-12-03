@@ -22,6 +22,7 @@ class User(Base):
     preferred_language: Mapped[str] = mapped_column(String(8), default="en")
     phone: Mapped[str | None] = mapped_column(String(64), nullable=True)
     country_code: Mapped[str | None] = mapped_column(String(2), nullable=True)
+    avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     global_role: Mapped[GlobalRole] = mapped_column(
         Enum(GlobalRole), default=GlobalRole.user, nullable=False
     )

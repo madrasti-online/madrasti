@@ -16,6 +16,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as ParentAppRouteImport } from './routes/parent-app'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as StudyRouteImport } from './routes/study'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as LocaleIndexRouteImport } from './routes/$locale.index'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
@@ -26,6 +27,7 @@ import { Route as DashboardPageRouteImport } from './routes/dashboard.$page'
 import { Route as FeesPayRouteImport } from './routes/fees.pay'
 import { Route as InviteParentRouteImport } from './routes/invite.parent'
 import { Route as InviteSchoolRouteImport } from './routes/invite.school'
+import { Route as InviteTeacherRouteImport } from './routes/invite.teacher'
 import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as MarketplacePayRouteImport } from './routes/marketplace.pay'
 import { Route as ParentAppIndexRouteImport } from './routes/parent-app.index'
@@ -35,10 +37,19 @@ import { Route as RegisterSchoolRouteImport } from './routes/register.school'
 import { Route as RegisterTutorRouteImport } from './routes/register.tutor'
 import { Route as SchoolsIndexRouteImport } from './routes/schools.index'
 import { Route as SchoolsSlugRouteImport } from './routes/schools.$slug'
+import { Route as StudyIndexRouteImport } from './routes/study.index'
+import { Route as StudyCreationRouteImport } from './routes/study.creation'
+import { Route as StudyCurriculumRouteImport } from './routes/study.curriculum'
+import { Route as StudyHomeworkRouteImport } from './routes/study.homework'
+import { Route as StudyLibraryRouteImport } from './routes/study.library'
+import { Route as StudyProgressRouteImport } from './routes/study.progress'
 import { Route as TutorsIndexRouteImport } from './routes/tutors.index'
 import { Route as TutorsSlugRouteImport } from './routes/tutors.$slug'
 import { Route as LocaleSchoolsIndexRouteImport } from './routes/$locale.schools.index'
 import { Route as LocaleTutorsIndexRouteImport } from './routes/$locale.tutors.index'
+import { Route as StudyCreationIndexRouteImport } from './routes/study.creation.index'
+import { Route as StudyCreationSectionRouteImport } from './routes/study.creation.$section'
+import { Route as StudyLessonIdRouteImport } from './routes/study.lesson.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -73,6 +84,11 @@ const ParentAppRoute = ParentAppRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StudyRoute = StudyRouteImport.update({
+  id: '/study',
+  path: '/study',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -125,6 +141,11 @@ const InviteSchoolRoute = InviteSchoolRouteImport.update({
   path: '/invite/school',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InviteTeacherRoute = InviteTeacherRouteImport.update({
+  id: '/invite/teacher',
+  path: '/invite/teacher',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JoinCodeRoute = JoinCodeRouteImport.update({
   id: '/join/$code',
   path: '/join/$code',
@@ -170,6 +191,36 @@ const SchoolsSlugRoute = SchoolsSlugRouteImport.update({
   path: '/schools/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StudyIndexRoute = StudyIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => StudyRoute,
+} as any)
+const StudyCreationRoute = StudyCreationRouteImport.update({
+  id: '/creation',
+  path: '/creation',
+  getParentRoute: () => StudyRoute,
+} as any)
+const StudyCurriculumRoute = StudyCurriculumRouteImport.update({
+  id: '/curriculum',
+  path: '/curriculum',
+  getParentRoute: () => StudyRoute,
+} as any)
+const StudyHomeworkRoute = StudyHomeworkRouteImport.update({
+  id: '/homework',
+  path: '/homework',
+  getParentRoute: () => StudyRoute,
+} as any)
+const StudyLibraryRoute = StudyLibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => StudyRoute,
+} as any)
+const StudyProgressRoute = StudyProgressRouteImport.update({
+  id: '/progress',
+  path: '/progress',
+  getParentRoute: () => StudyRoute,
+} as any)
 const TutorsIndexRoute = TutorsIndexRouteImport.update({
   id: '/tutors/',
   path: '/tutors/',
@@ -190,6 +241,21 @@ const LocaleTutorsIndexRoute = LocaleTutorsIndexRouteImport.update({
   path: '/tutors/',
   getParentRoute: () => LocaleRoute,
 } as any)
+const StudyCreationIndexRoute = StudyCreationIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => StudyCreationRoute,
+} as any)
+const StudyCreationSectionRoute = StudyCreationSectionRouteImport.update({
+  id: '/$section',
+  path: '/$section',
+  getParentRoute: () => StudyCreationRoute,
+} as any)
+const StudyLessonIdRoute = StudyLessonIdRouteImport.update({
+  id: '/lesson/$id',
+  path: '/lesson/$id',
+  getParentRoute: () => StudyRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -199,6 +265,7 @@ export interface FileRoutesByFullPath {
   '/marketplace': typeof MarketplaceRouteWithChildren
   '/parent-app': typeof ParentAppRouteWithChildren
   '/privacy': typeof PrivacyRoute
+  '/study': typeof StudyRouteWithChildren
   '/terms': typeof TermsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/classes/$slug': typeof ClassesSlugRoute
@@ -206,6 +273,7 @@ export interface FileRoutesByFullPath {
   '/fees/pay': typeof FeesPayRoute
   '/invite/parent': typeof InviteParentRoute
   '/invite/school': typeof InviteSchoolRoute
+  '/invite/teacher': typeof InviteTeacherRoute
   '/join/$code': typeof JoinCodeRoute
   '/marketplace/pay': typeof MarketplacePayRoute
   '/parent-app/$screen': typeof ParentAppScreenRoute
@@ -213,15 +281,24 @@ export interface FileRoutesByFullPath {
   '/register/school': typeof RegisterSchoolRoute
   '/register/tutor': typeof RegisterTutorRoute
   '/schools/$slug': typeof SchoolsSlugRoute
+  '/study/creation': typeof StudyCreationRouteWithChildren
+  '/study/curriculum': typeof StudyCurriculumRoute
+  '/study/homework': typeof StudyHomeworkRoute
+  '/study/library': typeof StudyLibraryRoute
+  '/study/progress': typeof StudyProgressRoute
   '/tutors/$slug': typeof TutorsSlugRoute
   '/$locale/': typeof LocaleIndexRoute
   '/classes/': typeof ClassesIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/parent-app/': typeof ParentAppIndexRoute
   '/schools/': typeof SchoolsIndexRoute
+  '/study/': typeof StudyIndexRoute
   '/tutors/': typeof TutorsIndexRoute
+  '/study/creation/$section': typeof StudyCreationSectionRoute
+  '/study/lesson/$id': typeof StudyLessonIdRoute
   '/$locale/schools/': typeof LocaleSchoolsIndexRoute
   '/$locale/tutors/': typeof LocaleTutorsIndexRoute
+  '/study/creation/': typeof StudyCreationIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -235,6 +312,7 @@ export interface FileRoutesByTo {
   '/fees/pay': typeof FeesPayRoute
   '/invite/parent': typeof InviteParentRoute
   '/invite/school': typeof InviteSchoolRoute
+  '/invite/teacher': typeof InviteTeacherRoute
   '/join/$code': typeof JoinCodeRoute
   '/marketplace/pay': typeof MarketplacePayRoute
   '/parent-app/$screen': typeof ParentAppScreenRoute
@@ -242,15 +320,23 @@ export interface FileRoutesByTo {
   '/register/school': typeof RegisterSchoolRoute
   '/register/tutor': typeof RegisterTutorRoute
   '/schools/$slug': typeof SchoolsSlugRoute
+  '/study/curriculum': typeof StudyCurriculumRoute
+  '/study/homework': typeof StudyHomeworkRoute
+  '/study/library': typeof StudyLibraryRoute
+  '/study/progress': typeof StudyProgressRoute
   '/tutors/$slug': typeof TutorsSlugRoute
   '/$locale': typeof LocaleIndexRoute
   '/classes': typeof ClassesIndexRoute
   '/dashboard': typeof DashboardIndexRoute
   '/parent-app': typeof ParentAppIndexRoute
   '/schools': typeof SchoolsIndexRoute
+  '/study': typeof StudyIndexRoute
   '/tutors': typeof TutorsIndexRoute
+  '/study/creation/$section': typeof StudyCreationSectionRoute
+  '/study/lesson/$id': typeof StudyLessonIdRoute
   '/$locale/schools': typeof LocaleSchoolsIndexRoute
   '/$locale/tutors': typeof LocaleTutorsIndexRoute
+  '/study/creation': typeof StudyCreationIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -261,6 +347,7 @@ export interface FileRoutesById {
   '/marketplace': typeof MarketplaceRouteWithChildren
   '/parent-app': typeof ParentAppRouteWithChildren
   '/privacy': typeof PrivacyRoute
+  '/study': typeof StudyRouteWithChildren
   '/terms': typeof TermsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/classes/$slug': typeof ClassesSlugRoute
@@ -268,6 +355,7 @@ export interface FileRoutesById {
   '/fees/pay': typeof FeesPayRoute
   '/invite/parent': typeof InviteParentRoute
   '/invite/school': typeof InviteSchoolRoute
+  '/invite/teacher': typeof InviteTeacherRoute
   '/join/$code': typeof JoinCodeRoute
   '/marketplace/pay': typeof MarketplacePayRoute
   '/parent-app/$screen': typeof ParentAppScreenRoute
@@ -275,15 +363,24 @@ export interface FileRoutesById {
   '/register/school': typeof RegisterSchoolRoute
   '/register/tutor': typeof RegisterTutorRoute
   '/schools/$slug': typeof SchoolsSlugRoute
+  '/study/creation': typeof StudyCreationRouteWithChildren
+  '/study/curriculum': typeof StudyCurriculumRoute
+  '/study/homework': typeof StudyHomeworkRoute
+  '/study/library': typeof StudyLibraryRoute
+  '/study/progress': typeof StudyProgressRoute
   '/tutors/$slug': typeof TutorsSlugRoute
   '/$locale/': typeof LocaleIndexRoute
   '/classes/': typeof ClassesIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/parent-app/': typeof ParentAppIndexRoute
   '/schools/': typeof SchoolsIndexRoute
+  '/study/': typeof StudyIndexRoute
   '/tutors/': typeof TutorsIndexRoute
+  '/study/creation/$section': typeof StudyCreationSectionRoute
+  '/study/lesson/$id': typeof StudyLessonIdRoute
   '/$locale/schools/': typeof LocaleSchoolsIndexRoute
   '/$locale/tutors/': typeof LocaleTutorsIndexRoute
+  '/study/creation/': typeof StudyCreationIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -295,6 +392,7 @@ export interface FileRouteTypes {
     | '/marketplace'
     | '/parent-app'
     | '/privacy'
+    | '/study'
     | '/terms'
     | '/auth/callback'
     | '/classes/$slug'
@@ -302,6 +400,7 @@ export interface FileRouteTypes {
     | '/fees/pay'
     | '/invite/parent'
     | '/invite/school'
+    | '/invite/teacher'
     | '/join/$code'
     | '/marketplace/pay'
     | '/parent-app/$screen'
@@ -309,15 +408,24 @@ export interface FileRouteTypes {
     | '/register/school'
     | '/register/tutor'
     | '/schools/$slug'
+    | '/study/creation'
+    | '/study/curriculum'
+    | '/study/homework'
+    | '/study/library'
+    | '/study/progress'
     | '/tutors/$slug'
     | '/$locale/'
     | '/classes/'
     | '/dashboard/'
     | '/parent-app/'
     | '/schools/'
+    | '/study/'
     | '/tutors/'
+    | '/study/creation/$section'
+    | '/study/lesson/$id'
     | '/$locale/schools/'
     | '/$locale/tutors/'
+    | '/study/creation/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -331,6 +439,7 @@ export interface FileRouteTypes {
     | '/fees/pay'
     | '/invite/parent'
     | '/invite/school'
+    | '/invite/teacher'
     | '/join/$code'
     | '/marketplace/pay'
     | '/parent-app/$screen'
@@ -338,15 +447,23 @@ export interface FileRouteTypes {
     | '/register/school'
     | '/register/tutor'
     | '/schools/$slug'
+    | '/study/curriculum'
+    | '/study/homework'
+    | '/study/library'
+    | '/study/progress'
     | '/tutors/$slug'
     | '/$locale'
     | '/classes'
     | '/dashboard'
     | '/parent-app'
     | '/schools'
+    | '/study'
     | '/tutors'
+    | '/study/creation/$section'
+    | '/study/lesson/$id'
     | '/$locale/schools'
     | '/$locale/tutors'
+    | '/study/creation'
   id:
     | '__root__'
     | '/'
@@ -356,6 +473,7 @@ export interface FileRouteTypes {
     | '/marketplace'
     | '/parent-app'
     | '/privacy'
+    | '/study'
     | '/terms'
     | '/auth/callback'
     | '/classes/$slug'
@@ -363,6 +481,7 @@ export interface FileRouteTypes {
     | '/fees/pay'
     | '/invite/parent'
     | '/invite/school'
+    | '/invite/teacher'
     | '/join/$code'
     | '/marketplace/pay'
     | '/parent-app/$screen'
@@ -370,15 +489,24 @@ export interface FileRouteTypes {
     | '/register/school'
     | '/register/tutor'
     | '/schools/$slug'
+    | '/study/creation'
+    | '/study/curriculum'
+    | '/study/homework'
+    | '/study/library'
+    | '/study/progress'
     | '/tutors/$slug'
     | '/$locale/'
     | '/classes/'
     | '/dashboard/'
     | '/parent-app/'
     | '/schools/'
+    | '/study/'
     | '/tutors/'
+    | '/study/creation/$section'
+    | '/study/lesson/$id'
     | '/$locale/schools/'
     | '/$locale/tutors/'
+    | '/study/creation/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -389,11 +517,13 @@ export interface RootRouteChildren {
   MarketplaceRoute: typeof MarketplaceRouteWithChildren
   ParentAppRoute: typeof ParentAppRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
+  StudyRoute: typeof StudyRouteWithChildren
   TermsRoute: typeof TermsRoute
   ClassesSlugRoute: typeof ClassesSlugRoute
   FeesPayRoute: typeof FeesPayRoute
   InviteParentRoute: typeof InviteParentRoute
   InviteSchoolRoute: typeof InviteSchoolRoute
+  InviteTeacherRoute: typeof InviteTeacherRoute
   JoinCodeRoute: typeof JoinCodeRoute
   RegisterSchoolRoute: typeof RegisterSchoolRoute
   RegisterTutorRoute: typeof RegisterTutorRoute
@@ -453,6 +583,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/study': {
+      id: '/study'
+      path: '/study'
+      fullPath: '/study'
+      preLoaderRoute: typeof StudyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -525,6 +662,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InviteSchoolRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/invite/teacher': {
+      id: '/invite/teacher'
+      path: '/invite/teacher'
+      fullPath: '/invite/teacher'
+      preLoaderRoute: typeof InviteTeacherRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/join/$code': {
       id: '/join/$code'
       path: '/join/$code'
@@ -588,6 +732,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SchoolsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/study/': {
+      id: '/study/'
+      path: '/'
+      fullPath: '/study/'
+      preLoaderRoute: typeof StudyIndexRouteImport
+      parentRoute: typeof StudyRoute
+    }
+    '/study/creation': {
+      id: '/study/creation'
+      path: '/creation'
+      fullPath: '/study/creation'
+      preLoaderRoute: typeof StudyCreationRouteImport
+      parentRoute: typeof StudyRoute
+    }
+    '/study/curriculum': {
+      id: '/study/curriculum'
+      path: '/curriculum'
+      fullPath: '/study/curriculum'
+      preLoaderRoute: typeof StudyCurriculumRouteImport
+      parentRoute: typeof StudyRoute
+    }
+    '/study/homework': {
+      id: '/study/homework'
+      path: '/homework'
+      fullPath: '/study/homework'
+      preLoaderRoute: typeof StudyHomeworkRouteImport
+      parentRoute: typeof StudyRoute
+    }
+    '/study/library': {
+      id: '/study/library'
+      path: '/library'
+      fullPath: '/study/library'
+      preLoaderRoute: typeof StudyLibraryRouteImport
+      parentRoute: typeof StudyRoute
+    }
+    '/study/progress': {
+      id: '/study/progress'
+      path: '/progress'
+      fullPath: '/study/progress'
+      preLoaderRoute: typeof StudyProgressRouteImport
+      parentRoute: typeof StudyRoute
+    }
     '/tutors/': {
       id: '/tutors/'
       path: '/tutors'
@@ -615,6 +801,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/$locale/tutors/'
       preLoaderRoute: typeof LocaleTutorsIndexRouteImport
       parentRoute: typeof LocaleRoute
+    }
+    '/study/creation/': {
+      id: '/study/creation/'
+      path: '/'
+      fullPath: '/study/creation/'
+      preLoaderRoute: typeof StudyCreationIndexRouteImport
+      parentRoute: typeof StudyCreationRoute
+    }
+    '/study/creation/$section': {
+      id: '/study/creation/$section'
+      path: '/$section'
+      fullPath: '/study/creation/$section'
+      preLoaderRoute: typeof StudyCreationSectionRouteImport
+      parentRoute: typeof StudyCreationRoute
+    }
+    '/study/lesson/$id': {
+      id: '/study/lesson/$id'
+      path: '/lesson/$id'
+      fullPath: '/study/lesson/$id'
+      preLoaderRoute: typeof StudyLessonIdRouteImport
+      parentRoute: typeof StudyRoute
     }
   }
 }
@@ -686,6 +893,42 @@ const ParentAppRouteWithChildren = ParentAppRoute._addFileChildren(
   ParentAppRouteChildren,
 )
 
+interface StudyCreationRouteChildren {
+  StudyCreationSectionRoute: typeof StudyCreationSectionRoute
+  StudyCreationIndexRoute: typeof StudyCreationIndexRoute
+}
+
+const StudyCreationRouteChildren: StudyCreationRouteChildren = {
+  StudyCreationSectionRoute: StudyCreationSectionRoute,
+  StudyCreationIndexRoute: StudyCreationIndexRoute,
+}
+
+const StudyCreationRouteWithChildren = StudyCreationRoute._addFileChildren(
+  StudyCreationRouteChildren,
+)
+
+interface StudyRouteChildren {
+  StudyCreationRoute: typeof StudyCreationRouteWithChildren
+  StudyCurriculumRoute: typeof StudyCurriculumRoute
+  StudyHomeworkRoute: typeof StudyHomeworkRoute
+  StudyLibraryRoute: typeof StudyLibraryRoute
+  StudyProgressRoute: typeof StudyProgressRoute
+  StudyIndexRoute: typeof StudyIndexRoute
+  StudyLessonIdRoute: typeof StudyLessonIdRoute
+}
+
+const StudyRouteChildren: StudyRouteChildren = {
+  StudyCreationRoute: StudyCreationRouteWithChildren,
+  StudyCurriculumRoute: StudyCurriculumRoute,
+  StudyHomeworkRoute: StudyHomeworkRoute,
+  StudyLibraryRoute: StudyLibraryRoute,
+  StudyProgressRoute: StudyProgressRoute,
+  StudyIndexRoute: StudyIndexRoute,
+  StudyLessonIdRoute: StudyLessonIdRoute,
+}
+
+const StudyRouteWithChildren = StudyRoute._addFileChildren(StudyRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LocaleRoute: LocaleRouteWithChildren,
@@ -694,11 +937,13 @@ const rootRouteChildren: RootRouteChildren = {
   MarketplaceRoute: MarketplaceRouteWithChildren,
   ParentAppRoute: ParentAppRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
+  StudyRoute: StudyRouteWithChildren,
   TermsRoute: TermsRoute,
   ClassesSlugRoute: ClassesSlugRoute,
   FeesPayRoute: FeesPayRoute,
   InviteParentRoute: InviteParentRoute,
   InviteSchoolRoute: InviteSchoolRoute,
+  InviteTeacherRoute: InviteTeacherRoute,
   JoinCodeRoute: JoinCodeRoute,
   RegisterSchoolRoute: RegisterSchoolRoute,
   RegisterTutorRoute: RegisterTutorRoute,
@@ -711,13 +956,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

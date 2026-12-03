@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
-import { icons, Circle, Search, TrendingUp, Download, Plus } from "lucide-react";
+import { useMemo, useState } from "react";
+import { icons, Circle, Search, Download, Plus } from "lucide-react";
 import { toast } from "sonner";
 import type { PageSpec } from "@/data/dashboards";
+import { KpiGrid } from "@/components/dash/KpiCard";
 
 export function DIcon({ name, className }: { name: string; className?: string }) {
   const map = icons as Record<string, React.ComponentType<{ className: string }>>;
@@ -19,21 +20,6 @@ const tone = (v: string) => {
   if (/(overdue|absent|late|at risk|failed|blocked|suspended|cancelled|out of stock|flagged|escalated|delayed|degraded|past due|warning|off|disabled|closed|read)$/.test(s)) return "bg-destructive/15 text-destructive";
   return "";
 };
-
-function Count({ value }: { value: string }) {
-  const m = value.match(/^([^\d]*)([\d,.]+)(.*)$/);
-  const target = m ? parseFloat(m[2]!.replace(/,/g, "")) : NaN;
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (isNaN(target)) return;
-    let raf = 0; const t0 = performance.now();
-    const step = (t: number) => { const p = Math.min(1, (t - t0) / 900); setN(target * (1 - Math.pow(1 - p, 3))); if (p < 1) raf = requestAnimationFrame(step); };
-    raf = requestAnimationFrame(step); return () => cancelAnimationFrame(raf);
-  }, [target]);
-  if (!m || isNaN(target)) return <>{value}</>;
-  const dec = (m[2]!.split(".")[1] ?? "").length;
-  return <>{m[1]}{n.toLocaleString("en-GB", { minimumFractionDigits: dec, maximumFractionDigits: dec })}{m[3]}</>;
-}
 
 export function DashPage({ spec }: { spec: PageSpec }) {
   const [q, setQ] = useState("");
@@ -67,15 +53,16 @@ export function DashPage({ spec }: { spec: PageSpec }) {
       </div>
 
       {kpis.length > 0 && (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {kpis.map(([l, v, t], i) => (
-            <div key={l} style={{ animationDelay: `${i * 80}ms` }} className="animate-in fade-in zoom-in-95 fill-mode-both rounded-2xl border bg-card p-5 transition hover:-translate-y-1 hover:shadow-[var(--shadow-soft)]">
-              <div className="text-sm text-muted-foreground">{l}</div>
-              <div className="mt-1 text-2xl font-extrabold md:text-3xl"><Count value={v ?? ""} /></div>
-              {t && <div className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-primary">{t.startsWith("+") && <TrendingUp className="h-3 w-3" />}{t}</div>}
-            </div>
-          ))}
-        </div>
+        <KpiGrid
+          columns="grid-cols-2 lg:grid-cols-4"
+          items={kpis.map(([l, v, t]) => ({
+            key: l,
+            label: l || "Metric",
+            value: v || "0",
+            trend: t,
+            hint: t || undefined,
+          }))}
+        />
       )}
 
       {(bars.length > 0 || feed.length > 0) && (

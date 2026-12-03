@@ -1,9 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  AppState,
+  Linking,
+  Platform,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import { opsApi } from "../api/ops";
 import { userMessageFromError } from "../api/client";
-import { Button, Card, Chip, Empty, Eyebrow, Field, Title } from "./ui";
+import { Button, Card, Chip, Field, Title } from "./ui";
 import { colors } from "../theme/colors";
 import type { LiveSessionCreds } from "./LiveClassRoomNative";
 
@@ -14,7 +24,12 @@ type Session = {
   room_name: string;
   host_name?: string | null;
   classroom_url?: string | null;
+  scheduled_start?: string | null;
+  started_at?: string | null;
 };
+
+const SHOW_BEFORE_MS = 10 * 60 * 1000;
+const JOIN_BEFORE_MS = 1 * 60 * 1000;
 
 function nativeLiveKitAvailable() {
   if (Platform.OS === "web") return false;
@@ -27,16 +42,62 @@ function nativeLiveKitAvailable() {
   }
 }
 
+function parseWhen(iso?: string | null) {
+  if (!iso) return null;
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? t : null;
+}
+
+function isVisible(s: Session, now: number) {
+  if (s.status === "live") return true;
+  if (s.status !== "scheduled") return false;
+  const start = parseWhen(s.scheduled_start);
+  if (start == null) return false;
+  return start - now <= SHOW_BEFORE_MS && start >= now - 2 * 60 * 60 * 1000;
+}
+
+function canJoin(s: Session, now: number) {
+  if (s.status === "live") return true;
+  const start = parseWhen(s.scheduled_start);
+  if (start == null) return false;
+  return now >= start - JOIN_BEFORE_MS;
+}
+
+function formatCountdown(ms: number) {
+  if (ms <= 0) return "Starting…";
+  const totalSec = Math.ceil(ms / 1000);
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  if (m >= 60) {
+    const h = Math.floor(m / 60);
+    const mm = m % 60;
+    return `${h}h ${mm}m`;
+  }
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
 /**
- * Live Classroom — prefers in-app LiveKit (EAS/dev APK).
- * Falls back to opening classroom_url in the browser on Expo Go.
+ * Live Classroom list — only shows live / starting-soon classes.
+ * Pull down to refresh; polls often so Join appears when a class goes live.
  */
-export function LiveClassroomPanel({ mode }: { mode: "tutor" | "student" }) {
+export function LiveClassroomPanel({
+  mode,
+  refreshKey = 0,
+  embedded = false,
+}: {
+  mode: "tutor" | "student";
+  /** Bump from parent pull-to-refresh */
+  refreshKey?: number;
+  /** When true, skip inner ScrollView (parent already scrolls) */
+  embedded?: boolean;
+}) {
   const [rows, setRows] = useState<Session[]>([]);
   const [title, setTitle] = useState("Live class");
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [room, setRoom] = useState<LiveSessionCreds | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const canNative = useMemo(() => nativeLiveKitAvailable(), []);
 
   const NativeRoom = useMemo(() => {
@@ -57,7 +118,7 @@ export function LiveClassroomPanel({ mode }: { mode: "tutor" | "student" }) {
     try {
       setErr(null);
       const list = await opsApi.liveSessions();
-      setRows(list);
+      setRows(list as Session[]);
     } catch (e) {
       setErr(userMessageFromError(e, "Could not load live classes"));
     }
@@ -65,7 +126,33 @@ export function LiveClassroomPanel({ mode }: { mode: "tutor" | "student" }) {
 
   useEffect(() => {
     void load();
+  }, [load, refreshKey]);
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  // Poll often so Join appears as soon as a class goes live.
+  useEffect(() => {
+    const id = setInterval(() => void load(), 8000);
+    return () => clearInterval(id);
   }, [load]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") void load();
+    });
+    return () => sub.remove();
+  }, [load]);
+
+  const onPull = async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  };
+
+  const visible = useMemo(() => rows.filter((s) => isVisible(s, now)), [rows, now]);
 
   const openBrowser = async (url: string) => {
     const ok = await Linking.canOpenURL(url);
@@ -133,15 +220,18 @@ export function LiveClassroomPanel({ mode }: { mode: "tutor" | "student" }) {
     }
   };
 
-  return (
+  const roomModal = NativeRoom ? (
+    <NativeRoom open={!!room} session={room} onClose={() => setRoom(null)} />
+  ) : null;
+
+  // Students: hide the whole block when nothing is live / starting soon.
+  if (mode === "student" && visible.length === 0 && !err) {
+    return roomModal;
+  }
+
+  const body = (
     <View style={styles.wrap}>
-      <Eyebrow>Live Classroom</Eyebrow>
-      <Title>Online class</Title>
-      <Text style={styles.hint}>
-        {NativeRoom
-          ? "In-app video (LiveKit). Tap a tile for fullscreen. Settings for layout & whiteboard."
-          : "This build opens the classroom in your browser. Install the new APK for in-app video."}
-      </Text>
+      <Title>Live class</Title>
       {mode === "tutor" ? (
         <Card>
           <View style={styles.cardInner}>
@@ -155,36 +245,70 @@ export function LiveClassroomPanel({ mode }: { mode: "tutor" | "student" }) {
         </Card>
       ) : null}
       {err ? <Text style={styles.err}>{err}</Text> : null}
-      {rows.length === 0 ? <Empty text="No live classes yet" /> : null}
-      {rows.map((s) => (
-        <Card key={s.id}>
-          <View style={styles.cardInner}>
-            <View style={styles.row}>
-              <Text style={styles.title}>{s.title}</Text>
-              <Chip tone={s.status === "live" ? "good" : "amber"}>{s.status}</Chip>
-            </View>
-            <Text style={styles.meta}>{s.host_name || s.room_name}</Text>
-            <Pressable disabled={busy} onPress={() => void join(s.id, s.title)} style={styles.join}>
-              <Text style={styles.joinText}>{mode === "tutor" ? "Enter as teacher" : "Join"}</Text>
-            </Pressable>
-          </View>
-        </Card>
-      ))}
+      {visible.map((s) => {
+        const startAt = parseWhen(s.scheduled_start);
+        const live = s.status === "live";
+        const joinReady = live || mode === "tutor" || canJoin(s, now);
+        const msLeft = startAt != null ? startAt - now : 0;
+        const countdown = !live && startAt != null && msLeft > 0 ? formatCountdown(msLeft) : null;
 
-      {NativeRoom ? (
-        <NativeRoom open={!!room} session={room} onClose={() => setRoom(null)} />
-      ) : null}
+        return (
+          <Card key={s.id}>
+            <View style={styles.cardInner}>
+              <View style={styles.row}>
+                <Text style={styles.title}>{s.title}</Text>
+                <Chip tone={live ? "good" : "amber"}>{live ? "Live" : "Soon"}</Chip>
+              </View>
+              {s.host_name ? <Text style={styles.meta}>{s.host_name}</Text> : null}
+              {countdown ? (
+                <Text style={styles.countdown}>Starts in {countdown}</Text>
+              ) : live ? (
+                <Text style={styles.liveNow}>Live now</Text>
+              ) : null}
+              {joinReady ? (
+                <Pressable disabled={busy} onPress={() => void join(s.id, s.title)} style={styles.join}>
+                  <Text style={styles.joinText}>
+                    {mode === "tutor"
+                      ? "Enter as teacher"
+                      : live
+                        ? "Join"
+                        : "Join · test audio & video"}
+                  </Text>
+                </Pressable>
+              ) : (
+                <Text style={styles.wait}>Join opens 1 min before start</Text>
+              )}
+            </View>
+          </Card>
+        );
+      })}
+      {roomModal}
     </View>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <ScrollView
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={() => void onPull()} tintColor={colors.brand} />
+      }
+      contentContainerStyle={{ flexGrow: 1 }}
+    >
+      {body}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { gap: 12, paddingBottom: 24 },
-  hint: { color: colors.muted, fontSize: 13, lineHeight: 18 },
   cardInner: { gap: 10 },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   title: { flex: 1, fontSize: 16, fontWeight: "700", color: colors.ink },
   meta: { color: colors.muted, fontSize: 13 },
+  countdown: { color: colors.brand, fontSize: 15, fontWeight: "700" },
+  liveNow: { color: colors.good, fontSize: 13, fontWeight: "700" },
+  wait: { color: colors.muted, fontSize: 13 },
   join: {
     alignSelf: "flex-start",
     backgroundColor: colors.brand,

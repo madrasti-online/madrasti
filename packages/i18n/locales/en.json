@@ -219,5 +219,8 @@
   "profile.documents": "Documents",
   "profile.upload_doc": "Upload document",
   "profile.doc_uploaded": "Document uploaded",
-  "profile.no_docs": "No documents yet"
+  "profile.no_docs": "No documents yet",
+  "profile.photo": "Profile photo",
+  "profile.change_photo": "Change photo",
+  "profile.photo_updated": "Photo updated"
 }

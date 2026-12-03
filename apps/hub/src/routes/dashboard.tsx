@@ -5,11 +5,21 @@ import { clearDemoUser, roleLabel } from "@/lib/demo-accounts";
 import { getDashboardUser, signOutLocal } from "@/lib/dashboard-session";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { dashboards } from "@/data/dashboards";
 import { DIcon } from "@/components/dash/DashPage";
 import { BrandLogo } from "@/components/BrandLogo";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, mediaUrl } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+
+type DashNotification = {
+  id: number;
+  title: string;
+  body?: string | null;
+  kind?: string | null;
+  read?: boolean;
+  created_at?: string | null;
+};
 
 export const Route = createFileRoute("/dashboard")({
   ssr: false,
@@ -32,14 +42,77 @@ function DashLayout() {
   const [hrFinance, setHrFinance] = useState<{ open: boolean; export_only: boolean; mode: string } | null>(null);
   const HR_PAGES = new Set(["hr", "finance", "expenses", "teacherPay", "leave", "accounting", "reports", "hrSettings"]);
   const [tutorSlug, setTutorSlug] = useState<string | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [notifications, setNotifications] = useState<DashNotification[]>([]);
+  const [notifOpen, setNotifOpen] = useState(false);
   const pages = dashboards[user.role];
   const groups = [...new Set(pages.map((p) => p.group))];
   const isSchoolRole = user.role === "school" || user.role === "school_teacher" || user.role === "school_assistant";
+  const unreadN = notifications.filter((n) => !n.read).length;
+
+  const loadNotifications = async () => {
+    const token = getAccessToken();
+    if (!token) return;
+    const res = await fetch(`${API_BASE}/modules/learning/notifications?limit=20`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return;
+    const data = (await res.json()) as DashNotification[];
+    setNotifications(Array.isArray(data) ? data : []);
+  };
+
+  const markNotifRead = async (id: number) => {
+    const token = getAccessToken();
+    if (!token) return;
+    await fetch(`${API_BASE}/modules/learning/notifications/${id}/read`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    }).catch(() => undefined);
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+  };
+
+  const markAllRead = async () => {
+    const token = getAccessToken();
+    if (!token) return;
+    await fetch(`${API_BASE}/modules/learning/notifications/read-all`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    }).catch(() => undefined);
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  };
+
+  const openNotification = async (n: DashNotification) => {
+    if (!n.read) void markNotifRead(n.id);
+    setNotifOpen(false);
+    const kind = String(n.kind || "");
+    if (user.role === "admin" && kind.startsWith("tutor_payout")) {
+      void navigate({ to: "/dashboard/$page", params: { page: "cashouts" } });
+      return;
+    }
+    if (user.role === "tutor" && kind.startsWith("tutor_payout")) {
+      void navigate({ to: "/dashboard/$page", params: { page: "profit" } });
+    }
+  };
+
+  useEffect(() => {
+    void loadNotifications().catch(() => undefined);
+    const t = window.setInterval(() => {
+      void loadNotifications().catch(() => undefined);
+    }, 45000);
+    return () => window.clearInterval(t);
+  }, []);
 
   useEffect(() => {
     const token = getAccessToken();
     if (!token) return;
     const headers: HeadersInit = { Authorization: `Bearer ${token}` };
+    void fetch(`${API_BASE}/modules/ops/account`, { headers })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = (await res.json()) as { avatar_url?: string | null };
+        setAvatarUrl(mediaUrl(data.avatar_url || null));
+      })
+      .catch(() => undefined);
     if (isSchoolRole) {
       void fetch(`${API_BASE}/modules/ops/school/management`, { headers })
         .then(async (res) => {
@@ -66,8 +139,10 @@ function DashLayout() {
       void fetch(`${API_BASE}/modules/ops/tutor/profile`, { headers })
         .then(async (res) => {
           if (!res.ok) return;
-          const data = (await res.json()) as { slug?: string };
+          const data = (await res.json()) as { slug?: string; photo_url?: string | null };
           if (data.slug) setTutorSlug(data.slug);
+          const photo = mediaUrl(data.photo_url || null);
+          if (photo) setAvatarUrl(photo);
         })
         .catch(() => undefined);
     }
@@ -118,7 +193,11 @@ function DashLayout() {
       {nav}
       <div className="border-t border-card/10 p-4">
         <div className="flex items-center gap-3">
-          <div className="grid h-10 w-10 place-items-center rounded-full bg-primary font-bold text-primary-foreground">{user.initials}</div>
+          {avatarUrl ? (
+            <img src={avatarUrl} alt="" className="h-10 w-10 rounded-full object-cover bg-primary" />
+          ) : (
+            <div className="grid h-10 w-10 place-items-center rounded-full bg-primary font-bold text-primary-foreground">{user.initials}</div>
+          )}
           <div className="min-w-0 flex-1"><div className="truncate text-sm font-semibold">{user.name}</div><div className="truncate text-xs opacity-60">{user.org}</div></div>
             <Button variant="ghost" size="icon" onClick={() => void signOut()} aria-label="Sign out"><LogOut /></Button>
         </div>
@@ -170,7 +249,62 @@ function DashLayout() {
               </Link>
             ) : null}
             <Link to="/" className="rounded-full border p-2 hover:border-primary" aria-label="Home"><Home className="h-4 w-4" /></Link>
-            <button className="relative rounded-full border p-2 hover:border-primary" aria-label="Notifications"><Bell className="h-4 w-4" /><span className="absolute -end-0.5 -top-0.5 h-2.5 w-2.5 animate-pulse rounded-full bg-destructive" /></button>
+            <Popover open={notifOpen} onOpenChange={setNotifOpen}>
+              <PopoverTrigger asChild>
+                <button className="relative rounded-full border p-2 hover:border-primary" aria-label="Notifications">
+                  <Bell className="h-4 w-4" />
+                  {unreadN > 0 ? (
+                    <span className="absolute -end-1 -top-1 grid min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-4 text-destructive-foreground">
+                      {unreadN > 9 ? "9+" : unreadN}
+                    </span>
+                  ) : null}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-80 p-0">
+                <div className="flex items-center justify-between border-b px-3 py-2">
+                  <div className="text-sm font-semibold">Notifications</div>
+                  {unreadN > 0 ? (
+                    <button type="button" className="text-xs text-primary hover:underline" onClick={() => void markAllRead()}>
+                      Mark all read
+                    </button>
+                  ) : null}
+                </div>
+                <div className="max-h-80 overflow-y-auto">
+                  {notifications.map((n) => (
+                    <button
+                      key={n.id}
+                      type="button"
+                      className={`block w-full border-b px-3 py-2.5 text-start last:border-0 hover:bg-muted/50 ${n.read ? "" : "bg-primary/5"}`}
+                      onClick={() => void openNotification(n)}
+                    >
+                      <div className="text-sm font-medium">{n.title}</div>
+                      {n.body ? <div className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{n.body}</div> : null}
+                      <div className="mt-1 text-[11px] text-muted-foreground">
+                        {n.created_at ? new Date(n.created_at).toLocaleString() : ""}
+                      </div>
+                    </button>
+                  ))}
+                  {!notifications.length && (
+                    <p className="px-3 py-8 text-center text-sm text-muted-foreground">No notifications yet.</p>
+                  )}
+                </div>
+                {user.role === "admin" ? (
+                  <div className="border-t p-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="w-full"
+                      onClick={() => {
+                        setNotifOpen(false);
+                        void navigate({ to: "/dashboard/$page", params: { page: "cashouts" } });
+                      }}
+                    >
+                      Open cashouts
+                    </Button>
+                  </div>
+                ) : null}
+              </PopoverContent>
+            </Popover>
           </div>
         </header>
         <main className="flex-1 overflow-y-auto p-4 md:p-8">

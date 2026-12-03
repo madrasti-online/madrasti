@@ -1,5 +1,6 @@
 import { Star } from "lucide-react";
 import type { Review } from "@/data/catalog";
+import { mediaUrl } from "@/lib/api";
 
 export function Stars({ value, reviews }: { value: string; reviews?: number }) {
   return (
@@ -10,9 +11,35 @@ export function Stars({ value, reviews }: { value: string; reviews?: number }) {
   );
 }
 
-export function Initials({ name, className = "h-12 w-12 text-sm" }: { name: string; className?: string }) {
-  const i = name.split(" ").map((w) => w[0]).slice(0, 2).join("");
-  return <div className={`grid shrink-0 place-items-center rounded-full bg-primary font-bold text-primary-foreground ${className}`}>{i}</div>;
+export function Initials({
+  name,
+  src,
+  className = "h-12 w-12 text-sm",
+}: {
+  name: string;
+  src?: string | null;
+  className?: string;
+}) {
+  const i = name
+    .split(" ")
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("");
+  const photo = mediaUrl(src);
+  if (photo) {
+    return (
+      <img
+        src={photo}
+        alt={name}
+        className={`shrink-0 rounded-full object-cover bg-primary ${className}`}
+      />
+    );
+  }
+  return (
+    <div className={`grid shrink-0 place-items-center rounded-full bg-primary font-bold text-primary-foreground ${className}`}>
+      {i}
+    </div>
+  );
 }
 
 export function Chip({ children }: { children: React.ReactNode }) {

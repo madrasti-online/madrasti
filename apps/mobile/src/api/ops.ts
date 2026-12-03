@@ -116,6 +116,22 @@ export const opsApi = {
     api<{ ok: boolean }>("/modules/ops/account", {
       method: "DELETE",
     }),
+  accountUploadAvatar: async (uri: string, name: string, mimeType?: string) => {
+    const form = new FormData();
+    form.append("file", { uri, name, type: mimeType || "image/jpeg" } as unknown as Blob);
+    return api<{ ok: boolean; avatar_url: string; photo_url?: string }>("/modules/ops/account/avatar", {
+      method: "POST",
+      body: form,
+    });
+  },
+  tutorUploadPhoto: async (uri: string, name: string, mimeType?: string) => {
+    const form = new FormData();
+    form.append("file", { uri, name, type: mimeType || "image/jpeg" } as unknown as Blob);
+    return api<{ ok: boolean; url: string; photo_url?: string | null }>("/modules/ops/tutor/media?kind=photo", {
+      method: "POST",
+      body: form,
+    });
+  },
   tutorProfile: () => api<TutorProfile>("/modules/ops/tutor/profile"),
   tutorProfilePatch: (body: Record<string, unknown>) =>
     api<{ ok: boolean }>("/modules/ops/tutor/profile", {
@@ -164,6 +180,8 @@ export const opsApi = {
         classroom_url?: string | null;
         delivery_mode?: string;
         tutor_profile_id?: number | null;
+        scheduled_start?: string | null;
+        started_at?: string | null;
       }[]
     >("/modules/classroom/sessions/live"),
   tutorLiveStart: (title: string) =>

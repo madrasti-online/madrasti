@@ -219,5 +219,8 @@
   "profile.documents": "المستندات",
   "profile.upload_doc": "رفع مستند",
   "profile.doc_uploaded": "تم رفع المستند",
-  "profile.no_docs": "لا مستندات بعد"
+  "profile.no_docs": "لا مستندات بعد",
+  "profile.photo": "الصورة الشخصية",
+  "profile.change_photo": "تغيير الصورة",
+  "profile.photo_updated": "تم تحديث الصورة"
 }

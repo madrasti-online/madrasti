@@ -14,6 +14,7 @@ from app.modules import (  # noqa: F401
     onboarding,
     ops,
     seo,
+    study,
 )
 from app.modules.registry import mount_modules
 

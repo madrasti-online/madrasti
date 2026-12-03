@@ -278,6 +278,8 @@ async def ensure_invite_columns(conn: AsyncConnection) -> None:
             user_alters.append("ADD COLUMN phone VARCHAR(64) NULL")
         if "country_code" not in user_cols:
             user_alters.append("ADD COLUMN country_code VARCHAR(2) NULL")
+        if "avatar_url" not in user_cols:
+            user_alters.append("ADD COLUMN avatar_url VARCHAR(500) NULL")
         for clause in user_alters:
             await conn.execute(text(f"ALTER TABLE users {clause}"))
 
@@ -386,3 +388,13 @@ async def ensure_invite_columns(conn: AsyncConnection) -> None:
                 """
             )
         )
+
+    hw_cols = await _existing_columns(conn, "homework_assignments")
+    if hw_cols and "study_lesson_id" not in hw_cols:
+        await conn.execute(text("ALTER TABLE homework_assignments ADD COLUMN study_lesson_id INT NULL"))
+        try:
+            await conn.execute(
+                text("CREATE INDEX ix_homework_assignments_study_lesson_id ON homework_assignments (study_lesson_id)")
+            )
+        except Exception:
+            pass

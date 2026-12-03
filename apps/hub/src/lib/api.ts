@@ -61,6 +61,7 @@ export type ApiTutor = {
   is_verified: boolean;
   is_featured?: boolean;
   rate_from_gbp?: number | null;
+  photo_url?: string | null;
 };
 
 export type ApiProduct = {
@@ -360,6 +361,30 @@ export async function submitTutorApplication(payload: TutorApplyPayload): Promis
     throw new Error(detail);
   }
   return res.json() as Promise<ClaimResult>;
+}
+
+/**
+ * Resolve upload/media URLs for <img src>.
+ * Absolute URLs (e.g. https://api.madrasti.online/uploads/...) are kept as-is —
+ * rewriting them onto the hub host breaks production (hub /uploads is 404).
+ * Relative /uploads paths are joined to the API origin from VITE_API_URL.
+ */
+export function mediaUrl(url?: string | null): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith("//")) return trimmed;
+  try {
+    const apiRoot = API_BASE.replace(/\/api\/v1\/?$/, "/");
+    if (trimmed.startsWith("/uploads/") || trimmed.startsWith("uploads/")) {
+      const path = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+      return new URL(path, apiRoot).toString();
+    }
+    if (trimmed.startsWith("/")) return new URL(trimmed, apiRoot).toString();
+  } catch {
+    /* keep original */
+  }
+  return trimmed;
 }
 
 export { API_BASE };

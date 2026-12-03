@@ -5,7 +5,7 @@ import { Award, BadgeCheck, Clock, Languages, Users } from "lucide-react";
 import { findTutor, classes } from "@/data/catalog";
 import { PageShell } from "@/components/site/SiteHeader";
 import { Chip, Initials, NotFoundBlock, Panel, ReviewList, Stars } from "@/components/site/bits";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, mediaUrl } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 
 type ApiTutor = {
@@ -17,6 +17,7 @@ type ApiTutor = {
   bio?: string | null;
   rate_from_gbp?: number | null;
   is_verified?: boolean;
+  photo_url?: string | null;
 };
 
 type Offering = {
@@ -169,7 +170,11 @@ function TutorPage() {
     <PageShell>
       <div className="bg-deep py-14 text-deep-foreground">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-6 px-6">
-          <Initials name={name} className="h-28 w-28 animate-float text-3xl ring-4 ring-accent" />
+          <Initials
+            name={name}
+            src={isApi ? mediaUrl(data.api!.photo_url) : null}
+            className="h-28 w-28 animate-float text-3xl ring-4 ring-accent"
+          />
           <div>
             <h1 className="flex items-center gap-2 text-4xl font-extrabold">
               {name} {(isApi ? data.api!.is_verified : true) && <BadgeCheck className="h-7 w-7 text-accent" />}

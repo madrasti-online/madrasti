@@ -10,13 +10,13 @@ import {
   ClipboardList,
   ArrowRight,
   Clock,
-  type LucideIcon,
 } from "lucide-react";
 import { format, isSameDay, startOfDay } from "date-fns";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { KpiGrid, type KpiItem } from "@/components/dash/KpiCard";
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
@@ -36,18 +36,6 @@ function timeLabel(d: Date | null): string {
   if (!d) return "—";
   return format(d, "HH:mm");
 }
-
-type GlanceCard = {
-  key: string;
-  label: string;
-  value: string;
-  hint: string;
-  icon: LucideIcon;
-  card: string;
-  bubble: string;
-  iconWrap: string;
-  iconColor: string;
-};
 
 function headers(): HeadersInit {
   const h: Record<string, string> = { "Content-Type": "application/json" };
@@ -231,17 +219,14 @@ export function TutorHome() {
   const cancelledN = Number(profit?.cancelled_bookings ?? 0);
   const totalProfit = Number(profit?.estimated_total || 0);
 
-  const glance: GlanceCard[] = [
+  const glance: KpiItem[] = [
     {
       key: "profit",
       label: "Profit · confirmed",
       value: loading ? "…" : `${currency} ${totalProfit.toFixed(2)}`,
       hint: "Confirmed bookings only",
       icon: Wallet,
-      card: "bg-[#e8f6ee]",
-      bubble: "bg-[#cfead9]",
-      iconWrap: "bg-[#d7efe2]",
-      iconColor: "text-[#2f6b4f]",
+      tone: "emerald",
     },
     {
       key: "bookings",
@@ -249,10 +234,7 @@ export function TutorHome() {
       value: loading ? "…" : String(confirmed + pendingN + cancelledN || bookings.length),
       hint: `${confirmed} confirmed`,
       icon: ClipboardList,
-      card: "bg-[#e8f0fb]",
-      bubble: "bg-[#d3e2f6]",
-      iconWrap: "bg-[#dbe7f8]",
-      iconColor: "text-[#3b5f8a]",
+      tone: "blue",
     },
     {
       key: "attention",
@@ -260,10 +242,7 @@ export function TutorHome() {
       value: loading ? "…" : String(pendingN),
       hint: "Pending requests",
       icon: Bell,
-      card: "bg-[#f7efe4]",
-      bubble: "bg-[#ecdcc8]",
-      iconWrap: "bg-[#f0e4d4]",
-      iconColor: "text-[#8a5a2b]",
+      tone: "amber",
     },
     {
       key: "classes",
@@ -271,10 +250,23 @@ export function TutorHome() {
       value: loading ? "…" : String(liveClasses.length || classes.filter((c) => c.status === "Live").length),
       hint: `${studentsN} students`,
       icon: BookOpen,
-      card: "bg-[#e6f4f4]",
-      bubble: "bg-[#cfe7e7]",
-      iconWrap: "bg-[#d7ecec]",
-      iconColor: "text-[#2f6b6b]",
+      tone: "teal",
+    },
+    {
+      key: "students",
+      label: "Students",
+      value: loading ? "…" : String(studentsN),
+      hint: "Linked learners",
+      icon: Users,
+      tone: "violet",
+    },
+    {
+      key: "live-now",
+      label: "Live now",
+      value: loading ? "…" : String(liveNow.length),
+      hint: "Sessions in progress",
+      icon: Clock,
+      tone: liveNow.length ? "emerald" : "slate",
     },
   ];
 
@@ -312,22 +304,7 @@ export function TutorHome() {
         </Button>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {glance.map((card) => {
-          const Icon = card.icon;
-          return (
-            <div key={card.key} className={`relative overflow-hidden rounded-2xl ${card.card} p-4 shadow-sm`}>
-              <div className={`pointer-events-none absolute -end-8 -top-10 h-28 w-28 rounded-full ${card.bubble}`} aria-hidden />
-              <div className={`relative mb-4 grid h-9 w-9 place-items-center rounded-xl ${card.iconWrap}`}>
-                <Icon className={`h-4 w-4 ${card.iconColor}`} />
-              </div>
-              <div className="relative text-sm text-muted-foreground">{card.label}</div>
-              <div className="relative mt-1 text-3xl font-semibold tracking-tight tabular-nums text-foreground">{card.value}</div>
-              <div className="relative mt-2 text-xs text-muted-foreground">{card.hint}</div>
-            </div>
-          );
-        })}
-      </div>
+      <KpiGrid items={glance} columns="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6" loading={loading} />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="rounded-2xl border bg-card p-4 shadow-sm lg:col-span-2">

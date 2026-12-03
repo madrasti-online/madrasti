@@ -751,14 +751,27 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> list[dict]:
-        """Currently live sessions visible to signed-in parents/staff/tutors (join list)."""
-        # Join UI should only show active live rooms — not every scheduled future class.
-        live_only = LiveClassSession.status == "live"
+        """Live now, or scheduled starting within 10 minutes (countdown / early A/V join)."""
+        from sqlalchemy import or_
+
+        now = datetime.now(timezone.utc)
+        soon = now + timedelta(minutes=10)
+        # Live rooms, or scheduled classes whose start is within the next 10 minutes
+        # (also keep scheduled that already passed start but are not ended — waiting for host).
+        visible = or_(
+            LiveClassSession.status == "live",
+            (
+                (LiveClassSession.status == "scheduled")
+                & (LiveClassSession.scheduled_start.isnot(None))
+                & (LiveClassSession.scheduled_start <= soon)
+                & (LiveClassSession.scheduled_start >= now - timedelta(hours=2))
+            ),
+        )
         if user.global_role == GlobalRole.platform_admin:
             rows = (
                 await db.execute(
                     select(LiveClassSession)
-                    .where(live_only)
+                    .where(visible)
                     .order_by(LiveClassSession.created_at.desc())
                     .limit(limit)
                 )
@@ -790,13 +803,12 @@ def register(router: APIRouter) -> None:
                 clauses.append(LiveClassSession.tutor_profile_id.in_(set(booked_tutor_ids)))
             if not clauses:
                 return []
-            from sqlalchemy import or_
 
             rows = (
                 await db.execute(
                     select(LiveClassSession)
                     .where(
-                        live_only,
+                        visible,
                         or_(*clauses),
                     )
                     .order_by(LiveClassSession.created_at.desc())
@@ -1038,6 +1050,16 @@ def register(router: APIRouter) -> None:
             code_ok = await _teacher_code_ok(db, payload.teacher_code, tutor)
             if not code_ok:
                 raise HTTPException(status_code=403, detail="Teacher role requires staff/tutor or teacher code")
+
+        # Students may join only when live, or from 1 minute before scheduled start (A/V check).
+        if role == "student" and session.status == "scheduled":
+            start = session.scheduled_start
+            if start is None:
+                raise HTTPException(status_code=409, detail="Class has not started yet")
+            if start.tzinfo is None:
+                start = start.replace(tzinfo=timezone.utc)
+            if datetime.now(timezone.utc) < start - timedelta(minutes=1):
+                raise HTTPException(status_code=409, detail="Join opens 1 minute before class")
 
         access_via = "staff"
         if role == "student":

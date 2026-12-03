@@ -4,7 +4,7 @@ import { BadgeCheck } from "lucide-react";
 import { tutors as catalogTutors } from "@/data/catalog";
 import { PageShell } from "@/components/site/SiteHeader";
 import { Chip, Initials, Stars } from "@/components/site/bits";
-import { fetchTutors } from "@/lib/api";
+import { fetchTutors, mediaUrl } from "@/lib/api";
 import { useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/tutors/")({
@@ -45,8 +45,9 @@ function TutorsPage() {
           price: tutor.rate_from_gbp != null ? `from £${tutor.rate_from_gbp}/hr` : "",
           verified: tutor.is_verified,
           featured: Boolean(tutor.is_featured),
+          photo_url: mediaUrl(tutor.photo_url) || null,
         }))
-      : catalogTutors.map((tutor) => ({ ...tutor, verified: true, featured: false }));
+      : catalogTutors.map((tutor) => ({ ...tutor, verified: true, featured: false, photo_url: null as string | null }));
 
   return (
     <PageShell>
@@ -66,7 +67,7 @@ function TutorsPage() {
               style={{ transitionDelay: `${Math.min(k, 12) * 40}ms` }}
             >
               <div className="flex items-center gap-3">
-                <Initials name={tutor.name} />
+                <Initials name={tutor.name} src={"photo_url" in tutor ? tutor.photo_url : null} />
                 <div>
                   <div className="flex items-center gap-1 font-semibold">
                     {tutor.name}

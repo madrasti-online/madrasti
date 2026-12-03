@@ -33,6 +33,8 @@ class HomeworkAssignment(Base):
     audience_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     # JSON list of {type,url,name?} attachments (links / uploaded files)
     attachments_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Optional link to Interactive Learning lesson (schema ready; school surfaces gated)
+    study_lesson_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     created_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

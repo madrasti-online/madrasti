@@ -90,6 +90,7 @@ function AppHomeSession() {
   const [tab, setTab] = useState<TabId>("home");
   const [drawer, setDrawer] = useState<"notifications" | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [liveRefreshKey, setLiveRefreshKey] = useState(0);
   const [error, setError] = useState("");
   const [busyHw, setBusyHw] = useState<number | null>(null);
   const [tutorProfit, setTutorProfit] = useState<TutorProfit | null>(null);
@@ -221,6 +222,17 @@ function AppHomeSession() {
     void load();
   }, [user?.id, role, isPrivateTutor]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Keep bell badge fresh when messages / alerts arrive.
+  useEffect(() => {
+    const id = setInterval(() => {
+      void learningApi
+        .notifications()
+        .then(setNotifications)
+        .catch(() => undefined);
+    }, 15000);
+    return () => clearInterval(id);
+  }, []);
+
   useEffect(() => {
     if (Platform.OS !== "android") return;
     const onBack = () => {
@@ -240,9 +252,12 @@ function AppHomeSession() {
 
   const onRefresh = async () => {
     setRefreshing(true);
+    setLiveRefreshKey((k) => k + 1);
     await load();
     setRefreshing(false);
   };
+
+  const unreadCount = useMemo(() => notifications.filter((n) => !n.read).length, [notifications]);
 
   const submitWithFile = async (h: Homework) => {
     setBusyHw(h.id);
@@ -283,7 +298,7 @@ function AppHomeSession() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <AppHeader onOpenNotifications={() => setDrawer("notifications")} />
+      <AppHeader unreadCount={unreadCount} onOpenNotifications={() => setDrawer("notifications")} />
 
       <ScrollView
         contentContainerStyle={{ paddingBottom: 120 }}
@@ -294,7 +309,7 @@ function AppHomeSession() {
 
           {tab === "home" && (role === "parent" || role === "student") ? (
             <View style={{ marginBottom: 18 }}>
-              <LiveClassroomPanel mode="student" />
+              <LiveClassroomPanel mode="student" refreshKey={liveRefreshKey} embedded />
             </View>
           ) : null}
 
@@ -727,14 +742,14 @@ function AppHomeSession() {
 
           {tab === "classes" && isPrivateTutor ? (
             <View style={{ gap: 18 }}>
-              <LiveClassroomPanel mode="tutor" />
+              <LiveClassroomPanel mode="tutor" refreshKey={liveRefreshKey} embedded />
               <FreelancerClassesPanel mode="classes" />
             </View>
           ) : null}
 
           {tab === "classes" && isSchoolTeacher && (
             <View style={{ gap: 18 }}>
-              <LiveClassroomPanel mode="tutor" />
+              <LiveClassroomPanel mode="tutor" refreshKey={liveRefreshKey} embedded />
               <View>
                 <Eyebrow>{t("nav.classes")}</Eyebrow>
                 <Title>{t("nav.classes")}</Title>

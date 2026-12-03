@@ -2,6 +2,7 @@ import { Eye, EyeOff, type LucideIcon } from "lucide-react-native";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -209,14 +210,33 @@ export function Empty({ text }: { text: string }) {
   );
 }
 
-export function Avatar({ initials, tone = "brand" }: { initials: string; tone?: "brand" | "blue" | "violet" | "dark" }) {
+export function Avatar({
+  initials,
+  uri,
+  tone = "brand",
+  size = 42,
+}: {
+  initials: string;
+  uri?: string | null;
+  tone?: "brand" | "blue" | "violet" | "dark";
+  size?: number;
+}) {
   const bg =
     tone === "blue" ? colors.skySoft : tone === "violet" ? colors.plumSoft : tone === "dark" ? colors.ink : colors.brandSoft;
   const fg =
     tone === "blue" ? colors.sky : tone === "violet" ? colors.plum : tone === "dark" ? colors.onBrand : colors.brandDeep;
+  const radius = Math.round(size * 0.36);
+  if (uri) {
+    return (
+      <Image
+        source={{ uri }}
+        style={{ width: size, height: size, borderRadius: radius, backgroundColor: bg }}
+      />
+    );
+  }
   return (
-    <View style={[styles.avatar, { backgroundColor: bg }]}>
-      <Text style={[styles.avatarText, { color: fg }]}>{initials}</Text>
+    <View style={[styles.avatar, { backgroundColor: bg, width: size, height: size, borderRadius: radius }]}>
+      <Text style={[styles.avatarText, { color: fg, fontSize: Math.max(11, Math.round(size * 0.28)) }]}>{initials}</Text>
     </View>
   );
 }

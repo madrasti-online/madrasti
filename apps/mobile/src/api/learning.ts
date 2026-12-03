@@ -153,6 +153,12 @@ export const learningApi = {
     subject: string;
     body: string;
     related_child?: string | null;
-  }) => api("/modules/ops/messages", { method: "POST", body: JSON.stringify(body) }),
+    send_push?: boolean;
+    send_email?: boolean;
+  }) =>
+    api("/modules/ops/messages", {
+      method: "POST",
+      body: JSON.stringify({ send_push: true, send_email: true, ...body }),
+    }),
   announcementsMine: () => api<{ id: number; title: string; body: string; school_name?: string }[]>("/modules/announcements/mine"),
 };
