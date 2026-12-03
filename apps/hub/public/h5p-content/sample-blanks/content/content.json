@@ -1,0 +1,34 @@
+{
+  "questions": [
+    "<p>الثعلب *خرج* إلى الغابة.</p>\n",
+    "<p>لون السماء *أزرق*.</p>\n"
+  ],
+  "showSolutions": "أظهر الحل",
+  "tryAgain": "أعد المحاولة",
+  "checkAnswer": "تحقق",
+  "notFilledOut": "يرجى تعبئة كل الفراغات",
+  "answerIsCorrect": "':ans' إجابة صحيحة",
+  "answerIsWrong": "':ans' إجابة خاطئة",
+  "answeredCorrectly": "إجابة صحيحة",
+  "answeredIncorrectly": "إجابة خاطئة",
+  "solutionLabel": "الحل الصحيح:",
+  "inputLabel": "فراغ @num من @total",
+  "inputHasTipLabel": "تلميح متاح",
+  "tipLabel": "تلميح",
+  "behaviour": {
+    "enableRetry": true,
+    "enableSolutionsButton": true,
+    "enableCheckButton": true,
+    "autoCheck": false,
+    "caseSensitive": false,
+    "showSolutionsRequiresInput": true,
+    "separateLines": false,
+    "confirmCheckDialog": false,
+    "confirmRetryDialog": false,
+    "acceptSpellingErrors": false
+  },
+  "scoreBarLabel": "حصلت على :num من :total نقاط",
+  "a11yCheck": "تحقق من الإجابات",
+  "a11yShowSolution": "أظهر الحل",
+  "a11yRetry": "أعد المحاولة"
+}

@@ -92,8 +92,23 @@ export const studyApi = {
   },
   jobs: {
     list: () => studyFetch<Record<string, unknown>[]>("/jobs"),
+    get: (id: number) => studyFetch<Record<string, unknown>>(`/jobs/${id}`),
+    estimate: (body: Record<string, unknown>) =>
+      studyFetch<{
+        estimate: Record<string, unknown>;
+        prompts: Record<string, unknown>;
+        budget_usd?: number;
+        spent_usd?: number;
+        remaining_usd?: number;
+        paid_generation_enabled?: boolean;
+      }>("/jobs/estimate", { method: "POST", body: JSON.stringify(body) }),
     enqueue: (body: Record<string, unknown>) =>
       studyFetch<Record<string, unknown>>("/jobs", { method: "POST", body: JSON.stringify(body) }),
+    retryStep: (id: number, step_key: string) =>
+      studyFetch<Record<string, unknown>>(`/jobs/${id}/retry-step`, {
+        method: "POST",
+        body: JSON.stringify({ step_key }),
+      }),
     action: (id: number, action: "pause" | "resume" | "cancel" | "retry") =>
       studyFetch<Record<string, unknown>>(`/jobs/${id}/${action}`, { method: "POST", body: "{}" }),
   },
@@ -104,6 +119,8 @@ export const studyApi = {
       return studyFetch<Record<string, unknown>>("/h5p/upload", { method: "POST", body: form, json: false });
     },
     list: () => studyFetch<Record<string, unknown>[]>("/h5p/packages"),
+    demoLesson: () =>
+      studyFetch<{ id: number; slug: string; samples: string[] }>("/h5p/demo-lesson"),
   },
   attempts: {
     save: (body: Record<string, unknown>) =>

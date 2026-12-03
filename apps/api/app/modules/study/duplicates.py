@@ -11,11 +11,13 @@ from app.core.config import settings
 from app.models.study import StudyContentIndex
 from app.modules.study.arabic import fingerprint_text, normalize_arabic
 from app.modules.study.embeddings import (
-    EMBEDDING_MODEL,
     cosine_similarity,
+    current_embedding_model,
     embed_text,
     embedding_from_bytes,
+    embedding_status,
     embedding_to_bytes,
+    is_degraded,
 )
 
 
@@ -38,7 +40,7 @@ async def index_content(
         text_norm=norm,
         fingerprint=fp,
         embedding=embedding_to_bytes(vec),
-        embedding_model=EMBEDDING_MODEL,
+        embedding_model=current_embedding_model(),
     )
     db.add(row)
     await db.flush()
@@ -78,9 +80,18 @@ async def find_duplicates(
                     "text": row.text_raw[:500],
                     "fingerprint_match": exact,
                     "similarity": round(sim, 4),
-                    "embedding_model": row.embedding_model or EMBEDDING_MODEL,
+                    "embedding_model": row.embedding_model or current_embedding_model(),
                     "threshold": threshold,
+                    "degraded_backend": is_degraded(),
                 }
             )
     hits.sort(key=lambda h: (h["fingerprint_match"], h["similarity"]), reverse=True)
     return hits[:limit]
+
+
+def duplicate_engine_status() -> dict:
+    st = embedding_status()
+    return {
+        **st,
+        "method": "fingerprint + cosine similarity over stored BLOB embeddings (MariaDB, no pgvector)",
+    }

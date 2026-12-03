@@ -6,7 +6,7 @@ from fastapi import Depends, HTTPException
 
 from app.core.config import settings
 from app.core.deps import get_current_user
-from app.models import GlobalRole, User
+from app.models import User
 
 
 def study_allowlist() -> set[str]:
@@ -32,28 +32,37 @@ def user_on_study_allowlist(user: User) -> bool:
 
 
 def require_study_access(user: User = Depends(get_current_user)) -> User:
-    """Allow only when module flag is on AND user is platform admin or allowlisted."""
+    """Allow only when module flag is on AND email is explicitly allowlisted.
+
+    Platform admin role alone is NOT enough — testers must be listed in
+    STUDY_TEST_ACCOUNT_EMAILS.
+    """
     if not study_module_on():
         raise HTTPException(status_code=403, detail="Interactive Learning is disabled")
-    if user.global_role == GlobalRole.platform_admin:
-        return user
+    allow = study_allowlist()
+    if not allow:
+        raise HTTPException(
+            status_code=403,
+            detail="Interactive Learning allowlist is empty — set STUDY_TEST_ACCOUNT_EMAILS",
+        )
     if user_on_study_allowlist(user):
         return user
-    raise HTTPException(status_code=403, detail="Interactive Learning access is restricted to test accounts")
+    raise HTTPException(
+        status_code=403,
+        detail="Interactive Learning access is restricted to explicitly allowlisted test administrators",
+    )
 
 
 def require_study_admin(user: User = Depends(require_study_access)) -> User:
-    """Studio / creation surfaces: platform admin or allowlisted tester."""
-    if user.global_role == GlobalRole.platform_admin or user_on_study_allowlist(user):
-        return user
-    raise HTTPException(status_code=403, detail="Learning Studio requires admin or allowlisted test access")
+    """Studio / creation surfaces: allowlisted test administrators only."""
+    return user
 
 
 def require_paid_generation(user: User = Depends(require_study_admin)) -> User:
     if not paid_generation_on():
         raise HTTPException(
             status_code=403,
-            detail="Paid AI generation is disabled until API keys are configured and a test budget is approved",
+            detail="Paid AI generation is disabled until a test budget is approved",
         )
     return user
 

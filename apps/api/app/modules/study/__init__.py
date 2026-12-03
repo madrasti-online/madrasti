@@ -40,8 +40,15 @@ from app.modules.study.access import (
     school_surfaces_on,
     study_allowlist,
     study_module_on,
+    user_on_study_allowlist,
 )
-from app.modules.study.duplicates import find_duplicates, index_content
+from app.modules.study.duplicates import duplicate_engine_status, find_duplicates, index_content
+from app.modules.study.embeddings import embedding_status
+from app.modules.study.generation import (
+    WizardPayload,
+    build_prompt_previews,
+    estimate_wizard_cost,
+)
 from app.modules.study import providers as provider_clients
 
 _UPLOAD_ROOT = Path(__file__).resolve().parents[3] / "uploads" / "study"
@@ -167,6 +174,15 @@ class JobEnqueueIn(BaseModel):
     payload: dict[str, Any] = Field(default_factory=dict)
 
 
+class JobEstimateIn(BaseModel):
+    curriculum_entry_id: int | None = None
+    payload: dict[str, Any] = Field(default_factory=dict)
+
+
+class JobRetryStepIn(BaseModel):
+    step_key: str = Field(min_length=1, max_length=64)
+
+
 def register(router: APIRouter) -> None:
     @router.get("/status")
     async def study_status(user: User = Depends(require_study_access)) -> dict:
@@ -174,7 +190,8 @@ def register(router: APIRouter) -> None:
             "module_enabled": study_module_on(),
             "paid_generation_enabled": paid_generation_on(),
             "school_surfaces_enabled": school_surfaces_on(),
-            "allowlisted": True,
+            "allowlisted": user_on_study_allowlist(user),
+            "allowlist_size": len(study_allowlist()),
             "is_platform_admin": user.global_role == GlobalRole.platform_admin,
             "categories": list(CATEGORIES),
             "age_bands": list(AGE_BANDS),
@@ -184,6 +201,14 @@ def register(router: APIRouter) -> None:
             "recraft_model": settings.study_recraft_model,
             "budget_usd": settings.study_generation_budget_usd,
             "duplicate_threshold": settings.study_duplicate_similarity_threshold,
+            "embeddings": embedding_status(),
+            "duplicates": duplicate_engine_status(),
+            "h5p_samples": [
+                "/h5p-content/sample-true-false",
+                "/h5p-content/sample-blanks",
+                "/h5p-content/sample-drag-text",
+                "/h5p-content/sample-matching",
+            ],
         }
 
     @router.get("/meta/public-flag")
@@ -642,19 +667,126 @@ def register(router: APIRouter) -> None:
         ).scalars().all()
         return [_job_out(j) for j in rows]
 
+    @router.post("/jobs/estimate")
+    async def estimate_job(
+        body: JobEstimateIn,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        try:
+            wizard = WizardPayload.model_validate(body.payload or {})
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"Invalid wizard payload: {e}") from e
+        curriculum: dict[str, Any] = {}
+        if body.curriculum_entry_id is not None:
+            entry = await db.get(StudyCurriculumEntry, body.curriculum_entry_id)
+            if not entry:
+                raise HTTPException(status_code=404, detail="Curriculum entry not found")
+            curriculum = {
+                "id": entry.id,
+                "title": entry.title,
+                "age_band": entry.age_band,
+                "category": entry.category,
+                "objectives": entry.objectives,
+                "topic": entry.topic,
+                "status": entry.status,
+            }
+        estimate = estimate_wizard_cost(wizard)
+        spent = (
+            await db.execute(select(func.coalesce(func.sum(StudyProviderUsage.cost_usd), 0)))
+        ).scalar() or 0
+        return {
+            "estimate": estimate,
+            "prompts": build_prompt_previews(curriculum=curriculum, wizard=wizard),
+            "budget_usd": settings.study_generation_budget_usd,
+            "spent_usd": float(spent),
+            "remaining_usd": max(0.0, float(settings.study_generation_budget_usd or 0) - float(spent)),
+            "paid_generation_enabled": paid_generation_on(),
+        }
+
+    @router.get("/jobs/{job_id}")
+    async def get_job(
+        job_id: int,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        job = await db.get(StudyGenerationJob, job_id)
+        if not job:
+            raise HTTPException(status_code=404, detail="Job not found")
+        steps = (
+            await db.execute(
+                select(StudyGenerationJobStep)
+                .where(StudyGenerationJobStep.job_id == job.id)
+                .order_by(StudyGenerationJobStep.id)
+            )
+        ).scalars().all()
+        out = _job_out(job)
+        out["steps"] = [
+            {
+                "id": s.id,
+                "step_key": s.step_key,
+                "status": s.status,
+                "attempt": s.attempt,
+                "log_text": s.log_text,
+                "result_json": s.result_json,
+            }
+            for s in steps
+        ]
+        out["result_json"] = job.result_json
+        out["payload_json"] = job.payload_json
+        return out
+
     @router.post("/jobs")
     async def enqueue_job(
         body: JobEnqueueIn,
         db: AsyncSession = Depends(get_db),
         user: User = Depends(require_paid_generation),
     ) -> dict:
+        if not settings.study_deepseek_api_key:
+            raise HTTPException(status_code=400, detail="DeepSeek API key is not configured")
+        if float(settings.study_generation_budget_usd or 0) <= 0:
+            raise HTTPException(
+                status_code=400,
+                detail="Generation budget is $0 — set STUDY_GENERATION_BUDGET_USD before enqueue",
+            )
+        try:
+            wizard = WizardPayload.model_validate(body.payload or {})
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"Invalid wizard payload: {e}") from e
+        if not wizard.budget_approved:
+            raise HTTPException(status_code=400, detail="Budget approval required before paid generation")
+        estimate = estimate_wizard_cost(wizard)
+        spent = (
+            await db.execute(select(func.coalesce(func.sum(StudyProviderUsage.cost_usd), 0)))
+        ).scalar() or 0
+        if float(spent) + float(estimate["total_usd"]) > float(settings.study_generation_budget_usd):
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"Estimated cost ${estimate['total_usd']:.4f} would exceed remaining budget "
+                    f"(spent=${float(spent):.4f}, budget=${settings.study_generation_budget_usd})"
+                ),
+            )
+        if body.curriculum_entry_id is not None:
+            entry = await db.get(StudyCurriculumEntry, body.curriculum_entry_id)
+            if not entry:
+                raise HTTPException(status_code=404, detail="Curriculum entry not found")
+            if entry.status != "approved":
+                raise HTTPException(status_code=400, detail="Curriculum entry must be approved before generation")
+        elif body.kind == "lesson" and not body.lesson_id:
+            raise HTTPException(
+                status_code=400,
+                detail="lesson jobs require curriculum_entry_id (approved) or an existing lesson_id",
+            )
+        payload = wizard.model_dump()
+        payload["estimated_cost_usd"] = estimate["total_usd"]
         job = StudyGenerationJob(
             job_uid=uuid.uuid4().hex,
             kind=body.kind,
             status="queued",
             curriculum_entry_id=body.curriculum_entry_id,
             lesson_id=body.lesson_id,
-            payload_json=json.dumps(body.payload, ensure_ascii=False),
+            payload_json=json.dumps(payload, ensure_ascii=False),
             created_by_user_id=user.id,
         )
         db.add(job)
@@ -663,7 +795,56 @@ def register(router: APIRouter) -> None:
             db.add(StudyGenerationJobStep(job_id=job.id, step_key=step, status="queued"))
         await db.commit()
         await db.refresh(job)
-        return _job_out(job)
+        out = _job_out(job)
+        out["estimate"] = estimate
+        return out
+
+    @router.post("/jobs/{job_id}/retry-step")
+    async def retry_job_step(
+        job_id: int,
+        body: JobRetryStepIn,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_paid_generation),
+    ) -> dict:
+        job = await db.get(StudyGenerationJob, job_id)
+        if not job:
+            raise HTTPException(status_code=404, detail="Job not found")
+        if job.status not in ("failed", "completed", "cancelled", "paused"):
+            raise HTTPException(status_code=400, detail=f"Cannot retry step while job is {job.status}")
+        steps = (
+            await db.execute(
+                select(StudyGenerationJobStep)
+                .where(StudyGenerationJobStep.job_id == job.id)
+                .order_by(StudyGenerationJobStep.id)
+            )
+        ).scalars().all()
+        keys = [s.step_key for s in steps]
+        if body.step_key not in keys:
+            raise HTTPException(status_code=404, detail=f"Unknown step {body.step_key}")
+        start = keys.index(body.step_key)
+        for s in steps[start:]:
+            s.status = "queued"
+            s.log_text = None
+            s.result_json = None
+        job.status = "queued"
+        job.error_message = None
+        job.finished_at = None
+        job.progress_pct = int((start / max(len(steps), 1)) * 100)
+        await db.commit()
+        await db.refresh(job)
+        out = _job_out(job)
+        out["steps"] = [
+            {
+                "id": s.id,
+                "step_key": s.step_key,
+                "status": s.status,
+                "attempt": s.attempt,
+                "log_text": s.log_text,
+                "result_json": s.result_json,
+            }
+            for s in steps
+        ]
+        return out
 
     @router.post("/jobs/{job_id}/{action}")
     async def job_action(
@@ -691,6 +872,15 @@ def register(router: APIRouter) -> None:
             job.error_message = None
             job.finished_at = None
             job.progress_pct = 0
+            steps = (
+                await db.execute(
+                    select(StudyGenerationJobStep).where(StudyGenerationJobStep.job_id == job.id)
+                )
+            ).scalars().all()
+            for s in steps:
+                s.status = "queued"
+                s.log_text = None
+                s.result_json = None
         else:
             raise HTTPException(status_code=400, detail=f"Cannot {action} job in status {job.status}")
         await db.commit()
@@ -792,6 +982,55 @@ def register(router: APIRouter) -> None:
             for r in rows
         ]
 
+    @router.get("/h5p/demo-lesson")
+    async def ensure_h5p_demo_lesson(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        """Ensure a durable lesson row exists for H5P lab result capture."""
+        slug = "h5p-lab-demo"
+        lesson = (await db.execute(select(StudyLesson).where(StudyLesson.slug == slug))).scalar_one_or_none()
+        if not lesson:
+            lesson = StudyLesson(
+                slug=slug,
+                title="مختبر H5P",
+                age_band="7-9",
+                category="الألعاب والمراجعة",
+                status="published",
+                current_version=1,
+                created_by_user_id=user.id,
+            )
+            db.add(lesson)
+            await db.flush()
+            db.add(
+                StudyLessonVersion(
+                    lesson_id=lesson.id,
+                    version=1,
+                    status="published",
+                    content_json=json.dumps(
+                        {
+                            "pages": [{"id": "p1", "text": "جرّب عينات H5P المضمّنة."}],
+                            "schemaVersion": "madrasti-study-1",
+                        },
+                        ensure_ascii=False,
+                    ),
+                    objectives="التحقق من تشغيل H5P وحفظ النتائج",
+                    created_by_user_id=user.id,
+                )
+            )
+            await db.commit()
+            await db.refresh(lesson)
+        return {
+            "id": lesson.id,
+            "slug": lesson.slug,
+            "samples": [
+                "/h5p-content/sample-true-false",
+                "/h5p-content/sample-blanks",
+                "/h5p-content/sample-drag-text",
+                "/h5p-content/sample-matching",
+            ],
+        }
+
     # ---------- Progress / attempts ----------
     @router.post("/attempts")
     async def save_attempt(
@@ -799,6 +1038,9 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(require_study_access),
     ) -> dict:
+        lesson = await db.get(StudyLesson, body.lesson_id)
+        if not lesson:
+            raise HTTPException(status_code=404, detail="Lesson not found")
         row = StudyAttempt(
             user_id=user.id,
             lesson_id=body.lesson_id,

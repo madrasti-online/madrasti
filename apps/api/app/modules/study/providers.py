@@ -118,6 +118,11 @@ async def recraft_generate_image(
     prompt: str,
     model: str | None = None,
     size: str | None = None,
+    n: int = 1,
+    style_id: str | None = None,
+    style_match: str | None = None,
+    random_seed: int | None = None,
+    image_format: str = "png",
 ) -> dict[str, Any]:
     """Generate image; caller downloads and persists bytes. Enforce paid gate outside."""
     base = settings.study_recraft_base_url.rstrip("/")
@@ -125,10 +130,18 @@ async def recraft_generate_image(
     payload: dict[str, Any] = {
         "prompt": prompt,
         "model": model or settings.study_recraft_model,
-        "n": 1,
+        "n": max(1, min(int(n or 1), 4)),
+        "response_format": "url",
+        "image_format": image_format,
     }
     if size:
         payload["size"] = size
+    if style_id:
+        payload["style_id"] = style_id
+    if style_match:
+        payload["style_match"] = style_match
+    if random_seed is not None:
+        payload["random_seed"] = int(random_seed)
     async with httpx.AsyncClient(timeout=timeout) as client:
         res = await client.post(
             f"{base}/images/generations",

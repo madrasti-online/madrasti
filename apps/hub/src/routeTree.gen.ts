@@ -40,6 +40,7 @@ import { Route as SchoolsSlugRouteImport } from './routes/schools.$slug'
 import { Route as StudyIndexRouteImport } from './routes/study.index'
 import { Route as StudyCreationRouteImport } from './routes/study.creation'
 import { Route as StudyCurriculumRouteImport } from './routes/study.curriculum'
+import { Route as StudyH5pDemoRouteImport } from './routes/study.h5p-demo'
 import { Route as StudyHomeworkRouteImport } from './routes/study.homework'
 import { Route as StudyLibraryRouteImport } from './routes/study.library'
 import { Route as StudyProgressRouteImport } from './routes/study.progress'
@@ -206,6 +207,11 @@ const StudyCurriculumRoute = StudyCurriculumRouteImport.update({
   path: '/curriculum',
   getParentRoute: () => StudyRoute,
 } as any)
+const StudyH5pDemoRoute = StudyH5pDemoRouteImport.update({
+  id: '/h5p-demo',
+  path: '/h5p-demo',
+  getParentRoute: () => StudyRoute,
+} as any)
 const StudyHomeworkRoute = StudyHomeworkRouteImport.update({
   id: '/homework',
   path: '/homework',
@@ -283,6 +289,7 @@ export interface FileRoutesByFullPath {
   '/schools/$slug': typeof SchoolsSlugRoute
   '/study/creation': typeof StudyCreationRouteWithChildren
   '/study/curriculum': typeof StudyCurriculumRoute
+  '/study/h5p-demo': typeof StudyH5pDemoRoute
   '/study/homework': typeof StudyHomeworkRoute
   '/study/library': typeof StudyLibraryRoute
   '/study/progress': typeof StudyProgressRoute
@@ -321,6 +328,7 @@ export interface FileRoutesByTo {
   '/register/tutor': typeof RegisterTutorRoute
   '/schools/$slug': typeof SchoolsSlugRoute
   '/study/curriculum': typeof StudyCurriculumRoute
+  '/study/h5p-demo': typeof StudyH5pDemoRoute
   '/study/homework': typeof StudyHomeworkRoute
   '/study/library': typeof StudyLibraryRoute
   '/study/progress': typeof StudyProgressRoute
@@ -365,6 +373,7 @@ export interface FileRoutesById {
   '/schools/$slug': typeof SchoolsSlugRoute
   '/study/creation': typeof StudyCreationRouteWithChildren
   '/study/curriculum': typeof StudyCurriculumRoute
+  '/study/h5p-demo': typeof StudyH5pDemoRoute
   '/study/homework': typeof StudyHomeworkRoute
   '/study/library': typeof StudyLibraryRoute
   '/study/progress': typeof StudyProgressRoute
@@ -410,6 +419,7 @@ export interface FileRouteTypes {
     | '/schools/$slug'
     | '/study/creation'
     | '/study/curriculum'
+    | '/study/h5p-demo'
     | '/study/homework'
     | '/study/library'
     | '/study/progress'
@@ -448,6 +458,7 @@ export interface FileRouteTypes {
     | '/register/tutor'
     | '/schools/$slug'
     | '/study/curriculum'
+    | '/study/h5p-demo'
     | '/study/homework'
     | '/study/library'
     | '/study/progress'
@@ -491,6 +502,7 @@ export interface FileRouteTypes {
     | '/schools/$slug'
     | '/study/creation'
     | '/study/curriculum'
+    | '/study/h5p-demo'
     | '/study/homework'
     | '/study/library'
     | '/study/progress'
@@ -753,6 +765,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudyCurriculumRouteImport
       parentRoute: typeof StudyRoute
     }
+    '/study/h5p-demo': {
+      id: '/study/h5p-demo'
+      path: '/h5p-demo'
+      fullPath: '/study/h5p-demo'
+      preLoaderRoute: typeof StudyH5pDemoRouteImport
+      parentRoute: typeof StudyRoute
+    }
     '/study/homework': {
       id: '/study/homework'
       path: '/homework'
@@ -910,6 +929,7 @@ const StudyCreationRouteWithChildren = StudyCreationRoute._addFileChildren(
 interface StudyRouteChildren {
   StudyCreationRoute: typeof StudyCreationRouteWithChildren
   StudyCurriculumRoute: typeof StudyCurriculumRoute
+  StudyH5pDemoRoute: typeof StudyH5pDemoRoute
   StudyHomeworkRoute: typeof StudyHomeworkRoute
   StudyLibraryRoute: typeof StudyLibraryRoute
   StudyProgressRoute: typeof StudyProgressRoute
@@ -920,6 +940,7 @@ interface StudyRouteChildren {
 const StudyRouteChildren: StudyRouteChildren = {
   StudyCreationRoute: StudyCreationRouteWithChildren,
   StudyCurriculumRoute: StudyCurriculumRoute,
+  StudyH5pDemoRoute: StudyH5pDemoRoute,
   StudyHomeworkRoute: StudyHomeworkRoute,
   StudyLibraryRoute: StudyLibraryRoute,
   StudyProgressRoute: StudyProgressRoute,

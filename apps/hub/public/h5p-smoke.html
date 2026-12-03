@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <title>H5P smoke</title>
+    <link rel="stylesheet" href="/h5p-standalone/styles/h5p.css" />
+    <style>
+      body { font-family: sans-serif; margin: 1rem; }
+      .row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+      button { padding: 0.5rem 0.75rem; }
+      #log { white-space: pre-wrap; font-size: 12px; background: #111; color: #0f0; padding: 0.75rem; min-height: 120px; }
+      #host { border: 1px solid #ccc; min-height: 280px; padding: 0.5rem; }
+    </style>
+  </head>
+  <body>
+    <h1>H5P smoke (no auth)</h1>
+    <div class="row">
+      <button data-path="/h5p-content/sample-true-false">true-false</button>
+      <button data-path="/h5p-content/sample-blanks">blanks</button>
+      <button data-path="/h5p-content/sample-drag-text">drag-text</button>
+      <button data-path="/h5p-content/sample-matching">matching</button>
+    </div>
+    <div id="host"></div>
+    <h2>xAPI log</h2>
+    <div id="log"></div>
+    <script type="module">
+      import { H5P as H5PStandalone } from '/h5p-standalone/main.bundle.js';
+      const host = document.getElementById('host');
+      const log = document.getElementById('log');
+      async function load(path) {
+        host.innerHTML = '';
+        log.textContent = 'loading ' + path + '\n';
+        await new H5PStandalone(host, {
+          h5pJsonPath: path,
+          frameJs: '/h5p-standalone/frame.bundle.js',
+          frameCss: '/h5p-standalone/styles/h5p.css',
+        });
+        log.textContent += 'loaded ok\n';
+        window.H5P?.externalDispatcher?.on('xAPI', (e) => {
+          log.textContent += JSON.stringify(e.data).slice(0, 400) + '\n';
+        });
+      }
+      document.querySelectorAll('button[data-path]').forEach((btn) => {
+        btn.addEventListener('click', () => load(btn.dataset.path));
+      });
+      load('/h5p-content/sample-true-false');
+    </script>
+  </body>
+</html>

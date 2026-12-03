@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { GuideButton, GuideDrawer } from "@/components/dash/GuideDrawer";
+import { GenerationWizard } from "@/components/study/GenerationWizard";
 import { studyApi } from "@/lib/study-api";
 
 const AGE_BANDS = ["4-6", "7-9", "10-12", "13-16"];
@@ -234,23 +235,8 @@ export function StudioCurriculum() {
 export function StudioGeneration() {
   return (
     <>
-      <PageTitle title="استوديو التوليد" description="توليد الدروس من بنود منهج معتمدة فقط" />
-      <div className="notice">
-        <AlertCircle size={18} />
-        <span>التوليد المدفوع عبر DeepSeek/Recraft متوقف حتى تضبط المفاتيح وتعتمد ميزانية الاختبار. لن يتم توليد 800 درس تلقائياً.</span>
-      </div>
-      <div className="panel mt-4">
-        <Button
-          onClick={() =>
-            void studyApi.jobs
-              .enqueue({ kind: "lesson", payload: {} })
-              .then(() => toast.success("تم إنشاء المهمة"))
-              .catch((e) => toast.error(e instanceof Error ? e.message : String(e)))
-          }
-        >
-          <Sparkles /> محاولة إضافة مهمة توليد
-        </Button>
-      </div>
+      <PageTitle title="استوديو التوليد" description="معالج توليد عربي من بنود منهج معتمدة — درس واحد بعد اعتماد الميزانية" />
+      <GenerationWizard />
     </>
   );
 }
@@ -468,12 +454,28 @@ export function StudioTemplates() {
     <>
       <PageTitle title="قوالب الأنشطة" description="H5P + مكوّنات مدرستي المخصصة">
         <GuideButton onClick={() => setGuide(true)} />
+        <Button asChild variant="outline">
+          <Link to="/study/h5p-demo">مختبر H5P</Link>
+        </Button>
       </PageTitle>
-      <div className="panel text-sm text-muted-foreground">اختر نوع النشاط عند إضافة نشاط لدرس من المكتبة أو المحرر.</div>
+      <div className="panel grid gap-2 text-sm">
+        <a className="underline" href="/h5p-content/sample-true-false/h5p.json" target="_blank" rel="noreferrer">
+          sample-true-false
+        </a>
+        <a className="underline" href="/h5p-content/sample-blanks/h5p.json" target="_blank" rel="noreferrer">
+          sample-blanks
+        </a>
+        <a className="underline" href="/h5p-content/sample-drag-text/h5p.json" target="_blank" rel="noreferrer">
+          sample-drag-text
+        </a>
+        <a className="underline" href="/h5p-content/sample-matching/h5p.json" target="_blank" rel="noreferrer">
+          sample-matching
+        </a>
+      </div>
       <GuideDrawer open={guide} onOpenChange={setGuide} title="قوالب الأنشطة" description="تغطية H5P والمخصص">
         <p>
-          القوالب المدعومة عبر H5P: اختيار من متعدد، صح/خطأ، سحب وإفلات، تعبئة فراغات، بطاقات، ذاكرة. الأنواع غير
-          المدعومة أصلاً في H5P تُنفَّذ كمكوّنات مخصصة في مشغّل مدرستي.
+          عينات H5P المضمّنة مع المكتبات: صح/خطأ، تعبئة فراغات، سحب كلمات، مطابقة. الأنواع غير المدعومة تُنفَّذ
+          كمخصّصة لاحقاً.
         </p>
       </GuideDrawer>
     </>

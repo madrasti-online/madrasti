@@ -1,0 +1,30 @@
+{
+  "taskDescription": "<p>طابق الكلمة مع معناها بسحب الإجابة الصحيحة.</p>\n",
+  "textField": "كبير = *ضخم*\nصغير = *ضئيل*\nسريع = *عاجل*\n",
+  "checkAnswer": "تحقق",
+  "tryAgain": "أعد المحاولة",
+  "showSolution": "أظهر الحل",
+  "dropZoneIndex": "منطقة إسقاط @index.",
+  "empty": "إسقاط @index فارغ.",
+  "contains": "منطقة الإسقاط @index تحتوي على السحب @draggable.",
+  "ariaDraggableIndex": "@index من @count.",
+  "tipLabel": "تلميح",
+  "correctText": "صحيح!",
+  "incorrectText": "خطأ!",
+  "resetDropTitle": "إعادة",
+  "resetDropDescription": "إعادة تعيين؟",
+  "grabbed": "تم الإمساك.",
+  "cancelledDragging": "ألغي السحب.",
+  "correctAnswer": "الإجابة الصحيحة",
+  "feedbackHeader": "ملاحظات",
+  "behaviour": {
+    "enableRetry": true,
+    "enableSolutionsButton": true,
+    "enableCheckButton": true,
+    "instantFeedback": false
+  },
+  "scoreBarLabel": "حصلت على :num من :total نقاط",
+  "a11yCheck": "تحقق",
+  "a11yShowSolution": "أظهر الحل",
+  "a11yRetry": "أعد المحاولة"
+}
