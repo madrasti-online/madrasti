@@ -1,4 +1,4 @@
-"""DeepSeek + Recraft clients. Paid generation stays gated separately."""
+"""DeepSeek + Recraft + Deepgram clients. Paid generation stays gated separately."""
 
 from __future__ import annotations
 
@@ -22,6 +22,13 @@ def _recraft_headers() -> dict[str, str]:
     if not key:
         raise ValueError("Recraft API key is not configured")
     return {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+
+
+def _deepgram_headers() -> dict[str, str]:
+    key = (settings.study_deepgram_api_key or "").strip()
+    if not key:
+        raise ValueError("Deepgram API key is not configured")
+    return {"Authorization": f"Token {key}"}
 
 
 async def deepseek_test_connection() -> dict[str, Any]:
@@ -159,3 +166,85 @@ async def download_bytes(url: str) -> bytes:
         res = await client.get(url)
         res.raise_for_status()
         return res.content
+
+
+async def deepgram_test_connection() -> dict[str, Any]:
+    """Verify Deepgram key. Nova-3 supports Arabic (`ar`). TTS has no Arabic voice — do not enable Arabic TTS."""
+    if not settings.study_deepgram_enabled and not settings.study_deepgram_api_key:
+        return {
+            "ok": False,
+            "detail": "Deepgram is not configured",
+            "stt_model": settings.study_deepgram_model,
+            "language": settings.study_deepgram_language,
+            "arabic_tts_supported": False,
+        }
+    base = settings.study_deepgram_base_url.rstrip("/")
+    timeout = settings.study_deepgram_timeout_seconds
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        res = await client.get(f"{base}/v1/projects", headers=_deepgram_headers())
+        if res.status_code in (401, 403):
+            return {"ok": False, "status": res.status_code, "detail": res.text[:500]}
+        if res.status_code >= 400:
+            # Some keys may lack projects scope — try models endpoint
+            res2 = await client.get(f"{base}/v1/models", headers=_deepgram_headers())
+            if res2.status_code >= 400:
+                return {"ok": False, "status": res2.status_code, "detail": res2.text[:500]}
+            return {
+                "ok": True,
+                "status": res2.status_code,
+                "stt_model": settings.study_deepgram_model,
+                "language": settings.study_deepgram_language,
+                "arabic_stt_supported": True,
+                "arabic_tts_supported": False,
+                "note": "Key accepted via /v1/models. Arabic TTS voices are not available — use manual audio uploads.",
+            }
+        return {
+            "ok": True,
+            "status": res.status_code,
+            "stt_model": settings.study_deepgram_model,
+            "language": settings.study_deepgram_language,
+            "arabic_stt_supported": True,
+            "arabic_tts_supported": False,
+            "note": "Nova-3 + language=ar for STT. No Arabic TTS voice in Deepgram catalog — retain manual uploads.",
+        }
+
+
+async def deepgram_transcribe_arabic(
+    audio_bytes: bytes,
+    *,
+    mime_type: str = "audio/webm",
+    model: str | None = None,
+    language: str | None = None,
+) -> dict[str, Any]:
+    """Speech-to-text only. Never invent pronunciation scores."""
+    if not settings.study_deepgram_enabled:
+        raise RuntimeError("Deepgram is disabled by administrator")
+    base = settings.study_deepgram_base_url.rstrip("/")
+    timeout = settings.study_deepgram_timeout_seconds
+    m = model or settings.study_deepgram_model
+    lang = language or settings.study_deepgram_language
+    params = {"model": m, "language": lang, "punctuate": "true", "smart_format": "true"}
+    headers = {**_deepgram_headers(), "Content-Type": mime_type}
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        res = await client.post(
+            f"{base}/v1/listen",
+            headers=headers,
+            params=params,
+            content=audio_bytes,
+        )
+        if res.status_code >= 400:
+            raise RuntimeError(f"Deepgram error {res.status_code}: {res.text[:500]}")
+        data = res.json()
+        alt = ((((data.get("results") or {}).get("channels") or [{}])[0].get("alternatives") or [{}])[0])
+        transcript = str(alt.get("transcript") or "")
+        confidence = alt.get("confidence")
+        words = alt.get("words") or []
+        return {
+            "transcript": transcript,
+            "confidence": confidence,
+            "words": words,
+            "model": m,
+            "language": lang,
+            "raw": data,
+            "assessment_note": "word_match_only — not phonetic pronunciation scoring",
+        }

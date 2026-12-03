@@ -6,6 +6,7 @@ import { AdminInvites } from "@/components/dash/AdminInvites";
 import { AdminApprovals } from "@/components/dash/AdminApprovals";
 import { SchoolOps } from "@/components/dash/SchoolOps";
 import { SchoolModules } from "@/components/dash/SchoolModules";
+import { SchoolInteractiveLearning } from "@/components/dash/SchoolInteractiveLearning";
 import { SchoolParents } from "@/components/dash/SchoolParents";
 import { SchoolJoinQr } from "@/components/dash/SchoolJoinQr";
 import { ParentLive } from "@/components/dash/ParentLive";
@@ -124,6 +125,14 @@ function PageView() {
     if (page === "account") return <ParentExtras page="account" />;
     if (page === "safeguarding") return <SafeguardingCases scope="school" />;
     if (page === "campaigns") return <MarketingCampaigns scope="school" />;
+    if (page === "ilOverview") return <SchoolInteractiveLearning page="overview" fullNav />;
+    if (page === "ilLibrary") return <SchoolInteractiveLearning page="library" fullNav />;
+    if (page === "ilBuilder") return <SchoolInteractiveLearning page="builder" fullNav />;
+    if (page === "ilHomework") return <SchoolInteractiveLearning page="homework" fullNav />;
+    if (page === "ilCurriculum") return <SchoolInteractiveLearning page="curriculum" fullNav />;
+    if (page === "ilMonitor") return <SchoolInteractiveLearning page="monitor" fullNav />;
+    if (page === "ilReports") return <SchoolInteractiveLearning page="reports" fullNav />;
+    if (page === "ilSubscription") return <SchoolInteractiveLearning page="subscription" fullNav />;
   }
 
   if (user.role === "school_teacher") {
@@ -134,6 +143,10 @@ function PageView() {
     if (page === "messages") return <SchoolStaff page="messages" />;
     if (page === "availability") return <ParentMeetingsPanel mode="school" />;
     if (page === "account") return <ParentExtras page="account" />;
+    if (page === "ilLibrary") return <SchoolInteractiveLearning page="library" />;
+    if (page === "ilBuilder") return <SchoolInteractiveLearning page="builder" />;
+    if (page === "ilHomework") return <SchoolInteractiveLearning page="homework" />;
+    if (page === "ilMonitor") return <SchoolInteractiveLearning page="monitor" />;
   }
 
   if (user.role === "school_assistant") {

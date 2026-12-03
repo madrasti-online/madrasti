@@ -73,7 +73,7 @@ function H5pDemoPage() {
             .catch((err) => toast.error(String(err)));
         });
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "H5P failed");
+        toast.error(e instanceof Error ? e.message : "تعذّر تحميل اللعبة");
       }
     })();
     return () => {
@@ -97,7 +97,7 @@ function H5pDemoPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-6" dir="rtl">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-extrabold">مختبر H5P</h1>
+        <h1 className="text-2xl font-extrabold">مختبر الألعاب</h1>
         <Button asChild variant="outline">
           <Link to="/study/creation">الاستوديو</Link>
         </Button>

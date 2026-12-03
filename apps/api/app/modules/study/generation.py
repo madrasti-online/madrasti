@@ -76,6 +76,8 @@ class WizardPayload(BaseModel):
     image_count: int = Field(default=1, ge=0, le=4)
     illustration_style: str = "قصص أطفال ملونة، أسلوب كتاب مدرسي عربي"
     character_consistency: bool = True
+    character_mode: Literal["auto", "specific", "none"] = "auto"
+    character_ids: list[int] = Field(default_factory=list)
     activities_enabled: bool = True
     activity_type: ActivityType = "true_false"
     activity_count: int = Field(default=1, ge=0, le=5)

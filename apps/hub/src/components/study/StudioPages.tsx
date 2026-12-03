@@ -15,6 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { GuideButton, GuideDrawer } from "@/components/dash/GuideDrawer";
 import { GenerationWizard } from "@/components/study/GenerationWizard";
+import { AssetPicker } from "@/components/study/AssetLibraryPages";
+import { StudioLessonFlow } from "@/components/study/StudioLessonFlow";
 import { studyApi } from "@/lib/study-api";
 
 const AGE_BANDS = ["4-6", "7-9", "10-12", "13-16"];
@@ -45,11 +47,13 @@ function PageTitle({ title, description, children }: { title: string; descriptio
 export function StudioDashboard() {
   const [lessons, setLessons] = useState<Record<string, unknown>[]>([]);
   const [curriculum, setCurriculum] = useState<Record<string, unknown>[]>([]);
+  const [monitor, setMonitor] = useState<Record<string, unknown> | null>(null);
   useEffect(() => {
-    void Promise.all([studyApi.lessons.list(), studyApi.curriculum.list()])
-      .then(([l, c]) => {
+    void Promise.all([studyApi.lessons.list(), studyApi.curriculum.list(), studyApi.admin.monitoring().catch(() => null)])
+      .then(([l, c, m]) => {
         setLessons(l);
         setCurriculum(c);
+        setMonitor(m);
       })
       .catch((e) => toast.error(String(e)));
   }, []);
@@ -75,6 +79,16 @@ export function StudioDashboard() {
           { label: "الدروس المُنشأة", value: lessons.length, note: "من أصل 800 درس مستهدف" },
           { label: "قيد المراجعة", value: review, note: "بانتظار الاعتماد البشري" },
           { label: "الدروس المنشورة", value: published, note: "في المكتبة" },
+          {
+            label: "اشتراكات نشطة",
+            value: Number(monitor?.subscriptions_active ?? 0),
+            note: `منتهية: ${Number(monitor?.subscriptions_expired ?? 0)}`,
+          },
+          {
+            label: "واجبات تفاعلية",
+            value: Number(monitor?.interactive_assignments ?? 0),
+            note: `ألعاب تالفة: ${Number(monitor?.broken_h5p_activities ?? 0)}`,
+          },
         ].map((s) => (
           <div className="stat-card" key={s.label}>
             <div className="stat-top">
@@ -288,70 +302,152 @@ export function StudioQueue() {
   );
 }
 
+function isTechDemoLesson(l: Record<string, unknown>) {
+  const slug = String(l.slug || "").toLowerCase();
+  const title = String(l.title || "");
+  return slug.includes("h5p") || slug.includes("demo") || title.includes("مختبر");
+}
+
 export function StudioLessons() {
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const load = () => void studyApi.lessons.list().then(setRows).catch((e) => toast.error(String(e)));
   useEffect(() => {
     load();
   }, []);
+  const statusLabel: Record<string, string> = {
+    draft: "مسودة",
+    review: "مراجعة",
+    approved: "معتمد",
+    published: "منشور",
+    archived: "مؤرشف",
+  };
+  const stories = rows.filter((l) => !isTechDemoLesson(l));
+  const demos = rows.filter((l) => isTechDemoLesson(l));
   return (
     <>
-      <PageTitle title="مكتبة الدروس" description="إدارة الدروس والإصدارات">
+      <PageTitle title="مكتبة الدروس" description="درس واحد = قصة كاملة + ألعاب مرتبطة">
         <Button asChild>
           <Link to="/study/creation/editor">محرر الدروس</Link>
         </Button>
       </PageTitle>
       <div className="library-grid">
-        {rows.map((l) => (
-          <article className="book" key={String(l.id)}>
-            <div className="book-info p-4">
-              <div className="mb-2 flex justify-between text-xs text-muted-foreground">
-                <span>{String(l.age_band)}</span>
-                <span>{String(l.status)}</span>
+        {stories.map((l) => {
+          const cover = String(l.cover_url || "");
+          return (
+            <article className="book" key={String(l.id)}>
+              <div className="cover">
+                {cover ? <img src={cover} alt="" /> : <div className="cover-fallback">{String(l.title || "?").slice(0, 1)}</div>}
               </div>
-              <h3 className="font-bold">{String(l.title)}</h3>
-              <p className="text-sm text-muted-foreground">{String(l.category)}</p>
-              <div className="book-footer mt-3 flex gap-2">
-                <Button size="sm" variant="outline" asChild>
-                  <Link to="/study/lesson/$id" params={{ id: String(l.id) }}>
-                    معاينة المشغّل
-                  </Link>
-                </Button>
-                {l.status === "approved" ? (
-                  <Button
-                    size="sm"
-                    onClick={() =>
-                      void studyApi.lessons
-                        .setStatus(Number(l.id), "published")
-                        .then(() => {
-                          toast.success("نُشر");
-                          load();
-                        })
-                        .catch((e) => toast.error(String(e)))
-                    }
-                  >
-                    نشر
-                  </Button>
-                ) : null}
-                {l.status === "draft" || l.status === "review" ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() =>
-                      void studyApi.lessons
-                        .setStatus(Number(l.id), l.status === "draft" ? "review" : "approved")
-                        .then(load)
-                        .catch((e) => toast.error(String(e)))
-                    }
-                  >
-                    {l.status === "draft" ? "إلى المراجعة" : "اعتماد"}
-                  </Button>
-                ) : null}
+              <div className="book-title-block">
+                <h3 title={String(l.title)}>{String(l.title)}</h3>
               </div>
-            </div>
-          </article>
-        ))}
+              <div className="book-info">
+                <p className="text-xs text-muted-foreground">{String(l.category || "—")}</p>
+                <div className="mb-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
+                  <span>الفئة العمرية: {String(l.age_band || "—")}</span>
+                  <span>صفحات: {Number(l.page_count || 0)}</span>
+                  <span>ألعاب: {Number(l.activity_count || 0)}</span>
+                  <span>{l.estimated_minutes ? `${l.estimated_minutes} د` : "مدة —"}</span>
+                  <span>{statusLabel[String(l.status)] || String(l.status)}</span>
+                </div>
+                <div className="book-footer">
+                  <Button size="sm" variant="outline" asChild>
+                    <a href={`/study/creation/editor?lesson=${l.id}`}>تعديل</a>
+                  </Button>
+                  <Button size="sm" variant="outline" asChild>
+                    <Link to="/study/lesson/$id" params={{ id: String(l.id) }}>
+                      معاينة
+                    </Link>
+                  </Button>
+                  {l.status === "approved" ? (
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        void studyApi.lessons
+                          .setStatus(Number(l.id), "published")
+                          .then(() => {
+                            toast.success("نُشر الدرس كاملاً");
+                            load();
+                          })
+                          .catch((e) => toast.error(String(e)))
+                      }
+                    >
+                      نشر
+                    </Button>
+                  ) : null}
+                  {l.status === "draft" ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        void studyApi.lessons
+                          .setStatus(Number(l.id), "review")
+                          .then(load)
+                          .catch((e) => toast.error(String(e)))
+                      }
+                    >
+                      إرسال للمراجعة
+                    </Button>
+                  ) : null}
+                  {l.status === "review" ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        void studyApi.lessons
+                          .setStatus(Number(l.id), "approved")
+                          .then(load)
+                          .catch((e) => toast.error(String(e)))
+                      }
+                    >
+                      اعتماد
+                    </Button>
+                  ) : null}
+                  {l.status === "published" ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        void studyApi.lessons
+                          .setStatus(Number(l.id), "archived")
+                          .then(load)
+                          .catch((e) => toast.error(String(e)))
+                      }
+                    >
+                      إيقاف النشر
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            </article>
+          );
+        })}
       </div>
+      {!stories.length ? <p className="text-sm text-muted-foreground mt-3">لا دروس قصصية بعد.</p> : null}
+      {demos.length ? (
+        <div className="mt-8 space-y-3">
+          <h2 className="text-lg font-bold">تجارب تقنية (ليست دروساً قصصية)</h2>
+          <div className="library-grid">
+            {demos.map((l) => (
+              <article className="book" key={`demo-${String(l.id)}`}>
+                <div className="book-title-block">
+                  <h3 title={String(l.title)}>{String(l.title)}</h3>
+                </div>
+                <div className="book-info">
+                  <p className="text-xs text-muted-foreground">مختبر / عينة — منفصل عن مكتبة القصص</p>
+                  <div className="book-footer">
+                    <Button size="sm" variant="outline" asChild>
+                      <Link to="/study/lesson/$id" params={{ id: String(l.id) }}>
+                        فتح
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }
@@ -364,6 +460,8 @@ export function StudioEditor() {
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [pageText, setPageText] = useState("");
   const [objectives, setObjectives] = useState("");
+  const [pickedAsset, setPickedAsset] = useState<Record<string, unknown> | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
   useEffect(() => {
     void studyApi.curriculum
       .list({ status: "approved" })
@@ -384,100 +482,370 @@ export function StudioEditor() {
         pages: pageText ? [{ id: "p1", text: pageText }] : [],
       });
       toast.success(`تم إنشاء الدرس #${lesson.id}`);
-      window.location.href = `/study/creation/lessons`;
+      window.location.href = `/study/creation/editor?lesson=${lesson.id}`;
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
   };
   return (
     <>
-      <PageTitle title="محرر الدروس" description="إنشاء درس من بند منهج معتمد" />
-      <div className="panel grid gap-3 md:grid-cols-2">
-        <label className="text-sm md:col-span-2">
-          بند المنهج المعتمد
-          <select
-            className="mt-1 w-full rounded-md border px-3 py-2"
-            value={entryId}
-            onChange={(e) => setEntryId(e.target.value ? Number(e.target.value) : "")}
-          >
-            <option value="">—</option>
-            {curriculum.map((c) => (
-              <option key={String(c.id)} value={Number(c.id)}>
-                {String(c.lesson_code)} — {String(c.title)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-sm">
-          عنوان الدرس
-          <input className="mt-1 w-full rounded-md border px-3 py-2" value={title} onChange={(e) => setTitle(e.target.value)} />
-        </label>
-        <label className="text-sm">
-          الفئة
-          <select className="mt-1 w-full rounded-md border px-3 py-2" value={age} onChange={(e) => setAge(e.target.value)}>
-            {AGE_BANDS.map((a) => (
-              <option key={a} value={a}>
-                {a}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-sm">
-          التصنيف
-          <select className="mt-1 w-full rounded-md border px-3 py-2" value={category} onChange={(e) => setCategory(e.target.value)}>
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-sm md:col-span-2">
-          الأهداف
-          <textarea className="mt-1 w-full rounded-md border px-3 py-2" rows={2} value={objectives} onChange={(e) => setObjectives(e.target.value)} />
-        </label>
-        <label className="text-sm md:col-span-2">
-          نص الصفحة
-          <textarea className="mt-1 w-full rounded-md border px-3 py-2" rows={4} value={pageText} onChange={(e) => setPageText(e.target.value)} />
-        </label>
-        <Button disabled={!title.trim() || !entryId} onClick={() => void save()}>
-          حفظ المسودة
+      <PageTitle title="محرر الدروس الموحد" description="إدارة الصفحات والألعاب المرتبطة في درس واحد">
+        <Button variant="outline" onClick={() => setShowCreate((v) => !v)}>
+          {showCreate ? "إخفاء الإنشاء" : "إنشاء درس جديد"}
         </Button>
-      </div>
+      </PageTitle>
+      <StudioLessonFlow />
+      {showCreate ? (
+        <div className="panel mt-4 grid gap-3 md:grid-cols-2">
+          <h2 className="md:col-span-2 font-bold">إنشاء درس من بند منهج معتمد</h2>
+          <label className="text-sm md:col-span-2">
+            بند المنهج المعتمد
+            <select
+              className="mt-1 w-full rounded-md border px-3 py-2"
+              value={entryId}
+              onChange={(e) => setEntryId(e.target.value ? Number(e.target.value) : "")}
+            >
+              <option value="">—</option>
+              {curriculum.map((c) => (
+                <option key={String(c.id)} value={Number(c.id)}>
+                  {String(c.lesson_code)} — {String(c.title)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm">
+            عنوان الدرس
+            <input className="mt-1 w-full rounded-md border px-3 py-2" value={title} onChange={(e) => setTitle(e.target.value)} />
+          </label>
+          <label className="text-sm">
+            الفئة
+            <select className="mt-1 w-full rounded-md border px-3 py-2" value={age} onChange={(e) => setAge(e.target.value)}>
+              {AGE_BANDS.map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm">
+            التصنيف
+            <select className="mt-1 w-full rounded-md border px-3 py-2" value={category} onChange={(e) => setCategory(e.target.value)}>
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm md:col-span-2">
+            الأهداف
+            <textarea className="mt-1 w-full rounded-md border px-3 py-2" rows={2} value={objectives} onChange={(e) => setObjectives(e.target.value)} />
+          </label>
+          <label className="text-sm md:col-span-2">
+            نص الصفحة
+            <textarea className="mt-1 w-full rounded-md border px-3 py-2" rows={4} value={pageText} onChange={(e) => setPageText(e.target.value)} />
+          </label>
+          <div className="md:col-span-2 space-y-2">
+            <div className="text-sm font-medium">إدراج أيقونة من المكتبة</div>
+            <AssetPicker
+              onPick={(a) => {
+                setPickedAsset(a);
+                toast.success(`تم اختيار: ${String(a.name_ar)}`);
+              }}
+            />
+            {pickedAsset ? (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={String(pickedAsset.public_url)} alt="" className="h-10 w-10 object-contain" />
+                {String(pickedAsset.name_ar)} · {String(pickedAsset.asset_uid)}
+              </div>
+            ) : null}
+          </div>
+          <Button disabled={!title.trim() || !entryId} onClick={() => void save()}>
+            حفظ المسودة
+          </Button>
+        </div>
+      ) : null}
     </>
   );
 }
 
 export function StudioTemplates() {
   const [guide, setGuide] = useState(false);
+  const [rows, setRows] = useState<Record<string, unknown>[]>([]);
+  const [busy, setBusy] = useState(false);
+  const load = () =>
+    void studyApi.templates
+      .list()
+      .then(setRows)
+      .catch((e) => toast.error(String(e)));
+  useEffect(() => {
+    load();
+  }, []);
+  const seed = async () => {
+    setBusy(true);
+    try {
+      const r = await studyApi.templates.seed();
+      toast.success(`القوالب: +${r.created} · تحديث ${r.updated}`);
+      load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const importPack = async () => {
+    setBusy(true);
+    try {
+      const r = await studyApi.import.templateSeed();
+      toast.success(`استيراد: ${(r.imported as unknown[])?.length || 0} دروس · تخطي ${(r.skipped as unknown[])?.length || 0}`);
+      load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const statusLabel: Record<string, string> = { active: "نشط", disabled: "معطّل", archived: "مؤرشف" };
   return (
     <>
-      <PageTitle title="قوالب الأنشطة" description="H5P + مكوّنات مدرستي المخصصة">
+      <PageTitle title="قوالب الألعاب" description="سجل القوالب الدائم — المحتوى منفصل عن التنفيذ">
         <GuideButton onClick={() => setGuide(true)} />
-        <Button asChild variant="outline">
-          <Link to="/study/h5p-demo">مختبر H5P</Link>
+        <Button variant="outline" disabled={busy} onClick={() => void seed()}>
+          مزامنة القوالب
+        </Button>
+        <Button disabled={busy} onClick={() => void importPack()}>
+          استيراد الحزمة المرجعية
         </Button>
       </PageTitle>
-      <div className="panel grid gap-2 text-sm">
-        <a className="underline" href="/h5p-content/sample-true-false/h5p.json" target="_blank" rel="noreferrer">
-          sample-true-false
-        </a>
-        <a className="underline" href="/h5p-content/sample-blanks/h5p.json" target="_blank" rel="noreferrer">
-          sample-blanks
-        </a>
-        <a className="underline" href="/h5p-content/sample-drag-text/h5p.json" target="_blank" rel="noreferrer">
-          sample-drag-text
-        </a>
-        <a className="underline" href="/h5p-content/sample-matching/h5p.json" target="_blank" rel="noreferrer">
-          sample-matching
-        </a>
+      <div className="panel grid gap-3 md:grid-cols-2 text-sm">
+        {rows.map((t) => (
+          <div key={String(t.template_uid)} className="rounded-xl border p-3 space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="font-semibold">{String(t.title_ar)}</div>
+                <div className="text-xs text-muted-foreground">
+                  {String(t.template_uid)} · {String(t.activity_type)} · {String(t.grading)}
+                </div>
+              </div>
+              <span className="text-xs rounded-full border px-2 py-0.5">{statusLabel[String(t.status)] || String(t.status)}</span>
+            </div>
+            <p className="text-xs text-muted-foreground">{String(t.description_ar || "")}</p>
+            <div className="text-[11px] text-muted-foreground">
+              {String(t.category)} · v{String(t.version)} · {Array.isArray(t.requirements) && t.requirements.length ? `متطلبات: ${(t.requirements as string[]).join("، ")}` : "بدون وسائط إلزامية"}
+            </div>
+            <div className="flex gap-2">
+              {String(t.status) !== "archived" ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    void studyApi.templates
+                      .patch(String(t.template_uid), {
+                        status: String(t.status) === "disabled" ? "active" : "disabled",
+                      })
+                      .then(load)
+                      .catch((e) => toast.error(String(e)))
+                  }
+                >
+                  {String(t.status) === "disabled" ? "تفعيل" : "تعطيل"}
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        ))}
+        {!rows.length ? <p className="text-sm text-muted-foreground md:col-span-2">لا قوالب بعد — اضغط مزامنة القوالب.</p> : null}
       </div>
-      <GuideDrawer open={guide} onOpenChange={setGuide} title="قوالب الأنشطة" description="تغطية H5P والمخصص">
+      <GuideDrawer open={guide} onOpenChange={setGuide} title="قوالب الألعاب" description="السجل الدائم">
         <p>
-          عينات H5P المضمّنة مع المكتبات: صح/خطأ، تعبئة فراغات، سحب كلمات، مطابقة. الأنواع غير المدعومة تُنفَّذ
-          كمخصّصة لاحقاً.
+          عشرون قالباً قابلاً لإعادة الاستخدام. DeepSeek يولّد بيانات منظمة لهذه القوالب فقط، وليس شيفرة ألعاب جديدة.
+          أنشطة الصوت/الفيديو تبقى معطّلة حتى اعتماد الوسائط. Deepgram يُستخدم للنسخ النصي فقط وليس لتقييم النطق الصوتي.
         </p>
       </GuideDrawer>
+    </>
+  );
+}
+
+export function StudioVisualTeaching() {
+  const [rows, setRows] = useState<Record<string, unknown>[]>([]);
+  const [roles, setRoles] = useState<Record<string, unknown> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [guide, setGuide] = useState(false);
+  const load = () => {
+    void studyApi.visualTemplates.list().then(setRows).catch((e) => toast.error(String(e)));
+    void studyApi.grammarRoles().then(setRoles).catch(() => null);
+  };
+  useEffect(() => {
+    load();
+  }, []);
+  const grammar = (roles?.grammar || {}) as Record<string, { label?: string; color?: string }>;
+  return (
+    <>
+      <PageTitle title="قوالب الشرح المرئي" description="قوالب دائمة للتعريفات والأمثلة والإعراب — منفصلة عن قوالب الألعاب">
+        <GuideButton onClick={() => setGuide(true)} />
+        <Button
+          variant="outline"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            void studyApi.visualTemplates
+              .seed()
+              .then((r) => {
+                toast.success(`قوالب: +${r.created} · تحديث ${r.updated}`);
+                load();
+              })
+              .catch((e) => toast.error(String(e)))
+              .finally(() => setBusy(false));
+          }}
+        >
+          مزامنة القوالب
+        </Button>
+        <Button
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            void studyApi.import
+              .visualTeaching()
+              .then((r) => {
+                const n = (r.imported as unknown[])?.length || 0;
+                toast.success(n ? `تم استيراد ${n} مسودة` : "موجود مسبقاً — بدون تكرار");
+                load();
+              })
+              .catch((e) => toast.error(String(e)))
+              .finally(() => setBusy(false));
+          }}
+        >
+          استيراد الأمثلة الثمانية
+        </Button>
+      </PageTitle>
+      <div className="panel mb-4">
+        <h3 className="font-bold mb-2">ألوان النحو المركزية</h3>
+        <div className="flex flex-wrap gap-3 text-sm">
+          {Object.entries(grammar).map(([id, meta]) => (
+            <span key={id} className="inline-flex items-center gap-2 rounded-full border px-3 py-1">
+              <span className="inline-block h-3 w-3 rounded-full" style={{ background: String(meta.color) }} />
+              {String(meta.label || id)}
+            </span>
+          ))}
+          {!Object.keys(grammar).length ? <span className="text-muted-foreground">حمّل الألوان من الخادم…</span> : null}
+        </div>
+      </div>
+      <div className="panel grid gap-3 md:grid-cols-2 text-sm">
+        {rows.map((t) => (
+          <div key={String(t.template_uid)} className="rounded-xl border p-3 space-y-1">
+            <div className="font-semibold">{String(t.title_ar)}</div>
+            <div className="text-xs text-muted-foreground">
+              {String(t.template_uid)} · {String(t.category)} · v{String(t.version)}
+            </div>
+            <p className="text-xs text-muted-foreground">{String(t.description_ar || "")}</p>
+          </div>
+        ))}
+        {!rows.length ? <p className="text-muted-foreground md:col-span-2">لا قوالب بعد — اضغط مزامنة.</p> : null}
+      </div>
+      <GuideDrawer open={guide} onOpenChange={setGuide} title="الشرح المرئي">
+        <p>
+          DeepSeek يولّد بيانات منظمة (تعريفات، أمثلة، أدوار نحوية) فقط. القالب الدائم يعرض البطاقات والألوان. لا يُستنتج الدور النحوي من النص.
+          الصور إلزامية للقوالب المصوّرة — لا نشر صامت بدون صورة.
+        </p>
+      </GuideDrawer>
+    </>
+  );
+}
+
+export function StudioVocabulary() {
+  const [rows, setRows] = useState<Record<string, unknown>[]>([]);
+  const [q, setQ] = useState("");
+  const [word, setWord] = useState("");
+  const [meaning, setMeaning] = useState("");
+  const load = () =>
+    void studyApi.vocabulary
+      .list({ q: q || undefined })
+      .then(setRows)
+      .catch((e) => toast.error(String(e)));
+  useEffect(() => {
+    load();
+  }, []);
+  return (
+    <>
+      <PageTitle title="مكتبة المفردات" description="إدخالات دائمة قابلة لإعادة الاستخدام عبر الدروس" />
+      <div className="panel mb-4 grid gap-3 md:grid-cols-3">
+        <input className="rounded-md border px-3 py-2 text-sm" placeholder="بحث" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Button variant="outline" onClick={load}>
+          بحث
+        </Button>
+      </div>
+      <div className="panel mb-4 grid gap-3 md:grid-cols-3">
+        <input className="rounded-md border px-3 py-2 text-sm" placeholder="الكلمة" value={word} onChange={(e) => setWord(e.target.value)} />
+        <input className="rounded-md border px-3 py-2 text-sm" placeholder="المعنى" value={meaning} onChange={(e) => setMeaning(e.target.value)} />
+        <Button
+          disabled={!word.trim()}
+          onClick={() =>
+            void studyApi.vocabulary
+              .create({ word, word_vocalised: word, meaning_ar: meaning, status: "draft" })
+              .then(() => {
+                toast.success("أُضيفت المفردة");
+                setWord("");
+                setMeaning("");
+                load();
+              })
+              .catch((e) => toast.error(String(e)))
+          }
+        >
+          إضافة مسودة
+        </Button>
+      </div>
+      <div className="panel overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b text-muted-foreground">
+              <th className="p-2 text-start">الكلمة</th>
+              <th className="p-2 text-start">المعنى</th>
+              <th className="p-2 text-start">العمر</th>
+              <th className="p-2 text-start">الحالة</th>
+              <th className="p-2 text-start">إجراء</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={String(r.id)} className="border-b">
+                <td className="p-2 font-semibold">{String(r.word_vocalised || r.word)}</td>
+                <td className="p-2">{String(r.meaning_ar || "—")}</td>
+                <td className="p-2">{String(r.age_band || "—")}</td>
+                <td className="p-2">{String(r.status)}</td>
+                <td className="p-2">
+                  {r.status !== "approved" ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        void studyApi.vocabulary
+                          .setStatus(Number(r.id), "approved")
+                          .then(load)
+                          .catch((e) => toast.error(String(e)))
+                      }
+                    >
+                      اعتماد
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        void studyApi.vocabulary
+                          .setStatus(Number(r.id), "archived")
+                          .then(load)
+                          .catch((e) => toast.error(String(e)))
+                      }
+                    >
+                      أرشفة
+                    </Button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }
@@ -490,10 +858,11 @@ export function StudioMedia() {
   }, []);
   return (
     <>
-      <PageTitle title="الشخصيات والوسائط" description="رفع صور وحزم H5P وحفظها باستمرار" />
+      <PageTitle title="الشخصيات والوسائط" description="استخدم القوائم الفرعية: الأيقونات، الشخصيات، الصور، الأصوات" />
       <div className="panel space-y-3">
+        <p className="text-sm text-muted-foreground">للاستيراد التقني للألعاب استخدم «استيراد لعبة» أو الإعدادات المتقدمة.</p>
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm">
-          <Upload size={16} /> رفع حزمة H5P
+          <Upload size={16} /> استيراد لعبة
           <input
             type="file"
             accept=".h5p,.zip"
@@ -504,7 +873,7 @@ export function StudioMedia() {
               void studyApi.h5p
                 .upload(f)
                 .then(() => {
-                  toast.success("تم رفع H5P");
+                  toast.success("تم استيراد اللعبة");
                   load();
                 })
                 .catch((err) => toast.error(String(err)));
@@ -514,7 +883,7 @@ export function StudioMedia() {
         <ul className="space-y-2 text-sm">
           {pkgs.map((p) => (
             <li key={String(p.id)} className="rounded-lg border p-2">
-              {String(p.title)} — <span dir="ltr">{String(p.url)}</span>
+              {String(p.title)}
             </li>
           ))}
         </ul>
@@ -600,15 +969,20 @@ export function StudioProviders() {
   const [settings, setSettings] = useState<Record<string, unknown> | null>(null);
   const [deepseekKey, setDeepseekKey] = useState("");
   const [recraftKey, setRecraftKey] = useState("");
+  const [deepgramKey, setDeepgramKey] = useState("");
+  const [guide, setGuide] = useState(false);
   const load = () => void studyApi.providers.settings().then(setSettings).catch((e) => toast.error(String(e)));
   useEffect(() => {
     load();
   }, []);
   const deepseek = (settings?.deepseek || {}) as Record<string, unknown>;
   const recraft = (settings?.recraft || {}) as Record<string, unknown>;
+  const deepgram = (settings?.deepgram || {}) as Record<string, unknown>;
   return (
     <>
-      <PageTitle title="إعدادات الذكاء الاصطناعي" description="المفاتيح تُحفظ في الخادم فقط" />
+      <PageTitle title="إعدادات الذكاء الاصطناعي" description="DeepSeek · Recraft · Deepgram — المفاتيح على الخادم فقط">
+        <GuideButton onClick={() => setGuide(true)} />
+      </PageTitle>
       <div className="grid gap-4 md:grid-cols-2">
         <section className="panel space-y-3">
           <h2 className="font-bold">DeepSeek</h2>
@@ -674,11 +1048,65 @@ export function StudioProviders() {
             </Button>
           </div>
         </section>
+        <section className="panel space-y-3 md:col-span-2">
+          <h2 className="font-bold">Deepgram (نسخ صوت → نص)</h2>
+          <p className="text-xs text-muted-foreground">
+            المفتاح: {String(deepgram.api_key_masked || "غير مضبوط")} · {String(deepgram.model || "nova-3")} · {String(deepgram.language || "ar")}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            STT عربي مدعوم. TTS عربي غير متوفر في كتالوج Deepgram — استخدم رفع الصوت اليدوي.
+          </p>
+          <div className="flex items-center gap-3">
+            <span className="text-sm">تفعيل</span>
+            <Switch
+              checked={Boolean(deepgram.enabled)}
+              onCheckedChange={(v) =>
+                void studyApi.providers
+                  .save({ deepgram_enabled: v })
+                  .then(load)
+                  .catch((e) => toast.error(String(e)))
+              }
+            />
+          </div>
+          <input className="w-full rounded-md border px-3 py-2 text-sm md:max-w-md" type="password" placeholder="API key" value={deepgramKey} onChange={(e) => setDeepgramKey(e.target.value)} />
+          <div className="flex gap-2">
+            <Button
+              onClick={() =>
+                void studyApi.providers
+                  .save({ deepgram_api_key: deepgramKey, deepgram_model: "nova-3", deepgram_language: "ar" })
+                  .then(() => {
+                    toast.success("حُفظ");
+                    setDeepgramKey("");
+                    load();
+                  })
+                  .catch((e) => toast.error(String(e)))
+              }
+            >
+              حفظ
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() =>
+                void studyApi.providers
+                  .testDeepgram()
+                  .then((r) => toast[r.ok ? "success" : "error"](JSON.stringify(r)))
+                  .catch((e) => toast.error(String(e)))
+              }
+            >
+              اختبار الاتصال
+            </Button>
+          </div>
+        </section>
       </div>
       <div className="notice mt-4">
         <AlertCircle size={18} />
         <span>التوليد المدفوع: {settings?.paid_generation_enabled ? "مفعّل" : "متوقف"} — لن يُشغَّل حتى تعتمد الميزانية.</span>
       </div>
+      <GuideDrawer open={guide} onOpenChange={setGuide} title="مزوّدو الذكاء الاصطناعي">
+        <p>
+          Deepgram يحوّل كلام الطالب إلى نص عربي للمقارنة مع النص التعليمي. لا يُستخدم كمحرّك تقييم نطق صوتي ولا تُولَّد درجات نطق اصطناعية.
+        </p>
+      </GuideDrawer>
     </>
   );
 }

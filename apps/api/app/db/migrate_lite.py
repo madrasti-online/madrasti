@@ -75,6 +75,8 @@ async def ensure_invite_columns(conn: AsyncConnection) -> None:
             hr_org_alters.append("ADD COLUMN school_paypal_secret VARCHAR(255) NULL")
         if "hr_expiry_notified" not in org_cols:
             hr_org_alters.append("ADD COLUMN hr_expiry_notified VARCHAR(64) NULL")
+        if "il_expiry_notified" not in org_cols:
+            hr_org_alters.append("ADD COLUMN il_expiry_notified VARCHAR(64) NULL")
         if "teacher_pay_months_json" not in org_cols:
             hr_org_alters.append("ADD COLUMN teacher_pay_months_json TEXT NULL")
         for clause in hr_org_alters:
@@ -398,3 +400,291 @@ async def ensure_invite_columns(conn: AsyncConnection) -> None:
             )
         except Exception:
             pass
+    if hw_cols and "interactive_items_json" not in hw_cols:
+        await conn.execute(text("ALTER TABLE homework_assignments ADD COLUMN interactive_items_json TEXT NULL"))
+    if hw_cols and "attempt_limit" not in hw_cols:
+        await conn.execute(text("ALTER TABLE homework_assignments ADD COLUMN attempt_limit INT NULL"))
+    if hw_cols and "release_at" not in hw_cols:
+        await conn.execute(text("ALTER TABLE homework_assignments ADD COLUMN release_at DATETIME NULL"))
+
+    lesson_cols = await _existing_columns(conn, "study_lessons")
+    if lesson_cols:
+        for col, ddl in (
+            ("description", "TEXT NULL"),
+            ("proficiency", "VARCHAR(64) NULL"),
+            ("difficulty", "VARCHAR(32) NULL"),
+            ("estimated_minutes", "INT NULL"),
+            ("tags_json", "TEXT NULL"),
+        ):
+            if col not in lesson_cols:
+                await conn.execute(text(f"ALTER TABLE study_lessons ADD COLUMN {col} {ddl}"))
+
+    act_cols = await _existing_columns(conn, "study_activities")
+    if act_cols:
+        for col, ddl in (
+            ("description", "TEXT NULL"),
+            ("standalone_available", "TINYINT(1) NOT NULL DEFAULT 0"),
+            ("depends_on_lesson", "TINYINT(1) NOT NULL DEFAULT 1"),
+            ("estimated_minutes", "INT NULL"),
+        ):
+            if col not in act_cols:
+                await conn.execute(text(f"ALTER TABLE study_activities ADD COLUMN {col} {ddl}"))
+
+    cur_cols = await _existing_columns(conn, "study_school_curricula")
+    if cur_cols:
+        for col, ddl in (
+            ("academic_year", "VARCHAR(32) NULL"),
+            ("age_band", "VARCHAR(32) NULL"),
+            ("class_group_id", "INT NULL"),
+            ("weeks_json", "TEXT NULL"),
+        ):
+            if col not in cur_cols:
+                await conn.execute(text(f"ALTER TABLE study_school_curricula ADD COLUMN {col} {ddl}"))
+
+    asg_cols = await _existing_columns(conn, "study_assignments")
+    if asg_cols:
+        for col, ddl in (
+            ("description", "TEXT NULL"),
+            ("items_json", "TEXT NULL"),
+            ("status", "VARCHAR(32) NOT NULL DEFAULT 'draft'"),
+            ("release_at", "DATETIME NULL"),
+            ("attempt_limit", "INT NULL"),
+            ("audience_json", "TEXT NULL"),
+        ):
+            if col not in asg_cols:
+                await conn.execute(text(f"ALTER TABLE study_assignments ADD COLUMN {col} {ddl}"))
+        # lesson_id became nullable for composite homework
+        try:
+            await conn.execute(text("ALTER TABLE study_assignments MODIFY COLUMN lesson_id INT NULL"))
+        except Exception:
+            pass
+
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS study_item_progress (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              organisation_id INT NOT NULL,
+              assignment_id INT NOT NULL,
+              student_user_id INT NOT NULL,
+              item_key VARCHAR(64) NOT NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'not_started',
+              score INT NULL,
+              max_score INT NULL,
+              attempts INT NOT NULL DEFAULT 0,
+              result_json TEXT NULL,
+              completed_at DATETIME NULL,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_study_item_progress (assignment_id, student_user_id, item_key),
+              INDEX ix_study_item_progress_org (organisation_id),
+              INDEX ix_study_item_progress_asg (assignment_id),
+              INDEX ix_study_item_progress_user (student_user_id)
+            )
+            """
+        )
+    )
+
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS study_characters (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              character_uid VARCHAR(64) NOT NULL,
+              name_ar VARCHAR(100) NOT NULL,
+              age INT NOT NULL,
+              description_ar TEXT NULL,
+              personality_ar TEXT NULL,
+              facial_features_ar TEXT NULL,
+              hairstyle_ar TEXT NULL,
+              clothing_ar TEXT NULL,
+              colour_palette_json TEXT NULL,
+              master_asset_id INT NULL,
+              generation_prompt TEXT NULL,
+              provider VARCHAR(64) NULL,
+              model VARCHAR(120) NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'draft',
+              version INT NOT NULL DEFAULT 1,
+              seed INT NULL,
+              total_generation_cost_usd DECIMAL(12,6) NOT NULL DEFAULT 0,
+              meta_json TEXT NULL,
+              created_by_user_id INT NULL,
+              approved_at DATETIME NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_study_characters_uid (character_uid),
+              INDEX ix_study_characters_status (status)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS study_educational_assets (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              asset_uid VARCHAR(64) NOT NULL,
+              kind VARCHAR(32) NOT NULL DEFAULT 'icon',
+              name_ar VARCHAR(200) NOT NULL,
+              name_en VARCHAR(200) NULL,
+              category VARCHAR(64) NOT NULL,
+              subcategory VARCHAR(64) NULL,
+              tags_json TEXT NULL,
+              keywords_ar TEXT NULL,
+              file_path VARCHAR(500) NOT NULL,
+              public_url VARCHAR(500) NOT NULL,
+              thumb_url VARCHAR(500) NULL,
+              mime_type VARCHAR(120) NULL,
+              file_hash VARCHAR(64) NOT NULL,
+              source VARCHAR(64) NOT NULL DEFAULT 'upload',
+              source_url VARCHAR(500) NULL,
+              licence VARCHAR(64) NOT NULL DEFAULT 'unknown',
+              copyright_notice TEXT NULL,
+              character_id INT NULL,
+              pose VARCHAR(64) NULL,
+              expression VARCHAR(64) NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'active',
+              usage_count INT NOT NULL DEFAULT 0,
+              generation_cost_usd DECIMAL(12,6) NULL,
+              meta_json TEXT NULL,
+              created_by_user_id INT NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_study_edu_assets_uid (asset_uid),
+              UNIQUE KEY uq_study_edu_assets_hash (file_hash),
+              INDEX ix_study_edu_assets_cat (category),
+              INDEX ix_study_edu_assets_kind (kind),
+              INDEX ix_study_edu_assets_status (status),
+              INDEX ix_study_edu_assets_char (character_id)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS study_asset_usage (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              asset_id INT NOT NULL,
+              character_id INT NULL,
+              ref_type VARCHAR(64) NOT NULL,
+              ref_id VARCHAR(64) NOT NULL,
+              field_name VARCHAR(64) NOT NULL DEFAULT 'body',
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_study_asset_usage (asset_id, ref_type, ref_id, field_name),
+              INDEX ix_study_asset_usage_asset (asset_id),
+              INDEX ix_study_asset_usage_char (character_id)
+            )
+            """
+        )
+    )
+
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS study_activity_templates (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              template_uid VARCHAR(64) NOT NULL,
+              title_ar VARCHAR(200) NOT NULL,
+              category VARCHAR(120) NOT NULL DEFAULT 'الألعاب والمراجعة',
+              description_ar TEXT NULL,
+              age_bands_json TEXT NULL,
+              engine VARCHAR(32) NOT NULL DEFAULT 'custom',
+              activity_type VARCHAR(64) NOT NULL,
+              data_schema_json TEXT NULL,
+              config_fields_json TEXT NULL,
+              media_json TEXT NULL,
+              interaction_rules_json TEXT NULL,
+              scoring_rules_json TEXT NULL,
+              completion_rules_json TEXT NULL,
+              feedback_rules_json TEXT NULL,
+              example_payload_json TEXT NULL,
+              preview_url VARCHAR(500) NULL,
+              requirements_json TEXT NULL,
+              grading VARCHAR(32) NOT NULL DEFAULT 'automatic',
+              version INT NOT NULL DEFAULT 1,
+              status VARCHAR(32) NOT NULL DEFAULT 'active',
+              locale VARCHAR(16) NOT NULL DEFAULT 'ar',
+              direction VARCHAR(8) NOT NULL DEFAULT 'rtl',
+              meta_json TEXT NULL,
+              created_by_user_id INT NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_study_activity_templates_uid (template_uid),
+              INDEX ix_study_activity_templates_type (activity_type),
+              INDEX ix_study_activity_templates_status (status),
+              INDEX ix_study_activity_templates_cat (category)
+            )
+            """
+        )
+    )
+
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS study_visual_teaching_templates (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              template_uid VARCHAR(64) NOT NULL,
+              title_ar VARCHAR(200) NOT NULL,
+              category VARCHAR(120) NOT NULL DEFAULT 'النحو',
+              description_ar TEXT NULL,
+              layout VARCHAR(64) NOT NULL DEFAULT 'rtl_stacked_cards',
+              required_fields_json TEXT NULL,
+              schema_json TEXT NULL,
+              config_fields_json TEXT NULL,
+              example_payload_json TEXT NULL,
+              version INT NOT NULL DEFAULT 1,
+              status VARCHAR(32) NOT NULL DEFAULT 'active',
+              locale VARCHAR(16) NOT NULL DEFAULT 'ar',
+              direction VARCHAR(8) NOT NULL DEFAULT 'rtl',
+              meta_json TEXT NULL,
+              created_by_user_id INT NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_study_visual_templates_uid (template_uid),
+              INDEX ix_study_visual_templates_status (status),
+              INDEX ix_study_visual_templates_cat (category)
+            )
+            """
+        )
+    )
+
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS study_vocabulary_entries (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              vocab_uid VARCHAR(64) NOT NULL,
+              word VARCHAR(200) NOT NULL,
+              word_vocalised VARCHAR(200) NULL,
+              meaning_ar TEXT NULL,
+              example_sentence TEXT NULL,
+              category VARCHAR(120) NOT NULL DEFAULT 'المفردات',
+              root VARCHAR(64) NULL,
+              singular VARCHAR(200) NULL,
+              plural VARCHAR(200) NULL,
+              synonyms_json TEXT NULL,
+              antonyms_json TEXT NULL,
+              syllables_json TEXT NULL,
+              difficulty VARCHAR(32) NULL,
+              age_band VARCHAR(32) NULL,
+              image_asset_id INT NULL,
+              audio_asset_id INT NULL,
+              sense_key VARCHAR(120) NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'draft',
+              usage_count INT NOT NULL DEFAULT 0,
+              meta_json TEXT NULL,
+              created_by_user_id INT NULL,
+              approved_at DATETIME NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_study_vocab_uid (vocab_uid),
+              INDEX ix_study_vocab_word (word),
+              INDEX ix_study_vocab_cat (category),
+              INDEX ix_study_vocab_status (status),
+              INDEX ix_study_vocab_age (age_band),
+              INDEX ix_study_vocab_sense (sense_key)
+            )
+            """
+        )
+    )
+

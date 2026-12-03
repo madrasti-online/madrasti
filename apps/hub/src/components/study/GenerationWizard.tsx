@@ -25,11 +25,18 @@ const CONTENT_TYPES = [
 ] as const;
 
 const ACTIVITY_TYPES = [
-  { id: "true_false", label: "صح / خطأ (H5P)" },
-  { id: "fill_blanks", label: "تعبئة فراغات (H5P)" },
-  { id: "drag_text", label: "سحب كلمات (H5P)" },
-  { id: "matching", label: "مطابقة (H5P)" },
-  { id: "custom", label: "مخصّص" },
+  { id: "true_false", label: "صح / خطأ" },
+  { id: "fill_blanks", label: "أكمل الفراغ" },
+  { id: "drag_text", label: "ترتيب الكلمات" },
+  { id: "matching", label: "توصيل ومطابقة" },
+  { id: "custom", label: "نشاط مخصّص" },
+] as const;
+
+const CHARACTER_MODES = [
+  { id: "auto", label: "اختيار الشخصيات تلقائياً" },
+  { id: "specific", label: "اختيار شخصية محددة" },
+  { id: "multi", label: "اختيار عدة شخصيات" },
+  { id: "none", label: "بدون شخصيات" },
 ] as const;
 
 type Curriculum = Record<string, unknown>;
@@ -47,6 +54,9 @@ export function GenerationWizard() {
   const [imageCount, setImageCount] = useState(1);
   const [illustrationStyle, setIllustrationStyle] = useState("قصص أطفال ملونة، أسلوب كتاب مدرسي عربي");
   const [characterConsistency, setCharacterConsistency] = useState(true);
+  const [characterMode, setCharacterMode] = useState<(typeof CHARACTER_MODES)[number]["id"]>("auto");
+  const [characterOptions, setCharacterOptions] = useState<Record<string, unknown>[]>([]);
+  const [selectedCharacterIds, setSelectedCharacterIds] = useState<number[]>([]);
   const [activitiesEnabled, setActivitiesEnabled] = useState(true);
   const [activityType, setActivityType] = useState<(typeof ACTIVITY_TYPES)[number]["id"]>("true_false");
   const [activityCount, setActivityCount] = useState(1);
@@ -75,6 +85,8 @@ export function GenerationWizard() {
       image_count: imagesEnabled ? imageCount : 0,
       illustration_style: illustrationStyle,
       character_consistency: characterConsistency,
+      character_mode: characterMode === "specific" || characterMode === "multi" ? "specific" : characterMode,
+      character_ids: characterMode === "none" ? [] : selectedCharacterIds,
       activities_enabled: activitiesEnabled,
       activity_type: activityType,
       activity_count: activitiesEnabled ? activityCount : 0,
@@ -91,6 +103,8 @@ export function GenerationWizard() {
       imageCount,
       illustrationStyle,
       characterConsistency,
+      characterMode,
+      selectedCharacterIds,
       activitiesEnabled,
       activityType,
       activityCount,
@@ -108,10 +122,15 @@ export function GenerationWizard() {
   );
 
   useEffect(() => {
-    void Promise.all([studyApi.curriculum.list({ status: "approved" }), studyApi.status()])
-      .then(([c, s]) => {
+    void Promise.all([
+      studyApi.curriculum.list({ status: "approved" }),
+      studyApi.status(),
+      studyApi.characters.list("approved").catch(() => []),
+    ])
+      .then(([c, s, chars]) => {
         setCurriculum(c);
         setStatus(s);
+        setCharacterOptions(chars || []);
         if (c[0]?.id) setSelectedId(Number(c[0].id));
       })
       .catch((e) => toast.error(String(e)));
@@ -307,6 +326,47 @@ export function GenerationWizard() {
             <span>اتساق الشخصيات بين الصور</span>
             <Switch checked={characterConsistency} onCheckedChange={setCharacterConsistency} disabled={!imagesEnabled} />
           </div>
+          <div className="space-y-2">
+            <div className="text-sm font-medium">الشخصيات الثابتة</div>
+            <div className="flex flex-wrap gap-2">
+              {CHARACTER_MODES.map((m) => (
+                <Button
+                  key={m.id}
+                  size="sm"
+                  variant={characterMode === m.id ? "default" : "outline"}
+                  onClick={() => setCharacterMode(m.id)}
+                >
+                  {m.label}
+                </Button>
+              ))}
+            </div>
+            {(characterMode === "specific" || characterMode === "multi") && (
+              <div className="flex flex-wrap gap-2">
+                {characterOptions.map((ch) => {
+                  const id = Number(ch.id);
+                  const on = selectedCharacterIds.includes(id);
+                  return (
+                    <Button
+                      key={id}
+                      size="sm"
+                      variant={on ? "default" : "outline"}
+                      onClick={() =>
+                        setSelectedCharacterIds((prev) => {
+                          if (characterMode === "specific") return [id];
+                          return on ? prev.filter((x) => x !== id) : [...prev, id];
+                        })
+                      }
+                    >
+                      {String(ch.name_ar)}
+                    </Button>
+                  );
+                })}
+                {!characterOptions.length ? (
+                  <span className="text-xs text-muted-foreground">لا شخصيات معتمدة بعد — راجع «الشخصيات الثابتة».</span>
+                ) : null}
+              </div>
+            )}
+          </div>
           <div className="rounded-lg border bg-muted/40 p-3 text-xs">
             <div className="mb-1 font-semibold">معاينة أوامر الصور</div>
             {(prompts?.recraft_image_prompts_preview as string[] | undefined)?.length ? (
@@ -367,7 +427,7 @@ export function GenerationWizard() {
             </label>
           </div>
           <p className="text-xs text-muted-foreground">
-            الأنواع المدعومة تُربط بحزم H5P الجاهزة؛ الأنواع غير المدعومة تُحفظ كمكوّنات مخصصة مبنية على نص الدرس.
+            الأنواع المدعومة تُربط بقوالب الألعاب الجاهزة؛ الأنواع غير المدعومة تُحفظ كمكوّنات مخصصة مبنية على نص الدرس.
           </p>
         </div>
       )}

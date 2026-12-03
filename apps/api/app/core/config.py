@@ -73,6 +73,16 @@ class Settings(BaseSettings):
     study_recraft_base_url: str = "https://external.api.recraft.ai/v1"
     study_recraft_model: str = "recraftv4_1"
     study_recraft_timeout_seconds: int = 120
+    # Deepgram STT — Nova-3 supports Arabic (`ar`). TTS has no Arabic voice catalog → keep manual uploads.
+    study_deepgram_api_key: str | None = None
+    study_deepgram_base_url: str = "https://api.deepgram.com"
+    study_deepgram_model: str = "nova-3"
+    study_deepgram_language: str = "ar"
+    study_deepgram_enabled: bool = False
+    study_deepgram_timeout_seconds: int = 60
+    study_deepgram_max_retries: int = 2
+    study_deepgram_daily_limit: int = 0  # 0 = unlimited until admin sets
+    study_deepgram_monthly_limit: int = 0
     study_generation_budget_usd: float = 0.0
     study_duplicate_similarity_threshold: float = 0.86
 

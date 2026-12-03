@@ -248,10 +248,39 @@ def _rebuild_accumulated(steps: list[StudyGenerationJobStep]) -> dict[str, Any]:
     return acc
 
 
+async def _load_character_profiles(db, wizard: WizardPayload) -> list[dict[str, Any]]:
+    from app.models.study import StudyCharacter, StudyEducationalAsset
+
+    if wizard.character_mode == "none":
+        return []
+    stmt = select(StudyCharacter).where(StudyCharacter.status == "approved")
+    if wizard.character_mode == "specific" and wizard.character_ids:
+        stmt = stmt.where(StudyCharacter.id.in_(wizard.character_ids))
+    rows = (await db.execute(stmt.order_by(StudyCharacter.age).limit(6))).scalars().all()
+    out = []
+    for ch in rows:
+        master = await db.get(StudyEducationalAsset, ch.master_asset_id) if ch.master_asset_id else None
+        out.append(
+            {
+                "character_id": ch.id,
+                "character_uid": ch.character_uid,
+                "name_ar": ch.name_ar,
+                "age": ch.age,
+                "description_ar": ch.description_ar,
+                "personality_ar": ch.personality_ar,
+                "clothing_ar": ch.clothing_ar,
+                "master_url": master.public_url if master else None,
+            }
+        )
+    return out
+
+
 async def _step_plan(db, job: StudyGenerationJob, ctx: dict[str, Any]) -> dict[str, Any]:
     cur: StudyCurriculumEntry | None = ctx.get("curriculum")
     payload = ctx.get("payload") or {}
     wizard: WizardPayload = ctx["wizard"]
+    characters = await _load_character_profiles(db, wizard)
+    ctx["approved_characters"] = characters
     user_msg = {
         "age_band": (cur.age_band if cur else payload.get("age_band")) or "7-9",
         "category": (cur.category if cur else payload.get("category")) or "القصص وفهم المقروء",
@@ -266,6 +295,15 @@ async def _step_plan(db, job: StudyGenerationJob, ctx: dict[str, Any]) -> dict[s
         "images_enabled": wizard.images_enabled,
         "image_count": wizard.image_count if wizard.images_enabled else 0,
         "illustration_style": wizard.illustration_style,
+        "character_mode": wizard.character_mode,
+        "approved_characters": characters,
+        "character_rules": (
+            "Reuse ONLY these approved Madrasti characters by character_id/name_ar. "
+            "Do not invent new child characters. Reference character_id in page notes when a character appears. "
+            "Do not invent asset IDs."
+            if characters
+            else "No fixed characters selected for this job."
+        ),
         "near_duplicates_to_avoid": payload.get("near_duplicates") or [],
     }
     seed = f"{user_msg['title']}\n{user_msg['objectives']}\n{wizard.instructions}"
@@ -359,6 +397,11 @@ async def _step_images(db, job: StudyGenerationJob, ctx: dict[str, Any], prev: d
     title = (prev.get("content") or {}).get("title") or (cur.title if cur else "درس عربي")
     prompts = list((prev.get("plan") or {}).get("image_prompts") or [])
     prompts = [str(p).strip() for p in prompts if str(p).strip()]
+    dress_code = (
+        "Muslim Arab children only. Girls must wear modest colourful hijab covering all hair. "
+        "No earrings, no jewelry, no makeup. Modest colourful everyday clothing. "
+        "Do not invent Western/non-hijabi girl characters."
+    )
     while len(prompts) < wizard.image_count:
         i = len(prompts) + 1
         prompts.append(
@@ -367,8 +410,19 @@ async def _step_images(db, job: StudyGenerationJob, ctx: dict[str, Any], prev: d
             f"اتساق الشخصيات={wizard.character_consistency}."
         )
     prompts = prompts[: wizard.image_count]
-
-    seed = (job.id * 1009) % 2_147_483_647 if wizard.character_consistency else None
+    prompts = [f"{p}. {dress_code}" for p in prompts]
+    chars = ctx.get("approved_characters") or []
+    if chars:
+        desc = "; ".join(
+            f"{c.get('name_ar')} (id={c.get('character_id')}, age={c.get('age')}): {c.get('description_ar')}"
+            for c in chars[:4]
+        )
+        prompts = [
+            f"{p}. Include approved Madrasti characters only: {desc}. Keep each character's face, hair/hijab and clothing consistent."
+            for p in prompts
+        ]
+    seed_base = int(chars[0]["character_id"]) * 10007 if chars and chars[0].get("character_id") else job.id * 1009
+    seed = seed_base % 2_147_483_647 if wizard.character_consistency else None
     assets = []
     for prompt in prompts:
         asset = await _recraft_image(
@@ -438,27 +492,7 @@ async def _step_validate_and_persist(db, job: StudyGenerationJob, ctx: dict[str,
         lesson.current_version = int(lesson.current_version or 1) + 1
         lesson.status = "draft"
 
-    version = StudyLessonVersion(
-        lesson_id=lesson.id,
-        version=lesson.current_version,
-        status="draft",
-        content_json=dumps(
-            {
-                "pages": [p.model_dump() for p in content.pages],
-                "schemaVersion": "madrasti-study-1",
-                "plan": plan,
-                "images": images,
-                "wizard": wizard.model_dump(),
-            }
-        ),
-        objectives=content.objectives or "\n".join(plan.get("objectives") or []),
-        change_note="AI generation wizard",
-        created_by_user_id=job.created_by_user_id,
-    )
-    db.add(version)
-    await db.flush()
-
-    # Replace activities for this version
+    # Create activities first so flow can reference real IDs
     existing = (
         await db.execute(
             select(StudyActivity).where(
@@ -471,6 +505,7 @@ async def _step_validate_and_persist(db, job: StudyGenerationJob, ctx: dict[str,
         await db.delete(row)
 
     created_acts = []
+    act_rows = []
     for i, a in enumerate(acts.activities):
         atype = a.activity_type or wizard.activity_type
         h5p = a.h5p_package_path or map_activity_to_h5p(str(atype))
@@ -485,10 +520,38 @@ async def _step_validate_and_persist(db, job: StudyGenerationJob, ctx: dict[str,
             h5p_package_path=h5p,
             max_score=a.max_score,
             sequence=i,
+            depends_on_lesson=True,
+            standalone_available=False,
         )
         db.add(row)
         await db.flush()
+        act_rows.append(row)
         created_acts.append({"id": row.id, "engine": engine, "h5p_package_path": h5p})
+
+    from app.modules.study.lesson_flow import build_default_flow
+
+    pages_dump = [p.model_dump() for p in content.pages]
+    flow = build_default_flow(pages=pages_dump, activities=act_rows, has_cover=bool(cover))
+    version = StudyLessonVersion(
+        lesson_id=lesson.id,
+        version=lesson.current_version,
+        status="draft",
+        content_json=dumps(
+            {
+                "pages": pages_dump,
+                "schemaVersion": "madrasti-study-1",
+                "plan": plan,
+                "images": images,
+                "wizard": wizard.model_dump(),
+                "flow": flow,
+            }
+        ),
+        objectives=content.objectives or "\n".join(plan.get("objectives") or []),
+        change_note="AI generation wizard",
+        created_by_user_id=job.created_by_user_id,
+    )
+    db.add(version)
+    await db.flush()
 
     await index_content(
         db,

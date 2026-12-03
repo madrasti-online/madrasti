@@ -35,6 +35,11 @@ class HomeworkAssignment(Base):
     attachments_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Optional link to Interactive Learning lesson (schema ready; school surfaces gated)
     study_lesson_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    # Ordered interactive items for composite homework (school-owned; never central library)
+    # [{key, kind, lesson_id, activity_id?, lesson_version, required, title}]
+    interactive_items_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    attempt_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    release_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

@@ -32,13 +32,23 @@ const navigation = [
   { to: "/study/creation/queue", label: "طابور التوليد", icon: ListOrdered },
   { to: "/study/creation/lessons", label: "مكتبة الدروس", icon: Library },
   { to: "/study/creation/editor", label: "محرر الدروس", icon: PencilRuler },
-  { to: "/study/creation/templates", label: "قوالب الأنشطة", icon: Puzzle },
-  { to: "/study/creation/media", label: "الشخصيات والوسائط", icon: Image },
+  { to: "/study/creation/games", label: "مكتبة الألعاب", icon: Puzzle },
+  { to: "/study/creation/templates", label: "قوالب الألعاب", icon: Puzzle },
+  { to: "/study/creation/visual-teaching", label: "قوالب الشرح المرئي", icon: BookOpen },
+  { to: "/study/creation/game-lab", label: "مختبر الألعاب", icon: Puzzle },
+  { to: "/study/creation/import-game", label: "استيراد لعبة", icon: Puzzle },
+  { to: "/study/creation/icons", label: "مكتبة الأيقونات", icon: Image },
+  { to: "/study/creation/characters", label: "الشخصيات الثابتة", icon: Image },
+  { to: "/study/creation/images", label: "مكتبة الصور", icon: Image },
+  { to: "/study/creation/vocabulary", label: "مكتبة المفردات", icon: BookOpen },
+  { to: "/study/creation/sounds", label: "مكتبة الأصوات", icon: Image },
+  { to: "/study/creation/rewards", label: "المكافآت والمؤثرات", icon: Image },
   { to: "/study/creation/quality", label: "الجودة والمراجعة", icon: ShieldCheck },
   { to: "/study/creation/publishing", label: "النشر والإصدارات", icon: Send },
   { to: "/study/creation/schools", label: "المدارس والتوزيع", icon: School },
   { to: "/study/creation/providers", label: "إعدادات الذكاء الاصطناعي", icon: SlidersHorizontal },
   { to: "/study/creation/costs", label: "التكاليف والاستخدام", icon: BarChart3 },
+  { to: "/study/creation/h5p-admin", label: "إعدادات متقدمة", icon: Settings },
   { to: "/study/creation/settings", label: "إعدادات النظام", icon: Settings },
 ] as const;
 
@@ -97,8 +107,10 @@ export function StudioShell({ children }: { children?: ReactNode }) {
           {navigation.map((n, i) => (
             <div key={n.to}>
               {i === 0 && <div className="nav-group">مساحة العمل</div>}
-              {i === 8 && <div className="nav-group">المراجعة والتوزيع</div>}
-              {i === 11 && <div className="nav-group">الإدارة</div>}
+              {i === 6 && <div className="nav-group">الألعاب والشرح</div>}
+              {i === 11 && <div className="nav-group">الشخصيات والوسائط</div>}
+              {i === 17 && <div className="nav-group">المراجعة والتوزيع</div>}
+              {i === 20 && <div className="nav-group">إعدادات الذكاء الاصطناعي</div>}
               <Link
                 to={n.to}
                 className={`nav-item ${pathname === n.to || (!n.end && pathname.startsWith(n.to + "/")) ? "active" : ""}`}

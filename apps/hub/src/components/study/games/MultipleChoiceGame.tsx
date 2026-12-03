@@ -1,0 +1,110 @@
+import { useState } from "react";
+import { CircleHelp } from "lucide-react";
+import { toast } from "sonner";
+import { FeedbackBanner, KidGameCard, useAutoClearFeedback, useKidSound } from "./KidGameChrome";
+import { saveGameAttempt } from "./game-utils";
+
+type Choice = { id: string; label: string; correct: boolean };
+type Question = { id: string; question: string; choices: Choice[] };
+
+const ICONS = ["🍎", "🌟", "🎯", "🪁", "🦋", "🌼"];
+
+export function MultipleChoiceGame({
+  title,
+  questions,
+  lessonId,
+  activityId,
+  lessonVersion,
+}: {
+  title: string;
+  questions: Question[];
+  lessonId: number;
+  activityId?: number | null;
+  lessonVersion: number;
+}) {
+  const sound = useKidSound();
+  const { feedback, setFeedback } = useAutoClearFeedback();
+  const [index, setIndex] = useState(0);
+  const [score, setScore] = useState(0);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const q = questions[index];
+  if (!q) return null;
+
+  const choose = async (choiceId: string) => {
+    if (picked || done) return;
+    setPicked(choiceId);
+    const choice = q.choices.find((c) => c.id === choiceId);
+    const ok = Boolean(choice?.correct);
+    const nextScore = score + (ok ? 1 : 0);
+    if (ok) {
+      sound.playCorrect();
+      setFeedback("correct");
+      setScore(nextScore);
+    } else {
+      sound.playWrong();
+      setFeedback("wrong");
+    }
+    window.setTimeout(async () => {
+      const next = index + 1;
+      if (next >= questions.length) {
+        setDone(true);
+        sound.playWin();
+        try {
+          await saveGameAttempt({
+            lessonId,
+            activityId,
+            lessonVersion,
+            score: nextScore,
+            maxScore: questions.length,
+            source: "kid-multiple-choice",
+          });
+          toast.success(`تم حفظ النتيجة ${nextScore}/${questions.length}`);
+        } catch (e) {
+          toast.error(e instanceof Error ? e.message : String(e));
+        }
+      } else {
+        setIndex(next);
+        setPicked(null);
+      }
+    }, 850);
+  };
+
+  return (
+    <KidGameCard title={title || "اختر الإجابة"} eyebrow="اختيار من متعدد" icon={<CircleHelp />}>
+      <div className="kid-progress">
+        <span>
+          {index + 1} / {questions.length}
+        </span>
+        <span>{score} نقطة</span>
+      </div>
+      {!done ? (
+        <>
+          <div className="kid-prompt-card">{q.question}</div>
+          <div className="kid-choice-grid">
+            {q.choices.map((c, i) => (
+              <button
+                key={c.id}
+                type="button"
+                className={`kid-choice-card ${picked === c.id ? (c.correct ? "right" : "wrong") : ""}`}
+                disabled={Boolean(picked)}
+                onClick={() => void choose(c.id)}
+              >
+                <span className="kid-choice-emoji">{ICONS[i % ICONS.length]}</span>
+                <span>{c.label}</span>
+              </button>
+            ))}
+          </div>
+          <FeedbackBanner kind={feedback} />
+        </>
+      ) : (
+        <div className="kid-result">
+          <div className="kid-result-score">
+            {score}/{questions.length}
+          </div>
+          <p>انتهى الاختبار اللطيف!</p>
+        </div>
+      )}
+    </KidGameCard>
+  );
+}

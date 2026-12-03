@@ -178,6 +178,8 @@ async def require_hr_finance(db: AsyncSession, org: Organisation, *, allow_expor
 
 
 ONLINE_CLASSES_LOCKED = "Live Classroom subscription required for this school."
+INTERACTIVE_LEARNING_LOCKED = "اشتراك التعلم التفاعلي مطلوب لهذه المدرسة."
+INTERACTIVE_LEARNING_EXPIRED = "انتهى اشتراك التعلم التفاعلي. يمكن عرض التقارير التاريخية فقط."
 
 
 async def online_classes_open(db: AsyncSession, org: Organisation) -> bool:
@@ -197,3 +199,55 @@ async def online_classes_open(db: AsyncSession, org: Organisation) -> bool:
 async def require_online_classes(db: AsyncSession, org: Organisation) -> None:
     if not await online_classes_open(db, org):
         raise HTTPException(status_code=403, detail=ONLINE_CLASSES_LOCKED)
+
+
+async def interactive_learning_status(db: AsyncSession, org: Organisation) -> dict:
+    """Return entitlement mode for Interactive Learning package option.
+
+    Modes: open | export_only | locked
+    """
+    today = date.today()
+    demo = await _demo_open(db, org)
+    sub = await _latest_subscription(db, org.id)
+    pkg = await db.get(SubscriptionPackage, sub.package_id) if sub and sub.package_id else None
+    opts = _package_options(pkg)
+    has_option = "interactive_learning" in opts
+    days = _days_until_renewal(sub, today) if sub else None
+    current = _subscription_current(sub, today) if sub else False
+
+    if has_option and current:
+        mode = "open"
+    elif has_option and sub and not current:
+        mode = "export_only"
+    elif demo and has_option:
+        # Demo school still needs the package option attached; no invented entitlement.
+        mode = "open"
+    else:
+        mode = "locked"
+
+    return {
+        "mode": mode,
+        "has_option": has_option,
+        "subscription_status": sub.status if sub else None,
+        "renews_on": sub.renews_on if sub else None,
+        "days_until_renewal": days,
+        "package_code": pkg.code if pkg else None,
+        "package_name": pkg.name if pkg else None,
+        "demo_school": demo,
+    }
+
+
+async def interactive_learning_open(db: AsyncSession, org: Organisation) -> bool:
+    status = await interactive_learning_status(db, org)
+    return status["mode"] == "open"
+
+
+async def require_interactive_learning(db: AsyncSession, org: Organisation, *, allow_export: bool = False) -> dict:
+    status = await interactive_learning_status(db, org)
+    if status["mode"] == "open":
+        return status
+    if allow_export and status["mode"] == "export_only":
+        return status
+    if status["mode"] == "export_only":
+        raise HTTPException(status_code=403, detail=INTERACTIVE_LEARNING_EXPIRED)
+    raise HTTPException(status_code=403, detail=INTERACTIVE_LEARNING_LOCKED)

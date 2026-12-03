@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal
@@ -16,10 +16,13 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.deps import get_current_user
 from app.db.session import get_db
-from app.models import GlobalRole, User
+from app.models import GlobalRole, Membership, MembershipRole, Organisation, User
 from app.models.study import (
     StudyActivity,
+    StudyActivityTemplate,
+    StudyAssignment,
     StudyAttempt,
     StudyContentIndex,
     StudyCurriculumEntry,
@@ -30,16 +33,21 @@ from app.models.study import (
     StudyMediaAsset,
     StudyProgress,
     StudyProviderUsage,
+    StudyVisualTeachingTemplate,
+    StudyVocabularyEntry,
 )
+from app.services.email import send_email
 from app.modules.registry import ModuleSpec, register_module
 from app.modules.study.access import (
     paid_generation_on,
     require_paid_generation,
+    assert_can_play_lesson,
     require_study_access,
     require_study_admin,
     school_surfaces_on,
     study_allowlist,
     study_module_on,
+    user_on_study_allowlist,
     user_on_study_allowlist,
 )
 from app.modules.study.duplicates import duplicate_engine_status, find_duplicates, index_content
@@ -50,6 +58,10 @@ from app.modules.study.generation import (
     estimate_wizard_cost,
 )
 from app.modules.study import providers as provider_clients
+from app.modules.study.asset_library import register_asset_routes
+from app.modules.study.characters import register_character_routes
+from app.modules.study.lesson_flow import ensure_flow, lesson_counts, parse_content, resolve_flow_steps
+from app.modules.study.school_surfaces import register_school_routes
 
 _UPLOAD_ROOT = Path(__file__).resolve().parents[3] / "uploads" / "study"
 _H5P_ROOT = _UPLOAD_ROOT / "h5p"
@@ -112,6 +124,11 @@ class LessonIn(BaseModel):
     objectives: str | None = None
     pages: list[dict[str, Any]] = Field(default_factory=list)
     cover_url: str | None = None
+    description: str | None = None
+    proficiency: str | None = None
+    difficulty: str | None = None
+    estimated_minutes: int | None = None
+    tags: list[str] | None = None
 
 
 class LessonStatusIn(BaseModel):
@@ -128,6 +145,29 @@ class ActivityIn(BaseModel):
     max_score: int = 100
     sequence: int = 0
     lesson_version: int | None = None
+    description: str | None = None
+    standalone_available: bool = False
+    depends_on_lesson: bool = True
+    estimated_minutes: int | None = None
+
+
+class LessonMetaPatch(BaseModel):
+    title: str | None = None
+    description: str | None = None
+    cover_url: str | None = None
+    category: str | None = None
+    age_band: str | None = None
+    proficiency: str | None = None
+    difficulty: str | None = None
+    estimated_minutes: int | None = None
+    tags: list[str] | None = None
+    objectives: str | None = None
+
+
+class LessonFlowIn(BaseModel):
+    flow: list[dict[str, Any]] = Field(default_factory=list)
+    pages: list[dict[str, Any]] | None = None
+    change_note: str | None = None
 
 
 class DuplicateCheckIn(BaseModel):
@@ -163,6 +203,14 @@ class ProviderSettingsIn(BaseModel):
     recraft_api_key: str | None = None
     recraft_model: str | None = None
     recraft_timeout_seconds: int | None = None
+    deepgram_api_key: str | None = None
+    deepgram_model: str | None = None
+    deepgram_language: str | None = None
+    deepgram_enabled: bool | None = None
+    deepgram_timeout_seconds: int | None = None
+    deepgram_max_retries: int | None = None
+    deepgram_daily_limit: int | None = None
+    deepgram_monthly_limit: int | None = None
     generation_budget_usd: float | None = None
     duplicate_similarity_threshold: float | None = None
 
@@ -335,7 +383,28 @@ def register(router: APIRouter) -> None:
             # allowlisted testers can still see all for studio QA
             pass
         rows = (await db.execute(stmt.limit(200))).scalars().all()
-        return [_lesson_out(r) for r in rows]
+        out = []
+        for r in rows:
+            item = _lesson_out(r)
+            ver = (
+                await db.execute(
+                    select(StudyLessonVersion).where(
+                        StudyLessonVersion.lesson_id == r.id,
+                        StudyLessonVersion.version == r.current_version,
+                    )
+                )
+            ).scalar_one_or_none()
+            content = parse_content(ver.content_json if ver else None)
+            act_count = (
+                await db.execute(
+                    select(func.count()).select_from(StudyActivity).where(StudyActivity.lesson_id == r.id)
+                )
+            ).scalar() or 0
+            pages = content.get("pages") if isinstance(content.get("pages"), list) else []
+            item["page_count"] = len(pages)
+            item["activity_count"] = int(act_count)
+            out.append(item)
+        return out
 
     @router.post("/lessons")
     async def create_lesson(
@@ -402,8 +471,9 @@ def register(router: APIRouter) -> None:
     async def get_lesson(
         lesson_id: int,
         db: AsyncSession = Depends(get_db),
-        user: User = Depends(require_study_access),
+        user: User = Depends(get_current_user),
     ) -> dict:
+        await assert_can_play_lesson(db, user, lesson_id)
         lesson = await db.get(StudyLesson, lesson_id)
         if not lesson:
             raise HTTPException(status_code=404, detail="Lesson not found")
@@ -422,9 +492,32 @@ def register(router: APIRouter) -> None:
                 .order_by(StudyActivity.sequence, StudyActivity.id)
             )
         ).scalars().all()
+        content = parse_content(ver.content_json if ver else None)
+        flow = ensure_flow(content, activities=list(acts), cover_url=lesson.cover_url)
+        # Persist backfilled flow once so editor/player share the same sequence
+        if ver and content.get("flow") != flow:
+            content["flow"] = flow
+            ver.content_json = json.dumps(content, ensure_ascii=False)
+            await db.commit()
+        acts_out = [_activity_out(a) for a in acts]
+        pages = content.get("pages") if isinstance(content.get("pages"), list) else []
+        images = content.get("images") if isinstance(content.get("images"), list) else []
+        steps = resolve_flow_steps(
+            flow,
+            pages=pages,
+            activities=acts_out,
+            cover_url=lesson.cover_url,
+            images=images,
+        )
+        counts = lesson_counts(content, acts)
         out = _lesson_out(lesson)
         out["version"] = _version_out(ver) if ver else None
-        out["activities"] = [_activity_out(a) for a in acts]
+        out["activities"] = acts_out
+        out["flow"] = flow
+        out["steps"] = steps
+        out["page_count"] = counts["page_count"]
+        out["activity_count"] = counts["activity_count"]
+        out["step_count"] = len(steps)
         return out
 
     @router.get("/lessons/by-slug/{slug}")
@@ -438,6 +531,111 @@ def register(router: APIRouter) -> None:
             raise HTTPException(status_code=404, detail="Lesson not found")
         return await get_lesson(lesson.id, db, user)  # type: ignore[misc]
 
+    @router.patch("/lessons/{lesson_id}")
+    async def patch_lesson_meta(
+        lesson_id: int,
+        body: LessonMetaPatch,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        lesson = await db.get(StudyLesson, lesson_id)
+        if not lesson:
+            raise HTTPException(status_code=404, detail="Lesson not found")
+        data = body.model_dump(exclude_unset=True)
+        tags = data.pop("tags", None)
+        objectives = data.pop("objectives", None)
+        for k, v in data.items():
+            setattr(lesson, k, v)
+        if tags is not None:
+            lesson.tags_json = json.dumps(tags, ensure_ascii=False)
+        if objectives is not None:
+            ver = (
+                await db.execute(
+                    select(StudyLessonVersion).where(
+                        StudyLessonVersion.lesson_id == lesson.id,
+                        StudyLessonVersion.version == lesson.current_version,
+                    )
+                )
+            ).scalar_one_or_none()
+            if ver:
+                ver.objectives = objectives
+        # Editing published content creates a draft marker — caller should use new-version for pages
+        if lesson.status == "published" and data:
+            # Keep published snapshot; metadata-only edits stay on current version but note review
+            pass
+        await db.commit()
+        await db.refresh(lesson)
+        return _lesson_out(lesson)
+
+    @router.put("/lessons/{lesson_id}/flow")
+    async def put_lesson_flow(
+        lesson_id: int,
+        body: LessonFlowIn,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        """Save ordered lesson flow (cover/pages/activities/results) on current version."""
+        lesson = await db.get(StudyLesson, lesson_id)
+        if not lesson:
+            raise HTTPException(status_code=404, detail="Lesson not found")
+        ver = (
+            await db.execute(
+                select(StudyLessonVersion).where(
+                    StudyLessonVersion.lesson_id == lesson.id,
+                    StudyLessonVersion.version == lesson.current_version,
+                )
+            )
+        ).scalar_one_or_none()
+        if not ver:
+            raise HTTPException(status_code=404, detail="Lesson version not found")
+        content = parse_content(ver.content_json)
+        if body.pages is not None:
+            content["pages"] = body.pages
+        content["flow"] = body.flow
+        ver.content_json = json.dumps(content, ensure_ascii=False)
+        if body.change_note:
+            ver.change_note = body.change_note
+        # Sync activity.sequence from flow order
+        order = 0
+        for step in body.flow:
+            if step.get("kind") != "activity":
+                continue
+            try:
+                aid = int(step.get("activity_id"))
+            except (TypeError, ValueError):
+                continue
+            act = await db.get(StudyActivity, aid)
+            if act and act.lesson_id == lesson.id:
+                act.sequence = order
+                order += 1
+        await db.commit()
+        return await get_lesson(lesson_id, db, user)  # type: ignore[misc]
+
+    @router.patch("/activities/{activity_id}")
+    async def patch_activity(
+        activity_id: int,
+        body: ActivityIn,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        act = await db.get(StudyActivity, activity_id)
+        if not act:
+            raise HTTPException(status_code=404, detail="Activity not found")
+        act.title = body.title
+        act.description = body.description
+        act.activity_type = body.activity_type
+        act.engine = body.engine
+        act.payload_json = json.dumps(body.payload, ensure_ascii=False)
+        act.h5p_package_path = body.h5p_package_path
+        act.max_score = body.max_score
+        act.sequence = body.sequence
+        act.standalone_available = body.standalone_available
+        act.depends_on_lesson = body.depends_on_lesson
+        act.estimated_minutes = body.estimated_minutes
+        await db.commit()
+        await db.refresh(act)
+        return _activity_out(act)
+
     @router.post("/lessons/{lesson_id}/status")
     async def lesson_status(
         lesson_id: int,
@@ -448,11 +646,40 @@ def register(router: APIRouter) -> None:
         lesson = await db.get(StudyLesson, lesson_id)
         if not lesson:
             raise HTTPException(status_code=404, detail="Lesson not found")
+        if body.status == "approved" and lesson.status not in ("draft", "review", "approved"):
+            raise HTTPException(status_code=400, detail="Only draft/review lessons can be approved")
         if body.status == "published" and lesson.status not in ("approved", "published"):
             raise HTTPException(status_code=400, detail="Human approval required before publishing")
+        if body.status in ("approved", "published"):
+            # Lightweight publish validation
+            if not (lesson.title or "").strip():
+                raise HTTPException(status_code=400, detail="العنوان مطلوب قبل الاعتماد")
+            if not lesson.cover_url and body.status == "published":
+                raise HTTPException(status_code=400, detail="صورة الغلاف مطلوبة قبل النشر")
+            ver = (
+                await db.execute(
+                    select(StudyLessonVersion).where(
+                        StudyLessonVersion.lesson_id == lesson.id,
+                        StudyLessonVersion.version == lesson.current_version,
+                    )
+                )
+            ).scalar_one_or_none()
+            if not ver or not (ver.objectives or "").strip():
+                raise HTTPException(status_code=400, detail="الأهداف التعليمية مطلوبة قبل الاعتماد/النشر")
+            try:
+                content = json.loads(ver.content_json or "{}")
+            except json.JSONDecodeError:
+                content = {}
+            pages = content.get("pages") or []
+            if not pages:
+                raise HTTPException(status_code=400, detail="محتوى الصفحات مطلوب قبل الاعتماد/النشر")
+        prev_status = lesson.status
         lesson.status = body.status
         if body.status == "published":
             lesson.published_at = _now()
+        if body.status == "archived" or body.status == "draft" and prev_status == "published":
+            # Unpublish / archive: keep historical published_at for audit
+            pass
         ver = (
             await db.execute(
                 select(StudyLessonVersion).where(
@@ -511,11 +738,15 @@ def register(router: APIRouter) -> None:
             lesson_version=body.lesson_version or lesson.current_version,
             activity_type=body.activity_type,
             title=body.title,
+            description=body.description,
             engine=body.engine,
             payload_json=json.dumps(body.payload, ensure_ascii=False),
             h5p_package_path=body.h5p_package_path,
             max_score=body.max_score,
             sequence=body.sequence,
+            standalone_available=body.standalone_available,
+            depends_on_lesson=body.depends_on_lesson,
+            estimated_minutes=body.estimated_minutes,
         )
         db.add(act)
         await db.flush()
@@ -569,6 +800,25 @@ def register(router: APIRouter) -> None:
                 "timeout_seconds": settings.study_recraft_timeout_seconds,
                 "configured": bool(settings.study_recraft_api_key),
             },
+            "deepgram": {
+                "api_key_masked": _mask_secret(settings.study_deepgram_api_key),
+                "base_url": settings.study_deepgram_base_url,
+                "model": settings.study_deepgram_model,
+                "language": settings.study_deepgram_language,
+                "enabled": bool(settings.study_deepgram_enabled),
+                "timeout_seconds": settings.study_deepgram_timeout_seconds,
+                "max_retries": settings.study_deepgram_max_retries,
+                "daily_limit": settings.study_deepgram_daily_limit,
+                "monthly_limit": settings.study_deepgram_monthly_limit,
+                "configured": bool(settings.study_deepgram_api_key),
+                "arabic_stt_supported": True,
+                "arabic_tts_supported": False,
+                "capabilities": [
+                    "speech_to_text",
+                    "word_match_feedback",
+                    "not_phonetic_pronunciation_scoring",
+                ],
+            },
             "paid_generation_enabled": paid_generation_on(),
             "generation_budget_usd": settings.study_generation_budget_usd,
             "duplicate_similarity_threshold": settings.study_duplicate_similarity_threshold,
@@ -603,6 +853,30 @@ def register(router: APIRouter) -> None:
         if body.recraft_timeout_seconds is not None:
             settings.study_recraft_timeout_seconds = body.recraft_timeout_seconds
             updates["STUDY_RECRAFT_TIMEOUT_SECONDS"] = str(body.recraft_timeout_seconds)
+        if body.deepgram_api_key is not None:
+            settings.study_deepgram_api_key = body.deepgram_api_key.strip() or None
+            updates["STUDY_DEEPGRAM_API_KEY"] = body.deepgram_api_key.strip()
+        if body.deepgram_model:
+            settings.study_deepgram_model = body.deepgram_model.strip()
+            updates["STUDY_DEEPGRAM_MODEL"] = settings.study_deepgram_model
+        if body.deepgram_language:
+            settings.study_deepgram_language = body.deepgram_language.strip()
+            updates["STUDY_DEEPGRAM_LANGUAGE"] = settings.study_deepgram_language
+        if body.deepgram_enabled is not None:
+            settings.study_deepgram_enabled = bool(body.deepgram_enabled)
+            updates["STUDY_DEEPGRAM_ENABLED"] = "true" if settings.study_deepgram_enabled else "false"
+        if body.deepgram_timeout_seconds is not None:
+            settings.study_deepgram_timeout_seconds = body.deepgram_timeout_seconds
+            updates["STUDY_DEEPGRAM_TIMEOUT_SECONDS"] = str(body.deepgram_timeout_seconds)
+        if body.deepgram_max_retries is not None:
+            settings.study_deepgram_max_retries = body.deepgram_max_retries
+            updates["STUDY_DEEPGRAM_MAX_RETRIES"] = str(body.deepgram_max_retries)
+        if body.deepgram_daily_limit is not None:
+            settings.study_deepgram_daily_limit = int(body.deepgram_daily_limit)
+            updates["STUDY_DEEPGRAM_DAILY_LIMIT"] = str(body.deepgram_daily_limit)
+        if body.deepgram_monthly_limit is not None:
+            settings.study_deepgram_monthly_limit = int(body.deepgram_monthly_limit)
+            updates["STUDY_DEEPGRAM_MONTHLY_LIMIT"] = str(body.deepgram_monthly_limit)
         if body.generation_budget_usd is not None:
             settings.study_generation_budget_usd = float(body.generation_budget_usd)
             updates["STUDY_GENERATION_BUDGET_USD"] = str(body.generation_budget_usd)
@@ -623,6 +897,13 @@ def register(router: APIRouter) -> None:
     async def test_recraft(user: User = Depends(require_study_admin)) -> dict:
         try:
             return await provider_clients.recraft_test_connection()
+        except Exception as e:
+            return {"ok": False, "detail": str(e)}
+
+    @router.post("/providers/deepgram/test")
+    async def test_deepgram(user: User = Depends(require_study_admin)) -> dict:
+        try:
+            return await provider_clients.deepgram_test_connection()
         except Exception as e:
             return {"ok": False, "detail": str(e)}
 
@@ -1036,8 +1317,9 @@ def register(router: APIRouter) -> None:
     async def save_attempt(
         body: AttemptIn,
         db: AsyncSession = Depends(get_db),
-        user: User = Depends(require_study_access),
+        user: User = Depends(get_current_user),
     ) -> dict:
+        await assert_can_play_lesson(db, user, body.lesson_id)
         lesson = await db.get(StudyLesson, body.lesson_id)
         if not lesson:
             raise HTTPException(status_code=404, detail="Lesson not found")
@@ -1061,8 +1343,9 @@ def register(router: APIRouter) -> None:
     async def save_progress(
         body: ProgressIn,
         db: AsyncSession = Depends(get_db),
-        user: User = Depends(require_study_access),
+        user: User = Depends(get_current_user),
     ) -> dict:
+        await assert_can_play_lesson(db, user, body.lesson_id)
         existing = (
             await db.execute(
                 select(StudyProgress).where(
@@ -1091,21 +1374,37 @@ def register(router: APIRouter) -> None:
 
     @router.get("/progress/mine")
     async def my_progress(
+        lesson_id: int | None = None,
         db: AsyncSession = Depends(get_db),
-        user: User = Depends(require_study_access),
+        user: User = Depends(get_current_user),
     ) -> list[dict]:
-        rows = (
-            await db.execute(select(StudyProgress).where(StudyProgress.user_id == user.id))
-        ).scalars().all()
-        return [
-            {
-                "lesson_id": r.lesson_id,
-                "percent": r.percent,
-                "completed": r.completed,
-                "lesson_version": r.lesson_version,
-            }
-            for r in rows
-        ]
+        if lesson_id is not None:
+            await assert_can_play_lesson(db, user, lesson_id)
+        elif not user_on_study_allowlist(user):
+            # School staff may only query when scoped to a lesson
+            raise HTTPException(status_code=400, detail="lesson_id required")
+        stmt = select(StudyProgress).where(StudyProgress.user_id == user.id)
+        if lesson_id is not None:
+            stmt = stmt.where(StudyProgress.lesson_id == lesson_id)
+        rows = (await db.execute(stmt)).scalars().all()
+        out = []
+        for r in rows:
+            resume = None
+            if r.resume_json:
+                try:
+                    resume = json.loads(r.resume_json)
+                except json.JSONDecodeError:
+                    resume = None
+            out.append(
+                {
+                    "lesson_id": r.lesson_id,
+                    "percent": r.percent,
+                    "completed": r.completed,
+                    "lesson_version": r.lesson_version,
+                    "resume": resume,
+                }
+            )
+        return out
 
     # ---------- Export ----------
     @router.get("/lessons/{lesson_id}/export.json")
@@ -1117,6 +1416,405 @@ def register(router: APIRouter) -> None:
         data = await get_lesson(lesson_id, db, user)  # type: ignore[misc]
         data["export"] = {"schemaVersion": "madrasti-study-1", "exported_at": _now().isoformat()}
         return data
+
+    @router.get("/admin/monitoring")
+    async def admin_il_monitoring(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        """Platform admin Interactive Learning metrics (no private student answers)."""
+        from app.core.management_access import interactive_learning_status
+        from app.models import SchoolSubscription, SubscriptionPackage
+
+        published = (
+            await db.execute(select(func.count()).select_from(StudyLesson).where(StudyLesson.status == "published"))
+        ).scalar() or 0
+        awaiting = (
+            await db.execute(
+                select(func.count())
+                .select_from(StudyLesson)
+                .where(StudyLesson.status.in_(("review", "approved")))
+            )
+        ).scalar() or 0
+        total_lessons = (await db.execute(select(func.count()).select_from(StudyLesson))).scalar() or 0
+        assignments = (await db.execute(select(func.count()).select_from(StudyAssignment))).scalar() or 0
+        activities = (await db.execute(select(func.count()).select_from(StudyActivity))).scalar() or 0
+        broken = (
+            await db.execute(
+                select(func.count())
+                .select_from(StudyActivity)
+                .where(StudyActivity.engine == "h5p", StudyActivity.h5p_package_path.is_(None))
+            )
+        ).scalar() or 0
+
+        usage_rows = (
+            await db.execute(
+                select(
+                    StudyProviderUsage.provider,
+                    func.count().label("calls"),
+                    func.coalesce(func.sum(StudyProviderUsage.cost_usd), 0).label("cost"),
+                ).group_by(StudyProviderUsage.provider)
+            )
+        ).all()
+        provider_usage = [
+            {"provider": r.provider, "calls": int(r.calls or 0), "cost_usd": float(r.cost or 0)} for r in usage_rows
+        ]
+
+        # Popularity by assignment item references (lesson_id counts) — school-private answers excluded
+        asg_rows = (await db.execute(select(StudyAssignment.items_json))).scalars().all()
+        popularity: dict[str, int] = {}
+        for raw in asg_rows:
+            try:
+                items = json.loads(raw or "[]")
+            except json.JSONDecodeError:
+                items = []
+            for it in items if isinstance(items, list) else []:
+                lid = it.get("lesson_id") or it.get("activity_id")
+                if lid is None:
+                    continue
+                key = f"lesson:{lid}" if it.get("lesson_id") else f"activity:{lid}"
+                popularity[key] = popularity.get(key, 0) + 1
+        top_content = sorted(
+            [{"key": k, "assignments": v} for k, v in popularity.items()],
+            key=lambda x: x["assignments"],
+            reverse=True,
+        )[:20]
+
+        active_il = expired_il = 0
+        school_usage = []
+        subs = (await db.execute(select(SchoolSubscription))).scalars().all()
+        for sub in subs:
+            org = await db.get(Organisation, sub.organisation_id)
+            if not org:
+                continue
+            st = await interactive_learning_status(db, org)
+            if not st.get("has_option"):
+                continue
+            if st["mode"] == "open":
+                active_il += 1
+            elif st["mode"] == "export_only":
+                expired_il += 1
+            asg_count = (
+                await db.execute(
+                    select(func.count())
+                    .select_from(StudyAssignment)
+                    .where(StudyAssignment.organisation_id == org.id)
+                )
+            ).scalar() or 0
+            school_usage.append(
+                {
+                    "organisation_id": org.id,
+                    "name": org.name,
+                    "mode": st["mode"],
+                    "package_code": st.get("package_code"),
+                    "renews_on": st.get("renews_on"),
+                    "assignments": int(asg_count),
+                }
+            )
+
+        # Verified payment revenue only when subscription invoices exist for IL packages
+        revenue = {"note": "Uses package option interactive_learning on verified subscriptions; no invented prices.", "active_subscriptions": active_il}
+
+        return {
+            "lessons_total": int(total_lessons),
+            "lessons_published": int(published),
+            "lessons_awaiting_approval": int(awaiting),
+            "activities_total": int(activities),
+            "broken_h5p_activities": int(broken),
+            "interactive_assignments": int(assignments),
+            "subscriptions_active": active_il,
+            "subscriptions_expired": expired_il,
+            "school_usage": school_usage,
+            "top_content": top_content,
+            "provider_usage": provider_usage,
+            "revenue": revenue,
+        }
+
+    @router.post("/admin/expiry-reminders")
+    async def admin_il_expiry_reminders(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        """Send 30/15/7 day Interactive Learning renewal emails. Safe to run repeatedly."""
+        from app.models import SchoolSubscription, SubscriptionPackage
+        from app.core.management_access import _package_options
+
+        today = date.today()
+        sent = []
+        subs = (await db.execute(select(SchoolSubscription))).scalars().all()
+        for sub in subs:
+            if sub.status not in ("Active", "Trial") or not sub.renews_on:
+                continue
+            try:
+                renews = date.fromisoformat(str(sub.renews_on)[:10])
+            except ValueError:
+                continue
+            days = (renews - today).days
+            if days not in (30, 15, 7):
+                continue
+            org = await db.get(Organisation, sub.organisation_id)
+            if org is None:
+                continue
+            pkg = await db.get(SubscriptionPackage, sub.package_id) if sub.package_id else None
+            opts = _package_options(pkg)
+            if "interactive_learning" not in opts:
+                continue
+            already = (getattr(org, "il_expiry_notified", None) or "").split(",")
+            mark = str(days)
+            if mark in already:
+                continue
+            admin = (
+                await db.execute(
+                    select(User)
+                    .join(Membership, Membership.user_id == User.id)
+                    .where(
+                        Membership.organisation_id == org.id,
+                        Membership.role == MembershipRole.school_admin,
+                    )
+                    .limit(1)
+                )
+            ).scalar_one_or_none()
+            if admin and admin.email:
+                send_email(
+                    to=admin.email,
+                    subject=f"تذكير: اشتراك التعلم التفاعلي ينتهي خلال {days} يوماً",
+                    body=(
+                        f"اشتراك التعلم التفاعلي لمدرسة {org.name} يتجدد/ينتهي في {sub.renews_on}. "
+                        f"بعد الانتهاء يتوقف إنشاء الواجبات التفاعلية الجديدة مع الإبقاء على التقارير التاريخية."
+                    ),
+                )
+                sent.append({"organisation_id": org.id, "days": days, "email": admin.email})
+            already.append(mark)
+            org.il_expiry_notified = ",".join(
+                sorted({x for x in already if x}, key=lambda x: int(x) if x.isdigit() else 0)
+            )
+        await db.commit()
+        return {"sent": sent}
+
+    # ---------- Activity template registry ----------
+    @router.get("/templates")
+    async def list_activity_templates(
+        status: str | None = None,
+        category: str | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> list[dict]:
+        from app.modules.study.template_registry import list_templates
+
+        return await list_templates(db, status=status, category=category)
+
+    @router.post("/templates/seed")
+    async def seed_activity_templates(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        from app.modules.study.template_registry import ensure_templates_seeded
+
+        stats = await ensure_templates_seeded(db)
+        await db.commit()
+        return stats
+
+    @router.patch("/templates/{template_uid}")
+    async def patch_activity_template(
+        template_uid: str,
+        body: dict[str, Any],
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        from app.modules.study.template_registry import get_template, template_to_dict
+
+        row = await get_template(db, template_uid)
+        if not row:
+            raise HTTPException(404, "Template not found")
+        if "status" in body and body["status"] in ("active", "archived", "disabled"):
+            row.status = str(body["status"])
+        if "title_ar" in body and body["title_ar"]:
+            row.title_ar = str(body["title_ar"])[:200]
+        if "description_ar" in body:
+            row.description_ar = str(body["description_ar"] or "") or None
+        if "category" in body and body["category"]:
+            row.category = str(body["category"])[:120]
+        await db.commit()
+        await db.refresh(row)
+        return template_to_dict(row)
+
+    # ---------- Vocabulary library ----------
+    @router.get("/vocabulary")
+    async def list_vocabulary(
+        q: str | None = None,
+        category: str | None = None,
+        age_band: str | None = None,
+        status: str | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> list[dict]:
+        stmt = select(StudyVocabularyEntry).order_by(StudyVocabularyEntry.id.desc()).limit(500)
+        if q:
+            like = f"%{q.strip()}%"
+            stmt = stmt.where(
+                (StudyVocabularyEntry.word.like(like))
+                | (StudyVocabularyEntry.word_vocalised.like(like))
+                | (StudyVocabularyEntry.meaning_ar.like(like))
+            )
+        if category:
+            stmt = stmt.where(StudyVocabularyEntry.category == category)
+        if age_band:
+            stmt = stmt.where(StudyVocabularyEntry.age_band == age_band)
+        if status:
+            stmt = stmt.where(StudyVocabularyEntry.status == status)
+        rows = (await db.execute(stmt)).scalars().all()
+        return [_vocab_out(r) for r in rows]
+
+    @router.post("/vocabulary")
+    async def create_vocabulary(
+        body: dict[str, Any],
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        word = str(body.get("word") or "").strip()
+        if not word:
+            raise HTTPException(400, "word required")
+        sense = str(body.get("sense_key") or f"manual:{word}")
+        uid = str(body.get("vocab_uid") or f"vocab-{uuid.uuid4().hex[:16]}")
+        row = StudyVocabularyEntry(
+            vocab_uid=uid,
+            word=word,
+            word_vocalised=str(body.get("word_vocalised") or word),
+            meaning_ar=str(body.get("meaning_ar") or "") or None,
+            example_sentence=str(body.get("example_sentence") or "") or None,
+            category=str(body.get("category") or "المفردات"),
+            root=str(body.get("root") or "") or None,
+            difficulty=str(body.get("difficulty") or "") or None,
+            age_band=str(body.get("age_band") or "") or None,
+            sense_key=sense,
+            status=str(body.get("status") or "draft"),
+            image_asset_id=int(body["image_asset_id"]) if body.get("image_asset_id") else None,
+            audio_asset_id=int(body["audio_asset_id"]) if body.get("audio_asset_id") else None,
+            created_by_user_id=user.id,
+        )
+        db.add(row)
+        await db.commit()
+        await db.refresh(row)
+        return _vocab_out(row)
+
+    @router.post("/vocabulary/{vocab_id}/status")
+    async def vocabulary_status(
+        vocab_id: int,
+        body: dict[str, Any],
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        row = (
+            await db.execute(select(StudyVocabularyEntry).where(StudyVocabularyEntry.id == vocab_id))
+        ).scalar_one_or_none()
+        if not row:
+            raise HTTPException(404, "Vocabulary entry not found")
+        status = str(body.get("status") or "")
+        if status not in ("draft", "review", "approved", "archived"):
+            raise HTTPException(400, "Invalid status")
+        row.status = status
+        if status == "approved":
+            row.approved_at = datetime.now(timezone.utc)
+        await db.commit()
+        await db.refresh(row)
+        return _vocab_out(row)
+
+    # ---------- Seed pack import ----------
+    @router.post("/import/template-seed")
+    async def import_template_seed(
+        pack_path: str | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        from app.modules.study.seed_pack_import import import_template_seed_pack
+
+        # .../apps/api/app/modules/study/__init__.py → parents[5] = repo root
+        root = Path(__file__).resolve().parents[5]
+        api_root = Path(__file__).resolve().parents[3]
+        candidates = []
+        if pack_path:
+            candidates.append(Path(pack_path))
+        candidates.extend(
+            [
+                root / "_tmp_template_seed",
+                Path(r"C:\Madrasti\_tmp_template_seed"),
+                api_root / "uploads" / "study" / "seed_packs" / "template_v1",
+            ]
+        )
+        pack = next((p for p in candidates if p.is_dir() and (p / "templates.json").is_file()), None)
+        if not pack:
+            raise HTTPException(400, "Seed pack not found. Place extracted pack at _tmp_template_seed")
+        uploads_root = Path(__file__).resolve().parents[3] / "uploads"
+        result = await import_template_seed_pack(
+            db,
+            pack,
+            uploads_root=uploads_root,
+            created_by_user_id=user.id,
+        )
+        return result
+
+    # ---------- Visual teaching templates ----------
+    @router.get("/visual-templates")
+    async def list_visual_teaching_templates(
+        status: str | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> list[dict]:
+        from app.modules.study.visual_teaching import list_visual_templates
+
+        return await list_visual_templates(db, status=status)
+
+    @router.get("/grammar-roles")
+    async def get_grammar_roles(user: User = Depends(require_study_access)) -> dict:
+        from app.modules.study.grammar_roles import roles_catalog
+
+        return roles_catalog()
+
+    @router.post("/visual-templates/seed")
+    async def seed_visual_templates(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        from app.modules.study.visual_teaching import ensure_visual_templates_seeded
+
+        stats = await ensure_visual_templates_seeded(db)
+        await db.commit()
+        return stats
+
+    @router.post("/import/visual-teaching")
+    async def import_visual_teaching(
+        pack_path: str | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        from app.modules.study.visual_teaching import import_visual_teaching_pack
+
+        root = Path(__file__).resolve().parents[5]
+        api_root = Path(__file__).resolve().parents[3]
+        candidates = []
+        if pack_path:
+            candidates.append(Path(pack_path))
+        candidates.extend(
+            [
+                root / "_tmp_visual_templates",
+                Path(r"C:\Madrasti\_tmp_visual_templates"),
+                api_root / "uploads" / "study" / "seed_packs" / "visual_teaching_v1",
+            ]
+        )
+        pack = next((p for p in candidates if p.is_dir() and (p / "examples.json").is_file()), None)
+        if not pack:
+            raise HTTPException(400, "Visual teaching pack not found at _tmp_visual_templates")
+        uploads_root = api_root / "uploads"
+        return await import_visual_teaching_pack(
+            db,
+            pack,
+            uploads_root=uploads_root,
+            created_by_user_id=user.id,
+        )
+
+    register_asset_routes(router)
+    register_character_routes(router)
+    register_school_routes(router)
 
 
 def _curriculum_out(r: StudyCurriculumEntry) -> dict:
@@ -1137,12 +1835,23 @@ def _curriculum_out(r: StudyCurriculumEntry) -> dict:
 
 
 def _lesson_out(r: StudyLesson) -> dict:
+    tags = []
+    if r.tags_json:
+        try:
+            tags = json.loads(r.tags_json)
+        except json.JSONDecodeError:
+            tags = []
     return {
         "id": r.id,
         "slug": r.slug,
         "title": r.title,
+        "description": r.description,
         "age_band": r.age_band,
         "category": r.category,
+        "proficiency": r.proficiency,
+        "difficulty": r.difficulty,
+        "estimated_minutes": r.estimated_minutes,
+        "tags": tags if isinstance(tags, list) else [],
         "status": r.status,
         "current_version": r.current_version,
         "cover_url": r.cover_url,
@@ -1165,6 +1874,29 @@ def _version_out(v: StudyLessonVersion) -> dict:
     }
 
 
+def _vocab_out(r: StudyVocabularyEntry) -> dict:
+    return {
+        "id": r.id,
+        "vocab_uid": r.vocab_uid,
+        "word": r.word,
+        "word_vocalised": r.word_vocalised,
+        "meaning_ar": r.meaning_ar,
+        "example_sentence": r.example_sentence,
+        "category": r.category,
+        "root": r.root,
+        "singular": r.singular,
+        "plural": r.plural,
+        "difficulty": r.difficulty,
+        "age_band": r.age_band,
+        "image_asset_id": r.image_asset_id,
+        "audio_asset_id": r.audio_asset_id,
+        "sense_key": r.sense_key,
+        "status": r.status,
+        "usage_count": r.usage_count,
+        "approved_at": r.approved_at.isoformat() if r.approved_at else None,
+    }
+
+
 def _activity_out(a: StudyActivity) -> dict:
     try:
         payload = json.loads(a.payload_json or "{}")
@@ -1173,6 +1905,7 @@ def _activity_out(a: StudyActivity) -> dict:
     return {
         "id": a.id,
         "title": a.title,
+        "description": a.description,
         "activity_type": a.activity_type,
         "engine": a.engine,
         "payload": payload,
@@ -1180,6 +1913,9 @@ def _activity_out(a: StudyActivity) -> dict:
         "max_score": a.max_score,
         "sequence": a.sequence,
         "lesson_version": a.lesson_version,
+        "standalone_available": bool(getattr(a, "standalone_available", False)),
+        "depends_on_lesson": bool(getattr(a, "depends_on_lesson", True)),
+        "estimated_minutes": getattr(a, "estimated_minutes", None),
     }
 
 

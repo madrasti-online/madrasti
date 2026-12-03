@@ -45,6 +45,7 @@ class Organisation(Base):
     school_paypal_client_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     school_paypal_secret: Mapped[str | None] = mapped_column(String(255), nullable=True)
     hr_expiry_notified: Mapped[str | None] = mapped_column(String(64), nullable=True)  # e.g. 30,15,7
+    il_expiry_notified: Mapped[str | None] = mapped_column(String(64), nullable=True)  # Interactive Learning 30,15,7
     # JSON list of calendar months (1-12) when teacher pay auto-generates, e.g. [9,10,11,12,1,2,3,4,5,6]
     teacher_pay_months_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     join_code: Mapped[str | None] = mapped_column(String(16), unique=True, index=True, nullable=True)

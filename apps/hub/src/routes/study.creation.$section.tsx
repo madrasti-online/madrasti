@@ -13,7 +13,28 @@ import {
   StudioSchools,
   StudioSettings,
   StudioTemplates,
+  StudioVisualTeaching,
+  StudioVocabulary,
 } from "@/components/study/StudioPages";
+import {
+  StudioCharacters,
+  StudioIconLibrary,
+  StudioMediaHub,
+} from "@/components/study/AssetLibraryPages";
+import { Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+
+function GameLabRedirect() {
+  return (
+    <div className="panel p-6 space-y-3" dir="rtl">
+      <h1 className="text-xl font-bold">مختبر الألعاب</h1>
+      <p className="text-sm text-muted-foreground">معاينة الألعاب التعليمية المضمّنة.</p>
+      <Button asChild>
+        <Link to="/study/h5p-demo">فتح المختبر</Link>
+      </Button>
+    </div>
+  );
+}
 
 const map: Record<string, () => JSX.Element> = {
   curriculum: StudioCurriculum,
@@ -22,7 +43,18 @@ const map: Record<string, () => JSX.Element> = {
   lessons: StudioLessons,
   editor: StudioEditor,
   templates: StudioTemplates,
+  games: StudioTemplates,
+  "visual-teaching": StudioVisualTeaching,
+  vocabulary: StudioVocabulary,
+  "game-lab": GameLabRedirect,
+  "import-game": () => <StudioMediaHub tab="h5p-admin" />,
   media: StudioMedia,
+  icons: StudioIconLibrary,
+  characters: StudioCharacters,
+  images: () => <StudioMediaHub tab="images" />,
+  sounds: () => <StudioMediaHub tab="sounds" />,
+  rewards: () => <StudioMediaHub tab="rewards" />,
+  "h5p-admin": () => <StudioMediaHub tab="h5p-admin" />,
   quality: StudioQuality,
   publishing: StudioPublishing,
   schools: StudioSchools,

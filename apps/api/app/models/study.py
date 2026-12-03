@@ -55,8 +55,13 @@ class StudyLesson(Base):
     )
     slug: Mapped[str] = mapped_column(String(120), unique=True, index=True)
     title: Mapped[str] = mapped_column(String(300))
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
     age_band: Mapped[str] = mapped_column(String(32), index=True)
     category: Mapped[str] = mapped_column(String(120), index=True)
+    proficiency: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    difficulty: Mapped[str | None] = mapped_column(String(32), nullable=True)  # easy | medium | hard
+    estimated_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    tags_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(32), default="draft", index=True)
     # draft | review | approved | published | archived
     current_version: Mapped[int] = mapped_column(Integer, default=1)
@@ -92,11 +97,16 @@ class StudyActivity(Base):
     lesson_version: Mapped[int] = mapped_column(Integer, default=1)
     activity_type: Mapped[str] = mapped_column(String(64), index=True)
     title: Mapped[str] = mapped_column(String(300))
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
     engine: Mapped[str] = mapped_column(String(32), default="custom")  # h5p | custom
     payload_json: Mapped[str] = mapped_column(Text)
     h5p_package_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
     max_score: Mapped[int] = mapped_column(Integer, default=100)
     sequence: Mapped[int] = mapped_column(Integer, default=0)
+    # When true, activity may appear alone in school library (still carries lesson dependency)
+    standalone_available: Mapped[bool] = mapped_column(Boolean, default=False)
+    depends_on_lesson: Mapped[bool] = mapped_column(Boolean, default=True)
+    estimated_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -198,25 +208,69 @@ class StudySchoolCurriculum(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     organisation_id: Mapped[int] = mapped_column(ForeignKey("organisations.id"), index=True)
     name: Mapped[str] = mapped_column(String(200))
+    academic_year: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    age_band: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    class_group_id: Mapped[int | None] = mapped_column(ForeignKey("class_groups.id"), nullable=True)
+    # Ordered library item refs: [{kind, lesson_id, activity_id?, week?}]
     lesson_ids_json: Mapped[str] = mapped_column(Text, default="[]")
+    weeks_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class StudyAssignment(Base):
+    """School-owned interactive homework header (private to organisation).
+
+    Ordered content lives on homework_assignments.interactive_items_json when linked,
+    or items_json here for study-native assignments.
+    """
+
     __tablename__ = "study_assignments"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     organisation_id: Mapped[int] = mapped_column(ForeignKey("organisations.id"), index=True)
-    lesson_id: Mapped[int] = mapped_column(ForeignKey("study_lessons.id"), index=True)
+    lesson_id: Mapped[int | None] = mapped_column(ForeignKey("study_lessons.id"), nullable=True, index=True)
     homework_assignment_id: Mapped[int | None] = mapped_column(
-        ForeignKey("homework_assignments.id"), nullable=True
+        ForeignKey("homework_assignments.id"), nullable=True, unique=True
     )
     class_group_id: Mapped[int | None] = mapped_column(ForeignKey("class_groups.id"), nullable=True)
     title: Mapped[str] = mapped_column(String(300))
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # [{key, kind, lesson_id, activity_id?, lesson_version, required, title}]
+    items_json: Mapped[str] = mapped_column(Text, default="[]")
+    status: Mapped[str] = mapped_column(String(32), default="draft", index=True)
+    # draft | scheduled | assigned | archived
     due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    release_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    attempt_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    audience_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class StudyItemProgress(Base):
+    """Per-student progress for one item inside a school interactive assignment."""
+
+    __tablename__ = "study_item_progress"
+    __table_args__ = (
+        UniqueConstraint("assignment_id", "student_user_id", "item_key", name="uq_study_item_progress"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    organisation_id: Mapped[int] = mapped_column(ForeignKey("organisations.id"), index=True)
+    assignment_id: Mapped[int] = mapped_column(ForeignKey("study_assignments.id"), index=True)
+    student_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    item_key: Mapped[str] = mapped_column(String(64), index=True)
+    status: Mapped[str] = mapped_column(String(32), default="not_started")
+    # not_started | in_progress | completed
+    score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    max_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    result_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
 
 
 class StudyProgress(Base):
@@ -249,3 +303,203 @@ class StudyAttempt(Base):
     xapi_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     result_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class StudyEducationalAsset(Base):
+    """Central educational icon/illustration/sound/reward asset (Fluent, Kenney, uploads, Recraft)."""
+
+    __tablename__ = "study_educational_assets"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    asset_uid: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    kind: Mapped[str] = mapped_column(String(32), default="icon", index=True)
+    # icon | illustration | sound | reward | ui | character_pose
+    name_ar: Mapped[str] = mapped_column(String(200))
+    name_en: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    category: Mapped[str] = mapped_column(String(64), index=True)
+    subcategory: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    tags_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    keywords_ar: Mapped[str | None] = mapped_column(Text, nullable=True)
+    file_path: Mapped[str] = mapped_column(String(500))
+    public_url: Mapped[str] = mapped_column(String(500))
+    thumb_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    mime_type: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    file_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    source: Mapped[str] = mapped_column(String(64), default="upload")
+    # fluent_emoji | kenney | recraft | upload
+    source_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    licence: Mapped[str] = mapped_column(String(64), default="unknown")
+    copyright_notice: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Soft link to study_characters.id (avoid circular FK with master_asset_id)
+    character_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    pose: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    expression: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="active", index=True)
+    # active | archived
+    usage_count: Mapped[int] = mapped_column(Integer, default=0)
+    generation_cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6), nullable=True)
+    meta_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class StudyCharacter(Base):
+    """Fixed Madrasti Arabic educational characters (الشخصيات الثابتة)."""
+
+    __tablename__ = "study_characters"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    character_uid: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    name_ar: Mapped[str] = mapped_column(String(100))
+    age: Mapped[int] = mapped_column(Integer)
+    description_ar: Mapped[str | None] = mapped_column(Text, nullable=True)
+    personality_ar: Mapped[str | None] = mapped_column(Text, nullable=True)
+    facial_features_ar: Mapped[str | None] = mapped_column(Text, nullable=True)
+    hairstyle_ar: Mapped[str | None] = mapped_column(Text, nullable=True)
+    clothing_ar: Mapped[str | None] = mapped_column(Text, nullable=True)
+    colour_palette_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Soft link to study_educational_assets.id (circular create order)
+    master_asset_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    generation_prompt: Mapped[str | None] = mapped_column(Text, nullable=True)
+    provider: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    model: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="draft", index=True)
+    # draft | pending_review | approved | archived
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    seed: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    total_generation_cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), default=Decimal("0"))
+    meta_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class StudyAssetUsage(Base):
+    """Tracks where educational assets / characters are referenced."""
+
+    __tablename__ = "study_asset_usage"
+    __table_args__ = (
+        UniqueConstraint("asset_id", "ref_type", "ref_id", "field_name", name="uq_study_asset_usage"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    asset_id: Mapped[int] = mapped_column(ForeignKey("study_educational_assets.id"), index=True)
+    character_id: Mapped[int | None] = mapped_column(ForeignKey("study_characters.id"), nullable=True, index=True)
+    ref_type: Mapped[str] = mapped_column(String(64), index=True)
+    # lesson | activity | homework | curriculum | game
+    ref_id: Mapped[str] = mapped_column(String(64), index=True)
+    field_name: Mapped[str] = mapped_column(String(64), default="body")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class StudyActivityTemplate(Base):
+    """Permanent reusable educational activity template (implementation ≠ content)."""
+
+    __tablename__ = "study_activity_templates"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    template_uid: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    title_ar: Mapped[str] = mapped_column(String(200))
+    category: Mapped[str] = mapped_column(String(120), index=True, default="الألعاب والمراجعة")
+    description_ar: Mapped[str | None] = mapped_column(Text, nullable=True)
+    age_bands_json: Mapped[str | None] = mapped_column(Text, nullable=True)  # ["4-6","7-9",...]
+    engine: Mapped[str] = mapped_column(String(32), default="custom")  # custom | h5p | hybrid
+    activity_type: Mapped[str] = mapped_column(String(64), index=True)
+    # Maps to StudyActivity.activity_type / native renderer key
+    data_schema_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    config_fields_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    media_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # {audio?, video?, image?, microphone?, canvas?}
+    interaction_rules_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    scoring_rules_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    completion_rules_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    feedback_rules_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    example_payload_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    preview_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    requirements_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    grading: Mapped[str] = mapped_column(String(32), default="automatic")
+    # automatic | completion | manual
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    status: Mapped[str] = mapped_column(String(32), default="active", index=True)
+    # active | archived | disabled
+    locale: Mapped[str] = mapped_column(String(16), default="ar")
+    direction: Mapped[str] = mapped_column(String(8), default="rtl")
+    meta_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class StudyVisualTeachingTemplate(Base):
+    """Permanent visual teaching / explanation layout (separate from game templates)."""
+
+    __tablename__ = "study_visual_teaching_templates"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    template_uid: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    title_ar: Mapped[str] = mapped_column(String(200))
+    category: Mapped[str] = mapped_column(String(120), index=True, default="النحو")
+    description_ar: Mapped[str | None] = mapped_column(Text, nullable=True)
+    layout: Mapped[str] = mapped_column(String(64), default="rtl_stacked_cards")
+    required_fields_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    schema_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    config_fields_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    example_payload_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    status: Mapped[str] = mapped_column(String(32), default="active", index=True)
+    locale: Mapped[str] = mapped_column(String(16), default="ar")
+    direction: Mapped[str] = mapped_column(String(8), default="rtl")
+    meta_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class StudyVocabularyEntry(Base):
+    """Central reusable Arabic vocabulary library (مكتبة المفردات)."""
+
+    __tablename__ = "study_vocabulary_entries"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    vocab_uid: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    word: Mapped[str] = mapped_column(String(200), index=True)
+    word_vocalised: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    meaning_ar: Mapped[str | None] = mapped_column(Text, nullable=True)
+    example_sentence: Mapped[str | None] = mapped_column(Text, nullable=True)
+    category: Mapped[str] = mapped_column(String(120), index=True, default="المفردات")
+    root: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    singular: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    plural: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    synonyms_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    antonyms_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    syllables_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    difficulty: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    age_band: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    image_asset_id: Mapped[int | None] = mapped_column(
+        ForeignKey("study_educational_assets.id"), nullable=True, index=True
+    )
+    audio_asset_id: Mapped[int | None] = mapped_column(
+        ForeignKey("study_educational_assets.id"), nullable=True, index=True
+    )
+    sense_key: Mapped[str | None] = mapped_column(String(120), nullable=True, index=True)
+    # Separate senses of same surface form stay distinct
+    status: Mapped[str] = mapped_column(String(32), default="draft", index=True)
+    # draft | review | approved | archived
+    usage_count: Mapped[int] = mapped_column(Integer, default=0)
+    meta_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

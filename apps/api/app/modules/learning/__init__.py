@@ -48,6 +48,9 @@ class HomeworkBody(BaseModel):
     student_ids: list[int] | None = None
     link: str | None = Field(default=None, max_length=500)
     attachments: list[dict[str, Any]] | None = None
+    study_lesson_id: int | None = None
+    interactive_items: list[dict[str, Any]] | None = None
+    attempt_limit: int | None = None
 
 
 class SubmitBody(BaseModel):
@@ -142,6 +145,7 @@ def _hw_out(
     submission_count: int = 0,
     my_submission: dict | None = None,
 ) -> dict:
+    items = _parse_json_list(getattr(a, "interactive_items_json", None))
     return {
         "id": a.id,
         "organisation_id": a.organisation_id,
@@ -155,6 +159,10 @@ def _hw_out(
         "submission_count": submission_count,
         "student_ids": _audience_ids(a),
         "attachments": _parse_json_list(a.attachments_json),
+        "study_lesson_id": getattr(a, "study_lesson_id", None),
+        "interactive_items": items,
+        "attempt_limit": getattr(a, "attempt_limit", None),
+        "release_at": a.release_at.isoformat() if getattr(a, "release_at", None) else None,
         "my_submission": my_submission,
         "created_at": a.created_at.isoformat() if a.created_at else None,
     }
@@ -274,6 +282,11 @@ def register(router: APIRouter) -> None:
             status=payload.status,
             audience_json=json.dumps(target_ids) if target_ids else None,
             attachments_json=json.dumps(attachments) if attachments else None,
+            study_lesson_id=payload.study_lesson_id,
+            interactive_items_json=json.dumps(payload.interactive_items, ensure_ascii=False)
+            if payload.interactive_items is not None
+            else None,
+            attempt_limit=payload.attempt_limit,
             created_by_user_id=user.id,
         )
         db.add(row)
