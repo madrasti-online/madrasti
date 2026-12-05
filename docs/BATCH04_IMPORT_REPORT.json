@@ -1,0 +1,125 @@
+{
+  "batch": 4,
+  "scope": "MAD-AR-0151..MAD-AR-0200",
+  "completed_at": "2026-12-04T14:33:00Z",
+  "status": "import_complete_drafts_only",
+  "stopped_after_batch": 4,
+  "source": {
+    "pack": "content/madrasti-curriculum-pilot/batches/batch-004.json",
+    "publication_allowed_any": false
+  },
+  "import": {
+    "lessons_created": 50,
+    "lessons_updated": 0,
+    "lessons_skipped": 0,
+    "authored_questions": 250,
+    "db_activity_rows": 253,
+    "activity_row_delta_note": "3 vocabulary lessons (MAD-AR-0161, 0174, 0200) have 6 DB activity rows vs 5 authored questions — likely flashcard attach side-effect; authored Arabic not rewritten",
+    "status": "draft",
+    "linguistic_approved": 0,
+    "educational_approved": 0,
+    "school_distributed": 0,
+    "published": false,
+    "ai_voices_generated": false,
+    "arabic_text_regenerated": false
+  },
+  "images": {
+    "required": 41,
+    "generated": 41,
+    "attached": 41,
+    "provider": "Cursor GenerateImage (2D cartoon)",
+    "recraft_used": false,
+    "queue": "content/madrasti-curriculum-pilot/image-queue-batch-004.json",
+    "queue_status": {"generated": 41},
+    "sample_urls_http_200": [
+      "https://api.madrasti.online/uploads/study/images/batch-004/MAD-AR-0160-IM01.jpg",
+      "https://api.madrasti.online/uploads/study/images/batch-004/MAD-AR-0173-IM01.jpg",
+      "https://api.madrasti.online/uploads/study/images/batch-004/MAD-AR-0200-IM01.jpg"
+    ],
+    "costs": {
+      "recraft_usd": 0.0,
+      "cursor_image_generations": 41,
+      "billing_note": "Cursor Imagine generations are plan-included usage (no separate Recraft invoice). Cursor does not publish a fixed per-image USD rate for Imagine; no third-party image API spend in this run.",
+      "third_party_api_usd": 0.0
+    }
+  },
+  "recordings": {
+    "human_jobs_registered": 117,
+    "ai_tts": false,
+    "queue": "content/madrasti-curriculum-pilot/recording-queue-batch-004.json",
+    "recording_status": {"not_recorded": 117},
+    "audio_studio": "recorder_routes includes batch 4 authored recording_jobs"
+  },
+  "validation": {
+    "dry_run_report": "docs/BATCH04_DRY_RUN_REPORT.json",
+    "dry_run_ok": true,
+    "unsupported_question_kinds": [],
+    "offline_blocked_lessons": 0,
+    "offline_critical_high_issues": 0,
+    "id_range_ok": true,
+    "kind_counts": {
+      "multiple_choice": 237,
+      "teacher_review": 6,
+      "tracing": 4,
+      "sentence_order": 3
+    }
+  },
+  "existing_lessons_unchanged": {
+    "user_phrase_166": "Historical local export size; live protected MAD-AR baseline before Batch 04 was 150 (0001-0150).",
+    "pre_batch04_mad_ar_count": 150,
+    "post_batch04_mad_ar_count": 200,
+    "total_lessons_live": 200,
+    "non_mad_ar": 0,
+    "pre150_updated_since_batch04_start": 0,
+    "batch04_created_at_window": {
+      "first": "2026-12-04 14:02:43",
+      "last": "2026-12-04 14:02:44"
+    },
+    "activity_id_samples_match_reference": {
+      "MAD-AR-0001": [28, 29, 30, 31, 32],
+      "MAD-AR-0050": [273, 274, 275, 276, 277],
+      "MAD-AR-0150": [777, 778, 779, 780, 781]
+    },
+    "verdict": "Batch 04 did not update any MAD-AR-0001..0150 rows (updated_at all earlier than Batch 04 create window)."
+  },
+  "student_player_verification": {
+    "MAD-AR-0160": {
+      "lesson_id": 178,
+      "url": "https://madrasti.online/study/lesson/178?preview=1&from=studio",
+      "story_diacritics_preserved": true,
+      "illustration_visible": true,
+      "mcq_interactive": true,
+      "human_audio_pending_message": "لا يوجد صوت سرد معتمد بعد",
+      "screenshots": [
+        "docs/batch04-screenshots/MAD-AR-0160-player.png",
+        "docs/batch04-screenshots/MAD-AR-0160-story-page.png",
+        "docs/batch04-screenshots/MAD-AR-0160-mcq.png",
+        "docs/batch04-screenshots/MAD-AR-0160-mcq-complete.png"
+      ]
+    },
+    "MAD-AR-0200": {
+      "lesson_id": 218,
+      "url": "https://madrasti.online/study/lesson/218?preview=1&from=studio",
+      "vocab_text_preserved": true,
+      "illustration_visible": true,
+      "flashcards_visible": true,
+      "screenshots": [
+        "docs/batch04-screenshots/MAD-AR-0200-vocab-page.png",
+        "docs/batch04-screenshots/MAD-AR-0200-flashcards.png"
+      ]
+    }
+  },
+  "known_limitations": [
+    "Student player still shows full image-generation brief as caption under some illustrations.",
+    "Activity DB count 253 vs authored 250 on three vocab lessons (extra flashcard wiring)."
+  ],
+  "explicit_non_actions": [
+    "No Batch 05",
+    "No Arabic AI TTS",
+    "No publish / school_distributed",
+    "No regeneration of MAD-AR-0001..0150",
+    "No Recraft spend"
+  ],
+  "evidence_md": "docs/ARABIC_LIBRARY_RUN04_EVIDENCE.md",
+  "ok": true
+}

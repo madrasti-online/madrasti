@@ -1,15 +1,20 @@
-/** Design tokens: Madrasti teal + white (match web / launcher icon). */
+/** Design tokens from madrati-learning-hub (source of truth). */
 export const colors = {
-  bg: "#F4FBFC",
-  bgDeep: "#E5F4F6",
+  bg: "#F7F3EB",
+  bgDeep: "#EFE9DF",
   panel: "#FFFFFF",
   ink: "#1A353F",
   muted: "#6B818A",
-  line: "#D7EBEE",
+  line: "#E4E0D6",
   brand: "#11818F",
   brandDeep: "#0d6f7a",
   brandSoft: "#E8F4F6",
   onBrand: "#FFFFFF",
+  /** Bottom nav / primary solid (--m-solid). Never use ink as background. */
+  solid: "#152A32",
+  onSolid: "#FCFBF8",
+  select: "#E4C04A",
+  onSelect: "#3D3114",
   saffron: "#E5B445",
   saffronSoft: "#F8EED6",
   saffronInk: "#9A6B1C",
@@ -21,18 +26,19 @@ export const colors = {
   plumSoft: "#F3EAF7",
   good: "#2F9B6A",
   goodSoft: "#E4F5EC",
+  onHeroBg: "#FFFFFF",
+  onHeroInk: "#0d6f7a",
 } as const;
 
 export type AppRole = "parent" | "teacher" | "student";
 
-export function heroColors(role: AppRole): [string, string] {
-  // Teacher matches parent brand teal/green (not blue).
+export function heroColors(role: AppRole, privateTutor = false): [string, string] {
+  if (privateTutor) return ["#4A2468", "#C47A4A"];
+  if (role === "teacher") return ["#1E3A6E", "#3A6FA8"];
   if (role === "student") return ["#1A5560", "#2A8A7A"];
   return [colors.brandDeep, colors.brand];
 }
 
-export function accentFor(role: AppRole): string {
-  // Selected tab icons: saffron yellow for parent, teacher, and student.
-  void role;
-  return colors.saffron;
+export function accentFor(_role: AppRole): string {
+  return colors.select;
 }

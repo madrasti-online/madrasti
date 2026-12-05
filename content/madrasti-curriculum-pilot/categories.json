@@ -1,0 +1,67 @@
+[
+  {
+    "id": "letters",
+    "label_ar": "الحروف والتأسيس",
+    "target_activities": 65
+  },
+  {
+    "id": "grammar",
+    "label_ar": "النحو والإعراب",
+    "target_activities": 150
+  },
+  {
+    "id": "morphology",
+    "label_ar": "الصرف والتصريف",
+    "target_activities": 90
+  },
+  {
+    "id": "spelling",
+    "label_ar": "الإملاء والكتابة الصحيحة",
+    "target_activities": 90
+  },
+  {
+    "id": "reading",
+    "label_ar": "القراءة وفهم المقروء",
+    "target_activities": 75
+  },
+  {
+    "id": "stories",
+    "label_ar": "القصص وتحليل النصوص",
+    "target_activities": 55
+  },
+  {
+    "id": "vocabulary",
+    "label_ar": "المفردات والمعاني",
+    "target_activities": 60
+  },
+  {
+    "id": "syntax",
+    "label_ar": "التراكيب وبناء الجمل",
+    "target_activities": 55
+  },
+  {
+    "id": "writing",
+    "label_ar": "التعبير الكتابي",
+    "target_activities": 45
+  },
+  {
+    "id": "rhetoric",
+    "label_ar": "البلاغة والأساليب",
+    "target_activities": 35
+  },
+  {
+    "id": "literature",
+    "label_ar": "الأدب والشعر والعروض",
+    "target_activities": 20
+  },
+  {
+    "id": "listening",
+    "label_ar": "الاستماع والنطق والمحادثة",
+    "target_activities": 40
+  },
+  {
+    "id": "assessment",
+    "label_ar": "المراجعة والتقييم",
+    "target_activities": 20
+  }
+]

@@ -450,7 +450,7 @@ export function GenerationWizard() {
               <div className="font-semibold">التكلفة التقديرية</div>
               <div className="cost-number">${Number(estimate?.total_usd || 0).toFixed(3)}</div>
               <div className="text-xs text-muted-foreground">
-                DeepSeek ${Number(estimate?.deepseek_usd || 0).toFixed(3)} · Recraft ${Number(estimate?.recraft_usd || 0).toFixed(3)}
+                DeepSeek ${Number(estimate?.deepseek_usd || 0).toFixed(3)} · Images ({String(estimate?.image_provider || "grok")}) ${Number(estimate?.image_usd ?? estimate?.recraft_usd ?? 0).toFixed(3)}
               </div>
             </div>
           </div>

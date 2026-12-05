@@ -4,11 +4,13 @@ import {
   buildStorySequence,
   extractArabicWords,
   normalizeChoices,
+  normalizeClassify,
   normalizeDragDrop,
   normalizeFillBlanks,
   normalizeLetterOrder,
   normalizeMatching,
   normalizeMemoryCards,
+  normalizeParsing,
   normalizeStorySequence,
   normalizeTrueFalse,
   type LessonImage,
@@ -30,6 +32,7 @@ import {
   HotspotGame,
   ParsingGame,
   PendingMediaGame,
+  TeacherReviewGame,
   TokenOrderGame,
   TracingGame,
 } from "./ExtraGames";
@@ -125,13 +128,20 @@ export function renderSingleActivity(act: Activity, ctx: ActivityRenderCtx) {
         />
       );
     }
+    const refAllowed =
+      payload.reference_audio_playback_allowed !== false &&
+      payload.timing_review_required !== true &&
+      payload.audio_status !== "review_required";
+    const refUrl = refAllowed
+      ? String(payload.reference_audio_url || payload.audio_url || "") || undefined
+      : undefined;
     return (
       <ReadRecordGame
         key={`rr-${activityId}`}
         {...common}
         textVocalised={text}
         imageUrl={String(payload.image_url || pages[0]?.image_url || cover || "") || undefined}
-        referenceAudioUrl={String(payload.reference_audio_url || payload.audio_url || "") || undefined}
+        referenceAudioUrl={refUrl}
         maxAttempts={Number(payload.max_attempts || 5)}
         recordingRequired={payload.recording_required !== false}
       />
@@ -154,7 +164,17 @@ export function renderSingleActivity(act: Activity, ctx: ActivityRenderCtx) {
     const qs = normalizeTrueFalse(payload);
     const questions = qs.length ? qs : tfFromStory(pages);
     if (!questions.length) return null;
-    return <TrueFalseGame key={`tf-${activityId}`} {...common} questions={questions} />;
+    return (
+      <TrueFalseGame
+        key={`tf-${activityId}`}
+        {...common}
+        questions={questions}
+        instructionAudioUrl={
+          String(payload.instruction_audio_url || payload.audio_url || "") || undefined
+        }
+        instructionText={String(payload.intro || act.description || "") || undefined}
+      />
+    );
   }
   if (type === "matching" || type === "image_match" || type === "word_match") {
     const pairs = normalizeMatching(payload);
@@ -194,56 +214,101 @@ export function renderSingleActivity(act: Activity, ctx: ActivityRenderCtx) {
     const fromPayload = normalizeLetterOrder(payload);
     const letter = fromPayload || buildLetterOrderFromStory(pages);
     if (!letter) return null;
+    const page0 = (pages[0] || {}) as Record<string, unknown>;
+    const instruction =
+      String(payload.prompt || payload.instruction || page0.sentence || page0.note || "").trim() ||
+      undefined;
     return (
       <LetterOrderGame
         key={`let-${activityId}`}
         {...common}
         word={letter.word}
         letters={letter.letters}
+        instruction={instruction}
       />
     );
   }
   if (type === "sentence_order") {
-    const tokens = ((payload.tokens as string[]) || []).map(String);
-    const answer = ((payload.answer as string[]) || tokens).map(String);
-    if (tokens.length < 2) return null;
+    const rawTokens = (payload.tokens as unknown[]) || [];
+    const tokenItems = rawTokens
+      .map((t, i) => {
+        if (typeof t === "string") return { id: `t${i + 1}`, text: t };
+        if (t && typeof t === "object") {
+          const o = t as Record<string, unknown>;
+          return {
+            id: String(o.id ?? `t${i + 1}`),
+            text: String(o.text ?? o.label ?? o.word ?? o.t ?? "").trim(),
+          };
+        }
+        return { id: `t${i + 1}`, text: "" };
+      })
+      .filter((t) => t.text);
+    const byId = Object.fromEntries(tokenItems.map((t) => [t.id, t.text]));
+    const correctIds = ((payload.correct_token_ids as unknown[]) || []).map(String);
+    const answerFromIds = correctIds.map((id) => byId[id]).filter(Boolean);
+    const answerFromPayload = ((payload.answer as unknown[]) || [])
+      .map((a) => (typeof a === "string" ? a : String((a as { text?: string })?.text || "")))
+      .filter(Boolean);
+    const pool = tokenItems.map((t) => t.text);
+    const answer = answerFromIds.length
+      ? answerFromIds
+      : answerFromPayload.length
+        ? answerFromPayload
+        : pool;
+    if (pool.length < 2) return null;
+    const page0 = (pages[0] || {}) as Record<string, unknown>;
+    const defs = Array.isArray(page0.definitions) ? (page0.definitions as { label?: string; text?: string }[]) : [];
+    const fromDefs = defs
+      .map((d) => {
+        const label = String(d?.label || "").trim();
+        if (label === "التعليمات" || label === "تعليمات") return String(d?.text || "").trim();
+        return "";
+      })
+      .find(Boolean);
+    // Never fall back to sentence/answer text — that spoils the ordering game
+    const instruction =
+      String(payload.prompt || payload.instruction || fromDefs || page0.note || "").trim() ||
+      "رتّب الكلمات لتكوين جملة مفيدة.";
     return (
       <TokenOrderGame
         key={`sent-${activityId}`}
         {...common}
-        tokens={tokens}
+        tokens={pool}
         answer={answer}
         mode="sentence"
+        instruction={instruction}
       />
     );
   }
   if (type === "classify") {
-    const groups = ((payload.groups as string[]) || []).map(String);
-    const items = ((payload.items as Array<Record<string, unknown>>) || []).map((it, i) => ({
-      id: String(it.id || i),
-      text: String(it.text || ""),
-      answer: String(it.answer || ""),
-    }));
-    if (groups.length && items.length) {
-      return <ClassifyGame key={`cls-${activityId}`} {...common} groups={groups} items={items} />;
+    const classified = normalizeClassify(payload);
+    if (classified) {
+      return (
+        <ClassifyGame
+          key={`cls-${activityId}`}
+          {...common}
+          groups={classified.groups}
+          items={classified.items}
+          instruction={classified.prompt}
+        />
+      );
     }
     const zones = normalizeDragDrop(payload);
     if (zones.length) return <DragDropGame key={`dd-${activityId}`} {...common} zones={zones} />;
   }
   if (type === "parsing") {
-    const items = ((payload.items as Array<Record<string, unknown>>) || []).map((it) => ({
-      word: String(it.word || ""),
-      role: String(it.role || ""),
-      case: String(it.case || ""),
-      mark: String(it.mark || ""),
-    }));
-    if (items.length) {
+    const parsed = normalizeParsing(payload);
+    if (parsed) {
       return (
         <ParsingGame
           key={`parse-${activityId}`}
           {...common}
-          sentence={String(payload.sentence || "")}
-          items={items}
+          sentence={parsed.sentence}
+          items={parsed.items}
+          instruction={parsed.prompt}
+          roleChoices={parsed.roleChoices}
+          caseChoices={parsed.caseChoices}
+          markChoices={parsed.markChoices}
         />
       );
     }
@@ -278,13 +343,29 @@ export function renderSingleActivity(act: Activity, ctx: ActivityRenderCtx) {
     );
   }
   if (type === "flashcard") {
-    const cards = ((payload.cards as Array<Record<string, unknown>>) || []).map((c, i) => ({
+    let cards = ((payload.cards as Array<Record<string, unknown>>) || []).map((c, i) => ({
       id: String(c.id || i),
       word: String(c.word || ""),
       meaning: String(c.meaning || "") || undefined,
       image: (c.image as string | undefined) || undefined,
       example: String(c.example || "") || undefined,
     }));
+    // If seed/payload omitted sibling words, rebuild from vocabulary page definitions
+    if (cards.length <= 1) {
+      const defs = (pages[0] as { definitions?: Array<{ label?: string; text?: string; role?: string }> } | undefined)
+        ?.definitions;
+      const meaningDefs = (defs || []).filter((d) => d.role === "meaning" || d.role === "example");
+      if (meaningDefs.length > cards.length) {
+        const coverImg = images[0]?.url || cover;
+        cards = meaningDefs.map((d, i) => ({
+          id: String(i),
+          word: String(d.label || d.text || ""),
+          meaning: String(d.text || d.label || "") || undefined,
+          image: coverImg || undefined,
+          example: undefined as string | undefined,
+        }));
+      }
+    }
     if (cards.length) return <FlashcardGame key={`fc-${activityId}`} {...common} cards={cards} />;
   }
   if (type === "tracing") {
@@ -294,6 +375,20 @@ export function renderSingleActivity(act: Activity, ctx: ActivityRenderCtx) {
         {...common}
         letter={String(payload.letter || "ب")}
         instruction={String(payload.instruction || "") || undefined}
+      />
+    );
+  }
+  if (type === "teacher_review") {
+    return (
+      <TeacherReviewGame
+        key={`trev-${activityId}`}
+        {...common}
+        prompt={String(payload.prompt || title || "")}
+        rubric={((payload.rubric as Array<{ criterion?: string; points?: number }>) || []).map((r) => ({
+          criterion: r.criterion,
+          points: r.points,
+        }))}
+        rubricMaxPoints={Number(payload.rubric_max_points || 0) || undefined}
       />
     );
   }

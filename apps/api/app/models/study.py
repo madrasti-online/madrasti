@@ -64,6 +64,15 @@ class StudyLesson(Base):
     tags_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(32), default="draft", index=True)
     # draft | review | approved | published | archived
+    # Teachers/schools only see published lessons that are explicitly distributed.
+    school_distributed: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    # Curriculum pilot / central library identity (e.g. MAD-AR-0001)
+    external_id: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True, index=True)
+    external_revision: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    library_meta_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Mandatory human gates before publication (Run 01+)
+    linguistic_approved: Mapped[bool] = mapped_column(Boolean, default=False)
+    educational_approved: Mapped[bool] = mapped_column(Boolean, default=False)
     current_version: Mapped[int] = mapped_column(Integer, default=1)
     cover_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -504,6 +513,10 @@ class StudyAudioClip(Base):
     evaluation_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     reviewer_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     approved_categories_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Permanent word start/end timings for narration highlighting (تلوين الكلمات)
+    word_timings_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # aligned | review | failed | pending | none
+    alignment_status: Mapped[str | None] = mapped_column(String(32), nullable=True, default="none")
     version: Mapped[int] = mapped_column(Integer, default=1)
     usage_count: Mapped[int] = mapped_column(Integer, default=0)
     replaces_audio_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -550,6 +563,35 @@ class StudyVocabularyEntry(Base):
     meta_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class StudyContentIssue(Base):
+    """Content Quality issue tracking for educational lessons."""
+
+    __tablename__ = "study_content_issues"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    lesson_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    external_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    page_ref: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    issue_code: Mapped[str] = mapped_column(String(64), index=True)
+    severity: Mapped[str] = mapped_column(String(16), default="medium", index=True)
+    # critical | high | medium | low | info
+    message: Mapped[str] = mapped_column(Text)
+    field_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    original_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    suggested_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    review_status: Mapped[str] = mapped_column(String(32), default="open", index=True)
+    # open | approved | rejected | edited
+    advisory: Mapped[bool] = mapped_column(default=False)
+    category_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    revision_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reviewer_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    reviewer_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

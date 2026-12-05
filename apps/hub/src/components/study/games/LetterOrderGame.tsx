@@ -11,6 +11,7 @@ export function LetterOrderGame({
   lessonId,
   activityId,
   lessonVersion,
+  instruction,
 }: {
   title: string;
   word: string;
@@ -18,6 +19,7 @@ export function LetterOrderGame({
   lessonId: number;
   activityId?: number | null;
   lessonVersion: number;
+  instruction?: string;
 }) {
   const sound = useKidSound();
   const { feedback, setFeedback } = useAutoClearFeedback();
@@ -73,6 +75,12 @@ export function LetterOrderGame({
 
   return (
     <KidGameCard title={title || "رتّب الحروف"} eyebrow="كلمات عربية" icon={<Type />}>
+      {instruction ? (
+        <aside className="vt-note mb-3" aria-label="ملاحظة">
+          <strong>ملاحظة</strong>
+          <p>{instruction}</p>
+        </aside>
+      ) : null}
       <div className="kid-letter-target" aria-label="الكلمة المطلوبة">
         {built.length ? built.map((b) => <span key={b.id}>{b.ch}</span>) : <em>اسحب الحروف هنا</em>}
       </div>

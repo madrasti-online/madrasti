@@ -415,9 +415,28 @@ async def ensure_invite_columns(conn: AsyncConnection) -> None:
             ("difficulty", "VARCHAR(32) NULL"),
             ("estimated_minutes", "INT NULL"),
             ("tags_json", "TEXT NULL"),
+            ("school_distributed", "TINYINT(1) NOT NULL DEFAULT 0"),
+            ("external_id", "VARCHAR(64) NULL"),
+            ("external_revision", "INT NULL"),
+            ("library_meta_json", "TEXT NULL"),
+            ("linguistic_approved", "TINYINT(1) NOT NULL DEFAULT 0"),
+            ("educational_approved", "TINYINT(1) NOT NULL DEFAULT 0"),
         ):
             if col not in lesson_cols:
                 await conn.execute(text(f"ALTER TABLE study_lessons ADD COLUMN {col} {ddl}"))
+        # Unique index for external_id when present
+        try:
+            await conn.execute(
+                text(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS uq_study_lessons_external_id "
+                    "ON study_lessons (external_id)"
+                )
+            )
+        except Exception:
+            try:
+                await conn.execute(text("CREATE UNIQUE INDEX uq_study_lessons_external_id ON study_lessons (external_id)"))
+            except Exception:
+                pass
 
     act_cols = await _existing_columns(conn, "study_activities")
     if act_cols:
@@ -701,6 +720,11 @@ async def ensure_invite_columns(conn: AsyncConnection) -> None:
             "pronunciation_context",
             "ALTER TABLE study_audio_clips ADD COLUMN pronunciation_context VARCHAR(32) NULL",
         ),
+        ("word_timings_json", "ALTER TABLE study_audio_clips ADD COLUMN word_timings_json TEXT NULL"),
+        (
+            "alignment_status",
+            "ALTER TABLE study_audio_clips ADD COLUMN alignment_status VARCHAR(32) NULL DEFAULT 'none'",
+        ),
     ):
         try:
             await conn.execute(text(ddl))
@@ -742,6 +766,39 @@ async def ensure_invite_columns(conn: AsyncConnection) -> None:
               INDEX ix_study_vocab_status (status),
               INDEX ix_study_vocab_age (age_band),
               INDEX ix_study_vocab_sense (sense_key)
+            )
+            """
+        )
+    )
+
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS study_content_issues (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              lesson_id INT NULL,
+              external_id VARCHAR(64) NULL,
+              page_ref VARCHAR(120) NULL,
+              issue_code VARCHAR(64) NOT NULL,
+              severity VARCHAR(16) NOT NULL DEFAULT 'medium',
+              message TEXT NOT NULL,
+              field_name VARCHAR(120) NULL,
+              original_text TEXT NULL,
+              suggested_text TEXT NULL,
+              review_status VARCHAR(32) NOT NULL DEFAULT 'open',
+              advisory TINYINT(1) NOT NULL DEFAULT 0,
+              category_id VARCHAR(64) NULL,
+              revision_json TEXT NULL,
+              reviewer_user_id INT NULL,
+              reviewer_note TEXT NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              INDEX ix_study_ci_lesson (lesson_id),
+              INDEX ix_study_ci_ext (external_id),
+              INDEX ix_study_ci_code (issue_code),
+              INDEX ix_study_ci_sev (severity),
+              INDEX ix_study_ci_status (review_status),
+              INDEX ix_study_ci_cat (category_id)
             )
             """
         )

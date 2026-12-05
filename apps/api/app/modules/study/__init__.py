@@ -25,6 +25,7 @@ from app.models.study import (
     StudyAssignment,
     StudyAttempt,
     StudyContentIndex,
+    StudyContentIssue,
     StudyCurriculumEntry,
     StudyGenerationJob,
     StudyGenerationJobStep,
@@ -48,21 +49,25 @@ from app.modules.study.access import (
     study_allowlist,
     study_module_on,
     user_on_study_allowlist,
-    user_on_study_allowlist,
 )
 from app.modules.study.duplicates import duplicate_engine_status, find_duplicates, index_content
 from app.modules.study.embeddings import embedding_status
+from app.modules.study.content_quality import check_lesson, blocks_publication, summarize_reports
+from app.modules.study.content_pipeline import gate_generated_content
 from app.modules.study.generation import (
     WizardPayload,
     build_prompt_previews,
+    estimate_image_cost_usd,
     estimate_wizard_cost,
 )
 from app.modules.study import providers as provider_clients
-from app.modules.study.asset_library import register_asset_routes
+from app.modules.study.asset_library import persist_asset_bytes, register_asset_routes
 from app.modules.study.audio_routes import register_audio_routes
+from app.modules.study.recorder_routes import register_recorder_routes
 from app.modules.study.characters import register_character_routes
 from app.modules.study.lesson_flow import (
     absolute_media_url,
+    absolutize_payload_media,
     ensure_flow,
     lesson_counts,
     normalize_page_media,
@@ -171,6 +176,7 @@ class LessonMetaPatch(BaseModel):
     estimated_minutes: int | None = None
     tags: list[str] | None = None
     objectives: str | None = None
+    school_distributed: bool | None = None
 
 
 class LessonFlowIn(BaseModel):
@@ -209,6 +215,11 @@ class ProviderSettingsIn(BaseModel):
     deepseek_model: str | None = None
     deepseek_timeout_seconds: int | None = None
     deepseek_max_retries: int | None = None
+    xai_api_key: str | None = None
+    xai_image_model: str | None = None
+    xai_timeout_seconds: int | None = None
+    xai_image_quality: str | None = None
+    image_provider: str | None = None  # grok | recraft
     recraft_api_key: str | None = None
     recraft_model: str | None = None
     recraft_timeout_seconds: int | None = None
@@ -240,6 +251,14 @@ class JobEnqueueIn(BaseModel):
     payload: dict[str, Any] = Field(default_factory=dict)
 
 
+class ImageQueueGenerateIn(BaseModel):
+    budget_approved: bool = False
+    limit: int | None = Field(default=None, ge=1, le=50)
+    job_ids: list[str] | None = None
+    required_only: bool = False
+    dry_run: bool = False
+
+
 class JobEstimateIn(BaseModel):
     curriculum_entry_id: int | None = None
     payload: dict[str, Any] = Field(default_factory=dict)
@@ -263,9 +282,12 @@ def register(router: APIRouter) -> None:
             "age_bands": list(AGE_BANDS),
             "deepseek_key_configured": bool(settings.study_deepseek_api_key),
             "recraft_key_configured": bool(settings.study_recraft_api_key),
+            "xai_key_configured": bool(provider_clients.xai_api_key()),
+            "image_provider": provider_clients.active_image_provider(),
             "deepseek_model": settings.study_deepseek_model,
             "recraft_model": settings.study_recraft_model,
-            "budget_usd": settings.study_generation_budget_usd,
+            "xai_image_model": getattr(settings, "study_xai_image_model", None),
+            "budget_usd": getattr(settings, "study_generation_budget_usd", 0.0),
             "duplicate_threshold": settings.study_duplicate_similarity_threshold,
             "embeddings": embedding_status(),
             "duplicates": duplicate_engine_status(),
@@ -275,6 +297,62 @@ def register(router: APIRouter) -> None:
                 "/h5p-content/sample-drag-text",
                 "/h5p-content/sample-matching",
             ],
+        }
+
+    @router.get("/studio/nav-counts")
+    async def studio_nav_counts(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        """Lightweight sidebar badges (counts only)."""
+        by_status = {
+            str(row[0] or ""): int(row[1] or 0)
+            for row in (
+                await db.execute(
+                    select(StudyLesson.status, func.count())
+                    .group_by(StudyLesson.status)
+                )
+            ).all()
+        }
+        mad_ar = int(
+            (
+                await db.execute(
+                    select(func.count()).select_from(StudyLesson).where(
+                        StudyLesson.external_id.like("MAD-AR-%")
+                    )
+                )
+            ).scalar()
+            or 0
+        )
+        queued_jobs = int(
+            (
+                await db.execute(
+                    select(func.count())
+                    .select_from(StudyGenerationJob)
+                    .where(StudyGenerationJob.status.in_(("queued", "running", "waiting")))
+                )
+            ).scalar()
+            or 0
+        )
+        open_issues = int(
+            (
+                await db.execute(
+                    select(func.count())
+                    .select_from(StudyContentIssue)
+                    .where(StudyContentIssue.review_status == "open")
+                )
+            ).scalar()
+            or 0
+        )
+        return {
+            "lessons_total": sum(by_status.values()),
+            "mad_ar": mad_ar,
+            "draft": by_status.get("draft", 0),
+            "review": by_status.get("review", 0),
+            "approved": by_status.get("approved", 0),
+            "published": by_status.get("published", 0),
+            "queue": queued_jobs,
+            "quality_open": open_issues,
         }
 
     @router.get("/meta/public-flag")
@@ -388,6 +466,7 @@ def register(router: APIRouter) -> None:
     async def list_lessons(
         status: str | None = None,
         age_band: str | None = None,
+        limit: int = Query(500, ge=1, le=1000),
         db: AsyncSession = Depends(get_db),
         user: User = Depends(require_study_access),
     ) -> list[dict]:
@@ -400,7 +479,7 @@ def register(router: APIRouter) -> None:
         if user.global_role != GlobalRole.platform_admin and not school_surfaces_on():
             # allowlisted testers can still see all for studio QA
             pass
-        rows = (await db.execute(stmt.limit(200))).scalars().all()
+        rows = (await db.execute(stmt.limit(limit))).scalars().all()
         out = []
         for r in rows:
             item = _lesson_out(r)
@@ -518,6 +597,19 @@ def register(router: APIRouter) -> None:
             ver.content_json = json.dumps(content, ensure_ascii=False)
             await db.commit()
         acts_out = [_activity_out(a) for a in acts]
+        # Strip answer keys / hidden scripts for non-studio players
+        if not user_on_study_allowlist(user):
+            from app.modules.study.curriculum_batch_import import strip_student_payload
+
+            for row in acts_out:
+                if isinstance(row.get("payload"), dict):
+                    row["payload"] = strip_student_payload(row["payload"])
+            # Do not expose library_meta recording scripts / passages in content for students
+            if isinstance(content.get("library_meta"), dict):
+                lm = dict(content["library_meta"])
+                lm.pop("passage_ar", None)
+                lm.pop("recording_text_preparation", None)
+                content["library_meta"] = lm
         pages_raw = content.get("pages") if isinstance(content.get("pages"), list) else []
         pages = [normalize_page_media(p) if isinstance(p, dict) else p for p in pages_raw]
         images_raw = content.get("images") if isinstance(content.get("images"), list) else []
@@ -530,6 +622,7 @@ def register(router: APIRouter) -> None:
                 row["url"] = absolute_media_url(str(row.get("url")))
             images.append(row)
         # Player/editor must see absolute media URLs (relative /uploads 404 on hub)
+        # Canonical educational body is content.pages only (no dual lesson.pages drift)
         content_out = dict(content)
         content_out["pages"] = pages
         content_out["images"] = images
@@ -547,12 +640,15 @@ def register(router: APIRouter) -> None:
         if version_payload is not None:
             version_payload["content"] = content_out
         out["version"] = version_payload
+        out["content"] = content_out
+        out["pages"] = pages  # mirror of content.pages for clients that read top-level
         out["activities"] = acts_out
         out["flow"] = flow
         out["steps"] = steps
         out["page_count"] = counts["page_count"]
         out["activity_count"] = counts["activity_count"]
         out["step_count"] = len(steps)
+        out["canonical_pages_source"] = "content.pages"
         return out
 
     @router.get("/lessons/by-slug/{slug}")
@@ -745,10 +841,64 @@ def register(router: APIRouter) -> None:
             ).scalar_one_or_none()
             if not ver or not (ver.objectives or "").strip():
                 raise HTTPException(status_code=400, detail="الأهداف التعليمية مطلوبة قبل الاعتماد/النشر")
+            # Central library / curriculum pilot: linguistic + educational approvals mandatory
+            if body.status == "published":
+                if not bool(getattr(lesson, "linguistic_approved", False)):
+                    raise HTTPException(status_code=400, detail="الموافقة اللغوية مطلوبة قبل النشر")
+                if not bool(getattr(lesson, "educational_approved", False)):
+                    raise HTTPException(status_code=400, detail="الموافقة التربوية مطلوبة قبل النشر")
             try:
                 content = json.loads(ver.content_json or "{}")
             except json.JSONDecodeError:
                 content = {}
+            # Content Quality gate
+            activities_list = (
+                await db.execute(select(StudyActivity).where(StudyActivity.lesson_id == lesson.id))
+            ).scalars().all()
+            lesson_dict = {
+                "id": lesson.id,
+                "external_id": lesson.external_id,
+                "title": lesson.title,
+                "category": lesson.category,
+                "objectives": ver.objectives,
+                "status": lesson.status,
+                "library_meta": content.get("library_meta") or {},
+                "content": content,
+                "activities": [
+                    {
+                        "id": a.id,
+                        "title": a.title,
+                        "activity_type": a.activity_type,
+                        "payload": json.loads(a.payload_json or "{}") if a.payload_json else {},
+                    }
+                    for a in activities_list
+                ],
+                "linguistic_approved": getattr(lesson, "linguistic_approved", False),
+                "educational_approved": getattr(lesson, "educational_approved", False),
+            }
+            quality_report = check_lesson(lesson_dict)
+            blocked, reasons = blocks_publication(quality_report)
+            from app.modules.study.content_integrity import validate_referential_integrity
+
+            integrity = validate_referential_integrity(
+                {
+                    **lesson_dict,
+                    "current_version": lesson.current_version,
+                    "version_status": getattr(ver, "status", None),
+                    "school_distributed": bool(getattr(lesson, "school_distributed", False)),
+                    "cover_url": lesson.cover_url,
+                }
+            )
+            if not integrity.get("ok"):
+                blocked = True
+                reasons = list(reasons) + [
+                    f"{i.get('code')}:{i.get('message')}" for i in (integrity.get("issues") or [])[:5]
+                ]
+            if blocked:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"جودة المحتوى تمنع {body.status}: {'; '.join(reasons[:3])}"
+                )
             pages = content.get("pages") or []
             if not pages:
                 raise HTTPException(status_code=400, detail="محتوى الصفحات مطلوب قبل الاعتماد/النشر")
@@ -762,6 +912,17 @@ def register(router: APIRouter) -> None:
                     raise HTTPException(
                         status_code=400,
                         detail=f"صور الصفحات مطلوبة قبل النشر (ناقص: {', '.join(missing_page_imgs[:8])})",
+                    )
+                # Audio-required library items cannot publish without approved human clips
+                meta = {}
+                try:
+                    meta = json.loads(getattr(lesson, "library_meta_json", None) or "{}")
+                except json.JSONDecodeError:
+                    meta = content.get("library_meta") or {}
+                if bool(meta.get("audio_required")):
+                    raise HTTPException(
+                        status_code=400,
+                        detail="هذا النشاط يتطلب تسجيلات بشرية معتمدة قبل النشر — Run 01 يمنع النشر التلقائي",
                     )
                 acts = (
                     await db.execute(select(StudyActivity).where(StudyActivity.lesson_id == lesson.id))
@@ -897,6 +1058,247 @@ def register(router: APIRouter) -> None:
             "has_duplicates": len(hits) > 0,
         }
 
+    # ---------- Content Quality ----------
+    @router.post("/quality/scan")
+    async def quality_scan(
+        lesson_id: int | None = Query(None),
+        persist: bool = Query(True),
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        """Scan lessons for quality issues. Optionally persist open issues."""
+        if lesson_id:
+            lessons = [await db.get(StudyLesson, lesson_id)]
+            if not lessons[0]:
+                raise HTTPException(status_code=404, detail="Lesson not found")
+        else:
+            lessons = (await db.execute(select(StudyLesson))).scalars().all()
+
+        reports = []
+        for lesson in lessons:
+            if not lesson:
+                continue
+            ver = (
+                await db.execute(
+                    select(StudyLessonVersion).where(
+                        StudyLessonVersion.lesson_id == lesson.id,
+                        StudyLessonVersion.version == lesson.current_version,
+                    )
+                )
+            ).scalar_one_or_none()
+            if not ver:
+                continue
+            try:
+                content = json.loads(ver.content_json or "{}")
+            except json.JSONDecodeError:
+                content = {}
+            activities = (
+                await db.execute(select(StudyActivity).where(StudyActivity.lesson_id == lesson.id))
+            ).scalars().all()
+            lesson_dict = {
+                "id": lesson.id,
+                "external_id": lesson.external_id,
+                "title": lesson.title,
+                "category": lesson.category,
+                "objectives": ver.objectives,
+                "status": lesson.status,
+                "library_meta": content.get("library_meta") or {},
+                "content": content,
+                "activities": [
+                    {
+                        "id": a.id,
+                        "title": a.title,
+                        "activity_type": a.activity_type,
+                        "payload": json.loads(a.payload_json or "{}") if a.payload_json else {},
+                    }
+                    for a in activities
+                ],
+                "linguistic_approved": getattr(lesson, "linguistic_approved", False),
+                "educational_approved": getattr(lesson, "educational_approved", False),
+            }
+            report = check_lesson(lesson_dict)
+            reports.append(report)
+
+            if persist and report.get("issues"):
+                # Delete existing open issues for this lesson
+                await db.execute(
+                    select(StudyContentIssue).where(
+                        StudyContentIssue.lesson_id == lesson.id,
+                        StudyContentIssue.review_status == "open",
+                    )
+                )
+                # Insert new issues
+                for iss in report.get("issues") or []:
+                    db.add(
+                        StudyContentIssue(
+                            lesson_id=lesson.id,
+                            external_id=iss.get("external_id"),
+                            page_ref=iss.get("page_ref"),
+                            issue_code=iss.get("code"),
+                            severity=iss.get("severity"),
+                            message=iss.get("message"),
+                            field_name=iss.get("field"),
+                            original_text=(iss.get("original") or "")[:5000],
+                            suggested_text=(iss.get("suggested") or "")[:5000],
+                            review_status="open",
+                            advisory=iss.get("advisory", False),
+                            category_id=report.get("category_id"),
+                        )
+                    )
+                await db.commit()
+
+        summary = summarize_reports(reports)
+        # Cap response size
+        max_issues_per_report = 50
+        for r in reports:
+            if len(r.get("issues", [])) > max_issues_per_report:
+                r["issues"] = r["issues"][:max_issues_per_report]
+                r["truncated"] = True
+        return {"summary": summary, "reports": reports, "persisted": persist}
+
+    @router.get("/quality/issues")
+    async def quality_issues(
+        category_id: str | None = Query(None),
+        severity: str | None = Query(None),
+        review_status: str | None = Query(None),
+        issue_code: str | None = Query(None),
+        lesson_id: int | None = Query(None),
+        offset: int = Query(0, ge=0),
+        limit: int = Query(100, ge=1, le=500),
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        """List content quality issues with filters."""
+        q = select(StudyContentIssue)
+        if category_id:
+            q = q.where(StudyContentIssue.category_id == category_id)
+        if severity:
+            q = q.where(StudyContentIssue.severity == severity)
+        if review_status:
+            q = q.where(StudyContentIssue.review_status == review_status)
+        if issue_code:
+            q = q.where(StudyContentIssue.issue_code == issue_code)
+        if lesson_id:
+            q = q.where(StudyContentIssue.lesson_id == lesson_id)
+        q = q.order_by(StudyContentIssue.created_at.desc()).offset(offset).limit(limit)
+        issues = (await db.execute(q)).scalars().all()
+        total = (await db.execute(select(func.count()).select_from(StudyContentIssue))).scalar()
+        return {
+            "total": total,
+            "offset": offset,
+            "limit": limit,
+            "items": [
+                {
+                    "id": i.id,
+                    "lesson_id": i.lesson_id,
+                    "external_id": i.external_id,
+                    "page_ref": i.page_ref,
+                    "issue_code": i.issue_code,
+                    "severity": i.severity,
+                    "message": i.message,
+                    "field_name": i.field_name,
+                    "original_text": i.original_text,
+                    "suggested_text": i.suggested_text,
+                    "review_status": i.review_status,
+                    "advisory": i.advisory,
+                    "category_id": i.category_id,
+                    "reviewer_note": i.reviewer_note,
+                    "created_at": i.created_at.isoformat() if i.created_at else None,
+                }
+                for i in issues
+            ],
+        }
+
+    class IssueReviewIn(BaseModel):
+        status: Literal["approved", "rejected", "edited"]
+        note: str | None = None
+        edited_text: str | None = None
+
+    @router.post("/quality/issues/{issue_id}/review")
+    async def quality_issue_review(
+        issue_id: int,
+        body: IssueReviewIn,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        """Review a content quality issue."""
+        issue = await db.get(StudyContentIssue, issue_id)
+        if not issue:
+            raise HTTPException(status_code=404, detail="Issue not found")
+        issue.review_status = body.status
+        issue.reviewer_user_id = user.id
+        issue.reviewer_note = body.note
+        if body.status == "edited" and body.edited_text:
+            # Store revision history
+            history = []
+            if issue.revision_json:
+                try:
+                    history = json.loads(issue.revision_json)
+                except json.JSONDecodeError:
+                    history = []
+            history.append(
+                {
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "user_id": user.id,
+                    "original": issue.original_text,
+                    "suggested": issue.suggested_text,
+                    "edited": body.edited_text,
+                }
+            )
+            issue.revision_json = json.dumps(history, ensure_ascii=False)
+        await db.commit()
+        return {"ok": True, "issue_id": issue_id, "status": body.status}
+
+    @router.post("/quality/check-lesson/{lesson_id}")
+    async def quality_check_lesson(
+        lesson_id: int,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        """Check one lesson without persisting issues."""
+        lesson = await db.get(StudyLesson, lesson_id)
+        if not lesson:
+            raise HTTPException(status_code=404, detail="Lesson not found")
+        ver = (
+            await db.execute(
+                select(StudyLessonVersion).where(
+                    StudyLessonVersion.lesson_id == lesson.id,
+                    StudyLessonVersion.version == lesson.current_version,
+                )
+            )
+        ).scalar_one_or_none()
+        if not ver:
+            raise HTTPException(status_code=404, detail="Lesson version not found")
+        try:
+            content = json.loads(ver.content_json or "{}")
+        except json.JSONDecodeError:
+            content = {}
+        activities = (
+            await db.execute(select(StudyActivity).where(StudyActivity.lesson_id == lesson.id))
+        ).scalars().all()
+        lesson_dict = {
+            "id": lesson.id,
+            "external_id": lesson.external_id,
+            "title": lesson.title,
+            "category": lesson.category,
+            "objectives": ver.objectives,
+            "status": lesson.status,
+            "library_meta": content.get("library_meta") or {},
+            "content": content,
+            "activities": [
+                {
+                    "id": a.id,
+                    "title": a.title,
+                    "activity_type": a.activity_type,
+                    "payload": json.loads(a.payload_json or "{}") if a.payload_json else {},
+                }
+                for a in activities
+            ],
+            "linguistic_approved": getattr(lesson, "linguistic_approved", False),
+            "educational_approved": getattr(lesson, "educational_approved", False),
+        }
+        return check_lesson(lesson_dict)
+
     # ---------- Providers ----------
     @router.get("/providers/settings")
     async def providers_settings(user: User = Depends(require_study_admin)) -> dict:
@@ -909,13 +1311,25 @@ def register(router: APIRouter) -> None:
                 "max_retries": settings.study_deepseek_max_retries,
                 "configured": bool(settings.study_deepseek_api_key),
             },
+            "grok": {
+                "api_key_masked": _mask_secret(provider_clients.xai_api_key() or None),
+                "base_url": getattr(settings, "study_xai_base_url", None) or "https://api.x.ai/v1",
+                "model": getattr(settings, "study_xai_image_model", None) or "grok-imagine-image-2.0",
+                "quality": getattr(settings, "study_xai_image_quality", None) or "low",
+                "timeout_seconds": getattr(settings, "study_xai_timeout_seconds", None) or 120,
+                "configured": bool(provider_clients.xai_api_key()),
+                "active": provider_clients.active_image_provider() == "grok",
+                "menu_name_ar": "Grok (xAI) — توليد الصور",
+            },
             "recraft": {
                 "api_key_masked": _mask_secret(settings.study_recraft_api_key),
                 "base_url": settings.study_recraft_base_url,
                 "model": settings.study_recraft_model,
                 "timeout_seconds": settings.study_recraft_timeout_seconds,
                 "configured": bool(settings.study_recraft_api_key),
+                "active": provider_clients.active_image_provider() == "recraft",
             },
+            "image_provider": provider_clients.active_image_provider(),
             "deepgram": {
                 "api_key_masked": _mask_secret(settings.study_deepgram_api_key),
                 "base_url": settings.study_deepgram_base_url,
@@ -975,6 +1389,25 @@ def register(router: APIRouter) -> None:
         if body.deepseek_max_retries is not None:
             settings.study_deepseek_max_retries = body.deepseek_max_retries
             updates["STUDY_DEEPSEEK_MAX_RETRIES"] = str(body.deepseek_max_retries)
+        if body.xai_api_key is not None:
+            settings.study_xai_api_key = body.xai_api_key.strip() or None
+            updates["STUDY_XAI_API_KEY"] = body.xai_api_key.strip()
+        if body.xai_image_model:
+            settings.study_xai_image_model = body.xai_image_model.strip()
+            updates["STUDY_XAI_IMAGE_MODEL"] = settings.study_xai_image_model
+        if body.xai_timeout_seconds is not None:
+            settings.study_xai_timeout_seconds = body.xai_timeout_seconds
+            updates["STUDY_XAI_TIMEOUT_SECONDS"] = str(body.xai_timeout_seconds)
+        if body.xai_image_quality:
+            q = body.xai_image_quality.strip().lower()
+            if q in ("low", "medium", "auto"):
+                settings.study_xai_image_quality = q
+                updates["STUDY_XAI_IMAGE_QUALITY"] = q
+        if body.image_provider:
+            pref = body.image_provider.strip().lower()
+            if pref in ("grok", "recraft"):
+                settings.study_image_provider = pref
+                updates["STUDY_IMAGE_PROVIDER"] = pref
         if body.recraft_api_key is not None:
             settings.study_recraft_api_key = body.recraft_api_key.strip() or None
             updates["STUDY_RECRAFT_API_KEY"] = body.recraft_api_key.strip()
@@ -1055,6 +1488,13 @@ def register(router: APIRouter) -> None:
     async def test_recraft(user: User = Depends(require_study_admin)) -> dict:
         try:
             return await provider_clients.recraft_test_connection()
+        except Exception as e:
+            return {"ok": False, "detail": str(e)}
+
+    @router.post("/providers/grok/test")
+    async def test_grok(user: User = Depends(require_study_admin)) -> dict:
+        try:
+            return await provider_clients.grok_test_connection()
         except Exception as e:
             return {"ok": False, "detail": str(e)}
 
@@ -1910,6 +2350,351 @@ def register(router: APIRouter) -> None:
         await db.refresh(row)
         return _vocab_out(row)
 
+    # ---------- Curriculum pilot batch-001 (Run 01) ----------
+    @router.post("/import/curriculum-batch")
+    async def import_curriculum_batch(
+        batch: int = 1,
+        dry_run: bool = True,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        if batch != 1:
+            raise HTTPException(400, "Run 01 allows batch=1 only")
+        from app.modules.study.curriculum_batch_import import import_batch_001
+
+        try:
+            return await import_batch_001(db, dry_run=dry_run, user_id=user.id)
+        except FileNotFoundError as e:
+            raise HTTPException(400, str(e)) from e
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+
+    @router.get("/library/inventory")
+    async def library_inventory(
+        q: str | None = None,
+        category_id: str | None = None,
+        level_id: str | None = None,
+        unit: str | None = None,
+        topic: str | None = None,
+        primary_skill: str | None = None,
+        secondary_skill: str | None = None,
+        objective: str | None = None,
+        difficulty: str | None = None,
+        content_type: str | None = None,
+        interaction_type: str | None = None,
+        curriculum_ref: str | None = None,
+        duration_max: int | None = None,
+        audio_availability: str | None = None,
+        age_min: int | None = None,
+        age_max: int | None = None,
+        status: str | None = None,
+        limit: int = 500,
+        offset: int = 0,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        """Draft/central Arabic library inventory with full filter set (studio only)."""
+        rows = (
+            await db.execute(
+                select(StudyLesson)
+                .where(StudyLesson.external_id.is_not(None))
+                .order_by(StudyLesson.external_id.asc())
+            )
+        ).scalars().all()
+        out: list[dict] = []
+        qn = (q or "").strip().lower()
+        for les in rows:
+            meta = _parse_library_meta(les)
+            if status and les.status != status:
+                continue
+            if category_id and meta.get("category_id") != category_id:
+                continue
+            if level_id and meta.get("level_id") != level_id:
+                continue
+            if unit and unit not in str(meta.get("unit_ar") or ""):
+                continue
+            if topic:
+                topics = meta.get("topics") or []
+                if topic not in topics and topic not in str(meta.get("topic") or ""):
+                    continue
+            if primary_skill:
+                ps = meta.get("primary_skill") or {}
+                if primary_skill not in (str(ps.get("id") or ""), str(ps.get("title_ar") or "")):
+                    continue
+            if secondary_skill:
+                secs = meta.get("secondary_skills") or []
+                hit = any(
+                    secondary_skill in (str(s.get("id") or ""), str(s.get("title_ar") or ""))
+                    for s in secs
+                    if isinstance(s, dict)
+                )
+                if not hit:
+                    continue
+            if objective:
+                objs = " ".join(meta.get("objectives_ar") or [])
+                if objective not in objs:
+                    continue
+            if difficulty and meta.get("difficulty") != difficulty and les.difficulty != difficulty:
+                continue
+            if content_type and meta.get("content_type") != content_type:
+                continue
+            if interaction_type and meta.get("interaction_type") != interaction_type:
+                continue
+            if curriculum_ref:
+                cref = meta.get("curriculum_reference") or {}
+                blob = json.dumps(cref, ensure_ascii=False)
+                if curriculum_ref not in blob:
+                    continue
+            if duration_max is not None:
+                mins = meta.get("estimated_minutes") or les.estimated_minutes or 0
+                if int(mins or 0) > duration_max:
+                    continue
+            if audio_availability and meta.get("audio_availability") != audio_availability:
+                continue
+            if age_min is not None and meta.get("age_min") is not None and int(meta["age_min"]) > age_min:
+                # filter: content age_min must be <= requested age_min? Use overlap:
+                pass
+            if age_min is not None and meta.get("age_max") is not None and int(meta["age_max"]) < age_min:
+                continue
+            if age_max is not None and meta.get("age_min") is not None and int(meta["age_min"]) > age_max:
+                continue
+            if qn:
+                hay = " ".join(
+                    [
+                        str(les.title or ""),
+                        str(les.description or ""),
+                        str(meta.get("instruction_ar") or ""),
+                        " ".join(meta.get("keywords_ar") or []),
+                        " ".join(meta.get("objectives_ar") or []),
+                        str(meta.get("unit_ar") or ""),
+                    ]
+                ).lower()
+                if qn not in hay:
+                    continue
+            card = _lesson_out(les)
+            card["media"] = {
+                "recording_jobs": len(meta.get("recording_jobs") or []),
+                "image_jobs": len(meta.get("image_jobs") or []),
+                "audio_availability": meta.get("audio_availability"),
+            }
+            out.append(card)
+        total = len(out)
+        # Studio bulk select/review needs the full MAD-AR set in one page (≈150+)
+        page = out[offset : offset + max(1, min(limit, 500))]
+        return {"total": total, "offset": offset, "limit": min(limit, 500), "items": page}
+
+    @router.get("/library/recording-queue")
+    async def library_recording_queue(
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        from app.modules.study.curriculum_batch_import import load_recording_queue
+
+        return load_recording_queue()
+
+    @router.get("/library/image-queue")
+    async def library_image_queue(
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        from app.modules.study.curriculum_batch_import import load_image_queue, resolve_pack_root
+
+        queue = load_image_queue()
+        jobs = queue.get("jobs") or []
+        pending = [j for j in jobs if str(j.get("status") or "") in ("not_generated", "pending", "")]
+        n = len(pending)
+        unit = float(estimate_image_cost_usd(1))
+        provider = provider_clients.active_image_provider()
+        return {
+            **queue,
+            "provider": provider,
+            "pending_count": n,
+            "estimate": {
+                "jobs": n,
+                "assumed_unit_usd": unit,
+                "estimate_usd": round(n * unit, 2),
+                "provider": provider,
+                "model": settings.study_xai_image_model if provider == "grok" else settings.study_recraft_model,
+                "note": "Estimate only — requires STUDY_PAID_GENERATION_ENABLED + Grok key + budget_approved.",
+            },
+            "pack_root": str(resolve_pack_root()),
+        }
+
+    @router.post("/library/image-queue/generate")
+    async def library_image_queue_generate(
+        body: ImageQueueGenerateIn,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        """Generate batch-01 educational illustrations via Grok (preferred) / Recraft."""
+        from app.modules.study.curriculum_batch_import import load_image_queue, resolve_pack_root
+
+        if not paid_generation_on():
+            raise HTTPException(403, "Paid generation disabled")
+        if not body.budget_approved and not body.dry_run:
+            raise HTTPException(400, "يلزم اعتماد الميزانية قبل التوليد المدفوع")
+
+        provider = provider_clients.active_image_provider()
+        if provider == "grok" and not provider_clients.xai_api_key():
+            raise HTTPException(400, "xAI / Grok API key missing (STUDY_XAI_API_KEY)")
+        if provider == "recraft" and not (settings.study_recraft_api_key or "").strip():
+            raise HTTPException(400, "Recraft API key missing")
+
+        pack_root = resolve_pack_root()
+        queue_path = pack_root / "image-queue-batch-001.json"
+        queue = load_image_queue()
+        jobs: list[dict[str, Any]] = list(queue.get("jobs") or [])
+
+        selected: list[dict[str, Any]] = []
+        id_set = set(body.job_ids or [])
+        for job in jobs:
+            st = str(job.get("status") or "")
+            if st not in ("not_generated", "pending", ""):
+                continue
+            if body.required_only and not job.get("required"):
+                continue
+            if id_set and str(job.get("id")) not in id_set:
+                continue
+            selected.append(job)
+        if body.limit:
+            selected = selected[: body.limit]
+
+        est = estimate_image_cost_usd(len(selected))
+        if body.dry_run:
+            return {
+                "dry_run": True,
+                "provider": provider,
+                "selected": len(selected),
+                "estimated_cost_usd": float(est),
+                "job_ids": [j.get("id") for j in selected],
+            }
+
+        spent = Decimal("0")
+        total_spent = (
+            await db.execute(select(func.coalesce(func.sum(StudyProviderUsage.cost_usd), 0)))
+        ).scalar() or 0
+        budget = Decimal(str(settings.study_generation_budget_usd or 0))
+        if budget > 0 and Decimal(str(total_spent)) + est > budget:
+            raise HTTPException(
+                400,
+                f"Budget exceeded: spent={total_spent} + estimate={est} > budget={budget}",
+            )
+
+        results: list[dict[str, Any]] = []
+        by_id = {str(j.get("id")): j for j in jobs}
+        for job in selected:
+            jid = str(job.get("id"))
+            brief = str(job.get("brief_ar") or "")
+            aspect = str(job.get("aspect_ratio") or "4:3")
+            prompt = provider_clients.educational_illustration_prompt(brief, aspect_ratio=aspect)
+            try:
+                data = await provider_clients.generate_study_image(
+                    prompt=prompt,
+                    aspect_ratio=aspect if aspect else None,
+                )
+                raw = await provider_clients.extract_image_bytes(data)
+            except Exception as e:
+                by_id[jid]["status"] = "failed"
+                by_id[jid]["error"] = str(e)[:300]
+                results.append({"id": jid, "ok": False, "error": str(e)[:300]})
+                continue
+
+            cost = estimate_image_cost_usd(1)
+            spent += cost
+            src = str(data.get("_provider") or provider)
+            model_name = str(
+                data.get("_model")
+                or (settings.study_xai_image_model if src == "grok" else settings.study_recraft_model)
+            )
+            asset, _ = await persist_asset_bytes(
+                db,
+                data=raw,
+                name_ar=f"{job.get('activity_title_ar') or jid} — {jid}",
+                category="رسوم الدفعة 01",
+                kind="illustration",
+                tags=[str(job.get("activity_id") or ""), jid, src, "batch-001"],
+                keywords_ar=brief,
+                source=src,
+                source_url=None,
+                licence=f"{src}_generated",
+                copyright_notice=f"Generated for Madrasti curriculum pilot via {src}",
+                mime_type="image/png",
+                ext=".png",
+                user_id=user.id,
+                generation_cost_usd=float(cost),
+            )
+            db.add(
+                StudyProviderUsage(
+                    provider=src,
+                    operation="batch01_illustration",
+                    model=model_name,
+                    images=1,
+                    cost_usd=cost,
+                    meta_json=json.dumps(
+                        {"job_id": jid, "activity_id": job.get("activity_id"), "aspect": aspect},
+                        ensure_ascii=False,
+                    ),
+                )
+            )
+            by_id[jid]["status"] = "generated"
+            by_id[jid]["source"] = src
+            by_id[jid]["copyright_status"] = "generated_internal"
+            by_id[jid]["asset_id"] = asset.id
+            by_id[jid]["public_url"] = asset.public_url
+            by_id[jid]["alt_text_ar"] = brief[:120] or None
+            results.append(
+                {
+                    "id": jid,
+                    "ok": True,
+                    "asset_id": asset.id,
+                    "url": asset.public_url,
+                    "cost_usd": float(cost),
+                    "provider": src,
+                }
+            )
+
+        # jobs mutated in place via by_id aliases
+        queue["jobs"] = jobs
+        done = sum(1 for j in jobs if str(j.get("status")) == "generated")
+        failed = sum(1 for j in jobs if str(j.get("status")) == "failed")
+        pending = sum(1 for j in jobs if str(j.get("status")) in ("not_generated", "pending", ""))
+        queue["status"] = (
+            "generated"
+            if pending == 0 and failed == 0
+            else ("partial" if done else queue.get("status") or "briefs_only_not_generated")
+        )
+        queue["generated_at"] = _now().isoformat()
+        queue["provider"] = provider
+        queue_path.write_text(json.dumps(queue, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        await db.commit()
+        return {
+            "provider": provider,
+            "selected": len(selected),
+            "ok": sum(1 for r in results if r.get("ok")),
+            "failed": sum(1 for r in results if not r.get("ok")),
+            "estimated_cost_usd": float(est),
+            "actual_cost_usd": float(spent),
+            "results": results,
+            "queue_status": queue["status"],
+        }
+
+    @router.patch("/lessons/{lesson_id}/approvals")
+    async def patch_lesson_approvals(
+        lesson_id: int,
+        linguistic_approved: bool | None = None,
+        educational_approved: bool | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        lesson = await db.get(StudyLesson, lesson_id)
+        if not lesson:
+            raise HTTPException(404, "Lesson not found")
+        if linguistic_approved is not None:
+            lesson.linguistic_approved = linguistic_approved
+        if educational_approved is not None:
+            lesson.educational_approved = educational_approved
+        await db.commit()
+        await db.refresh(lesson)
+        return _lesson_out(lesson)
+
     # ---------- Seed pack import ----------
     @router.post("/import/template-seed")
     async def import_template_seed(
@@ -2205,6 +2990,7 @@ def register(router: APIRouter) -> None:
 
     register_asset_routes(router)
     register_audio_routes(router)
+    register_recorder_routes(router)
     register_character_routes(router)
     register_school_routes(router)
 
@@ -2245,11 +3031,28 @@ def _lesson_out(r: StudyLesson) -> dict:
         "estimated_minutes": r.estimated_minutes,
         "tags": tags if isinstance(tags, list) else [],
         "status": r.status,
+        "school_distributed": bool(getattr(r, "school_distributed", False)),
+        "external_id": getattr(r, "external_id", None),
+        "external_revision": getattr(r, "external_revision", None),
+        "linguistic_approved": bool(getattr(r, "linguistic_approved", False)),
+        "educational_approved": bool(getattr(r, "educational_approved", False)),
+        "library_meta": _parse_library_meta(r),
         "current_version": r.current_version,
         "cover_url": r.cover_url,
         "curriculum_entry_id": r.curriculum_entry_id,
         "published_at": r.published_at.isoformat() if r.published_at else None,
     }
+
+
+def _parse_library_meta(r: StudyLesson) -> dict:
+    raw = getattr(r, "library_meta_json", None)
+    if not raw:
+        return {}
+    try:
+        data = json.loads(raw)
+        return data if isinstance(data, dict) else {}
+    except json.JSONDecodeError:
+        return {}
 
 
 def _version_out(v: StudyLessonVersion) -> dict:
@@ -2294,6 +3097,7 @@ def _activity_out(a: StudyActivity) -> dict:
         payload = json.loads(a.payload_json or "{}")
     except json.JSONDecodeError:
         payload = {}
+    payload = absolutize_payload_media(payload)
     return {
         "id": a.id,
         "title": a.title,

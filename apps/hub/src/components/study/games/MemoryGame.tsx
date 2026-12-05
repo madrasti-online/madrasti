@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Brain } from "lucide-react";
 import { toast } from "sonner";
+import { mediaUrl } from "@/lib/api";
 import { FeedbackBanner, KidGameCard, useAutoClearFeedback, useKidSound } from "./KidGameChrome";
 import { saveGameAttempt, shuffle } from "./game-utils";
 
@@ -89,7 +90,11 @@ export function MemoryGame({
             >
               <span className="face back">؟</span>
               <span className="face front">
-                {c.kind === "image" && c.image ? <img src={c.image} alt="" /> : <em>{c.label}</em>}
+                {c.kind === "image" && c.image ? (
+                  <img src={mediaUrl(c.image) || c.image} alt="" />
+                ) : (
+                  <em>{c.label}</em>
+                )}
               </span>
             </button>
           );

@@ -21,44 +21,95 @@ import {
   Menu,
   X,
 } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { studyApi } from "@/lib/study-api";
 import "@/styles/study-studio.css";
 
-const navigation = [
-  { to: "/study/creation", label: "لوحة التحكم", icon: LayoutDashboard, end: true },
-  { to: "/study/creation/curriculum", label: "تخطيط المناهج", icon: BookOpen },
-  { to: "/study/creation/generation", label: "استوديو التوليد", icon: Sparkles },
-  { to: "/study/creation/queue", label: "طابور التوليد", icon: ListOrdered },
-  { to: "/study/creation/lessons", label: "مكتبة الدروس", icon: Library },
-  { to: "/study/creation/editor", label: "محرر الدروس", icon: PencilRuler },
-  { to: "/study/creation/games", label: "مكتبة الألعاب", icon: Puzzle },
-  { to: "/study/creation/templates", label: "قوالب الألعاب", icon: Puzzle },
-  { to: "/study/creation/visual-teaching", label: "قوالب الشرح المرئي", icon: BookOpen },
-  { to: "/study/creation/game-lab", label: "مختبر الألعاب", icon: Puzzle },
-  { to: "/study/creation/import-game", label: "استيراد لعبة", icon: Puzzle },
-  { to: "/study/creation/icons", label: "مكتبة الأيقونات", icon: Image },
-  { to: "/study/creation/characters", label: "الشخصيات الثابتة", icon: Image },
-  { to: "/study/creation/images", label: "مكتبة الصور", icon: Image },
-  { to: "/study/creation/media-completion", label: "اكتمال الوسائط التعليمية", icon: Image },
-  { to: "/study/creation/vocabulary", label: "مكتبة المفردات", icon: BookOpen },
-  { to: "/study/creation/sounds", label: "مكتبة الأصوات التعليمية", icon: Image },
-  { to: "/study/creation/pronunciation-lab", label: "مختبر النطق والأصوات", icon: Image },
-  { to: "/study/creation/audio-review", label: "مراجعة واعتماد الأصوات", icon: ShieldCheck },
-  { to: "/study/creation/rewards", label: "المكافآت والمؤثرات", icon: Image },
-  { to: "/study/creation/quality", label: "الجودة والمراجعة", icon: ShieldCheck },
-  { to: "/study/creation/publishing", label: "النشر والإصدارات", icon: Send },
-  { to: "/study/creation/schools", label: "المدارس والتوزيع", icon: School },
-  { to: "/study/creation/providers", label: "إعدادات الذكاء الاصطناعي", icon: SlidersHorizontal },
-  { to: "/study/creation/costs", label: "الاستخدام والتكاليف", icon: BarChart3 },
-  { to: "/study/creation/h5p-admin", label: "إعدادات متقدمة", icon: Settings },
-  { to: "/study/creation/settings", label: "إعدادات النظام", icon: Settings },
-] as const;
+type NavItem = {
+  to: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  end?: boolean;
+  countKey?: string;
+};
+
+type NavGroup = {
+  title: string;
+  tone: "teal" | "sky" | "amber" | "violet" | "slate";
+  items: NavItem[];
+};
+
+const navigation: NavGroup[] = [
+  {
+    title: "مساحة العمل",
+    tone: "teal",
+    items: [
+      { to: "/study/creation", label: "لوحة التحكم", icon: LayoutDashboard, end: true },
+      { to: "/study/creation/curriculum", label: "تخطيط المناهج", icon: BookOpen },
+      { to: "/study/creation/generation", label: "استوديو التوليد", icon: Sparkles },
+      { to: "/study/creation/queue", label: "طابور التوليد", icon: ListOrdered, countKey: "queue" },
+      { to: "/study/creation/lessons", label: "مكتبة الدروس", icon: Library, countKey: "lessons_total" },
+      { to: "/study/creation/arabic-library", label: "المكتبة العربية", icon: Library, countKey: "mad_ar" },
+    ],
+  },
+  {
+    title: "التحرير والوسائط",
+    tone: "sky",
+    items: [
+      { to: "/study/creation/audio-studio", label: "استوديو التسجيل البشري", icon: Image },
+      { to: "/study/creation/image-jobs", label: "طابور صور الدفعة 01", icon: Image },
+      { to: "/study/creation/editor", label: "محرر الدروس", icon: PencilRuler },
+      { to: "/study/creation/media-completion", label: "اكتمال الوسائط التعليمية", icon: Image },
+      { to: "/study/creation/vocabulary", label: "مكتبة المفردات", icon: BookOpen },
+      { to: "/study/creation/sounds", label: "مكتبة الأصوات التعليمية", icon: Image },
+      { to: "/study/creation/pronunciation-lab", label: "مختبر النطق والأصوات", icon: Image },
+      { to: "/study/creation/icons", label: "مكتبة الأيقونات", icon: Image },
+      { to: "/study/creation/characters", label: "الشخصيات الثابتة", icon: Image },
+      { to: "/study/creation/images", label: "مكتبة الصور", icon: Image },
+      { to: "/study/creation/rewards", label: "المكافآت والمؤثرات", icon: Image },
+    ],
+  },
+  {
+    title: "الألعاب والشرح",
+    tone: "amber",
+    items: [
+      { to: "/study/creation/games", label: "مكتبة الألعاب", icon: Puzzle },
+      { to: "/study/creation/templates", label: "قوالب الألعاب", icon: Puzzle },
+      { to: "/study/creation/visual-teaching", label: "قوالب الشرح المرئي", icon: BookOpen },
+      { to: "/study/creation/game-lab", label: "مختبر الألعاب", icon: Puzzle },
+      { to: "/study/creation/import-game", label: "استيراد لعبة", icon: Puzzle },
+    ],
+  },
+  {
+    title: "المراجعة والتوزيع",
+    tone: "violet",
+    items: [
+      { to: "/study/creation/audio-review", label: "مراجعة واعتماد الأصوات", icon: ShieldCheck },
+      { to: "/study/creation/quality", label: "الجودة والمراجعة", icon: ShieldCheck, countKey: "quality_open" },
+      { to: "/study/creation/publishing", label: "النشر والإصدارات", icon: Send, countKey: "approved" },
+      { to: "/study/creation/schools", label: "المدارس والتوزيع", icon: School, countKey: "published" },
+    ],
+  },
+  {
+    title: "الإعدادات",
+    tone: "slate",
+    items: [
+      { to: "/study/creation/providers", label: "إعدادات الذكاء الاصطناعي", icon: SlidersHorizontal },
+      { to: "/study/creation/costs", label: "الاستخدام والتكاليف", icon: BarChart3 },
+      { to: "/study/creation/h5p-admin", label: "إعدادات متقدمة", icon: Settings },
+      { to: "/study/creation/settings", label: "إعدادات النظام", icon: Settings },
+    ],
+  },
+];
+
+const flatNav = navigation.flatMap((g) => g.items);
 
 export function StudioShell({ children }: { children?: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [menu, setMenu] = useState(false);
   const [status, setStatus] = useState<Record<string, unknown> | null>(null);
+  const [counts, setCounts] = useState<Record<string, number>>({});
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
 
@@ -67,24 +118,36 @@ export function StudioShell({ children }: { children?: ReactNode }) {
       .status()
       .then(setStatus)
       .catch((e) => setError(e instanceof Error ? e.message : "Access denied"));
+    void studyApi
+      .navCounts()
+      .then((c) => setCounts(c as Record<string, number>))
+      .catch(() => setCounts({}));
   }, []);
 
-  const current = navigation.find((n) =>
+  const current = flatNav.find((n) =>
     n.end ? pathname === n.to : pathname === n.to || pathname.startsWith(`${n.to}/`),
   );
 
   if (error) {
+    const isNetwork = /failed to fetch|networkerror|load failed/i.test(error);
     return (
       <div className="flex min-h-screen items-center justify-center bg-background p-6" dir="rtl">
         <div className="max-w-md rounded-2xl border bg-card p-6 text-center">
           <h1 className="text-xl font-bold">استوديو التعلم</h1>
           <p className="mt-2 text-sm text-muted-foreground">{error}</p>
           <p className="mt-2 text-xs text-muted-foreground">
-            يتطلب تفعيل الوحدة وقائمة حسابات الاختبار.
+            {isNetwork
+              ? "تعذّر الاتصال بخادم التعلم. جرّب التحديث أو ارجع للوحة الإدارة."
+              : "يتطلب تفعيل الوحدة وقائمة حسابات الاختبار، أو صلاحية مسؤول منصة مسموح له."}
           </p>
-          <Button asChild className="mt-4">
-            <Link to="/dashboard">العودة للوحة التحكم</Link>
-          </Button>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <Button asChild>
+              <a href="/dashboard/dashboard">العودة للوحة الإدارة</a>
+            </Button>
+            <Button variant="outline" asChild>
+              <a href="/dashboard">لوحة التحكم</a>
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -94,44 +157,50 @@ export function StudioShell({ children }: { children?: ReactNode }) {
     <div className="studio-shell" dir="rtl">
       <aside className={`sidebar ${menu ? "open" : ""}`}>
         <div className="brand">
-          <div className="brand-symbol">
-            <BookOpen size={25} />
-          </div>
-          <div>
-            <div className="brand-name">
-              مدرستي<span className="text-primary">.</span>
-            </div>
-            <div className="brand-caption" dir="ltr">
-              AI LEARNING STUDIO
-            </div>
-          </div>
+          <BrandLogo className="brand-logo" />
         </div>
         <div className="sidebar-nav">
-          {navigation.map((n, i) => (
-            <div key={n.to}>
-              {i === 0 && <div className="nav-group">مساحة العمل</div>}
-              {i === 6 && <div className="nav-group">الألعاب والشرح</div>}
-              {i === 11 && <div className="nav-group">الشخصيات والوسائط</div>}
-              {i === 20 && <div className="nav-group">المراجعة والتوزيع</div>}
-              {i === 23 && <div className="nav-group">إعدادات الذكاء الاصطناعي</div>}
-              <Link
-                to={n.to}
-                className={`nav-item ${pathname === n.to || (!n.end && pathname.startsWith(n.to + "/")) ? "active" : ""}`}
-                onClick={() => setMenu(false)}
-              >
-                <n.icon />
-                <span>{n.label}</span>
-              </Link>
+          {navigation.map((group) => (
+            <div key={group.title} className={`nav-section tone-${group.tone}`}>
+              <div className="nav-group">{group.title}</div>
+              {group.items.map((n) => {
+                const active =
+                  pathname === n.to || (!n.end && pathname.startsWith(`${n.to}/`));
+                const count =
+                  n.countKey && counts[n.countKey] != null ? Number(counts[n.countKey]) : null;
+                return (
+                  <Link
+                    key={n.to}
+                    to={n.to}
+                    className={`nav-item ${active ? "active" : ""}`}
+                    onClick={() => setMenu(false)}
+                  >
+                    {count != null && count > 0 ? (
+                      <span className="nav-count" aria-label={`${count}`}>
+                        {count}
+                      </span>
+                    ) : null}
+                    <n.icon />
+                    <span className="nav-item-label">{n.label}</span>
+                  </Link>
+                );
+              })}
             </div>
           ))}
         </div>
         <div className="sidebar-foot">
           <ShieldCheck size={21} className="text-primary" />
-          <div>
+          <div className="min-w-0 flex-1">
             <div className="text-xs font-medium">إدارة منصة مدرستي</div>
             <div className="text-[10px] text-muted-foreground mt-1">
               {status?.paid_generation_enabled ? "التوليد المدفوع مفعّل" : "التوليد المدفوع متوقف"}
             </div>
+            <a
+              href="/dashboard/dashboard"
+              className="mt-2 inline-flex text-[11px] font-bold text-primary hover:underline"
+            >
+              العودة للوحة الإدارة
+            </a>
           </div>
         </div>
       </aside>
@@ -161,6 +230,11 @@ export function StudioShell({ children }: { children?: ReactNode }) {
                 onChange={(e) => setSearch(e.target.value)}
               />
             </form>
+            <Button variant="outline" size="sm" asChild>
+              <a href="/dashboard/dashboard" title="لوحة إدارة المنصة">
+                لوحة الإدارة
+              </a>
+            </Button>
             <span className="demo-label">بيئة اختبار</span>
             <Button variant="ghost" size="icon" title="التنبيهات">
               <Bell />

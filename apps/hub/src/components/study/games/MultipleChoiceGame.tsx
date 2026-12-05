@@ -7,7 +7,7 @@ import { saveGameAttempt } from "./game-utils";
 type Choice = { id: string; label: string; correct: boolean };
 type Question = { id: string; question: string; choices: Choice[] };
 
-const ICONS = ["🍎", "🌟", "🎯", "🪁", "🦋", "🌼"];
+const OPTION_LETTERS = ["أ", "ب", "ج", "د", "هـ", "و"];
 
 export function MultipleChoiceGame({
   title,
@@ -80,7 +80,13 @@ export function MultipleChoiceGame({
       </div>
       {!done ? (
         <>
-          <div className="kid-prompt-card">{q.question}</div>
+          <div className="kid-prompt-card" dir="rtl">
+            <span className="kid-prompt-label">السؤال {index + 1}</span>
+            <span className="kid-prompt-text">{q.question}</span>
+          </div>
+          <div className="kid-select-hint is-pick-word" role="status">
+            اضغط على الإجابة الصحيحة من القائمة
+          </div>
           <div className="kid-choice-grid">
             {q.choices.map((c, i) => (
               <button
@@ -90,8 +96,12 @@ export function MultipleChoiceGame({
                 disabled={Boolean(picked)}
                 onClick={() => void choose(c.id)}
               >
-                <span className="kid-choice-emoji">{ICONS[i % ICONS.length]}</span>
-                <span>{c.label}</span>
+                <span className="kid-choice-letter" aria-hidden>
+                  {OPTION_LETTERS[i] || String(i + 1)}
+                </span>
+                <span className="kid-choice-label" dir="rtl">
+                  {c.label}
+                </span>
               </button>
             ))}
           </div>

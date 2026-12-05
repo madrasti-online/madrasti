@@ -2,11 +2,17 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   AlertCircle,
+  Archive,
   BookOpen,
   Check,
   CircleCheck,
   ClipboardCheck,
+  Eye,
+  LayoutGrid,
+  List,
+  Pencil,
   Plus,
+  Send,
   Sparkles,
   Upload,
 } from "lucide-react";
@@ -18,28 +24,33 @@ import { GenerationWizard } from "@/components/study/GenerationWizard";
 import { AssetPicker } from "@/components/study/AssetLibraryPages";
 import { StudioLessonFlow } from "@/components/study/StudioLessonFlow";
 import { studyApi } from "@/lib/study-api";
+import { LIBRARY_CATEGORIES, categoryTitleStyle, lessonCoverUrl } from "@/lib/category-covers";
+import { CategoryStrip } from "@/components/study/CategoryStrip";
 
 const AGE_BANDS = ["4-6", "7-9", "10-12", "13-16"];
-const CATEGORIES = [
-  "الحروف والكتابة",
-  "القصص وفهم المقروء",
-  "المفردات",
-  "الاستماع والمحادثة",
-  "النحو والإعراب",
-  "الصرف",
-  "الإملاء",
-  "التعبير والبلاغة",
-  "الألعاب والمراجعة",
-];
+const CATEGORIES = LIBRARY_CATEGORIES.map((c) => c.label);
 
-function PageTitle({ title, description, children }: { title: string; description?: string; children?: React.ReactNode }) {
+export function PageTitle({
+  title,
+  description,
+  children,
+  extra,
+}: {
+  title: string;
+  description?: string;
+  children?: React.ReactNode;
+  extra?: React.ReactNode;
+}) {
   return (
     <div className="section-title mb-6 flex flex-wrap items-start justify-between gap-3">
       <div>
         <h1 className="text-2xl font-extrabold">{title}</h1>
         {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
       </div>
-      <div className="flex flex-wrap gap-2">{children}</div>
+      <div className="flex flex-wrap gap-2">
+        {extra}
+        {children}
+      </div>
     </div>
   );
 }
@@ -310,6 +321,15 @@ function isTechDemoLesson(l: Record<string, unknown>) {
 
 export function StudioLessons() {
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
+  const [distBusyId, setDistBusyId] = useState<number | null>(null);
+  const [view, setView] = useState<"grid" | "list">("grid");
+  const [q, setQ] = useState("");
+  const [category, setCategory] = useState("");
+  const [ageBand, setAgeBand] = useState("");
+  const [status, setStatus] = useState("");
+  const [hasCover, setHasCover] = useState<"all" | "yes" | "no">("all");
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
   const load = () => void studyApi.lessons.list().then(setRows).catch((e) => toast.error(String(e)));
   useEffect(() => {
     load();
@@ -321,8 +341,250 @@ export function StudioLessons() {
     published: "منشور",
     archived: "مؤرشف",
   };
-  const stories = rows.filter((l) => !isTechDemoLesson(l));
+  const setDistributed = async (l: Record<string, unknown>, next: boolean) => {
+    const id = Number(l.id);
+    if (!id || distBusyId === id) return;
+    const prev = Boolean(l.school_distributed);
+    setDistBusyId(id);
+    setRows((list) => list.map((r) => (Number(r.id) === id ? { ...r, school_distributed: next } : r)));
+    try {
+      await studyApi.lessons.patch(id, { school_distributed: next });
+      toast.success(next ? "وُزِّع على مكتبة المدارس (المعلمون)" : "أُزيل من مكتبة المدارس");
+    } catch (e) {
+      setRows((list) => list.map((r) => (Number(r.id) === id ? { ...r, school_distributed: prev } : r)));
+      toast.error(e instanceof Error ? e.message : String(e));
+    } finally {
+      setDistBusyId(null);
+    }
+  };
+  const baseStories = rows.filter((l) => !isTechDemoLesson(l));
+  const stories = baseStories.filter((l) => {
+    if (category && String(l.category || "") !== category) return false;
+    if (ageBand && String(l.age_band || "") !== ageBand) return false;
+    if (status && String(l.status || "") !== status) return false;
+    if (hasCover === "yes" && !String(l.cover_url || "").trim()) return false;
+    if (hasCover === "no" && String(l.cover_url || "").trim()) return false;
+    const needle = q.trim();
+    if (needle) {
+      const hay = `${l.title || ""} ${l.external_id || ""} ${l.category || ""} ${l.slug || ""}`.toLowerCase();
+      if (!hay.includes(needle.toLowerCase())) return false;
+    }
+    return true;
+  });
   const demos = rows.filter((l) => isTechDemoLesson(l));
+  const visibleIds = stories.map((l) => Number(l.id)).filter(Boolean);
+  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
+  const toggleSelect = (id: number, on: boolean) => {
+    setSelectedIds((prev) => (on ? Array.from(new Set([...prev, id])) : prev.filter((x) => x !== id)));
+  };
+  const toggleSelectAll = (on: boolean) => {
+    if (!on) {
+      setSelectedIds((prev) => prev.filter((id) => !visibleIds.includes(id)));
+      return;
+    }
+    setSelectedIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
+  };
+  const bulkSetStatus = async (next: "review" | "published") => {
+    const targets = stories.filter((l) => selectedIds.includes(Number(l.id)));
+    const eligible =
+      next === "review"
+        ? targets.filter((l) => String(l.status) === "draft")
+        : targets.filter((l) => String(l.status) === "approved");
+    if (!eligible.length) {
+      toast.message(next === "review" ? "لا مسودات محددة لإرسالها للمراجعة" : "لا دروس معتمدة محددة للنشر");
+      return;
+    }
+    setBulkBusy(true);
+    let ok = 0;
+    try {
+      for (const l of eligible) {
+        await studyApi.lessons.setStatus(Number(l.id), next);
+        ok += 1;
+      }
+      toast.success(
+        next === "review" ? `أُرسل ${ok} درس للمراجعة` : `نُشر ${ok} درس`,
+      );
+      setSelectedIds([]);
+      load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+      load();
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+  /** Faceted counts: respect other active filters so "10-12 (15)" means 15 inside the selected category, not globally. */
+  const matchesOtherFilters = (
+    l: Record<string, unknown>,
+    except: "category" | "age_band" | "status" | "cover" | null,
+  ) => {
+    if (except !== "category" && category && String(l.category || "") !== category) return false;
+    if (except !== "age_band" && ageBand && String(l.age_band || "") !== ageBand) return false;
+    if (except !== "status" && status && String(l.status || "") !== status) return false;
+    if (except !== "cover") {
+      if (hasCover === "yes" && !String(l.cover_url || "").trim()) return false;
+      if (hasCover === "no" && String(l.cover_url || "").trim()) return false;
+    }
+    const needle = q.trim();
+    if (needle) {
+      const hay = `${l.title || ""} ${l.external_id || ""} ${l.category || ""} ${l.slug || ""}`.toLowerCase();
+      if (!hay.includes(needle.toLowerCase())) return false;
+    }
+    return true;
+  };
+  const countBy = (key: "category" | "age_band" | "status", value: string) =>
+    baseStories.filter((l) => matchesOtherFilters(l, key) && String(l[key] || "") === value).length;
+  const categories = Array.from(
+    new Set(baseStories.map((l) => String(l.category || "").trim()).filter(Boolean)),
+  ).sort();
+  const scopedForCover = baseStories.filter((l) => matchesOtherFilters(l, "cover"));
+  const coverYes = scopedForCover.filter((l) => String(l.cover_url || "").trim()).length;
+  const coverNo = scopedForCover.length - coverYes;
+  const renderLessonCard = (l: Record<string, unknown>) => {
+    const cover = lessonCoverUrl(l);
+    const hasOwnCover = Boolean(String(l.cover_url || "").trim());
+    const id = Number(l.id);
+    const st = String(l.status || "draft");
+    const selected = selectedIds.includes(id);
+    const statusClass =
+      st === "review" ? "is-review" : st === "published" ? "is-published" : st === "approved" ? "is-approved" : "";
+    return (
+      <article
+        className={`book ${statusClass} ${selected ? "is-selected" : ""}`.trim()}
+        key={String(l.id)}
+      >
+        <div className={`cover ${hasOwnCover ? "" : "cover-category"}`.trim()}>
+          <img src={cover} alt={String(l.title || l.category || "")} loading="lazy" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="book-title-block" style={categoryTitleStyle(String(l.category || ""))}>
+            <h3 title={String(l.title)}>{String(l.title)}</h3>
+          </div>
+          <div className="book-info">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-2 text-xs font-semibold">
+                تحديد
+                <Switch checked={selected} onCheckedChange={(v) => toggleSelect(id, v)} />
+              </label>
+              <span className={`book-status-chip is-${st}`}>
+                {statusLabel[st] || st}
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {String(l.external_id || "") ? `${String(l.external_id)} · ` : ""}
+              {String(l.category || "—")}
+            </p>
+            <div className="mb-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
+              <span>الفئة العمرية: {String(l.age_band || "—")}</span>
+              <span>صفحات: {Number(l.page_count || 0)}</span>
+              <span>ألعاب: {Number(l.activity_count || 0)}</span>
+              <span>{l.estimated_minutes ? `${l.estimated_minutes} د` : "مدة —"}</span>
+            </div>
+            <div className="book-footer book-footer-icons">
+              <Button size="icon" variant="outline" className="h-8 w-8" asChild>
+                <a href={`/study/creation/editor?lesson=${l.id}`} title="تعديل" aria-label="تعديل">
+                  <Pencil />
+                </a>
+              </Button>
+              <Button size="icon" variant="outline" className="h-8 w-8" asChild>
+                <a href={`/study/lesson/${l.id}?preview=1`} title="معاينة" aria-label="معاينة">
+                  <Eye />
+                </a>
+              </Button>
+              {l.status === "approved" ? (
+                <Button
+                  size="icon"
+                  className="h-8 w-8"
+                  title="نشر"
+                  aria-label="نشر"
+                  onClick={() =>
+                    void studyApi.lessons
+                      .setStatus(Number(l.id), "published")
+                      .then(() => {
+                        toast.success("نُشر الدرس كاملاً");
+                        load();
+                      })
+                      .catch((e) => toast.error(String(e)))
+                  }
+                >
+                  <Upload />
+                </Button>
+              ) : null}
+              {l.status === "draft" ? (
+                <Button
+                  size="icon"
+                  variant="outline"
+                  className="h-8 w-8"
+                  title="إرسال للمراجعة"
+                  aria-label="إرسال للمراجعة"
+                  onClick={() =>
+                    void studyApi.lessons
+                      .setStatus(Number(l.id), "review")
+                      .then(() => {
+                        toast.success("أُرسل للمراجعة");
+                        load();
+                      })
+                      .catch((e) => toast.error(String(e)))
+                  }
+                >
+                  <Send />
+                </Button>
+              ) : null}
+              {l.status === "review" ? (
+                <Button
+                  size="icon"
+                  variant="outline"
+                  className="h-8 w-8"
+                  title="اعتماد"
+                  aria-label="اعتماد"
+                  onClick={() =>
+                    void studyApi.lessons
+                      .setStatus(Number(l.id), "approved")
+                      .then(load)
+                      .catch((e) => toast.error(String(e)))
+                  }
+                >
+                  <CircleCheck />
+                </Button>
+              ) : null}
+              {l.status === "published" ? (
+                <>
+                  <label
+                    className="flex items-center gap-2 rounded-md border px-2 py-1 text-xs whitespace-nowrap"
+                    title="توزيع للمدارس"
+                  >
+                    <span className="sr-only">
+                      {Boolean(l.school_distributed) ? "موزّع للمدارس" : "توزيع للمدارس"}
+                    </span>
+                    <Switch
+                      checked={Boolean(l.school_distributed)}
+                      disabled={distBusyId === Number(l.id)}
+                      onCheckedChange={(v) => void setDistributed(l, v)}
+                    />
+                  </label>
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    className="h-8 w-8"
+                    title="إيقاف النشر"
+                    aria-label="إيقاف النشر"
+                    onClick={() =>
+                      void studyApi.lessons
+                        .setStatus(Number(l.id), "archived")
+                        .then(load)
+                        .catch((e) => toast.error(String(e)))
+                    }
+                  >
+                    <Archive />
+                  </Button>
+                </>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      </article>
+    );
+  };
   return (
     <>
       <PageTitle title="مكتبة الدروس" description="درس واحد = قصة كاملة + ألعاب مرتبطة">
@@ -330,102 +592,147 @@ export function StudioLessons() {
           <Link to="/study/creation/editor">محرر الدروس</Link>
         </Button>
       </PageTitle>
-      <div className="library-grid">
-        {stories.map((l) => {
-          const cover = String(l.cover_url || "");
-          return (
-            <article className="book" key={String(l.id)}>
-              <div className="cover">
-                {cover ? <img src={cover} alt="" /> : <div className="cover-fallback">{String(l.title || "?").slice(0, 1)}</div>}
-              </div>
-              <div className="book-title-block">
-                <h3 title={String(l.title)}>{String(l.title)}</h3>
-              </div>
-              <div className="book-info">
-                <p className="text-xs text-muted-foreground">{String(l.category || "—")}</p>
-                <div className="mb-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
-                  <span>الفئة العمرية: {String(l.age_band || "—")}</span>
-                  <span>صفحات: {Number(l.page_count || 0)}</span>
-                  <span>ألعاب: {Number(l.activity_count || 0)}</span>
-                  <span>{l.estimated_minutes ? `${l.estimated_minutes} د` : "مدة —"}</span>
-                  <span>{statusLabel[String(l.status)] || String(l.status)}</span>
-                </div>
-                <div className="book-footer">
-                  <Button size="sm" variant="outline" asChild>
-                    <a href={`/study/creation/editor?lesson=${l.id}`}>تعديل</a>
-                  </Button>
-                  <Button size="sm" variant="outline" asChild>
-                    <a href={`/study/lesson/${l.id}?preview=1`}>معاينة</a>
-                  </Button>
-                  {l.status === "approved" ? (
-                    <Button
-                      size="sm"
-                      onClick={() =>
-                        void studyApi.lessons
-                          .setStatus(Number(l.id), "published")
-                          .then(() => {
-                            toast.success("نُشر الدرس كاملاً");
-                            load();
-                          })
-                          .catch((e) => toast.error(String(e)))
-                      }
-                    >
-                      نشر
-                    </Button>
-                  ) : null}
-                  {l.status === "draft" ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        void studyApi.lessons
-                          .setStatus(Number(l.id), "review")
-                          .then(load)
-                          .catch((e) => toast.error(String(e)))
-                      }
-                    >
-                      إرسال للمراجعة
-                    </Button>
-                  ) : null}
-                  {l.status === "review" ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        void studyApi.lessons
-                          .setStatus(Number(l.id), "approved")
-                          .then(load)
-                          .catch((e) => toast.error(String(e)))
-                      }
-                    >
-                      اعتماد
-                    </Button>
-                  ) : null}
-                  {l.status === "published" ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        void studyApi.lessons
-                          .setStatus(Number(l.id), "archived")
-                          .then(load)
-                          .catch((e) => toast.error(String(e)))
-                      }
-                    >
-                      إيقاف النشر
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
-            </article>
-          );
-        })}
+
+      <CategoryStrip
+        active={category}
+        onChange={setCategory}
+        allCount={baseStories.length}
+        counts={Object.fromEntries(categories.map((c) => [c, countBy("category", c)]))}
+      />
+
+      <div className="filterbar panel mb-5" dir="rtl">
+        <input
+          className="min-w-[180px] flex-1"
+          placeholder="بحث بالعنوان أو MAD-AR…"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        <select value={category} onChange={(e) => setCategory(e.target.value)}>
+          <option value="">كل الأقسام ({baseStories.filter((l) => matchesOtherFilters(l, "category")).length})</option>
+          {categories.map((c) => (
+            <option key={c} value={c}>
+              {c} ({countBy("category", c)})
+            </option>
+          ))}
+        </select>
+        <select value={ageBand} onChange={(e) => setAgeBand(e.target.value)}>
+          <option value="">كل الأعمار ({baseStories.filter((l) => matchesOtherFilters(l, "age_band")).length})</option>
+          {AGE_BANDS.map((a) => (
+            <option key={a} value={a}>
+              {a} ({countBy("age_band", a)})
+            </option>
+          ))}
+        </select>
+        <select value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">كل الحالات ({baseStories.filter((l) => matchesOtherFilters(l, "status")).length})</option>
+          {Object.entries(statusLabel).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v} ({countBy("status", k)})
+            </option>
+          ))}
+        </select>
+        <select value={hasCover} onChange={(e) => setHasCover(e.target.value as "all" | "yes" | "no")}>
+          <option value="all">الغلاف: الكل ({scopedForCover.length})</option>
+          <option value="yes">مع صورة ({coverYes})</option>
+          <option value="no">بدون صورة ({coverNo})</option>
+        </select>
+        <div className="ms-auto flex items-center gap-1">
+          <Button
+            size="sm"
+            variant={view === "grid" ? "default" : "outline"}
+            onClick={() => setView("grid")}
+            title="شبكة"
+          >
+            <LayoutGrid className="h-4 w-4" />
+          </Button>
+          <Button
+            size="sm"
+            variant={view === "list" ? "default" : "outline"}
+            onClick={() => setView("list")}
+            title="قائمة"
+          >
+            <List className="h-4 w-4" />
+          </Button>
+        </div>
+        <span className="text-xs text-muted-foreground whitespace-nowrap">{stories.length} درس</span>
       </div>
-      {!stories.length ? <p className="text-sm text-muted-foreground mt-3">لا دروس قصصية بعد.</p> : null}
+
+      <div className="library-bulkbar" dir="rtl">
+        <div className="library-bulkbar-row">
+          <span className="library-bulkbar-label">اختيار</span>
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            تحديد الكل ({visibleIds.length})
+            <Switch checked={allVisibleSelected} onCheckedChange={(v) => toggleSelectAll(v)} />
+          </label>
+          <span className="library-bulkbar-count">محدد الآن: {selectedIds.length}</span>
+        </div>
+        <div className="library-bulkbar-row">
+          <span className="library-bulkbar-label">إجراءات</span>
+          <div className="library-bulkbar-actions">
+            <Button
+              size="sm"
+              variant="outline"
+              className="library-bulk-btn is-review-action"
+              disabled={bulkBusy || !selectedIds.length}
+              onClick={() => void bulkSetStatus("review")}
+            >
+              إرسال للمراجعة
+            </Button>
+            <span className="library-bulkbar-divider" aria-hidden />
+            <Button
+              size="sm"
+              variant="outline"
+              className="library-bulk-btn is-publish-action"
+              disabled={bulkBusy || !selectedIds.length}
+              onClick={() => void bulkSetStatus("published")}
+            >
+              نشر المعتمد فقط
+            </Button>
+          </div>
+        </div>
+        <div className="library-bulkbar-row">
+          <span className="library-bulkbar-label">فلتر الحالة</span>
+          <div className="library-legend" role="group" aria-label="فلتر الحالة">
+            <button
+              type="button"
+              className={`library-legend-item is-all ${status === "" ? "is-active" : ""}`}
+              onClick={() => setStatus("")}
+            >
+              عرض الكل ({baseStories.filter((l) => matchesOtherFilters(l, "status")).length})
+            </button>
+            <button
+              type="button"
+              className={`library-legend-item is-draft ${status === "draft" ? "is-active" : ""}`}
+              onClick={() => setStatus("draft")}
+            >
+              <i /> مسودة ({countBy("status", "draft")})
+            </button>
+            <button
+              type="button"
+              className={`library-legend-item is-review ${status === "review" ? "is-active" : ""}`}
+              onClick={() => setStatus("review")}
+            >
+              <i className="lg-review" /> قيد المراجعة ({countBy("status", "review")})
+            </button>
+            <button
+              type="button"
+              className={`library-legend-item is-published ${status === "published" ? "is-active" : ""}`}
+              onClick={() => setStatus("published")}
+            >
+              <i className="lg-published" /> منشور أونلاين ({countBy("status", "published")})
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className={`library-grid ${view === "list" ? "is-list" : ""}`}>
+        {stories.map((l) => renderLessonCard(l))}
+      </div>
+      {!stories.length ? <p className="text-sm text-muted-foreground mt-3">لا دروس مطابقة للفلاتر.</p> : null}
       {demos.length ? (
         <div className="mt-8 space-y-3">
           <h2 className="text-lg font-bold">تجارب تقنية (ليست دروساً قصصية)</h2>
-          <div className="library-grid">
+          <div className={`library-grid ${view === "list" ? "is-list" : ""}`}>
             {demos.map((l) => (
               <article className="book" key={`demo-${String(l.id)}`}>
                 <div className="book-title-block">
@@ -891,13 +1198,147 @@ export function StudioMedia() {
 }
 
 export function StudioQuality() {
+  const [scanning, setScanning] = useState(false);
+  const [summary, setSummary] = useState<Record<string, unknown> | null>(null);
+  const [issues, setIssues] = useState<Record<string, unknown>[]>([]);
+  const [filters, setFilters] = useState({ severity: "", review_status: "open", category_id: "" });
+  const [guide, setGuide] = useState(false);
   const [text, setText] = useState("");
   const [matches, setMatches] = useState<Record<string, unknown>[]>([]);
+
+  const loadIssues = () => {
+    void studyApi.quality
+      .issues(filters)
+      .then((r) => setIssues(r.items || []))
+      .catch((e) => toast.error(String(e)));
+  };
+
+  const scan = () => {
+    setScanning(true);
+    void studyApi.quality
+      .scan(undefined, true)
+      .then((r) => {
+        setSummary(r.summary);
+        toast.success("فحص الجودة مكتمل");
+        loadIssues();
+      })
+      .catch((e) => toast.error(String(e)))
+      .finally(() => setScanning(false));
+  };
+
+  const review = (issue_id: number, status: "approved" | "rejected" | "edited", note?: string, edited_text?: string) => {
+    void studyApi.quality
+      .review(issue_id, { status, note, edited_text })
+      .then(() => {
+        toast.success("تمت المراجعة");
+        loadIssues();
+      })
+      .catch((e) => toast.error(String(e)));
+  };
+
+  useEffect(() => {
+    loadIssues();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters]);
+
   return (
     <>
-      <PageTitle title="الجودة والمراجعة" description="فحص التكرار الدلالي جنباً إلى جنب" />
-      <div className="panel space-y-3">
-        <textarea className="w-full rounded-md border px-3 py-2" rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="الصق عنواناً أو هدفاً أو سؤالاً…" />
+      <PageTitle
+        title="الجودة والمراجعة"
+        description="فحص جودة المحتوى والتكرار الدلالي"
+        extra={<GuideButton onClick={() => setGuide(true)} />}
+      />
+
+      <div className="panel space-y-4">
+        <div className="flex items-center gap-3">
+          <Button onClick={scan} disabled={scanning}>
+            <ClipboardCheck /> {scanning ? "جارٍ الفحص..." : "فحص كامل"}
+          </Button>
+          {summary && (
+            <div className="text-sm text-muted-foreground">
+              {String(summary.lesson_count)} درس • {String(summary.blocking_lessons)} محجوب • {String(summary.clean_lessons)} نظيف
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="text-sm">
+            الحالة:
+            <select
+              className="ml-2 rounded border px-2 py-1"
+              value={filters.review_status}
+              onChange={(e) => setFilters({ ...filters, review_status: e.target.value })}
+            >
+              <option value="">الكل</option>
+              <option value="open">مفتوحة</option>
+              <option value="approved">معتمدة</option>
+              <option value="rejected">مرفوضة</option>
+              <option value="edited">معدّلة</option>
+            </select>
+          </label>
+          <label className="text-sm">
+            الشدّة:
+            <select
+              className="ml-2 rounded border px-2 py-1"
+              value={filters.severity}
+              onChange={(e) => setFilters({ ...filters, severity: e.target.value })}
+            >
+              <option value="">الكل</option>
+              <option value="critical">حرجة</option>
+              <option value="high">عالية</option>
+              <option value="medium">متوسطة</option>
+              <option value="low">منخفضة</option>
+            </select>
+          </label>
+        </div>
+
+        <div className="space-y-2">
+          {issues.length === 0 ? (
+            <p className="text-sm text-muted-foreground">لا توجد مشاكل</p>
+          ) : (
+            issues.map((iss) => (
+              <div key={String(iss.id)} className={`rounded-lg border p-3 ${iss.severity === "critical" ? "border-red-300 bg-red-50" : iss.severity === "high" ? "border-orange-300 bg-orange-50" : "bg-white"}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex-1 space-y-1">
+                    <div className="flex items-center gap-2 text-sm">
+                      <span className="font-semibold">{String(iss.issue_code)}</span>
+                      <span className="rounded bg-gray-100 px-2 py-0.5 text-xs">{String(iss.severity)}</span>
+                      {iss.page_ref && <span className="text-muted-foreground">{String(iss.page_ref)}</span>}
+                    </div>
+                    <p className="text-sm">{String(iss.message)}</p>
+                    {iss.original_text && (
+                      <div className="rounded bg-gray-50 p-2 text-xs">
+                        <div className="font-semibold">الأصل:</div>
+                        {String(iss.original_text).slice(0, 200)}
+                      </div>
+                    )}
+                    {iss.suggested_text && (
+                      <div className="rounded bg-green-50 p-2 text-xs">
+                        <div className="font-semibold">المقترح:</div>
+                        {String(iss.suggested_text).slice(0, 200)}
+                      </div>
+                    )}
+                  </div>
+                  {iss.review_status === "open" && (
+                    <div className="flex gap-1">
+                      <Button size="sm" variant="outline" onClick={() => review(Number(iss.id), "approved")}>
+                        اعتماد
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => review(Number(iss.id), "rejected")}>
+                        رفض
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      <div className="panel mt-4 space-y-3">
+        <h3 className="text-lg font-semibold">فحص التكرار الدلالي</h3>
+        <textarea className="w-full rounded-md border px-3 py-2" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="الصق عنواناً أو هدفاً أو سؤالاً…" />
         <Button
           onClick={() =>
             void studyApi.duplicates
@@ -922,24 +1363,318 @@ export function StudioQuality() {
           ))}
         </div>
       </div>
+
+      <GuideDrawer
+        open={guide}
+        onClose={() => setGuide(false)}
+        title="دليل جودة المحتوى"
+        content={
+          <div className="space-y-3 text-sm">
+            <p>فحص الجودة يكتشف:</p>
+            <ul className="list-inside list-disc space-y-1">
+              <li>النقطة الأردية (۔) بدل العربية</li>
+              <li>بيانات داخلية / أوامر توليد ظاهرة للطالب</li>
+              <li>قصص متعددة الجمل دون فواصل أسطر</li>
+              <li>أسئلة بلا إجابات صحيحة</li>
+              <li>نص البطل يعرض إجابة السؤال</li>
+              <li>عدم تطابق نص التسجيل مع النص المعتمد</li>
+            </ul>
+            <p className="font-semibold">إجراء الفحص:</p>
+            <ol className="list-inside list-decimal space-y-1">
+              <li>اضغط &quot;فحص كامل&quot; لفحص كل الدروس</li>
+              <li>فلتر حسب الشدّة أو الحالة</li>
+              <li>راجع كل مشكلة واعتمد أو ارفض</li>
+              <li>المشاكل الحرجة/العالية تمنع النشر</li>
+            </ol>
+          </div>
+        }
+      />
     </>
   );
 }
 
 export function StudioPublishing() {
   const [guide, setGuide] = useState(false);
+  const [rows, setRows] = useState<Record<string, unknown>[]>([]);
+  const [objectivesById, setObjectivesById] = useState<Record<number, string>>({});
+  const [busyId, setBusyId] = useState<number | null>(null);
+
+  const load = async () => {
+    try {
+      const list = await studyApi.lessons.list();
+      setRows(list);
+      const needDetail = list.filter((l) => l.status === "review" || l.status === "approved");
+      const details = await Promise.all(
+        needDetail.map(async (l) => {
+          const full = await studyApi.lessons.get(Number(l.id));
+          const objectives = String((full.version as Record<string, unknown>)?.objectives || "");
+          return [Number(l.id), objectives] as const;
+        }),
+      );
+      setObjectivesById(Object.fromEntries(details));
+    } catch (e) {
+      toast.error(String(e));
+    }
+  };
+
+  useEffect(() => {
+    void load();
+  }, []);
+
+  const queue = {
+    review: rows.filter((l) => l.status === "review"),
+    approved: rows.filter((l) => l.status === "approved"),
+    published: rows.filter((l) => l.status === "published"),
+  };
+
+  const setStatus = async (id: number, status: string, okMsg: string) => {
+    setBusyId(id);
+    try {
+      const objectives = (objectivesById[id] || "").trim();
+      if ((status === "approved" || status === "published") && !objectives) {
+        toast.error("اكتب الأهداف التعليمية في الحقل ثم اعتمد");
+        return;
+      }
+      if (status === "approved" || status === "published") {
+        await studyApi.lessons.patch(id, { objectives });
+      }
+      await studyApi.lessons.setStatus(id, status);
+      toast.success(okMsg);
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const setDistributed = async (l: Record<string, unknown>, next: boolean) => {
+    const id = Number(l.id);
+    if (!id || busyId === id) return;
+    const prev = Boolean(l.school_distributed);
+    setBusyId(id);
+    setRows((list) => list.map((r) => (Number(r.id) === id ? { ...r, school_distributed: next } : r)));
+    try {
+      await studyApi.lessons.patch(id, { school_distributed: next });
+      toast.success(next ? "وُزِّع على المدارس" : "أُزيل من مكتبة المدارس");
+    } catch (e) {
+      setRows((list) => list.map((r) => (Number(r.id) === id ? { ...r, school_distributed: prev } : r)));
+      toast.error(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const statusChip: Record<string, string> = {
+    review: "قيد المراجعة",
+    approved: "معتمد",
+    published: "منشور",
+  };
+
+  const PublishCard = ({
+    l,
+    actions,
+    showObjectives,
+  }: {
+    l: Record<string, unknown>;
+    actions: React.ReactNode;
+    showObjectives?: boolean;
+  }) => {
+    const id = Number(l.id);
+    const st = String(l.status || "draft");
+    const cover = lessonCoverUrl(l);
+    const hasOwnCover = Boolean(String(l.cover_url || "").trim());
+    return (
+      <article className={`publish-card book is-${st}`}>
+        <div className={`cover ${hasOwnCover ? "" : "cover-category"}`.trim()}>
+          <img src={cover} alt={String(l.title || "")} loading="lazy" />
+        </div>
+        <div className="book-title-block" style={categoryTitleStyle(String(l.category || ""))}>
+          <h3 title={String(l.title)}>{String(l.title)}</h3>
+        </div>
+        <div className="book-info">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <span className={`book-status-chip is-${st}`}>{statusChip[st] || st}</span>
+            {Boolean(l.school_distributed) ? (
+              <span className="book-status-chip is-published">موزّع</span>
+            ) : null}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {String(l.external_id || `#${id}`)} · {String(l.category || "—")} · {String(l.age_band || "—")}
+          </p>
+          {showObjectives ? (
+            <label className="mt-3 block text-xs font-semibold">
+              الأهداف التعليمية
+              <textarea
+                className="mt-1 w-full rounded-md border px-2 py-2 text-sm font-normal min-h-[72px]"
+                dir="rtl"
+                value={objectivesById[id] || ""}
+                onChange={(e) => setObjectivesById((m) => ({ ...m, [id]: e.target.value }))}
+                placeholder="مثال: أن يميّز الطالب المبتدأ والخبر…"
+              />
+            </label>
+          ) : null}
+          <div className="book-footer">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                const q =
+                  st === "review" || st === "approved" || st === "published" ? st : "review";
+                const ids = (
+                  q === "review" ? queue.review : q === "approved" ? queue.approved : queue.published
+                )
+                  .map((row) => Number(row.id))
+                  .filter(Boolean);
+                try {
+                  sessionStorage.setItem(
+                    "madrasti.publishQueue",
+                    JSON.stringify({ queue: q, ids }),
+                  );
+                } catch {
+                  /* ignore */
+                }
+                window.location.href = `/study/lesson/${id}?preview=1&from=publishing&queue=${q}`;
+              }}
+            >
+              معاينة
+            </Button>
+            {actions}
+          </div>
+        </div>
+      </article>
+    );
+  };
+
+  const QueueSection = ({
+    title,
+    tone,
+    count,
+    hint,
+    children,
+    empty,
+  }: {
+    title: string;
+    tone: "review" | "approved" | "published";
+    count: number;
+    hint?: string;
+    children: React.ReactNode;
+    empty: string;
+  }) => (
+    <section className={`publish-queue panel tone-${tone}`}>
+      <div className="publish-queue-head">
+        <h2 className="font-bold text-base">{title}</h2>
+        <span className="library-bulkbar-count">{count}</span>
+      </div>
+      {hint ? <p className="mb-3 text-sm text-muted-foreground">{hint}</p> : null}
+      {count ? <div className="library-grid publish-grid">{children}</div> : (
+        <p className="text-sm text-muted-foreground">{empty}</p>
+      )}
+    </section>
+  );
+
   return (
     <>
-      <PageTitle title="النشر والإصدارات" description="مسودة → مراجعة → اعتماد → نشر">
+      <PageTitle title="النشر والإصدارات" description="مسودة → مراجعة → اعتماد → نشر → توزيع للمدارس">
         <GuideButton onClick={() => setGuide(true)} />
-      </PageTitle>
-      <div className="panel">
-        <Button asChild>
-          <Link to="/study/creation/lessons">إدارة المكتبة</Link>
+        <Button variant="outline" asChild>
+          <Link to="/study/creation/lessons">مكتبة الدروس</Link>
         </Button>
+      </PageTitle>
+
+      <div className="grid gap-5">
+        <QueueSection
+          title="قيد المراجعة"
+          tone="review"
+          count={queue.review.length}
+          hint="أكمل الأهداف إن كانت فارغة، ثم اعتماد."
+          empty="لا دروس بانتظار المراجعة."
+        >
+          {queue.review.map((l) => (
+            <PublishCard
+              key={String(l.id)}
+              l={l}
+              showObjectives
+              actions={
+                <Button
+                  size="sm"
+                  disabled={busyId === Number(l.id)}
+                  onClick={() => void setStatus(Number(l.id), "approved", "تم الاعتماد")}
+                >
+                  اعتماد
+                </Button>
+              }
+            />
+          ))}
+        </QueueSection>
+
+        <QueueSection
+          title="معتمد — جاهز للنشر"
+          tone="approved"
+          count={queue.approved.length}
+          empty="لا دروس معتمدة بانتظار النشر."
+        >
+          {queue.approved.map((l) => (
+            <PublishCard
+              key={String(l.id)}
+              l={l}
+              showObjectives
+              actions={
+                <Button
+                  size="sm"
+                  className="library-bulk-btn is-publish-action"
+                  disabled={busyId === Number(l.id)}
+                  onClick={() => void setStatus(Number(l.id), "published", "نُشر الدرس")}
+                >
+                  نشر
+                </Button>
+              }
+            />
+          ))}
+        </QueueSection>
+
+        <QueueSection
+          title="منشور أونلاين"
+          tone="published"
+          count={queue.published.length}
+          hint="النشر وحده لا يُظهر الدرس للمعلمين — يلزم توزيع للمدارس."
+          empty="لا دروس منشورة بعد."
+        >
+          {queue.published.map((l) => (
+            <PublishCard
+              key={String(l.id)}
+              l={l}
+              actions={
+                <>
+                  <label className="flex items-center gap-2 text-xs font-semibold">
+                    توزيع للمدارس
+                    <Switch
+                      checked={Boolean(l.school_distributed)}
+                      disabled={busyId === Number(l.id)}
+                      onCheckedChange={(v) => void setDistributed(l, v)}
+                    />
+                  </label>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busyId === Number(l.id)}
+                    onClick={() => void setStatus(Number(l.id), "archived", "أُوقف النشر")}
+                  >
+                    إيقاف النشر
+                  </Button>
+                </>
+              }
+            />
+          ))}
+        </QueueSection>
       </div>
+
       <GuideDrawer open={guide} onOpenChange={setGuide} title="النشر والإصدارات">
-        <p>النشر يتطلب اعتماداً بشرياً. تحديث الدرس ينشئ إصداراً جديداً ولا يستبدل نتائج الطلاب التاريخية.</p>
+        <ol className="list-decimal pr-5 space-y-2 text-sm">
+          <li>أكمل الأهداف التعليمية في بطاقة الدرس.</li>
+          <li>اضغط اعتماد ثم نشر.</li>
+          <li>اضغط توزيع للمدارس حتى يراه المعلمون.</li>
+        </ol>
       </GuideDrawer>
     </>
   );
@@ -966,6 +1701,7 @@ export function StudioSchools() {
 export function StudioProviders() {
   const [settings, setSettings] = useState<Record<string, unknown> | null>(null);
   const [deepseekKey, setDeepseekKey] = useState("");
+  const [grokKey, setGrokKey] = useState("");
   const [recraftKey, setRecraftKey] = useState("");
   const [deepgramKey, setDeepgramKey] = useState("");
   const [deepinfraKey, setDeepinfraKey] = useState("");
@@ -976,15 +1712,17 @@ export function StudioProviders() {
     load();
   }, []);
   const deepseek = (settings?.deepseek || {}) as Record<string, unknown>;
+  const grok = (settings?.grok || {}) as Record<string, unknown>;
   const recraft = (settings?.recraft || {}) as Record<string, unknown>;
   const deepgram = (settings?.deepgram || {}) as Record<string, unknown>;
   const deepinfra = (settings?.deepinfra || {}) as Record<string, unknown>;
+  const imageProvider = String(settings?.image_provider || "grok");
   useEffect(() => {
     if (deepinfra.tts_model) setDeepinfraModel(String(deepinfra.tts_model));
   }, [deepinfra.tts_model]);
   return (
     <>
-      <PageTitle title="إعدادات الذكاء الاصطناعي" description="DeepSeek · Recraft · DeepInfra · Deepgram — المفاتيح على الخادم فقط">
+      <PageTitle title="إعدادات الذكاء الاصطناعي" description="DeepSeek · Grok (صور) · DeepInfra · Deepgram — المفاتيح على الخادم فقط">
         <GuideButton onClick={() => setGuide(true)} />
       </PageTitle>
       <div className="grid gap-4 md:grid-cols-2">
@@ -1021,8 +1759,57 @@ export function StudioProviders() {
           </div>
         </section>
         <section className="panel space-y-3">
-          <h2 className="font-bold">Recraft</h2>
-          <p className="text-xs text-muted-foreground">المفتاح الحالي: {String(recraft.api_key_masked || "غير مضبوط")}</p>
+          <h2 className="font-bold">Grok (xAI) — توليد الصور</h2>
+          <p className="text-xs text-muted-foreground">
+            المفتاح: {String(grok.api_key_masked || "غير مضبوط")} · النموذج: {String(grok.model || "grok-imagine-image-2.0")} · نشط:{" "}
+            {String(grok.active ? "نعم" : "لا")} · المزود الافتراضي: {imageProvider}
+          </p>
+          <input className="w-full rounded-md border px-3 py-2 text-sm" type="password" placeholder="STUDY_XAI_API_KEY" value={grokKey} onChange={(e) => setGrokKey(e.target.value)} />
+          <div className="flex flex-wrap gap-2">
+            <Button
+              onClick={() =>
+                void studyApi.providers
+                  .save({ xai_api_key: grokKey, image_provider: "grok" })
+                  .then(() => {
+                    toast.success("حُفظ Grok");
+                    setGrokKey("");
+                    load();
+                  })
+                  .catch((e) => toast.error(String(e)))
+              }
+            >
+              حفظ
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() =>
+                void studyApi.providers
+                  .testGrok()
+                  .then((r) => toast[r.ok ? "success" : "error"](JSON.stringify(r)))
+                  .catch((e) => toast.error(String(e)))
+              }
+            >
+              اختبار الاتصال
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() =>
+                void studyApi.providers
+                  .save({ image_provider: "grok" })
+                  .then(() => {
+                    toast.success("Grok هو مزود الصور");
+                    load();
+                  })
+                  .catch((e) => toast.error(String(e)))
+              }
+            >
+              تفعيل كمزود صور
+            </Button>
+          </div>
+        </section>
+        <section className="panel space-y-3">
+          <h2 className="font-bold">Recraft (احتياطي)</h2>
+          <p className="text-xs text-muted-foreground">المفتاح الحالي: {String(recraft.api_key_masked || "غير مضبوط")} · نشط: {String(recraft.active ? "نعم" : "لا")}</p>
           <input className="w-full rounded-md border px-3 py-2 text-sm" type="password" placeholder="API key" value={recraftKey} onChange={(e) => setRecraftKey(e.target.value)} />
           <div className="flex gap-2">
             <Button
@@ -1169,6 +1956,8 @@ export function StudioProviders() {
       </div>
       <GuideDrawer open={guide} onOpenChange={setGuide} title="مزوّدو الذكاء الاصطناعي">
         <div className="space-y-2 text-sm">
+          <p>Grok (xAI) هو مزود الرسوم الافتراضي لدفعة 01 — احفظ STUDY_XAI_API_KEY ثم فعّله كمزود صور.</p>
+          <p>Recraft يبقى احتياطياً فقط إذا ضبطت STUDY_IMAGE_PROVIDER=recraft.</p>
           <p>DeepInfra يولّد أصواتاً عربية معتمدة بعد مراجعة المختبر — لا اعتماد تلقائي.</p>
           <p>Deepgram يحوّل كلام الطالب إلى نص للمقارنة. لا يُستخدم كمحرّك تقييم نطق صوتي ولا تُولَّد درجات مخارج اصطناعية.</p>
         </div>

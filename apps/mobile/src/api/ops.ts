@@ -78,8 +78,32 @@ export type TutorOffering = {
   level?: string | null;
   mode: string;
   price_gbp?: number | null;
+  capacity?: number | null;
   schedule?: string | null;
+  start_time?: string | null;
+  end_time?: string | null;
+  days_of_week?: string | null;
   status: string;
+  students?: number;
+  confirmed?: number;
+  pending?: number;
+};
+
+export type LiveSessionRow = {
+  id: number;
+  title: string;
+  status: string;
+  room_name: string;
+  host_name?: string | null;
+  classroom_url?: string | null;
+  delivery_mode?: string;
+  tutor_profile_id?: number | null;
+  offering_id?: number | null;
+  class_id?: number | null;
+  scheduled_start?: string | null;
+  started_at?: string | null;
+  ended_at?: string | null;
+  join_count?: number;
 };
 
 export type TutorStudent = {
@@ -117,16 +141,20 @@ export const opsApi = {
       method: "DELETE",
     }),
   accountUploadAvatar: async (uri: string, name: string, mimeType?: string) => {
+    const { prepareUploadFile, appendUploadFile } = await import("./upload");
+    const file = await prepareUploadFile(uri, name, mimeType || "image/jpeg");
     const form = new FormData();
-    form.append("file", { uri, name, type: mimeType || "image/jpeg" } as unknown as Blob);
+    appendUploadFile(form, "file", file);
     return api<{ ok: boolean; avatar_url: string; photo_url?: string }>("/modules/ops/account/avatar", {
       method: "POST",
       body: form,
     });
   },
   tutorUploadPhoto: async (uri: string, name: string, mimeType?: string) => {
+    const { prepareUploadFile, appendUploadFile } = await import("./upload");
+    const file = await prepareUploadFile(uri, name, mimeType || "image/jpeg");
     const form = new FormData();
-    form.append("file", { uri, name, type: mimeType || "image/jpeg" } as unknown as Blob);
+    appendUploadFile(form, "file", file);
     return api<{ ok: boolean; url: string; photo_url?: string | null }>("/modules/ops/tutor/media?kind=photo", {
       method: "POST",
       body: form,
@@ -140,6 +168,32 @@ export const opsApi = {
     }),
   tutorProfit: () => api<TutorProfit>("/modules/ops/tutor/profit"),
   tutorOfferings: () => api<TutorOffering[]>("/modules/ops/tutor/offerings"),
+  tutorOfferingCreate: (body: {
+    title: string;
+    level?: string | null;
+    mode?: string;
+    price_gbp?: number | null;
+    capacity?: number | null;
+    schedule?: string | null;
+    start_time?: string | null;
+    end_time?: string | null;
+    days_of_week?: string | null;
+    status?: string;
+  }) =>
+    api<TutorOffering>("/modules/ops/tutor/offerings", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  tutorOfferingPatch: (id: number, body: Record<string, unknown>) =>
+    api<TutorOffering>(`/modules/ops/tutor/offerings/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  tutorOfferingCancel: (id: number, reason: string) =>
+    api<{ ok: boolean }>(`/modules/ops/tutor/offerings/${id}/cancel`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
   tutorStudents: () => api<TutorStudent[]>("/modules/ops/tutor/students"),
   tutorPayoutRequest: (body: { amount: number; note?: string }) =>
     api<{ ok: boolean; request: TutorPayoutRequest }>("/modules/ops/tutor/payout-request", {
@@ -147,8 +201,10 @@ export const opsApi = {
       body: JSON.stringify(body),
     }),
   tutorUploadDoc: async (uri: string, name: string, mimeType?: string, docKind = "cert") => {
+    const { prepareUploadFile, appendUploadFile } = await import("./upload");
+    const file = await prepareUploadFile(uri, name, mimeType || "application/octet-stream");
     const form = new FormData();
-    form.append("file", { uri, name, type: mimeType || "application/octet-stream" } as unknown as Blob);
+    appendUploadFile(form, "file", file);
     const qs = `?kind=doc&doc_kind=${encodeURIComponent(docKind)}&doc_name=${encodeURIComponent(name)}`;
     return api<{ ok: boolean; url: string }>(`/modules/ops/tutor/media${qs}`, {
       method: "POST",
@@ -169,22 +225,23 @@ export const opsApi = {
       method: "POST",
       body: JSON.stringify(body),
     }),
-  liveSessions: () =>
-    api<
-      {
+  liveSessions: () => api<LiveSessionRow[]>("/modules/classroom/sessions/live"),
+  tutorCalendar: (weeks = 2) =>
+    api<{
+      live: LiveSessionRow[];
+      scheduled: LiveSessionRow[];
+      sessions: LiveSessionRow[];
+      offerings: {
         id: number;
+        class_id: number;
         title: string;
+        days_of_week?: string | null;
+        start_time?: string | null;
+        end_time?: string | null;
         status: string;
-        room_name: string;
-        host_name?: string | null;
-        classroom_url?: string | null;
-        delivery_mode?: string;
-        tutor_profile_id?: number | null;
-        scheduled_start?: string | null;
-        started_at?: string | null;
-      }[]
-    >("/modules/classroom/sessions/live"),
-  tutorLiveStart: (title: string) =>
+      }[];
+    }>(`/modules/classroom/tutor/calendar?weeks=${weeks}`),
+  tutorLiveStart: (title: string, offeringId?: number) =>
     api<{
       id: number;
       token: string;
@@ -194,7 +251,7 @@ export const opsApi = {
       title: string;
     }>("/modules/classroom/tutor/start", {
       method: "POST",
-      body: JSON.stringify({ title }),
+      body: JSON.stringify({ title, offering_id: offeringId ?? null }),
     }),
   liveJoin: (sessionId: number, body?: { role?: string; use_free_demo?: boolean }) =>
     api<{
@@ -206,6 +263,11 @@ export const opsApi = {
     }>(`/modules/classroom/sessions/${sessionId}/join`, {
       method: "POST",
       body: JSON.stringify(body || { role: "student" }),
+    }),
+  liveSessionEnd: (sessionId: number, reason?: string) =>
+    api<{ ok?: boolean }>(`/modules/classroom/sessions/${sessionId}/end`, {
+      method: "POST",
+      body: JSON.stringify({ reason: reason || null, emergency: false }),
     }),
   liveAccess: (sessionId: number) =>
     api<{

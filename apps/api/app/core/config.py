@@ -73,6 +73,13 @@ class Settings(BaseSettings):
     study_recraft_base_url: str = "https://external.api.recraft.ai/v1"
     study_recraft_model: str = "recraftv4_1"
     study_recraft_timeout_seconds: int = 120
+    # xAI Grok image generation (preferred over Recraft for Run 01+ illustrations)
+    study_xai_api_key: str | None = None  # or fall back to XAI_API_KEY via providers
+    study_xai_base_url: str = "https://api.x.ai/v1"
+    study_xai_image_model: str = "grok-imagine-image-2.0"
+    study_xai_timeout_seconds: int = 120
+    study_xai_image_quality: str = "low"  # low | medium | auto
+    study_image_provider: str = "grok"  # grok | recraft
     # Deepgram STT — Nova-3 supports Arabic (`ar`). TTS has no Arabic voice catalog → keep manual uploads.
     study_deepgram_api_key: str | None = None
     study_deepgram_base_url: str = "https://api.deepgram.com"

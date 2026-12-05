@@ -6,6 +6,8 @@ import { Switch } from "@/components/ui/switch";
 import { studyApi } from "@/lib/study-api";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { CategoryStrip } from "@/components/study/CategoryStrip";
+import { LIBRARY_CATEGORIES, categoryTitleStyle, lessonCoverUrl } from "@/lib/category-covers";
 import "@/styles/study-studio.css";
 
 type Tab =
@@ -84,6 +86,13 @@ export function SchoolInteractiveLearning({
   const [monitorId, setMonitorId] = useState<number | null>(null);
   const [monitor, setMonitor] = useState<Record<string, unknown> | null>(null);
   const [q, setQ] = useState("");
+  const [libCategory, setLibCategory] = useState("");
+  const [libAge, setLibAge] = useState("");
+  const [libDifficulty, setLibDifficulty] = useState("");
+  const [libLevel, setLibLevel] = useState("");
+  const [libUnit, setLibUnit] = useState("");
+  const [libContentType, setLibContentType] = useState("");
+  const [libAudio, setLibAudio] = useState("");
   const [busy, setBusy] = useState(false);
 
   const locked = status && status.mode === "locked";
@@ -106,7 +115,15 @@ export function SchoolInteractiveLearning({
       setStatus(st);
       if (st.mode === "locked" || !st.school_surfaces_enabled) return;
       const [lib, gamesLib, hw, cur, cls] = await Promise.all([
-        studyApi.school.library({ q: q || undefined }),
+        studyApi.school.library({
+          q: q || undefined,
+          age_band: libAge || undefined,
+          difficulty: libDifficulty || undefined,
+          level_id: libLevel || undefined,
+          unit: libUnit || undefined,
+          content_type: libContentType || undefined,
+          audio_availability: libAudio || undefined,
+        }),
         studyApi.school.games({ q: q || undefined }),
         studyApi.school.homeworkList(),
         studyApi.school.curricula(),
@@ -211,11 +228,25 @@ export function SchoolInteractiveLearning({
     }
   };
 
+  const categoryCounts = useMemo(() => {
+    const m: Record<string, number> = {};
+    for (const l of library) {
+      const c = String(l.category || "").trim();
+      if (!c) continue;
+      m[c] = (m[c] || 0) + 1;
+    }
+    return m;
+  }, [library]);
+
   const filtered = useMemo(() => {
-    if (!q.trim()) return library;
-    const s = q.trim();
-    return library.filter((l) => String(l.title).includes(s) || String(l.category).includes(s));
-  }, [library, q]);
+    const s = q.trim().toLowerCase();
+    return library.filter((l) => {
+      if (libCategory && String(l.category || "") !== libCategory) return false;
+      if (!s) return true;
+      const hay = `${l.title || ""} ${l.category || ""} ${l.external_id || ""}`.toLowerCase();
+      return hay.includes(s);
+    });
+  }, [library, q, libCategory]);
 
   return (
     <div className="space-y-4" dir="ltr">
@@ -272,25 +303,98 @@ export function SchoolInteractiveLearning({
       ) : null}
 
       {!locked && tab === "library" ? (
-        <div className="space-y-3">
-          <div className="flex flex-wrap gap-2">
+        <div className="space-y-3" dir="rtl">
+          <CategoryStrip
+            active={libCategory}
+            onChange={setLibCategory}
+            allLabel="كل الأقسام"
+            allCount={library.length}
+            counts={categoryCounts}
+            showAll
+          />
+          <div className="filterbar panel mb-3 flex flex-wrap gap-2" dir="rtl">
             <input
-              className="rounded-md border px-3 py-2 text-sm"
-              placeholder="Search…"
+              className="min-w-[160px] flex-1 rounded-md border px-3 py-2 text-sm"
+              placeholder="بحث بالعنوان…"
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
+            <select
+              className="rounded-md border px-2 py-2 text-sm"
+              value={libCategory}
+              onChange={(e) => setLibCategory(e.target.value)}
+            >
+              <option value="">كل الأقسام ({library.length})</option>
+              {LIBRARY_CATEGORIES.map((c) => (
+                <option key={c.id} value={c.label}>
+                  {c.label} ({categoryCounts[c.label] || 0})
+                </option>
+              ))}
+            </select>
+            <select
+              className="rounded-md border px-2 py-2 text-sm"
+              value={libAge}
+              onChange={(e) => setLibAge(e.target.value)}
+            >
+              <option value="">الفئة العمرية</option>
+              {["4-6", "7-9", "10-12", "13-16"].map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
+            </select>
+            <select
+              className="rounded-md border px-2 py-2 text-sm"
+              value={libDifficulty}
+              onChange={(e) => setLibDifficulty(e.target.value)}
+            >
+              <option value="">الصعوبة</option>
+              {["easy", "medium", "hard"].map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
+            <input
+              className="rounded-md border px-3 py-2 text-sm"
+              placeholder="المستوى (L1…)"
+              value={libLevel}
+              onChange={(e) => setLibLevel(e.target.value)}
+            />
+            <input
+              className="rounded-md border px-3 py-2 text-sm"
+              placeholder="الوحدة"
+              value={libUnit}
+              onChange={(e) => setLibUnit(e.target.value)}
+            />
+            <input
+              className="rounded-md border px-3 py-2 text-sm"
+              placeholder="نوع المحتوى"
+              value={libContentType}
+              onChange={(e) => setLibContentType(e.target.value)}
+            />
+            <select
+              className="rounded-md border px-2 py-2 text-sm"
+              value={libAudio}
+              onChange={(e) => setLibAudio(e.target.value)}
+            >
+              <option value="">الصوت</option>
+              <option value="none">none</option>
+              <option value="optional">optional</option>
+              <option value="required">required</option>
+            </select>
             <Button variant="outline" onClick={() => void load()}>
-              Refresh
+              تحديث
             </Button>
+            <span className="text-xs text-muted-foreground self-center whitespace-nowrap">{filtered.length} درس</span>
           </div>
           <div className="library-grid">
             {filtered.map((l) => (
               <article className="book" key={String(l.id)}>
-                <div className="cover">
-                  {l.cover_url ? <img src={String(l.cover_url)} alt="" /> : <div className="cover-fallback">L</div>}
+                <div className={`cover ${String(l.cover_url || "").trim() ? "" : "cover-category"}`.trim()}>
+                  <img src={lessonCoverUrl(l)} alt={String(l.title || "")} loading="lazy" />
                 </div>
-                <div className="book-title-block">
+                <div className="book-title-block" style={categoryTitleStyle(String(l.category || ""))}>
                   <h3>{String(l.title)}</h3>
                 </div>
                 <div className="book-info">
@@ -303,9 +407,7 @@ export function SchoolInteractiveLearning({
                   </p>
                   <div className="book-footer">
                     <Button size="sm" variant="outline" asChild>
-                      <Link to="/study/lesson/$id" params={{ id: String(l.id) }}>
-                        Preview
-                      </Link>
+                      <a href={`/study/lesson/${l.id}?from=school`}>Preview</a>
                     </Button>
                     <Button size="sm" disabled={Boolean(exportOnly)} onClick={() => addItem(l)}>
                       Add full lesson
@@ -314,7 +416,11 @@ export function SchoolInteractiveLearning({
                 </div>
               </article>
             ))}
-            {!filtered.length ? <p className="text-sm text-muted-foreground">No story lessons in the library yet.</p> : null}
+            {!filtered.length ? (
+              <p className="text-sm text-muted-foreground">
+                لا دروس موزّعة على مدرستك بعد. دروس الاستوديو التجريبية لا تظهر للمعلمين حتى يعتمدها المشرف ويوزّعها.
+              </p>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -327,10 +433,17 @@ export function SchoolInteractiveLearning({
           <div className="library-grid">
             {games.map((g) => (
               <article className="book" key={`g-${String(g.id)}`}>
-                <div className="cover">
-                  {g.cover_url ? <img src={String(g.cover_url)} alt="" /> : <div className="cover-fallback">G</div>}
+                <div className={`cover ${String(g.cover_url || "").trim() ? "" : "cover-category"}`.trim()}>
+                  <img
+                    src={lessonCoverUrl({ cover_url: g.cover_url, category: g.category || g.lesson_category })}
+                    alt={String(g.title || "")}
+                    loading="lazy"
+                  />
                 </div>
-                <div className="book-title-block">
+                <div
+                  className="book-title-block"
+                  style={categoryTitleStyle(String(g.category || g.lesson_category || ""))}
+                >
                   <h3>{String(g.title)}</h3>
                 </div>
                 <div className="book-info">

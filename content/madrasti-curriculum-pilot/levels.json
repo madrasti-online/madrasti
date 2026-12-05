@@ -1,0 +1,44 @@
+[
+  {
+    "id": "L1",
+    "label_ar": "تأسيسي",
+    "age_min": 4,
+    "age_max": 6,
+    "age_is_advisory": true
+  },
+  {
+    "id": "L2",
+    "label_ar": "مبتدئ",
+    "age_min": 6,
+    "age_max": 8,
+    "age_is_advisory": true
+  },
+  {
+    "id": "L3",
+    "label_ar": "ابتدائي",
+    "age_min": 8,
+    "age_max": 10,
+    "age_is_advisory": true
+  },
+  {
+    "id": "L4",
+    "label_ar": "متوسط",
+    "age_min": 10,
+    "age_max": 12,
+    "age_is_advisory": true
+  },
+  {
+    "id": "L5",
+    "label_ar": "فوق المتوسط",
+    "age_min": 12,
+    "age_max": 15,
+    "age_is_advisory": true
+  },
+  {
+    "id": "L6",
+    "label_ar": "متقدم",
+    "age_min": 15,
+    "age_max": null,
+    "age_is_advisory": true
+  }
+]

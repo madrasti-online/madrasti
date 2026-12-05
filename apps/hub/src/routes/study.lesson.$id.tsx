@@ -15,7 +15,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { ActivityStep } from "@/components/study/games/ActivityGames";
 import { isVisualTeachingPage, VisualTeachingPage } from "@/components/study/VisualTeachingPage";
+import { WordHighlightNarration, type WordTiming } from "@/components/study/WordHighlightNarration";
 import { mediaUrl } from "@/lib/api";
+import { lessonCoverUrl } from "@/lib/category-covers";
 import { studyApi } from "@/lib/study-api";
 import "@/styles/study-player.css";
 
@@ -38,9 +40,75 @@ type FlowStep = {
   activity?: Record<string, unknown>;
 };
 
+/** Exit target for players opened from school / homework / studio — never dump teachers into studio allowlist. */
+function resolveLessonExitHref(): string {
+  if (typeof window === "undefined") return "/dashboard/ilLibrary";
+  const qs = new URLSearchParams(window.location.search);
+  const from = (qs.get("from") || "").toLowerCase();
+  const hw = qs.get("hw");
+  if (from === "homework") {
+    return hw ? `/study/homework/${hw}` : "/study/homework";
+  }
+  if (from === "school" || from === "teacher" || from === "library") {
+    return "/dashboard/ilLibrary";
+  }
+  if (from === "publishing") {
+    return "/study/creation/publishing";
+  }
+  if (from === "studio" || qs.get("preview") === "1") {
+    return "/study/creation/lessons";
+  }
+  const ref = document.referrer || "";
+  try {
+    if (ref) {
+      const u = new URL(ref);
+      if (u.origin === window.location.origin) {
+        if (u.pathname.startsWith("/dashboard/")) return u.pathname + u.search;
+        if (u.pathname.startsWith("/study/homework")) return u.pathname + u.search;
+        if (u.pathname.startsWith("/study/creation")) return "/study/creation/lessons";
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  // Safe default for school staff / students (studio is allowlist-only)
+  return "/dashboard/ilLibrary";
+}
+
+const PUBLISH_QUEUE_KEY = "madrasti.publishQueue";
+
+type PublishQueueState = {
+  queue: "review" | "approved" | "published";
+  ids: number[];
+};
+
+function readPublishQueue(): PublishQueueState | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(PUBLISH_QUEUE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PublishQueueState;
+    if (!parsed?.queue || !Array.isArray(parsed.ids)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 function LessonPlayerPage() {
   const { id } = Route.useParams();
   const lessonId = Number(id);
+  const exitHref = useMemo(() => resolveLessonExitHref(), []);
+  const publishCtx = useMemo(() => {
+    if (typeof window === "undefined") return { active: false as const, queue: "" as const };
+    const qs = new URLSearchParams(window.location.search);
+    const from = (qs.get("from") || "").toLowerCase();
+    const queue = (qs.get("queue") || "").toLowerCase();
+    const active = from === "publishing" && (queue === "review" || queue === "approved");
+    return { active, queue: active ? (queue as "review" | "approved") : ("" as const) };
+  }, [lessonId]);
+  const [publishBusy, setPublishBusy] = useState(false);
+  const [queueIds, setQueueIds] = useState<number[]>([]);
   const [lesson, setLesson] = useState<Record<string, unknown> | null>(null);
   const [steps, setSteps] = useState<FlowStep[]>([]);
   const [error, setError] = useState("");
@@ -66,7 +134,10 @@ function LessonPlayerPage() {
   };
   const pages = content.pages || [];
   const images = content.images || [];
-  const cover = mediaUrl(String(lesson?.cover_url || images[0]?.url || "")) || "";
+  const cover =
+    mediaUrl(String(lesson?.cover_url || images[0]?.url || "")) ||
+    lessonCoverUrl({ cover_url: "", category: lesson?.category }) ||
+    "";
   const sequential = content.player_mode === "sequential";
 
   const storySteps = useMemo(
@@ -129,6 +200,80 @@ function LessonPlayerPage() {
   );
 
   useEffect(() => {
+    if (!publishCtx.active) {
+      setQueueIds([]);
+      return;
+    }
+    const stored = readPublishQueue();
+    if (stored && stored.queue === publishCtx.queue && stored.ids.length) {
+      setQueueIds(stored.ids);
+      return;
+    }
+    void studyApi.lessons
+      .list()
+      .then((list) => {
+        const ids = list
+          .filter((l) => String(l.status || "") === publishCtx.queue)
+          .map((l) => Number(l.id))
+          .filter(Boolean);
+        setQueueIds(ids);
+        sessionStorage.setItem(
+          PUBLISH_QUEUE_KEY,
+          JSON.stringify({ queue: publishCtx.queue, ids } satisfies PublishQueueState),
+        );
+      })
+      .catch(() => setQueueIds([]));
+  }, [publishCtx.active, publishCtx.queue, lessonId]);
+
+  const goNextInPublishQueue = useCallback(
+    (currentId: number, opts: { removeCurrent: boolean }) => {
+      let ids = [...queueIds];
+      const curIdx = ids.indexOf(currentId);
+      if (opts.removeCurrent) {
+        ids = ids.filter((qid) => qid !== currentId);
+        sessionStorage.setItem(
+          PUBLISH_QUEUE_KEY,
+          JSON.stringify({ queue: publishCtx.queue, ids } satisfies PublishQueueState),
+        );
+        setQueueIds(ids);
+      }
+      const nextId =
+        (curIdx >= 0
+          ? ids.find((qid) => {
+              const at = queueIds.indexOf(qid);
+              return at > curIdx;
+            })
+          : null) ||
+        ids.find((qid) => qid !== currentId) ||
+        null;
+      if (nextId) {
+        window.location.href = `/study/lesson/${nextId}?preview=1&from=publishing&queue=${publishCtx.queue}`;
+        return;
+      }
+      toast.success("انتهت قائمة المراجعة — العودة للنشر");
+      sessionStorage.removeItem(PUBLISH_QUEUE_KEY);
+      window.location.href = "/study/creation/publishing";
+    },
+    [queueIds, publishCtx.queue],
+  );
+
+  const approveFromPreview = useCallback(async () => {
+    if (!publishCtx.active || publishBusy) return;
+    const nextStatus = publishCtx.queue === "review" ? "approved" : "published";
+    const okMsg =
+      nextStatus === "approved" ? "تم الاعتماد — الانتقال للتالي" : "نُشر الدرس — الانتقال للتالي";
+    setPublishBusy(true);
+    try {
+      await studyApi.lessons.setStatus(lessonId, nextStatus);
+      toast.success(okMsg);
+      goNextInPublishQueue(lessonId, { removeCurrent: true });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+      setPublishBusy(false);
+    }
+  }, [publishCtx.active, publishCtx.queue, publishBusy, lessonId, goNextInPublishQueue]);
+
+  useEffect(() => {
     void studyApi.lessons
       .get(lessonId)
       .then(async (data) => {
@@ -153,7 +298,10 @@ function LessonPlayerPage() {
         }
 
         const qs = new URLSearchParams(window.location.search);
-        const freshPreview = qs.get("preview") === "1" || qs.get("from") === "studio";
+        const freshPreview =
+          qs.get("preview") === "1" ||
+          qs.get("from") === "studio" ||
+          qs.get("from") === "publishing";
 
         try {
           if (!freshPreview) {
@@ -364,7 +512,7 @@ function LessonPlayerPage() {
         <div className="kid-player-shell text-center">
           <p className="text-destructive">{error}</p>
           <Button asChild className="mt-4" variant="outline">
-            <Link to="/study/creation/lessons">العودة</Link>
+            <a href={exitHref}>العودة</a>
           </Button>
         </div>
       </div>
@@ -398,15 +546,75 @@ function LessonPlayerPage() {
     current?.kind === "results"
       ? "النتائج"
       : current?.kind === "page"
-        ? `صفحة ${(playSteps.filter((s) => s.kind === "page").findIndex((s) => s.key === current.key) + 1) || 1}`
+        ? `شرح ${(playSteps.filter((s) => s.kind === "page").findIndex((s) => s.key === current.key) + 1) || 1}`
         : `لعبة ${activityOrdinal} من ${Math.max(activityCount, 1)}`;
+  const studentLessonTitle = String(lesson?.title || "…")
+    .replace(/\s+[—–-]\s+(اختيار|تمييز|ترتيب|مطابقة|إكمال).*$/u, "")
+    .trim();
+  const currentStepTitle = (() => {
+    if (!current) return "";
+    if (current.kind === "page") {
+      const pageTitle = String((current.page as { title?: string } | undefined)?.title || "").trim();
+      if (pageTitle) return pageTitle;
+      const raw = String(current.title || "");
+      if (/قصة/u.test(raw)) return "الشرح";
+      return raw || "الشرح";
+    }
+    return String(current.title || "النشاط");
+  })();
+
+  const publishPos = queueIds.indexOf(lessonId);
+  const publishRemaining = Math.max(queueIds.length - (publishPos >= 0 ? publishPos : 0), 0);
 
   return (
     <div className={`kid-player ${fullscreen ? "kid-fs" : ""}`} dir="rtl" ref={shellRef}>
       <div className={`kid-player-shell kid-sequential ${sequential ? "kid-sequential-only" : "kid-story-pinned"}`}>
+        {publishCtx.active ? (
+          <div className="publish-review-bar">
+            <div className="publish-review-meta">
+              <strong>{publishCtx.queue === "review" ? "مراجعة للنشر" : "اعتماد → نشر"}</strong>
+              <span>
+                {publishPos >= 0 ? `${publishPos + 1} / ${queueIds.length}` : "—"} · متبقي{" "}
+                {publishRemaining}
+              </span>
+            </div>
+            <div className="publish-review-actions">
+              <Button
+                size="sm"
+                disabled={publishBusy}
+                onClick={() => void approveFromPreview()}
+              >
+                {publishBusy
+                  ? "جاري…"
+                  : publishCtx.queue === "review"
+                    ? "اعتماد والانتقال للتالي"
+                    : "نشر والانتقال للتالي"}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={publishBusy || queueIds.filter((qid) => qid !== lessonId).length === 0}
+                onClick={() => goNextInPublishQueue(lessonId, { removeCurrent: false })}
+              >
+                تخطّي للتالي
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={publishBusy}
+                onClick={() => {
+                  sessionStorage.removeItem(PUBLISH_QUEUE_KEY);
+                  window.location.href = "/study/creation/publishing";
+                }}
+              >
+                إنهاء والخروج
+              </Button>
+            </div>
+          </div>
+        ) : null}
         <div className="kid-topbar">
           <div>
-            <h1>{String(lesson.title || "…")}</h1>
+            <h1>{studentLessonTitle || "…"}</h1>
             <p>
               {String(lesson.category || "")} · {String(lesson.age_band || "")}
               {saving ? " · جاري الحفظ…" : ""}
@@ -430,7 +638,7 @@ function LessonPlayerPage() {
               onClick={() =>
                 void persist({}).then(() => {
                   toast.success("تم حفظ التقدّم");
-                  window.location.href = "/study/creation/lessons";
+                  window.location.href = exitHref;
                 })
               }
             >
@@ -489,7 +697,7 @@ function LessonPlayerPage() {
           </div>
           <div className="kid-step-meta">
             <span>{stepMetaLabel}</span>
-            <span>{current?.title || "النشاط"}</span>
+            <span>{currentStepTitle}</span>
             <span>
               {playIndex + 1}/{playSteps.length} · {progressPct}%
             </span>
@@ -503,14 +711,20 @@ function LessonPlayerPage() {
                     pages.find((p) => p.id === current.page_id) ||
                     {}) as Record<string, unknown>;
                   if (isVisualTeachingPage(page)) {
-                    // Prefer page art; fall back to lesson cover so the stage never looks empty.
-                    const visualImg = String(
-                      page.image_url || page.image || current.image_url || cover || "",
-                    );
+                    // Prefer real page art only. Do NOT fall back to category-cover placeholders —
+                    // those often 404 and leave an empty broken box that makes grammar lessons look messy.
+                    const rawImg = String(page.image_url || page.image || current.image_url || "").trim();
+                    const looksLikePlaceholder =
+                      /category-covers\//i.test(rawImg) || rawImg.endsWith("/rhetoric.jpg");
+                    const visualImg = rawImg && !looksLikePlaceholder ? rawImg : "";
                     const visual = {
                       ...page,
-                      image: visualImg,
-                      image_url: visualImg,
+                      image: visualImg || undefined,
+                      image_url: visualImg || undefined,
+                      // Student title: drop studio suffixes if still present on the lesson record
+                      title: String(page.title || current.title || "")
+                        .replace(/\s+[—–-]\s+(اختيار|تمييز|ترتيب|مطابقة|إكمال).*$/u, "")
+                        .trim(),
                     };
                     return <VisualTeachingPage page={visual} />;
                   }
@@ -546,7 +760,13 @@ function LessonPlayerPage() {
                         />
                       ) : null}
                       <h2 className="kid-page-heading">{current.title || String(page.title || "صفحة")}</h2>
-                      <p className="kid-page-text">{String(page.text || "")}</p>
+                      <WordHighlightNarration
+                        text={String(page.text || "")}
+                        audioUrl={String(page.audio || page.audio_url || "") || undefined}
+                        wordTimings={(page.word_timings as WordTiming[] | undefined) || undefined}
+                        alignmentStatus={String(page.alignment_status || "") || undefined}
+                        className={`whn-display-${String(page.text_display || "paragraph")}`}
+                      />
                     </>
                   );
                 })()}
