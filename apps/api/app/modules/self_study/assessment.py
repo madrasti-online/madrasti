@@ -50,6 +50,55 @@ def _hash_ua(ua: str | None) -> str | None:
     return hashlib.sha256(ua.encode("utf-8")).hexdigest()
 
 
+async def _attach_plan_preview(
+    db: AsyncSession, answers: dict[str, Any], result: dict[str, Any]
+) -> dict[str, Any]:
+    try:
+        from app.modules.self_study import curriculum_engine as cur_eng
+
+        age_band = qn.age_band_from_answers(answers)
+        preview = await cur_eng.build_plan_preview(
+            db,
+            questionnaire=answers,
+            placement_result=result,
+            age_band=age_band,
+            lang=str(answers.get("preferred_language") or "ar"),
+        )
+        result["plan_preview"] = {
+            "recommended_starting_point": preview.get("recommended_starting_point"),
+            "skills_included": preview.get("skills_included"),
+            "skills_additional_attention": preview.get("skills_additional_attention"),
+            "learning_objectives_ar": preview.get("learning_objectives_ar"),
+            "study_days": preview.get("study_days"),
+            "session_minutes": preview.get("session_minutes"),
+            "first_four_weeks": preview.get("first_four_weeks"),
+            "item_count": preview.get("item_count"),
+            "items_public": [
+                {
+                    "lesson_id": it.get("lesson_id"),
+                    "external_id": it.get("external_id"),
+                    "title": it.get("title"),
+                    "skill_id": it.get("skill_id"),
+                    "selection_reason": it.get("selection_reason"),
+                    "weight": it.get("weight"),
+                }
+                for it in (preview.get("items") or [])
+            ],
+            "limitation": preview.get("limitation"),
+            "sufficient_approved_content": preview.get("sufficient_approved_content"),
+        }
+    except Exception as preview_exc:  # noqa: BLE001
+        result["plan_preview"] = {
+            "sufficient_approved_content": False,
+            "limitation": {
+                "en": "Learning plan preview unavailable until Skills Map content is approved.",
+                "ar": "معاينة خطة التعلم غير متاحة حتى اعتماد خريطة المهارات.",
+            },
+            "preview_error": str(preview_exc)[:200],
+        }
+    return result
+
+
 def _public_session(sess: PlacementSession, *, include_result: bool = False) -> dict[str, Any]:
     out: dict[str, Any] = {
         "session_token": sess.session_token,
@@ -243,6 +292,7 @@ def register_assessment_routes(router: APIRouter) -> None:
                 # Complete immediately with limitation result
                 result = engine.build_result(answers, [], state2, gaps)
                 result["assessment_date"] = datetime.now(timezone.utc).isoformat()
+                result = await _attach_plan_preview(db, answers, result)
                 sess.result_json = json.dumps(result, ensure_ascii=False)
                 sess.status = "completed"
                 try:
@@ -327,6 +377,7 @@ def register_assessment_routes(router: APIRouter) -> None:
         if nxt is None:
             result = engine.build_result(answers_q, records, state2, gaps)
             result["assessment_date"] = datetime.now(timezone.utc).isoformat()
+            result = await _attach_plan_preview(db, answers_q, result)
             sess.result_json = json.dumps(result, ensure_ascii=False)
             sess.status = "completed"
             try:

@@ -99,6 +99,36 @@ function ResultReport({
   isAr: boolean;
   sessionToken: string | null;
 }) {
+  const embeddedPreview = result.plan_preview as
+    | {
+        skills_included?: string[];
+        skills_additional_attention?: string[];
+        learning_objectives_ar?: (string | null)[];
+        study_days?: { id: string; label: string }[];
+        session_minutes?: number;
+        first_four_weeks?: Record<string, unknown>[];
+        items_public?: {
+          lesson_id?: number;
+          external_id?: string;
+          title?: string;
+          skill_id?: string;
+          selection_reason?: string;
+          weight?: string;
+        }[];
+        limitation?: { en?: string; ar?: string } | null;
+        sufficient_approved_content?: boolean;
+        recommended_starting_point?: { label_en?: string; label_ar?: string; code?: string };
+      }
+    | undefined;
+
+  const planQ = useQuery({
+    queryKey: ["ss-plan-preview", sessionToken, isAr ? "ar" : "en"],
+    queryFn: () => selfStudyApi.planPreview(sessionToken!, isAr ? "ar" : "en"),
+    enabled: Boolean(sessionToken) && !embeddedPreview?.skills_included,
+    retry: false,
+  });
+  const plan = embeddedPreview || planQ.data;
+
   const report = (result.public_report as PublicReport | undefined) || undefined;
   const fallbackLevel = result.recommended_starting_level as
     | { label_en?: string; label_ar?: string; summary_en?: string; summary_ar?: string }
@@ -249,6 +279,69 @@ function ResultReport({
           <p className="text-xs text-muted-foreground">{isAr ? schedule.note_ar : schedule.note_en}</p>
         </section>
       ) : null}
+
+      <section className="space-y-3 rounded-lg border border-border p-4">
+        <h3 className="font-semibold">
+          {isAr ? "معاينة خطة التعلم الشخصية" : "Personalised learning plan preview"}
+        </h3>
+        {plan?.limitation && !plan.sufficient_approved_content ? (
+          <p className="text-sm text-muted-foreground">
+            {isAr ? plan.limitation.ar : plan.limitation.en}
+          </p>
+        ) : null}
+        {plan?.skills_included?.length ? (
+          <div className="space-y-1">
+            <p className="text-sm font-medium">{isAr ? "المهارات المشمولة" : "Skills included"}</p>
+            <p className="text-sm text-muted-foreground">{plan.skills_included.join(isAr ? "، " : ", ")}</p>
+          </div>
+        ) : null}
+        {plan?.skills_additional_attention?.length ? (
+          <div className="space-y-1">
+            <p className="text-sm font-medium">
+              {isAr ? "مهارات تتلقى تعزيزًا إضافيًا" : "Skills receiving additional attention"}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {plan.skills_additional_attention.join(isAr ? "، " : ", ")}
+            </p>
+          </div>
+        ) : null}
+        {plan?.study_days?.length ? (
+          <p className="text-sm text-muted-foreground">
+            {(plan.session_minutes || 20) + (isAr ? " دقيقة · " : " minutes · ")}
+            {plan.study_days.map((d) => d.label).join(isAr ? "، " : ", ")}
+          </p>
+        ) : null}
+        {plan?.items_public?.length ? (
+          <ul className="space-y-2 text-sm">
+            {plan.items_public.slice(0, 12).map((it) => (
+              <li key={`${it.lesson_id}-${it.skill_id}`} className="rounded-md border border-border px-3 py-2">
+                <span className="font-medium">{it.title || it.external_id || it.lesson_id}</span>
+                <span className="text-muted-foreground">
+                  {" "}
+                  · {it.skill_id}
+                  {it.weight === "reinforcement" ? (isAr ? " · تعزيز" : " · reinforcement") : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {plan?.first_four_weeks?.length ? (
+          <div className="space-y-2">
+            <p className="text-sm font-medium">{isAr ? "الأسابيع الأربعة الأولى" : "First four weeks"}</p>
+            <ul className="space-y-1 text-xs text-muted-foreground">
+              {plan.first_four_weeks.slice(0, 12).map((row, idx) => (
+                <li key={`${String(row.date)}-${idx}`}>
+                  {String(row.date)} · {String(row.session_kind)}
+                  {Array.isArray(row.titles) ? ` — ${(row.titles as string[]).filter(Boolean).join(", ")}` : ""}
+                  {row.title_en || row.title_ar
+                    ? ` — ${String(isAr ? row.title_ar || row.title_en : row.title_en || row.title_ar)}`
+                    : ""}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </section>
 
       {disclaimer ? <p className="text-xs text-muted-foreground leading-relaxed">{disclaimer}</p> : null}
 

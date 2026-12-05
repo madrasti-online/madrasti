@@ -155,6 +155,36 @@ def register_claim_billing_routes(router: APIRouter) -> None:
         if answers.get("preferred_language"):
             learner.preferred_language = str(answers["preferred_language"])
 
+        # Preserve curriculum preview from assessment if present
+        if sess.result_json:
+            try:
+                raw_result = json.loads(sess.result_json)
+                if isinstance(raw_result, dict) and raw_result.get("plan_preview"):
+                    profile["plan_preview"] = raw_result.get("plan_preview")
+                    learner.profile_json = json.dumps(profile, ensure_ascii=False)
+            except json.JSONDecodeError:
+                pass
+
+        # Prepare personal draft curriculum (do not require re-assessment)
+        from app.modules.self_study import curriculum_engine as cur_eng
+
+        study_days = answers.get("study_days") or ["mon", "tue"]
+        try:
+            session_minutes = int(answers.get("session_minutes") or 20)
+        except (TypeError, ValueError):
+            session_minutes = 20
+        pace = str(answers.get("learning_pace") or "steady")
+        await cur_eng.upsert_schedule(
+            db,
+            learner.id,
+            study_days=study_days if isinstance(study_days, list) else ["mon", "tue"],
+            session_minutes=session_minutes,
+            pace=pace,
+        )
+        cur = await cur_eng.generate_curriculum(
+            db, learner, use_deepseek=True, activate=False, status_override="draft"
+        )
+
         # Rotate claim token so it cannot be reused
         sess.claim_token = secrets.token_urlsafe(32)
         await db.commit()
@@ -165,6 +195,13 @@ def register_claim_billing_routes(router: APIRouter) -> None:
             "session_id": sess.id,
             "status": "claimed",
             "result": profile.get("placement_result"),
+            "curriculum": {
+                "id": cur.id,
+                "version": cur.version,
+                "status": cur.status,
+                "item_count": len(json.loads(cur.items_json or "[]")),
+                "coverage_gaps": json.loads(cur.coverage_gaps_json or "[]"),
+            },
         }
 
     @router.post("/billing/quote")
@@ -278,6 +315,23 @@ def register_claim_billing_routes(router: APIRouter) -> None:
         except ValueError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
+        # Activate learning plan + materialise schedule after verified subscription
+        from app.modules.self_study import curriculum_engine as cur_eng
+        from app.models.self_study_curriculum import SelfStudySchedule
+
+        cur = await cur_eng.activate_curriculum(db, body.learner_id)
+        sessions_created = 0
+        if cur is not None and json.loads(cur.items_json or "[]"):
+            learner = await db.get(SelfStudyLearner, body.learner_id)
+            sched = (
+                await db.execute(
+                    select(SelfStudySchedule).where(SelfStudySchedule.learner_id == body.learner_id)
+                )
+            ).scalar_one_or_none()
+            if learner and sched:
+                sessions = await cur_eng.materialise_upcoming_sessions(db, learner, cur, sched)
+                sessions_created = len(sessions)
+
         await db.commit()
         await db.refresh(sub)
         ent = await ss_ent.entitlement_summary_for_learner(db, body.learner_id)
@@ -290,6 +344,9 @@ def register_claim_billing_routes(router: APIRouter) -> None:
             "entitlements": ent,
             "amount_charged": float(amount),
             "currency": currency,
+            "curriculum_id": cur.id if cur else None,
+            "curriculum_status": cur.status if cur else None,
+            "sessions_created": sessions_created,
         }
 
     @router.get("/billing/subscriptions/{learner_id}")

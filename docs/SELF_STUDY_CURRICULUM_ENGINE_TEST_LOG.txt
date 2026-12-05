@@ -1,0 +1,525 @@
+=== Self Study Curriculum Engine — mandatory tests ===
+[PASS] prerequisite graph has no cycles — []
+[PASS] audited MAD-AR lessons > 0 — 250
+[PASS] batch propose creates pending only
+  propose sample: []
+[PASS] approved a multi-skill educational set — total=101 skills=['assessment', 'grammar', 'letter_sounds', 'letters', 'listening', 'morphology', 'reading', 'reading_comprehension', 'spelling', 'syntax', 'vocabulary', 'writing'] newly={'updated': 9, 'status': 'approved'}
+[PASS] primary curriculum has items — 24
+[PASS] primary is comprehensive (not reading-only) — ['grammar', 'listening', 'morphology', 'reading', 'reading_comprehension', 'spelling', 'syntax', 'vocabulary']
+[PASS] primary includes reading reinforcement — ['placement_weakness_reinforcement:reading', 'placement_weakness_reinforcement:reading', 'placement_weakness_reinforcement:reading', 'placement_weakness_reinforcement:vocabulary', 'placement_weakness_reinforcement:vocabulary']
+[PASS] placement weaknesses used
+[PASS] schedule created for Mon/Tue — 9
+[PASS] no fake empty success
+[PASS] review appears after learning sessions pattern
+[PASS] monthly assessment scheduled
+[PASS] after 4 completed learning sessions, upcoming starts with review — review
+[PASS] monthly assessment preserves prior versions — [2, 1]
+  beginner items 23 skills ['assessment', 'grammar', 'letter_sounds', 'letters', 'morphology', 'reading', 'reading_comprehension', 'spelling', 'syntax', 'vocabulary', 'writing']
+[PASS] arabic-home weak reading still multi-skill
+[PASS] independent learner curriculum generated or gaps reported
+[PASS] deepseek path falls back or proposes without inventing
+[PASS] preview includes translated weekdays
+[PASS] grammar limited evidence not in weak_ids — ['reading', 'vocabulary', 'reading_comprehension']
+[PASS] morphology unassessed not in weak_ids
+WROTE /www/madrasti/docs/SELF_STUDY_CURRICULUM_ENGINE_TEST_OUTPUT.json
+=== SUMMARY ===
+{
+  "scenarios": {},
+  "audited_lessons": 250,
+  "library_by_status": {
+    "approved": 1,
+    "review": 149,
+    "draft": 100
+  },
+  "published_count": 0,
+  "approved_before": 92,
+  "proposed_pending": 0,
+  "pending_after_propose": 276,
+  "approved_in_test": 9,
+  "approved_total": 101,
+  "approved_skills": [
+    "assessment",
+    "grammar",
+    "letter_sounds",
+    "letters",
+    "listening",
+    "morphology",
+    "reading",
+    "reading_comprehension",
+    "spelling",
+    "syntax",
+    "vocabulary",
+    "writing"
+  ],
+  "primary_schedule": [
+    {
+      "id": 24,
+      "date": "2026-12-07",
+      "kind": "lesson",
+      "lesson_id": 48,
+      "objectives": {
+        "lesson_ids": [
+          48,
+          231
+        ],
+        "titles": [
+          "المرادفات والأضداد في السياق",
+          "البيئة والطبيعة — تمييز المعنى"
+        ],
+        "skills": [
+          "vocabulary",
+          "vocabulary"
+        ],
+        "selection_reasons": [
+          "comprehensive_age_band_coverage:7-9",
+          "comprehensive_age_band_coverage:7-9"
+        ],
+        "estimated_minutes": 20
+      }
+    },
+    {
+      "id": 25,
+      "date": "2026-12-08",
+      "kind": "lesson",
+      "lesson_id": 40,
+      "objectives": {
+        "lesson_ids": [
+          40,
+          123
+        ],
+        "titles": [
+          "نبات الشرفة: السبب والنتيجة",
+          "قراءة نص وصفي عن الطبيعة — فهم مباشر"
+        ],
+        "skills": [
+          "reading",
+          "reading"
+        ],
+        "selection_reasons": [
+          "comprehensive_age_band_coverage:7-9",
+          "comprehensive_age_band_coverage:7-9"
+        ],
+        "estimated_minutes": 20
+      }
+    },
+    {
+      "id": 26,
+      "date": "2026-12-14",
+      "kind": "lesson",
+      "lesson_id": 44,
+      "objectives": {
+        "lesson_ids": [
+          44,
+          150
+        ],
+        "titles": [
+          "الدفتر المنسي",
+          "قصة: بذرة في النافذة — قصة وفهم"
+        ],
+        "skills": [
+          "reading_comp
+PRIMARY ITEMS: [
+  {
+    "lesson_id": 48,
+    "external_id": "MAD-AR-0032",
+    "title": "المرادفات والأضداد في السياق",
+    "skill_id": "vocabulary",
+    "estimated_minutes": 10,
+    "requires_adult_assistance": false,
+    "objectives_ar": "يميز معنى المفردة بحسب السياق ويختار مرادفاً أو ضداً ملائماً.",
+    "proficiency": "early_reading",
+    "difficulty": 2,
+    "prerequisites": [
+      "word_decoding"
+    ],
+    "selection_reason": "comprehensive_age_band_coverage:7-9",
+    "selection_reason_ar": "تغطية شاملة لمهارات الفئة العمرية 7-9",
+    "weight": "core"
+  },
+  {
+    "lesson_id": 231,
+    "external_id": "MAD-AR-0213",
+    "title": "البيئة والطبيعة — تمييز المعنى",
+    "skill_id": "vocabulary",
+    "estimated_minutes": 10,
+    "requires_adult_assistance": false,
+    "objectives_ar": "يوظف مفردات البيئة في سياقات مناسبة.",
+    "proficiency": "early_reading",
+    "difficulty": 2,
+    "prerequisites": [
+      "word_decoding"
+    ],
+    "selection_reason": "comprehensive_age_band_coverage:7-9",
+    "selection_reason_ar": "تغطية شاملة لمهارات الفئة العمرية 7-9",
+    "weight": "core"
+  },
+  {
+    "lesson_id": 40,
+    "external_id": "MAD-AR-0024",
+    "title": "نبات الشرفة: السبب والنتيجة",
+    "skill_id": "reading",
+    "estimated_minutes": 10,
+    "requires_adult_assistance": false,
+    "objectives_ar": "يستخرج سبباً ونتيجة ويفسر قرار الشخصية بدليل من النص.",
+    "proficiency": "early_reading",
+    "difficulty": 2,
+    "prerequisites": [
+      "reading",
+      "vocabulary",
+      "word_decoding"
+    ],
+    "selection_reason": "comprehensive_age_band_coverage:7-9",
+    "selection_reason_ar": "تغطية شاملة لمهارات الفئة العمرية 7-9",
+    "weight": "core"
+  },
+  {
+    "lesson_id": 123,
+    "external_id": "MAD-AR-0107",
+    "title": "قراءة نص وصفي عن الطبيعة — فهم مباشر",
+    "skill_id": "reading",
+    "estimated_minutes": 10,
+    "requires_adult_assistance": false,
+    "objectives_ar": "يستخرج معلومات صريحة من نص أصلي مناسب للمستوى في موضوع قراءة نص وصفي عن الطبيعة.",
+    "proficiency": "early_reading",
+    "difficulty": 2,
+    "prerequisites": [
+      "reading",
+      "vocabulary",
+      "word_decoding"
+    ],
+    "selection_reason": "comprehensive_age_band_coverage:7-9",
+    "selection_reason_ar": "تغطية شاملة لمهارات الفئة العمرية 7-9",
+    "weight": "core"
+  },
+  {
+    "lesson_id": 44,
+    "external_id": "MAD-AR-0028",
+    "title": "الدفتر المنسي",
+    "skill_id": "reading_comprehension",
+    "estimated_minutes": 10,
+    "requires_adult_assistance": false,
+    "objectives_ar": "يحدد المشكلة والحل ويستنتج قيمة الصدق والاستعداد.",
+    "proficiency": "early_reading",
+    "difficulty": 2,
+    "prerequisites": [
+      "reading",
+      "vocabulary",
+      "word_decoding"
+    ],
+    "selection_reason": "comprehensive_age_band_coverage:7-9",
+    "selection_reason_ar": "تغطية شاملة لمهارات الفئة العمرية 7-9",
+    "weight": "core"
+  },
+  {
+    "lesson_id": 150,
+    "external_id": "MAD-AR-0134",
+    "title": "قصة: بذرة في النافذة — قصة وفهم",
+    "skill_id": "reading_comprehension",
+    "estimated_minutes": 10,
+    "requires_adult_assistance": false,
+    "objectives_ar": "يقرأ قصة أصلية ويجيب عن أسئلة الشخصيات والمكان والأحداث في موضوع قصة: بذرة في النافذة.",
+    "proficiency": "early_reading",
+    "difficulty": 2,
+    "prerequisites": [
+      "reading",
+      "vocabulary",
+      "word_decoding"
+    ],
+    "selection_reason": "comprehensive_age_band_coverage:7-9",
+    "selection_reason_ar": "تغطية شاملة لمهارات الفئة العمرية 7-9",
+    "weight": "core"
+  },
+  {
+    "lesson_id": 35,
+    "external_id": "MAD-AR-0019",
+    "title": "التاء المربوطة والمفتوحة والهاء",
+    "skill_id": "spelling",
+    "estimated_minutes": 10,
+    "requires_adult_assistance": false,
+    "objectives_ar": "يختار الرسم النهائي الصحيح للكلمات في سياق يحدد المعنى.",
+    "proficiency": "early_reading",
+    "difficulty": 2,
+    "prerequisites": [
+      "letters",
+      "spelling",
+      "vocabulary",
+      "vowels",
+      "word_decoding"
+    ],
+    "selection_reason": "comprehensive_age_band_coverage:7-9",
+    "selection_reason_ar": "تغطية شاملة لمهارات الفئة العمرية 7-9",
+    "weight": "core"
+  },
+  {
+    "lesson_id": 36,
+    "external_id": "MAD-AR-0020",
+    "title": "اللام الشمسية والقمرية",
+    "skill_id": "spelling",
+    "estimated_minutes": 10,
+    "requires_adult_assistance": false,
+    "objectives_ar": "يصنف كلمات معرفة بأل حسب الحرف اللاحق ويضبط أمثلة مألوفة.",
+    "proficiency": "early_reading",
+    "difficulty": 2,
+    "prerequisites": [
+      "letters",
+      "spelling",
+      "vocabulary",
+      "vowels",
+      "word_decoding"
+    ],
+    "selection_reason": "comprehensive_age_band_coverage:7-9",
+    "selection_reason_ar": "تغطية شاملة لمهارات الفئة العمرية 7-9",
+    "weight": "core"
+  },
+  {
+    "lesson_id": 25,
+    "external_id": "MAD-AR-0009",
+    "title": "الاسم والفعل والحرف في السياق",
+    "skill_id": "grammar",
+    "estimated_minutes": 10,
+    "requires_adult_assistance": false,
+    "objectives_ar": "يصنّف كلمات في سياق واضح إلى اسم وفعل وحرف.",
+    "proficiency": "early_reading",
+    "difficulty": 2,
+    "prerequisites": [
+      "reading",
+      "vocabulary"
+    ],
+    "selection_reason": "comprehensive_age_band_coverage:7-9",
+    "selection_reason_ar": "تغطية شاملة لمهارات الفئة العمرية 7-9",
+    "weight": "core"
+  },
+  {
+    "lesson_id": 26,
+    "external_id": "MAD-AR-0010",
+    "title": "المفرد والمثنى والجمع",
+    "skill_id": "grammar",
+    "estimated_minutes": 10,
+    "requires_adult_assistance": false,
+    "objectives_ar": "يميّز دلالة العدد في الاسم ويحول بين الصيغ في سياق الرفع.",
+    "proficiency": "early_reading",
+    "difficulty": 2,
+    "prerequisites": [
+      "reading",
+      "vocabulary"
+    ],
+    "selection_reason": "comprehensive_age_band_coverage:7-9",
+    "selection_reason_ar": "تغطية شاملة لمهارات الفئة العمرية 7-9",
+    "weight": "core"
+  }
+]
+PRIMARY SCHEDULE: [
+  {
+    "id": 24,
+    "date": "2026-12-07",
+    "kind": "lesson",
+    "lesson_id": 48,
+    "objectives": {
+      "lesson_ids": [
+        48,
+        231
+      ],
+      "titles": [
+        "المرادفات والأضداد في السياق",
+        "البيئة والطبيعة — تمييز المعنى"
+      ],
+      "skills": [
+        "vocabulary",
+        "vocabulary"
+      ],
+      "selection_reasons": [
+        "comprehensive_age_band_coverage:7-9",
+        "comprehensive_age_band_coverage:7-9"
+      ],
+      "estimated_minutes": 20
+    }
+  },
+  {
+    "id": 25,
+    "date": "2026-12-08",
+    "kind": "lesson",
+    "lesson_id": 40,
+    "objectives": {
+      "lesson_ids": [
+        40,
+        123
+      ],
+      "titles": [
+        "نبات الشرفة: السبب والنتيجة",
+        "قراءة نص وصفي عن الطبيعة — فهم مباشر"
+      ],
+      "skills": [
+        "reading",
+        "reading"
+      ],
+      "selection_reasons": [
+        "comprehensive_age_band_coverage:7-9",
+        "comprehensive_age_band_coverage:7-9"
+      ],
+      "estimated_minutes": 20
+    }
+  },
+  {
+    "id": 26,
+    "date": "2026-12-14",
+    "kind": "lesson",
+    "lesson_id": 44,
+    "objectives": {
+      "lesson_ids": [
+        44,
+        150
+      ],
+      "titles": [
+        "الدفتر المنسي",
+        "قصة: بذرة في النافذة — قصة وفهم"
+      ],
+      "skills": [
+        "reading_comprehension",
+        "reading_comprehension"
+      ],
+      "selection_reasons": [
+        "comprehensive_age_band_coverage:7-9",
+        "comprehensive_age_band_coverage:7-9"
+      ],
+      "estimated_minutes": 20
+    }
+  },
+  {
+    "id": 27,
+    "date": "2026-12-15",
+    "kind": "lesson",
+    "lesson_id": 35,
+    "objectives": {
+      "lesson_ids": [
+        35,
+        36
+      ],
+      "titles": [
+        "التاء المربوطة والمفتوحة والهاء",
+        "اللام الشمسية والقمرية"
+      ],
+      "skills": [
+        "spelling",
+        "spelling"
+      ],
+      "selection_reasons": [
+        "comprehensive_age_band_coverage:7-9",
+        "comprehensive_age_band_coverage:7-9"
+      ],
+      "estimated_minutes": 20
+    }
+  },
+  {
+    "id": 28,
+    "date": "2026-12-21",
+    "kind": "review",
+    "lesson_id": null,
+    "objectives": {
+      "type": "cumulative_review",
+      "after_completed_learning_sessions": 4
+    }
+  },
+  {
+    "id": 29,
+    "date": "2026-12-22",
+    "kind": "lesson",
+    "lesson_id": 25,
+    "objectives": {
+      "lesson_ids": [
+        25,
+        26
+      ],
+      "titles": [
+        "الاسم والفعل والحرف في السياق",
+        "المفرد والمثنى والجمع"
+      ],
+      "skills": [
+        "grammar",
+        "grammar"
+      ],
+      "selection_reasons": [
+        "comprehensive_age_band_coverage:7-9",
+        "comprehensive_age_band_coverage:7-9"
+      ],
+      "estimated_minutes": 20
+    }
+  },
+  {
+    "id": 30,
+    "date": "2026-12-28",
+    "kind": "lesson",
+    "lesson_id": 63,
+    "objectives": {
+      "lesson_ids": [
+        63,
+        64
+      ],
+      "titles": [
+        "إملاء صوتي: التاء وأل التعريف",
+        "أقرأ وأسجل: جمل قصيرة"
+      ],
+      "skills": [
+        "listening",
+        "listening"
+      ],
+      "selection_reasons": [
+        "comprehensive_age_band_coverage:7-9",
+        "comprehensive_age_band_coverage:7-9"
+      ],
+      "estimated_minutes": 20
+    }
+  },
+  {
+    "id": 31,
+    "date": "2026-12-29",
+    "kind": "lesson",
+    "lesson_id": 31,
+    "objectives": {
+      "lesson_ids": [
+        31,
+        69
+      ],
+      "titles": [
+        "أزمنة الفعل",
+        "الفعل الماضي الصحيح — تمييز الصيغة"
+      ],
+      "skills": [
+        "morphology",
+        "morphology"
+      ],
+      "selection_reasons": [
+        "comprehensive_age_band_coverage:7-9",
+        "comprehensive_age_band_coverage:7-9"
+      ],
+      "estimated_minutes": 20
+    }
+  },
+  {
+    "id": 32,
+    "date": "2027-01-02",
+    "kind": "monthly_assessment",
+    "lesson_id": null,
+    "objectives": {
+      "type": "monthly_assessment",
+      "covers_skills": [
+        "grammar",
+        "listening",
+        "morphology",
+        "reading",
+        "reading_comprehension",
+        "spelling",
+        "syntax",
+        "vocabulary"
+      ]
+    }
+  }
+]
+Exception ignored in: <function Connection.__del__ at 0x788caa4e1d00>
+Traceback (most recent call last):
+  File "/www/madrasti/apps/api/.venv/lib/python3.12/site-packages/aiomysql/connection.py", line 1131, in __del__
+  File "/www/madrasti/apps/api/.venv/lib/python3.12/site-packages/aiomysql/connection.py", line 339, in close
+  File "/usr/lib/python3.12/asyncio/selector_events.py", line 1211, in close
+  File "/usr/lib/python3.12/asyncio/selector_events.py", line 875, in close
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 795, in call_soon
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 541, in _check_closed
+RuntimeError: Event loop is closed

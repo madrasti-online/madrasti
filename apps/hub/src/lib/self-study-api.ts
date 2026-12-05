@@ -58,4 +58,27 @@ export const selfStudyApi = {
     ssFetch<{ result: Record<string, unknown>; claim_token?: string; cta?: Record<string, string> }>(
       `/assessment/result?session_token=${encodeURIComponent(session_token)}`,
     ),
+  planPreview: (session_token: string, lang: string = "en") =>
+    ssFetch<{
+      recommended_starting_point?: Record<string, unknown>;
+      skills_included?: string[];
+      skills_additional_attention?: string[];
+      learning_objectives_ar?: (string | null)[];
+      study_days?: { id: string; label: string }[];
+      session_minutes?: number;
+      first_four_weeks?: Record<string, unknown>[];
+      item_count?: number;
+      items_public?: {
+        lesson_id?: number;
+        external_id?: string;
+        title?: string;
+        skill_id?: string;
+        selection_reason?: string;
+        weight?: string;
+      }[];
+      limitation?: { en?: string; ar?: string } | null;
+      sufficient_approved_content?: boolean;
+    }>(`/assessment/plan-preview?session_token=${encodeURIComponent(session_token)}&lang=${encodeURIComponent(lang)}`, {
+      method: "POST",
+    }),
 };
