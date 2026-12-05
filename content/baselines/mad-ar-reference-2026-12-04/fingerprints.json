@@ -1,0 +1,2110 @@
+{
+  "MAD-AR-0001": {
+    "lesson_id": 17,
+    "title": "حرف الباء: الشكل والصوت",
+    "status": "draft",
+    "sha256": "a2c6bf3926dcaff832e0c0d7d83fbc4daf466db683543c92904375fc084261eb",
+    "page_count": 3,
+    "activity_ids": [
+      28,
+      29,
+      30,
+      31,
+      32
+    ]
+  },
+  "MAD-AR-0002": {
+    "lesson_id": 18,
+    "title": "التاء والثاء: عدد النقاط",
+    "status": "draft",
+    "sha256": "c63b20a4e4dc5027a8b2b2ea296415b2130e728abc10579d12fc7223a44d53e3",
+    "page_count": 3,
+    "activity_ids": [
+      33,
+      34,
+      35,
+      36,
+      37
+    ]
+  },
+  "MAD-AR-0003": {
+    "lesson_id": 19,
+    "title": "أشكال الجيم والحاء والخاء",
+    "status": "draft",
+    "sha256": "fbf1228bf8012f1ad0ec8a7ebbf6de188a0d22cee914f6992afe8d14cde5b3aa",
+    "page_count": 1,
+    "activity_ids": [
+      38,
+      39,
+      40,
+      41,
+      42
+    ]
+  },
+  "MAD-AR-0004": {
+    "lesson_id": 20,
+    "title": "الحركات القصيرة",
+    "status": "draft",
+    "sha256": "08124c4479be52b679f3a822e01e3806accdeb6c243993d3651d4163a78541a2",
+    "page_count": 1,
+    "activity_ids": [
+      43,
+      44,
+      45,
+      46,
+      47
+    ]
+  },
+  "MAD-AR-0005": {
+    "lesson_id": 21,
+    "title": "المد بالألف والواو والياء",
+    "status": "draft",
+    "sha256": "721f6241b2985e3e3e14178e88f76b69e6ee016ebd014fccadccacfced873b04",
+    "page_count": 1,
+    "activity_ids": [
+      48,
+      49,
+      50,
+      51,
+      52
+    ]
+  },
+  "MAD-AR-0006": {
+    "lesson_id": 22,
+    "title": "السكون والشدة",
+    "status": "draft",
+    "sha256": "b68a219556e77dd87767b438de22d0595891db7587230bf4378cc5db338c72b0",
+    "page_count": 1,
+    "activity_ids": [
+      53,
+      54,
+      55,
+      56,
+      57
+    ]
+  },
+  "MAD-AR-0007": {
+    "lesson_id": 23,
+    "title": "تركيب كلمات من الحروف",
+    "status": "draft",
+    "sha256": "aa8b6907c5f10ff998991d0a9bb8500741aefca8803bc556a0b847bb8a437f60",
+    "page_count": 4,
+    "activity_ids": [
+      58,
+      59,
+      60,
+      61,
+      62
+    ]
+  },
+  "MAD-AR-0008": {
+    "lesson_id": 24,
+    "title": "اتصال الحروف في الكلمة",
+    "status": "draft",
+    "sha256": "a492e6acc1b950fd787d108a4bbdda2a135c1f78b378424ef9e8e6379e409969",
+    "page_count": 1,
+    "activity_ids": [
+      63,
+      64,
+      65,
+      66,
+      67
+    ]
+  },
+  "MAD-AR-0009": {
+    "lesson_id": 25,
+    "title": "الاسم والفعل والحرف في السياق",
+    "status": "draft",
+    "sha256": "261ce0f73fedf9832619c9d80a548bf7106608cbdb499df24e2d2b049635f5f3",
+    "page_count": 1,
+    "activity_ids": [
+      68,
+      69,
+      70,
+      71,
+      72
+    ]
+  },
+  "MAD-AR-0010": {
+    "lesson_id": 26,
+    "title": "المفرد والمثنى والجمع",
+    "status": "draft",
+    "sha256": "b0ffa8c7ec927ae67bcabc193bc4932d49273f1359e5f015bd20261b5e177a23",
+    "page_count": 1,
+    "activity_ids": [
+      73,
+      74,
+      75,
+      76,
+      77
+    ]
+  },
+  "MAD-AR-0011": {
+    "lesson_id": 27,
+    "title": "الضمائر وأسماء الإشارة",
+    "status": "draft",
+    "sha256": "d9685aa975f53146d2b4c8eaf3b49adc3a8379a3548247e7ea935d681914cf9f",
+    "page_count": 1,
+    "activity_ids": [
+      78,
+      79,
+      80,
+      81,
+      82
+    ]
+  },
+  "MAD-AR-0012": {
+    "lesson_id": 28,
+    "title": "المبتدأ والخبر وعلامة الرفع",
+    "status": "draft",
+    "sha256": "fc65c4a8546dfb5fe3207d4940811439e00e599aaaec356991d178c03cda4dcb",
+    "page_count": 1,
+    "activity_ids": [
+      83,
+      84,
+      85,
+      86,
+      87
+    ]
+  },
+  "MAD-AR-0013": {
+    "lesson_id": 29,
+    "title": "الفاعل والمفعول به",
+    "status": "draft",
+    "sha256": "dadea0d6f1ee8139f473a18cfdc1bc5503759088f9e184f60e581b1b26508787",
+    "page_count": 1,
+    "activity_ids": [
+      88,
+      89,
+      90,
+      91,
+      92
+    ]
+  },
+  "MAD-AR-0014": {
+    "lesson_id": 30,
+    "title": "نصب المضارع وجزمه",
+    "status": "draft",
+    "sha256": "d48921a43dfe44dacb01f8956cad009292db558b769fabbc78b2f427f9102dd8",
+    "page_count": 1,
+    "activity_ids": [
+      93,
+      94,
+      95,
+      96,
+      97
+    ]
+  },
+  "MAD-AR-0015": {
+    "lesson_id": 31,
+    "title": "أزمنة الفعل",
+    "status": "draft",
+    "sha256": "136574e26ab970c9e552d21ab07f6d782c8f87dbb97cd645c00e708e41581ce4",
+    "page_count": 1,
+    "activity_ids": [
+      98,
+      99,
+      100,
+      101,
+      102
+    ]
+  },
+  "MAD-AR-0016": {
+    "lesson_id": 32,
+    "title": "تصريف الماضي مع الضمائر",
+    "status": "draft",
+    "sha256": "850b5c7a583afe2a3b9c53e380ed95fdf0d2c613e190f9e17cd986a9d39b0c8a",
+    "page_count": 1,
+    "activity_ids": [
+      103,
+      104,
+      105,
+      106,
+      107
+    ]
+  },
+  "MAD-AR-0017": {
+    "lesson_id": 33,
+    "title": "اسم الفاعل واسم المفعول من الثلاثي",
+    "status": "draft",
+    "sha256": "7d3fb403aad92a051ce9ff897363c90d2d1cf61a7b63f1180fd975225fa6518d",
+    "page_count": 1,
+    "activity_ids": [
+      108,
+      109,
+      110,
+      111,
+      112
+    ]
+  },
+  "MAD-AR-0018": {
+    "lesson_id": 34,
+    "title": "المجرد والمزيد",
+    "status": "draft",
+    "sha256": "9709f6ed0fbd4be09407c5adbb391e64e4feac13babda25ff315ae5eaac91f75",
+    "page_count": 1,
+    "activity_ids": [
+      113,
+      114,
+      115,
+      116,
+      117
+    ]
+  },
+  "MAD-AR-0019": {
+    "lesson_id": 35,
+    "title": "التاء المربوطة والمفتوحة والهاء",
+    "status": "draft",
+    "sha256": "63d53aead45d29e9cbae5c32c6f9300a8f04440daebed0b97bde761631147b99",
+    "page_count": 1,
+    "activity_ids": [
+      118,
+      119,
+      120,
+      121,
+      122
+    ]
+  },
+  "MAD-AR-0020": {
+    "lesson_id": 36,
+    "title": "اللام الشمسية والقمرية",
+    "status": "draft",
+    "sha256": "0854fb30b1608894d2e667fed9c94ad6ce66b4103bc79e582326dcbe6070e9e2",
+    "page_count": 1,
+    "activity_ids": [
+      123,
+      124,
+      125,
+      126,
+      127
+    ]
+  },
+  "MAD-AR-0021": {
+    "lesson_id": 37,
+    "title": "همزتا الوصل والقطع",
+    "status": "draft",
+    "sha256": "22c674771a8d4fe13dde33f72b8f7255528b8469c005952cfd2cbe77e383a82c",
+    "page_count": 1,
+    "activity_ids": [
+      128,
+      129,
+      130,
+      131,
+      132
+    ]
+  },
+  "MAD-AR-0022": {
+    "lesson_id": 38,
+    "title": "علامات الترقيم في الحوار",
+    "status": "draft",
+    "sha256": "1dfd95fcf5cfb78c913a85c3cef3eb88865906b83c94104aac593d16082c0b9c",
+    "page_count": 1,
+    "activity_ids": [
+      133,
+      134,
+      135,
+      136,
+      137
+    ]
+  },
+  "MAD-AR-0023": {
+    "lesson_id": 39,
+    "title": "في المكتبة: المعلومات الصريحة",
+    "status": "draft",
+    "sha256": "451f5d7ef4ba24b9d8eff6ed8223159f1aced392923ca1e05a1aa2957a7531da",
+    "page_count": 1,
+    "activity_ids": [
+      138,
+      139,
+      140,
+      141,
+      142
+    ]
+  },
+  "MAD-AR-0024": {
+    "lesson_id": 40,
+    "title": "نبات الشرفة: السبب والنتيجة",
+    "status": "draft",
+    "sha256": "27053a6efb8208a10e58746e1a1c257ec811b2e285a5cdc4fd37e20f1fafa5c5",
+    "page_count": 1,
+    "activity_ids": [
+      143,
+      144,
+      145,
+      146,
+      147
+    ]
+  },
+  "MAD-AR-0025": {
+    "lesson_id": 41,
+    "title": "ركن تبادل الكتب: الفكرة والحجة",
+    "status": "draft",
+    "sha256": "9ff0835ecf53fad2365904c00264c06bf5924f7949381c02fa5fb35abb34f14d",
+    "page_count": 1,
+    "activity_ids": [
+      148,
+      149,
+      150,
+      151,
+      152
+    ]
+  },
+  "MAD-AR-0026": {
+    "lesson_id": 42,
+    "title": "الوصول الرقمي إلى المعرفة: قراءة نقدية",
+    "status": "draft",
+    "sha256": "3c85c9a221826c83534d5706b683bf8f97583d140e7d3e327b5f62cda5a2e566",
+    "page_count": 1,
+    "activity_ids": [
+      153,
+      154,
+      155,
+      156,
+      157
+    ]
+  },
+  "MAD-AR-0027": {
+    "lesson_id": 43,
+    "title": "رحلة إلى الحديقة",
+    "status": "draft",
+    "sha256": "5e018e4d8b8bc62d536e344ba8c5767b6377c9280df67ae158d5a921f4f375d1",
+    "page_count": 5,
+    "activity_ids": [
+      158,
+      159,
+      160,
+      161,
+      162
+    ]
+  },
+  "MAD-AR-0028": {
+    "lesson_id": 44,
+    "title": "الدفتر المنسي",
+    "status": "draft",
+    "sha256": "6b6ad8857473bc2bf40dca2ce2f81116e9209e4f57e0ffe2117df7b85be48597",
+    "page_count": 2,
+    "activity_ids": [
+      163,
+      164,
+      165,
+      166,
+      167
+    ]
+  },
+  "MAD-AR-0029": {
+    "lesson_id": 45,
+    "title": "الجسر الورقي",
+    "status": "draft",
+    "sha256": "c8ee3960d3ba2c6debf84416be33ca1069b44f59b052867565fc67e014ee2e30",
+    "page_count": 1,
+    "activity_ids": [
+      168,
+      169,
+      170,
+      171,
+      172
+    ]
+  },
+  "MAD-AR-0030": {
+    "lesson_id": 46,
+    "title": "حيّ الذكريات",
+    "status": "draft",
+    "sha256": "25794e3b84429b669f876bf1bb17398e36577f6610aa25d47e71207d5fbbbacd",
+    "page_count": 1,
+    "activity_ids": [
+      173,
+      174,
+      175,
+      176,
+      177
+    ]
+  },
+  "MAD-AR-0031": {
+    "lesson_id": 47,
+    "title": "أشياء في المدرسة",
+    "status": "draft",
+    "sha256": "2c13fa96465239f797d726ff077e8163b9008db9462e8d033b7709b20ea9e9fc",
+    "page_count": 1,
+    "activity_ids": [
+      278,
+      178,
+      179,
+      180,
+      181,
+      182
+    ]
+  },
+  "MAD-AR-0032": {
+    "lesson_id": 48,
+    "title": "المرادفات والأضداد في السياق",
+    "status": "draft",
+    "sha256": "9af8a52b2cb9998ae53c77af6695c2e64fc9b0c50b35424a49d12c16d9638000",
+    "page_count": 1,
+    "activity_ids": [
+      183,
+      184,
+      185,
+      186,
+      187
+    ]
+  },
+  "MAD-AR-0033": {
+    "lesson_id": 49,
+    "title": "المعنى بحسب السياق",
+    "status": "draft",
+    "sha256": "19e16477350883a7e38fbf7e78a0d1785dca1774ce924a4d493ee05ac9e0e176",
+    "page_count": 1,
+    "activity_ids": [
+      188,
+      189,
+      190,
+      191,
+      192
+    ]
+  },
+  "MAD-AR-0034": {
+    "lesson_id": 50,
+    "title": "بناء جملة من كلمات",
+    "status": "draft",
+    "sha256": "332882bd7954651181d0826eb62eb0e3cd971a043dc882235263ac57e29749ed",
+    "page_count": 1,
+    "activity_ids": [
+      193,
+      194,
+      195,
+      196,
+      197
+    ]
+  },
+  "MAD-AR-0035": {
+    "lesson_id": 51,
+    "title": "أدوات الاستفهام",
+    "status": "draft",
+    "sha256": "ef07f984047541a30c524d8b203f2fea53e02f1c844e37a3ee2170c83a93c6a2",
+    "page_count": 1,
+    "activity_ids": [
+      198,
+      199,
+      200,
+      201,
+      202
+    ]
+  },
+  "MAD-AR-0036": {
+    "lesson_id": 52,
+    "title": "الروابط بين الجمل",
+    "status": "draft",
+    "sha256": "2f454ed506f63f97bb3aafb375071e277ac2bd01975d4e2dde277dd8ae4ee834",
+    "page_count": 1,
+    "activity_ids": [
+      203,
+      204,
+      205,
+      206,
+      207
+    ]
+  },
+  "MAD-AR-0037": {
+    "lesson_id": 53,
+    "title": "أصف ما أراه",
+    "status": "draft",
+    "sha256": "442585481146d1252f8b84e2d374eff8a9b2c715d86fa7bf4bc9faad3ec53e43",
+    "page_count": 1,
+    "activity_ids": [
+      208,
+      209,
+      210,
+      211,
+      212
+    ]
+  },
+  "MAD-AR-0038": {
+    "lesson_id": 54,
+    "title": "رسالة طلب إلى المكتبة",
+    "status": "draft",
+    "sha256": "f1bfd63c9f39814f86887d48a2324705ed18d0b84035e8f7c3b080e0cb7bd437",
+    "page_count": 1,
+    "activity_ids": [
+      213,
+      214,
+      215,
+      216,
+      217
+    ]
+  },
+  "MAD-AR-0039": {
+    "lesson_id": 55,
+    "title": "فقرة حجاجية عن التعلم الرقمي",
+    "status": "draft",
+    "sha256": "ccd1c19417c9d49da846f98063e38e95c9c87fc8d4987f74d80ba550b5c3b571",
+    "page_count": 1,
+    "activity_ids": [
+      218,
+      219,
+      220,
+      221,
+      222
+    ]
+  },
+  "MAD-AR-0040": {
+    "lesson_id": 56,
+    "title": "التشبيه وأركانه",
+    "status": "draft",
+    "sha256": "1f1fb9c0c990922850e41a499e7d9b7d699b87cd0afc05e6057d81ac032f6f72",
+    "page_count": 1,
+    "activity_ids": [
+      223,
+      224,
+      225,
+      226,
+      227
+    ]
+  },
+  "MAD-AR-0041": {
+    "lesson_id": 57,
+    "title": "الحقيقة والمجاز والاستعارة",
+    "status": "draft",
+    "sha256": "2a79d4bced00437984fe8cde346fec61f2f2143b172c8446de3f1cc2a37e7d83",
+    "page_count": 1,
+    "activity_ids": [
+      228,
+      229,
+      230,
+      231,
+      232
+    ]
+  },
+  "MAD-AR-0042": {
+    "lesson_id": 58,
+    "title": "الخبر والإنشاء",
+    "status": "draft",
+    "sha256": "c29eccae5f98d80aa518f93bca65d99c02dc71a0c1ae7c599e6cb63a0c08578c",
+    "page_count": 1,
+    "activity_ids": [
+      233,
+      234,
+      235,
+      236,
+      237
+    ]
+  },
+  "MAD-AR-0043": {
+    "lesson_id": 59,
+    "title": "أثر المكان في النص الأدبي",
+    "status": "draft",
+    "sha256": "28dee884d3d09d3a2a60306f5d2aea13bdb3a3ecf229e59304d738c4e382f02e",
+    "page_count": 1,
+    "activity_ids": [
+      238,
+      239,
+      240,
+      241,
+      242
+    ]
+  },
+  "MAD-AR-0044": {
+    "lesson_id": 60,
+    "title": "الفنون الأدبية: السرد والوصف والحوار",
+    "status": "draft",
+    "sha256": "f33f08e67eddf87574013db6ede65c03f1ff91db13620eb0a45bd5576c678553",
+    "page_count": 1,
+    "activity_ids": [
+      243,
+      244,
+      245,
+      246,
+      247
+    ]
+  },
+  "MAD-AR-0045": {
+    "lesson_id": 61,
+    "title": "أستمع إلى تفاصيل زيارة السوق",
+    "status": "draft",
+    "sha256": "2a646d5e8bcaf53aedb4f851d37e997a75eaae27d274951c7a208f70aa71b56f",
+    "page_count": 1,
+    "activity_ids": [
+      248,
+      249,
+      250,
+      251,
+      252
+    ]
+  },
+  "MAD-AR-0046": {
+    "lesson_id": 62,
+    "title": "أسمع الحركة وأختارها",
+    "status": "draft",
+    "sha256": "ed4a0fe1db7652b29dff67026ecea12a34ed19c098c108960face63e33e8d50a",
+    "page_count": 1,
+    "activity_ids": [
+      253,
+      254,
+      255,
+      256,
+      257
+    ]
+  },
+  "MAD-AR-0047": {
+    "lesson_id": 63,
+    "title": "إملاء صوتي: التاء وأل التعريف",
+    "status": "draft",
+    "sha256": "7fe04e6b835dd16008645ceb698ed7f350c2b2f577121ede73d0e77a9377751c",
+    "page_count": 1,
+    "activity_ids": [
+      258,
+      259,
+      260,
+      261,
+      262
+    ]
+  },
+  "MAD-AR-0048": {
+    "lesson_id": 64,
+    "title": "أقرأ وأسجل: جمل قصيرة",
+    "status": "draft",
+    "sha256": "72d6184406f1d0d2c2ada66b08f3664583ea537e1ff429146966bdcefb00d0a3",
+    "page_count": 1,
+    "activity_ids": [
+      263,
+      264,
+      265,
+      266,
+      267
+    ]
+  },
+  "MAD-AR-0049": {
+    "lesson_id": 65,
+    "title": "مراجعة الحروف والكلمات والجمل",
+    "status": "draft",
+    "sha256": "4ab8f4050c5af80b35e7fb835a125dd871077347a68362598f63f179bfee5ae0",
+    "page_count": 1,
+    "activity_ids": [
+      268,
+      269,
+      270,
+      271,
+      272
+    ]
+  },
+  "MAD-AR-0050": {
+    "lesson_id": 66,
+    "title": "مراجعة القواعد والإملاء",
+    "status": "draft",
+    "sha256": "16a1728edf33bfe1d3741d781fa5d213952fa2b936a97390b1be080ebda89089",
+    "page_count": 1,
+    "activity_ids": [
+      273,
+      274,
+      275,
+      276,
+      277
+    ]
+  },
+  "MAD-AR-0051": {
+    "lesson_id": 67,
+    "title": "الألف: التدريب على الكتابة والموضع",
+    "status": "draft",
+    "sha256": "ef7592e8ffecab159c800ae85b1052bdd2466616a32f7c312305bd282852a7c4",
+    "page_count": 1,
+    "activity_ids": [
+      279,
+      280,
+      281,
+      282,
+      283
+    ]
+  },
+  "MAD-AR-0052": {
+    "lesson_id": 68,
+    "title": "أقسام الكلام في جمل قصيرة — تحديد الوظيفة",
+    "status": "draft",
+    "sha256": "223d652d52917cf235d7af6623bb2c3c6d8c5f9b0a275d4803169cec6945e775",
+    "page_count": 1,
+    "activity_ids": [
+      284,
+      285,
+      286,
+      287,
+      288
+    ]
+  },
+  "MAD-AR-0053": {
+    "lesson_id": 69,
+    "title": "الفعل الماضي الصحيح — تمييز الصيغة",
+    "status": "draft",
+    "sha256": "1ca64958b27facb0a06f50b989a01acb478fefd1f8f2ff0227227b357205cbd9",
+    "page_count": 1,
+    "activity_ids": [
+      289,
+      290,
+      291,
+      292,
+      293
+    ]
+  },
+  "MAD-AR-0054": {
+    "lesson_id": 70,
+    "title": "التاء المربوطة في الأسماء — اختيار الرسم الصحيح",
+    "status": "draft",
+    "sha256": "2c1a32eaa726e5d536eb19088dc28c23cc5289953b0865977c5c63a594e2fd1e",
+    "page_count": 1,
+    "activity_ids": [
+      294,
+      295,
+      296,
+      297,
+      298
+    ]
+  },
+  "MAD-AR-0055": {
+    "lesson_id": 71,
+    "title": "قراءة بطاقة تعريف — فهم مباشر",
+    "status": "draft",
+    "sha256": "8d4fa07821cf4d81e660131802b1650ef3458ae78a8b47a838460198b18f3e56",
+    "page_count": 1,
+    "activity_ids": [
+      299,
+      300,
+      301,
+      302,
+      303
+    ]
+  },
+  "MAD-AR-0056": {
+    "lesson_id": 72,
+    "title": "قصة مصورة: صندوق الألوان — قصة وفهم",
+    "status": "draft",
+    "sha256": "6b2e9521f66c7cadd3e6c23a244e5b67fbe4ed1d9f81d028112cb7106bfa7e1a",
+    "page_count": 3,
+    "activity_ids": [
+      304,
+      305,
+      306,
+      307,
+      308
+    ]
+  },
+  "MAD-AR-0057": {
+    "lesson_id": 73,
+    "title": "أفراد الأسرة — تمييز المعنى",
+    "status": "draft",
+    "sha256": "0cbfa681b99a7135ea2dde7f462b7fe209f87cf67138ff800ab27e2aacc87846",
+    "page_count": 1,
+    "activity_ids": [
+      529,
+      309,
+      310,
+      311,
+      312,
+      313
+    ]
+  },
+  "MAD-AR-0058": {
+    "lesson_id": 74,
+    "title": "تكوين عبارة بسيطة — اختيار التركيب",
+    "status": "draft",
+    "sha256": "99cbf06f0c3de445271e9750996f28569f997d331e32c3131338efd5acf9a4b2",
+    "page_count": 1,
+    "activity_ids": [
+      314,
+      315,
+      316,
+      317,
+      318
+    ]
+  },
+  "MAD-AR-0059": {
+    "lesson_id": 75,
+    "title": "جملة تعريف بالنفس — تخطيط وتنظيم",
+    "status": "draft",
+    "sha256": "983236c505f0a092a4817883626575c22961bc42be35f494853fa0529aea548f",
+    "page_count": 1,
+    "activity_ids": [
+      319,
+      320,
+      321,
+      322,
+      323
+    ]
+  },
+  "MAD-AR-0060": {
+    "lesson_id": 76,
+    "title": "الحقيقة والمجاز — اكتشاف الأسلوب",
+    "status": "draft",
+    "sha256": "3e56763b216f88a67609ab192141afcc89b3650745067e0ee5106bacef8610aa",
+    "page_count": 1,
+    "activity_ids": [
+      324,
+      325,
+      326,
+      327,
+      328
+    ]
+  },
+  "MAD-AR-0061": {
+    "lesson_id": 77,
+    "title": "النثر والشعر — تمييز السمات",
+    "status": "draft",
+    "sha256": "932acab96ee3d3b0c6affbb1136a91c5a8c8ca62a40127c9c44df73b42b5858c",
+    "page_count": 1,
+    "activity_ids": [
+      329,
+      330,
+      331,
+      332,
+      333
+    ]
+  },
+  "MAD-AR-0062": {
+    "lesson_id": 78,
+    "title": "تمييز أسماء الحروف المسموعة — استماع وفهم",
+    "status": "draft",
+    "sha256": "17fd4b74a88db90f077d13282172a95df86bf2f42cf2d55919a0b7fb4f2997c5",
+    "page_count": 1,
+    "activity_ids": [
+      334,
+      335,
+      336,
+      337,
+      338
+    ]
+  },
+  "MAD-AR-0063": {
+    "lesson_id": 79,
+    "title": "تقييم أشكال الحروف — تقييم مركب",
+    "status": "draft",
+    "sha256": "1245849008e4a80e4e9d0c33a7677a4eac69c375883e7c4d3be1678c71499352",
+    "page_count": 1,
+    "activity_ids": [
+      339,
+      340,
+      341,
+      342,
+      343
+    ]
+  },
+  "MAD-AR-0064": {
+    "lesson_id": 80,
+    "title": "الباء: التدريب على الكتابة والموضع",
+    "status": "draft",
+    "sha256": "2d48717c3886535c32ef31d1d2995b98581703ef3390795bbc11b3908781fc44",
+    "page_count": 1,
+    "activity_ids": [
+      344,
+      345,
+      346,
+      347,
+      348
+    ]
+  },
+  "MAD-AR-0065": {
+    "lesson_id": 81,
+    "title": "المذكر والمؤنث في الأسماء — تحديد الوظيفة",
+    "status": "draft",
+    "sha256": "f721d8338041921dca34065c5c35c45db26061158686f9d9ac1624fb179dc768",
+    "page_count": 1,
+    "activity_ids": [
+      349,
+      350,
+      351,
+      352,
+      353
+    ]
+  },
+  "MAD-AR-0066": {
+    "lesson_id": 82,
+    "title": "الفعل المضارع الصحيح — تمييز الصيغة",
+    "status": "draft",
+    "sha256": "b857f4c8f1ca61cfdba00290670055b7ca0ce45bf85a8d31623d68e16e4b72bc",
+    "page_count": 1,
+    "activity_ids": [
+      354,
+      355,
+      356,
+      357,
+      358
+    ]
+  },
+  "MAD-AR-0067": {
+    "lesson_id": 83,
+    "title": "التاء المفتوحة في الأسماء والأفعال — اختيار الرسم الصحيح",
+    "status": "draft",
+    "sha256": "4babed0b44bdb951169fb9c26ef0d8345b812a132c8fda050542f607ae517330",
+    "page_count": 1,
+    "activity_ids": [
+      359,
+      360,
+      361,
+      362,
+      363
+    ]
+  },
+  "MAD-AR-0068": {
+    "lesson_id": 84,
+    "title": "قراءة جمل عن الأسرة — فهم مباشر",
+    "status": "draft",
+    "sha256": "ce9b1971d6291f90148ae5e28fbb4b307c9e32638ebcc08e3f766b44fbd96556",
+    "page_count": 1,
+    "activity_ids": [
+      364,
+      365,
+      366,
+      367,
+      368
+    ]
+  },
+  "MAD-AR-0069": {
+    "lesson_id": 85,
+    "title": "قصة مصورة: القطة والكرة — قصة وفهم",
+    "status": "draft",
+    "sha256": "fbfdac3a340bc02d9fac3d1544f6757836fe68f239001b62f476f70fcaf90081",
+    "page_count": 3,
+    "activity_ids": [
+      369,
+      370,
+      371,
+      372,
+      373
+    ]
+  },
+  "MAD-AR-0070": {
+    "lesson_id": 86,
+    "title": "أجزاء الجسم — تمييز المعنى",
+    "status": "draft",
+    "sha256": "c8cc8e5708bde69a43d6740aa548268eaeeaa13739dcc52b6e0692ff0fa63e46",
+    "page_count": 1,
+    "activity_ids": [
+      530,
+      374,
+      375,
+      376,
+      377,
+      378
+    ]
+  },
+  "MAD-AR-0071": {
+    "lesson_id": 87,
+    "title": "المطابقة بين الاسم والصفة — اختيار التركيب",
+    "status": "draft",
+    "sha256": "e3ac06402df2f20de6f248a6c8ce69264ea55ad3c8f8cf5f3d0511f23cb85c31",
+    "page_count": 1,
+    "activity_ids": [
+      379,
+      380,
+      381,
+      382,
+      383
+    ]
+  },
+  "MAD-AR-0072": {
+    "lesson_id": 88,
+    "title": "وصف شيء مألوف — تخطيط وتنظيم",
+    "status": "draft",
+    "sha256": "a9df19b0c04464c372f34058c18d0ad9c56357c3f51fc521a5656939aca6180e",
+    "page_count": 1,
+    "activity_ids": [
+      384,
+      385,
+      386,
+      387,
+      388
+    ]
+  },
+  "MAD-AR-0073": {
+    "lesson_id": 89,
+    "title": "التشبيه التام — اكتشاف الأسلوب",
+    "status": "draft",
+    "sha256": "2965e7c713a182549960cc09bf5fe335d1d62736958e743366550198b9f833b3",
+    "page_count": 1,
+    "activity_ids": [
+      389,
+      390,
+      391,
+      392,
+      393
+    ]
+  },
+  "MAD-AR-0074": {
+    "lesson_id": 90,
+    "title": "السرد والوصف والحوار في الأدب — تمييز السمات",
+    "status": "draft",
+    "sha256": "2f64d08ed604ad53baeeed13d2f810569c90a0a7f3831d51cf7765f7c3f57985",
+    "page_count": 1,
+    "activity_ids": [
+      394,
+      395,
+      396,
+      397,
+      398
+    ]
+  },
+  "MAD-AR-0075": {
+    "lesson_id": 91,
+    "title": "تمييز الحروف المتقاربة سمعياً — استماع وفهم",
+    "status": "draft",
+    "sha256": "b6ccfb5d41c4efc484b1e91c2942d3c8ac868c4b150cd313609868397bb005af",
+    "page_count": 1,
+    "activity_ids": [
+      399,
+      400,
+      401,
+      402,
+      403
+    ]
+  },
+  "MAD-AR-0076": {
+    "lesson_id": 92,
+    "title": "تقييم الحركات والمقاطع — تقييم مركب",
+    "status": "draft",
+    "sha256": "0ea6d47b7ddf54c73778c54b687ac50bc8106ec975c09ae773d76f3247e10155",
+    "page_count": 1,
+    "activity_ids": [
+      404,
+      405,
+      406,
+      407,
+      408
+    ]
+  },
+  "MAD-AR-0077": {
+    "lesson_id": 93,
+    "title": "التاء: التدريب على الكتابة والموضع",
+    "status": "draft",
+    "sha256": "6f9a4ba7fbe6a8a41bd9d08a66f2c23bacef6c1aeb86e7b2213195e2d0deba84",
+    "page_count": 1,
+    "activity_ids": [
+      409,
+      410,
+      411,
+      412,
+      413
+    ]
+  },
+  "MAD-AR-0078": {
+    "lesson_id": 94,
+    "title": "المفرد والمثنى في السياق — تحديد الوظيفة",
+    "status": "draft",
+    "sha256": "9e3a70cd557bcb7931e7b380e38ab92c2089f3a122ccd49eaf6b8816a61581fe",
+    "page_count": 1,
+    "activity_ids": [
+      414,
+      415,
+      416,
+      417,
+      418
+    ]
+  },
+  "MAD-AR-0079": {
+    "lesson_id": 95,
+    "title": "فعل الأمر — تمييز الصيغة",
+    "status": "draft",
+    "sha256": "d69dfcb697a7575f61d121f6df5f2fa9ec7d2ed0c51155cf4577b0877d4ad09e",
+    "page_count": 1,
+    "activity_ids": [
+      419,
+      420,
+      421,
+      422,
+      423
+    ]
+  },
+  "MAD-AR-0080": {
+    "lesson_id": 96,
+    "title": "الهاء والتاء في آخر الكلمة — اختيار الرسم الصحيح",
+    "status": "draft",
+    "sha256": "449bf69194093b48cbddbbe3ddcbdb49d4973ba8e09ba8d5adb79784c748c561",
+    "page_count": 1,
+    "activity_ids": [
+      424,
+      425,
+      426,
+      427,
+      428
+    ]
+  },
+  "MAD-AR-0081": {
+    "lesson_id": 97,
+    "title": "قراءة تعليمات لعبة — فهم مباشر",
+    "status": "draft",
+    "sha256": "72f102044747838b0f723fcd2b4cd903e37e8c1c67b0cef042cd25b1ce2cc7f8",
+    "page_count": 1,
+    "activity_ids": [
+      429,
+      430,
+      431,
+      432,
+      433
+    ]
+  },
+  "MAD-AR-0082": {
+    "lesson_id": 98,
+    "title": "قصة: يوم في المدرسة — قصة وفهم",
+    "status": "draft",
+    "sha256": "ddca8ec5cfe82ce962de0e408d04a103cb0c318ba5960dccf57bc765523e505f",
+    "page_count": 3,
+    "activity_ids": [
+      434,
+      435,
+      436,
+      437,
+      438
+    ]
+  },
+  "MAD-AR-0083": {
+    "lesson_id": 99,
+    "title": "الألوان والأشكال — تمييز المعنى",
+    "status": "draft",
+    "sha256": "6074761239de78d3d5431faf6173bef4f9209b4e3683987c06ef4d53ce029623",
+    "page_count": 1,
+    "activity_ids": [
+      531,
+      439,
+      440,
+      441,
+      442,
+      443
+    ]
+  },
+  "MAD-AR-0084": {
+    "lesson_id": 100,
+    "title": "الإشارة إلى الأشياء — اختيار التركيب",
+    "status": "draft",
+    "sha256": "b91876d4141859caaa34513a97521c4b7404f9a7c4cfc675481c0e4e3bdf3416",
+    "page_count": 1,
+    "activity_ids": [
+      444,
+      445,
+      446,
+      447,
+      448
+    ]
+  },
+  "MAD-AR-0085": {
+    "lesson_id": 101,
+    "title": "بطاقة تهنئة — تخطيط وتنظيم",
+    "status": "draft",
+    "sha256": "038c1e3515d2cf9dfd6387fe68285aedaf781eb31b176aa13c330dc0c3a2703b",
+    "page_count": 1,
+    "activity_ids": [
+      449,
+      450,
+      451,
+      452,
+      453
+    ]
+  },
+  "MAD-AR-0086": {
+    "lesson_id": 102,
+    "title": "التشبيه البليغ — اكتشاف الأسلوب",
+    "status": "draft",
+    "sha256": "178abf3cd27a20576101d6d0bab45d8660bd9aa19fc3dbaebd8c67b2df9748b0",
+    "page_count": 1,
+    "activity_ids": [
+      454,
+      455,
+      456,
+      457,
+      458
+    ]
+  },
+  "MAD-AR-0087": {
+    "lesson_id": 103,
+    "title": "الغرض الشعري — تمييز السمات",
+    "status": "draft",
+    "sha256": "9c35adf15aa7dcb5315d783ac46562f60f9d86b26cb489b9e6b356b9f7090c54",
+    "page_count": 1,
+    "activity_ids": [
+      459,
+      460,
+      461,
+      462,
+      463
+    ]
+  },
+  "MAD-AR-0088": {
+    "lesson_id": 104,
+    "title": "الحركات القصيرة المسموعة — استماع وفهم",
+    "status": "draft",
+    "sha256": "8bb1ea44936bd2b61522f6f37616511d18bdafcffaf3083621e68ad9fe7b7a1f",
+    "page_count": 1,
+    "activity_ids": [
+      464,
+      465,
+      466,
+      467,
+      468
+    ]
+  },
+  "MAD-AR-0089": {
+    "lesson_id": 105,
+    "title": "تقييم المفردات الأساسية — تقييم مركب",
+    "status": "draft",
+    "sha256": "dbc477161d26f9f201107c0ffb1644fed16dbc600a7212969839ea418430d682",
+    "page_count": 1,
+    "activity_ids": [
+      469,
+      470,
+      471,
+      472,
+      473
+    ]
+  },
+  "MAD-AR-0090": {
+    "lesson_id": 106,
+    "title": "الثاء: التدريب على الكتابة والموضع",
+    "status": "draft",
+    "sha256": "404968fe6dcf5c20f61ec432d7268b4cae055825b71dd2e5b7bb1730a38e56d1",
+    "page_count": 1,
+    "activity_ids": [
+      474,
+      475,
+      476,
+      477,
+      478
+    ]
+  },
+  "MAD-AR-0091": {
+    "lesson_id": 107,
+    "title": "جمع المذكر السالم — تحديد الوظيفة",
+    "status": "draft",
+    "sha256": "3168b3e50f3f3eecaf39472e54b9f420a70372117307914c372dde8174c32d27",
+    "page_count": 1,
+    "activity_ids": [
+      479,
+      480,
+      481,
+      482,
+      483
+    ]
+  },
+  "MAD-AR-0092": {
+    "lesson_id": 108,
+    "title": "التصريف مع ضمائر المتكلم — تمييز الصيغة",
+    "status": "draft",
+    "sha256": "061bd6bf95964a7294321f28bb7233bc18c81e1e834b8b131f041b1f893822a8",
+    "page_count": 1,
+    "activity_ids": [
+      484,
+      485,
+      486,
+      487,
+      488
+    ]
+  },
+  "MAD-AR-0093": {
+    "lesson_id": 109,
+    "title": "اللام الشمسية والقمرية — اختيار الرسم الصحيح",
+    "status": "draft",
+    "sha256": "7bd655da16f2d48d932f9ed4b425f817d176e54bf9ce325ea7f46eb2ac93c342",
+    "page_count": 1,
+    "activity_ids": [
+      489,
+      490,
+      491,
+      492,
+      493
+    ]
+  },
+  "MAD-AR-0094": {
+    "lesson_id": 110,
+    "title": "قراءة إعلان مدرسي بسيط — فهم مباشر",
+    "status": "draft",
+    "sha256": "0fa625d60a3a6597738b65e55affc850d5280f79bdb6b1147c4dba30c4ac6fd4",
+    "page_count": 1,
+    "activity_ids": [
+      494,
+      495,
+      496,
+      497,
+      498
+    ]
+  },
+  "MAD-AR-0095": {
+    "lesson_id": 111,
+    "title": "قصة: زيارة الجدة — قصة وفهم",
+    "status": "draft",
+    "sha256": "5488851a3146429a90d5de07ac22f0a6887ddaa04d8101a4ff3591199e94037e",
+    "page_count": 3,
+    "activity_ids": [
+      499,
+      500,
+      501,
+      502,
+      503
+    ]
+  },
+  "MAD-AR-0096": {
+    "lesson_id": 112,
+    "title": "الأعداد في مواقف يومية — تمييز المعنى",
+    "status": "draft",
+    "sha256": "ccf518eb4b7e438797c1b2460c14de3bcdaa3cef1401f5a78adec63096a5d51a",
+    "page_count": 1,
+    "activity_ids": [
+      504,
+      505,
+      506,
+      507,
+      508
+    ]
+  },
+  "MAD-AR-0097": {
+    "lesson_id": 113,
+    "title": "ترتيب الكلمات مع بداية محددة — اختيار التركيب",
+    "status": "draft",
+    "sha256": "1eafdd7df3b75b3ab2bb27e1ea2ce5cdf93fbd1023e9b9f13163e320cc2984ed",
+    "page_count": 1,
+    "activity_ids": [
+      509,
+      510,
+      511,
+      512,
+      513
+    ]
+  },
+  "MAD-AR-0098": {
+    "lesson_id": 114,
+    "title": "فقرة عن يوم دراسي — تخطيط وتنظيم",
+    "status": "draft",
+    "sha256": "a441da478ef81d57cc6361002f62dbbc8b9e110fb700a3b91fca05fe5fadd0fc",
+    "page_count": 1,
+    "activity_ids": [
+      514,
+      515,
+      516,
+      517,
+      518
+    ]
+  },
+  "MAD-AR-0099": {
+    "lesson_id": 115,
+    "title": "التشبيه التمثيلي — اكتشاف الأسلوب",
+    "status": "draft",
+    "sha256": "29a6e430e128099bb317e9144896d4baf628fa4e58700ba51685e8b804f3c542",
+    "page_count": 1,
+    "activity_ids": [
+      519,
+      520,
+      521,
+      522,
+      523
+    ]
+  },
+  "MAD-AR-0100": {
+    "lesson_id": 116,
+    "title": "القصيدة العمودية وبنية البيت — تمييز السمات",
+    "status": "draft",
+    "sha256": "f1720728d93ae4a0986f34c9af12e9bc02171ef29504d486d9fab1c9e11cc57d",
+    "page_count": 1,
+    "activity_ids": [
+      524,
+      525,
+      526,
+      527,
+      528
+    ]
+  },
+  "MAD-AR-0101": {
+    "lesson_id": 117,
+    "title": "المدود المسموعة — استماع وفهم",
+    "status": "draft",
+    "sha256": "5d03c1bea0726c077d3528245a022a146de679ab2e4038d499208770fd6ac34a",
+    "page_count": 1,
+    "activity_ids": [
+      532,
+      533,
+      534,
+      535,
+      536
+    ]
+  },
+  "MAD-AR-0102": {
+    "lesson_id": 118,
+    "title": "تقييم القراءة المبكرة — تقييم مركب",
+    "status": "draft",
+    "sha256": "d311379c0ad9b4f734c816f98747f260a4db3d6770fbda83adea366c687b3e3e",
+    "page_count": 1,
+    "activity_ids": [
+      537,
+      538,
+      539,
+      540,
+      541
+    ]
+  },
+  "MAD-AR-0103": {
+    "lesson_id": 119,
+    "title": "الجيم: التدريب على الكتابة والموضع",
+    "status": "draft",
+    "sha256": "67cb4516fed563152eff082dbe9ac17aa987da69a89a5756894eacd48c56b08c",
+    "page_count": 1,
+    "activity_ids": [
+      542,
+      543,
+      544,
+      545,
+      546
+    ]
+  },
+  "MAD-AR-0104": {
+    "lesson_id": 120,
+    "title": "جمع المؤنث السالم — تحديد الوظيفة",
+    "status": "draft",
+    "sha256": "a1f09860b83eea8d4fe37e2c375a6ddd28cd6b9d64b78eff372e8290f2008128",
+    "page_count": 1,
+    "activity_ids": [
+      547,
+      548,
+      549,
+      550,
+      551
+    ]
+  },
+  "MAD-AR-0105": {
+    "lesson_id": 121,
+    "title": "التصريف مع ضمائر المخاطب — تمييز الصيغة",
+    "status": "draft",
+    "sha256": "979d2cdbd77d95d2dab5dd72e399e2842026592da6653777d2d8ccb57b1d7a09",
+    "page_count": 1,
+    "activity_ids": [
+      552,
+      553,
+      554,
+      555,
+      556
+    ]
+  },
+  "MAD-AR-0106": {
+    "lesson_id": 122,
+    "title": "الشدة والتنوين — اختيار الرسم الصحيح",
+    "status": "draft",
+    "sha256": "a7c0e2ec009f42a3ef4a011958136fd4fbd1a323804573f174cd73a5f7fb091e",
+    "page_count": 1,
+    "activity_ids": [
+      557,
+      558,
+      559,
+      560,
+      561
+    ]
+  },
+  "MAD-AR-0107": {
+    "lesson_id": 123,
+    "title": "قراءة نص وصفي عن الطبيعة — فهم مباشر",
+    "status": "draft",
+    "sha256": "a0faca622486de73ff284f9b570d1e4361f54c8439aa5563ddf30f6e1ce76327",
+    "page_count": 1,
+    "activity_ids": [
+      562,
+      563,
+      564,
+      565,
+      566
+    ]
+  },
+  "MAD-AR-0108": {
+    "lesson_id": 124,
+    "title": "قصة: صديق جديد — قصة وفهم",
+    "status": "draft",
+    "sha256": "5e21cfd45958d671f25fa926541e94c7ac81b41a3005c5bf8bf905fa379e15a1",
+    "page_count": 3,
+    "activity_ids": [
+      567,
+      568,
+      569,
+      570,
+      571
+    ]
+  },
+  "MAD-AR-0109": {
+    "lesson_id": 125,
+    "title": "الحيوانات — تمييز المعنى",
+    "status": "draft",
+    "sha256": "c44825c0dbb515d13caa97f07ec7027e07299bde5002bdaf03aebee99b42f736",
+    "page_count": 1,
+    "activity_ids": [
+      782,
+      572,
+      573,
+      574,
+      575,
+      576
+    ]
+  },
+  "MAD-AR-0110": {
+    "lesson_id": 126,
+    "title": "جملة إثبات وجملة نفي — اختيار التركيب",
+    "status": "draft",
+    "sha256": "bf6ce27b86d67cf1590626d348d79c17e7e47d466aba3d80c85943c53df15ed0",
+    "page_count": 1,
+    "activity_ids": [
+      577,
+      578,
+      579,
+      580,
+      581
+    ]
+  },
+  "MAD-AR-0111": {
+    "lesson_id": 127,
+    "title": "كتابة وصف مكان — تخطيط وتنظيم",
+    "status": "draft",
+    "sha256": "41d042b404ce8d47391cb214620b00de7e3d0b95f4b8e9a4cfd6c4a7b2f95f98",
+    "page_count": 1,
+    "activity_ids": [
+      582,
+      583,
+      584,
+      585,
+      586
+    ]
+  },
+  "MAD-AR-0112": {
+    "lesson_id": 128,
+    "title": "الاستعارة التصريحية — اكتشاف الأسلوب",
+    "status": "draft",
+    "sha256": "0790774259bd0460335d102672d4a4c12a96f6b33093b32a260fe693e7e96bf9",
+    "page_count": 1,
+    "activity_ids": [
+      587,
+      588,
+      589,
+      590,
+      591
+    ]
+  },
+  "MAD-AR-0113": {
+    "lesson_id": 129,
+    "title": "الأدب العربي القديم: خصائص مختارة — تمييز السمات",
+    "status": "draft",
+    "sha256": "0aa01e964c6350143a273b90511a9b9500c1cfcb38c38dbf23b68eed24249e11",
+    "page_count": 1,
+    "activity_ids": [
+      592,
+      593,
+      594,
+      595,
+      596
+    ]
+  },
+  "MAD-AR-0114": {
+    "lesson_id": 130,
+    "title": "ربط المفردة المسموعة بالصورة — استماع وفهم",
+    "status": "draft",
+    "sha256": "3ba5fc247fcc2086a0786a762d6ef0e2b4d39eedeadd73883a7c199ae439263e",
+    "page_count": 1,
+    "activity_ids": [
+      597,
+      598,
+      599,
+      600,
+      601
+    ]
+  },
+  "MAD-AR-0115": {
+    "lesson_id": 131,
+    "title": "تقييم تكوين الجملة — تقييم مركب",
+    "status": "draft",
+    "sha256": "799c0a3751e2834e2ea54e1a8e222e6eee6ec95f98151c394d9900d2446823f5",
+    "page_count": 1,
+    "activity_ids": [
+      602,
+      603,
+      604,
+      605,
+      606
+    ]
+  },
+  "MAD-AR-0116": {
+    "lesson_id": 132,
+    "title": "الحاء: التدريب على الكتابة والموضع",
+    "status": "draft",
+    "sha256": "abb634026a9eaca6b943c436d5cb2d94def2dd29119008e52878f08deebd5c49",
+    "page_count": 1,
+    "activity_ids": [
+      607,
+      608,
+      609,
+      610,
+      611
+    ]
+  },
+  "MAD-AR-0117": {
+    "lesson_id": 133,
+    "title": "جمع التكسير — تحديد الوظيفة",
+    "status": "draft",
+    "sha256": "cb79625940b793280875605fb2da6fe3a49175aa017cdf3f9337b1d939f83b3e",
+    "page_count": 1,
+    "activity_ids": [
+      612,
+      613,
+      614,
+      615,
+      616
+    ]
+  },
+  "MAD-AR-0118": {
+    "lesson_id": 134,
+    "title": "التصريف مع ضمائر الغائب — تمييز الصيغة",
+    "status": "draft",
+    "sha256": "d4b43973436041275c61c683fca29182cffa2401d47f33061fecd88b2b1bc0e8",
+    "page_count": 1,
+    "activity_ids": [
+      617,
+      618,
+      619,
+      620,
+      621
+    ]
+  },
+  "MAD-AR-0119": {
+    "lesson_id": 135,
+    "title": "النون والتنوين — اختيار الرسم الصحيح",
+    "status": "draft",
+    "sha256": "e9ba941460c7a73fce282321603332c1b5f8c110a4b9825895f60cb604067901",
+    "page_count": 1,
+    "activity_ids": [
+      622,
+      623,
+      624,
+      625,
+      626
+    ]
+  },
+  "MAD-AR-0120": {
+    "lesson_id": 136,
+    "title": "قراءة نص معلوماتي عن النبات — فهم مباشر",
+    "status": "draft",
+    "sha256": "f852a55dd2da3428da01f768acc53cdbb1718660fff16456b2d788636efb501a",
+    "page_count": 1,
+    "activity_ids": [
+      627,
+      628,
+      629,
+      630,
+      631
+    ]
+  },
+  "MAD-AR-0121": {
+    "lesson_id": 137,
+    "title": "قصة: الطائر الصغير — قصة وفهم",
+    "status": "draft",
+    "sha256": "78f457bd7501395703cd7bcbb2395c636229031b2cb182f01b81121baa2a0980",
+    "page_count": 3,
+    "activity_ids": [
+      632,
+      633,
+      634,
+      635,
+      636
+    ]
+  },
+  "MAD-AR-0122": {
+    "lesson_id": 138,
+    "title": "الفواكه والخضار — تمييز المعنى",
+    "status": "draft",
+    "sha256": "85aae184eaad135183b89e1ab1ff321099ab6e1b6c64fa418175215b457c3fd1",
+    "page_count": 1,
+    "activity_ids": [
+      783,
+      637,
+      638,
+      639,
+      640,
+      641
+    ]
+  },
+  "MAD-AR-0123": {
+    "lesson_id": 139,
+    "title": "السؤال والجواب — اختيار التركيب",
+    "status": "draft",
+    "sha256": "0f2aa632a72a0f6fc20f2e235a06e356758038b4aa70bb92e3d42cbeafdc9caf",
+    "page_count": 1,
+    "activity_ids": [
+      642,
+      643,
+      644,
+      645,
+      646
+    ]
+  },
+  "MAD-AR-0124": {
+    "lesson_id": 140,
+    "title": "سرد حدث بالتسلسل — تخطيط وتنظيم",
+    "status": "draft",
+    "sha256": "f6539d3efe955bcab05e8ae375f3f8f07c694229cf422bb3547464666d108d69",
+    "page_count": 1,
+    "activity_ids": [
+      647,
+      648,
+      649,
+      650,
+      651
+    ]
+  },
+  "MAD-AR-0125": {
+    "lesson_id": 141,
+    "title": "الاستعارة المكنية — اكتشاف الأسلوب",
+    "status": "draft",
+    "sha256": "549dde1664c07924acea7da9585c935897a079f4545668b0df2d7a74a3a8ef07",
+    "page_count": 1,
+    "activity_ids": [
+      652,
+      653,
+      654,
+      655,
+      656
+    ]
+  },
+  "MAD-AR-0126": {
+    "lesson_id": 142,
+    "title": "الأدب الأندلسي: موضوعات مختارة — تمييز السمات",
+    "status": "draft",
+    "sha256": "c80f3c9b3ead4d624135971afb4e41a5be6c1e3643453968c879ebced042fc71",
+    "page_count": 1,
+    "activity_ids": [
+      657,
+      658,
+      659,
+      660,
+      661
+    ]
+  },
+  "MAD-AR-0127": {
+    "lesson_id": 143,
+    "title": "الاستماع إلى تعليمات بسيطة — استماع وفهم",
+    "status": "draft",
+    "sha256": "d103c374257265f287d4e70f3f5d328a6148e5404d9ac566afddc32e21f3c606",
+    "page_count": 1,
+    "activity_ids": [
+      662,
+      663,
+      664,
+      665,
+      666
+    ]
+  },
+  "MAD-AR-0128": {
+    "lesson_id": 144,
+    "title": "تقييم الاستماع الأساسي — تقييم مركب",
+    "status": "draft",
+    "sha256": "972e3d15bea93efedb6beac40797be4b19abf50b208d975ba0eabf7e13bd4264",
+    "page_count": 1,
+    "activity_ids": [
+      667,
+      668,
+      669,
+      670,
+      671
+    ]
+  },
+  "MAD-AR-0129": {
+    "lesson_id": 145,
+    "title": "الخاء: التدريب على الكتابة والموضع",
+    "status": "draft",
+    "sha256": "79a1f4545dd373d5be0e4fd909308eec89738888f4a66a05b9eb93bc63b03921",
+    "page_count": 1,
+    "activity_ids": [
+      672,
+      673,
+      674,
+      675,
+      676
+    ]
+  },
+  "MAD-AR-0130": {
+    "lesson_id": 146,
+    "title": "النكرة والمعرفة — تحديد الوظيفة",
+    "status": "draft",
+    "sha256": "54ebe4c1bfc1245bc943ee0a3d86f014e6860c0b8c7ecd1ee141d976f369fab9",
+    "page_count": 1,
+    "activity_ids": [
+      677,
+      678,
+      679,
+      680,
+      681
+    ]
+  },
+  "MAD-AR-0131": {
+    "lesson_id": 147,
+    "title": "الجذر والاشتقاق — تمييز الصيغة",
+    "status": "draft",
+    "sha256": "95a1e34ef2bdd7a43cf49d6388cede6f85f2f10d65756b5e8ce42b25ac030dca",
+    "page_count": 1,
+    "activity_ids": [
+      682,
+      683,
+      684,
+      685,
+      686
+    ]
+  },
+  "MAD-AR-0132": {
+    "lesson_id": 148,
+    "title": "النقطة والفاصلة — اختيار الرسم الصحيح",
+    "status": "draft",
+    "sha256": "68da68fd189c53dddb8c9dae46fd9bce823b4890853d47b6c372b57144a75bc4",
+    "page_count": 1,
+    "activity_ids": [
+      687,
+      688,
+      689,
+      690,
+      691
+    ]
+  },
+  "MAD-AR-0133": {
+    "lesson_id": 149,
+    "title": "قراءة جدول مواعيد — فهم مباشر",
+    "status": "draft",
+    "sha256": "43d6efc8f9b740cb6070b7e2b9fab5ec7d6144f4a31749de4214e435be28b511",
+    "page_count": 1,
+    "activity_ids": [
+      692,
+      693,
+      694,
+      695,
+      696
+    ]
+  },
+  "MAD-AR-0134": {
+    "lesson_id": 150,
+    "title": "قصة: بذرة في النافذة — قصة وفهم",
+    "status": "draft",
+    "sha256": "fb9d837c2413fdb8aff555755c55e2b1286cd816d20633be150d48d56fb721a6",
+    "page_count": 3,
+    "activity_ids": [
+      697,
+      698,
+      699,
+      700,
+      701
+    ]
+  },
+  "MAD-AR-0135": {
+    "lesson_id": 151,
+    "title": "أدوات البيت — تمييز المعنى",
+    "status": "draft",
+    "sha256": "10fc25177133969ee4f3d0c4be03f1d10923acffb37eef45bef5af3bd2d2a210",
+    "page_count": 1,
+    "activity_ids": [
+      784,
+      702,
+      703,
+      704,
+      705,
+      706
+    ]
+  },
+  "MAD-AR-0136": {
+    "lesson_id": 152,
+    "title": "أدوات الاستفهام — اختيار التركيب",
+    "status": "draft",
+    "sha256": "94f98fbe99d65137dcec76fed99b469039784c1d6066a9f3b6eba267adc813d6",
+    "page_count": 1,
+    "activity_ids": [
+      707,
+      708,
+      709,
+      710,
+      711
+    ]
+  },
+  "MAD-AR-0137": {
+    "lesson_id": 153,
+    "title": "كتابة حوار قصير — تخطيط وتنظيم",
+    "status": "draft",
+    "sha256": "6dfd4dc7cb1c0a69bbaf76efbc6359d4fd33a7cf0150d9b07d288889b661e5fe",
+    "page_count": 1,
+    "activity_ids": [
+      712,
+      713,
+      714,
+      715,
+      716
+    ]
+  },
+  "MAD-AR-0138": {
+    "lesson_id": 154,
+    "title": "الكناية — اكتشاف الأسلوب",
+    "status": "draft",
+    "sha256": "90e19122033a1c17ec93b5eece45c01025db7f1f03ad02cdd0cdd9f6b1746668",
+    "page_count": 1,
+    "activity_ids": [
+      717,
+      718,
+      719,
+      720,
+      721
+    ]
+  },
+  "MAD-AR-0139": {
+    "lesson_id": 155,
+    "title": "أدب النهضة والإصلاح — تمييز السمات",
+    "status": "draft",
+    "sha256": "c966074863eb5666f3ae7039390719ebdbddc3cf16d1d0f1b169c0c02039b92a",
+    "page_count": 1,
+    "activity_ids": [
+      722,
+      723,
+      724,
+      725,
+      726
+    ]
+  },
+  "MAD-AR-0140": {
+    "lesson_id": 156,
+    "title": "استماع إلى وصف شخص — استماع وفهم",
+    "status": "draft",
+    "sha256": "986f71cdf2b77906c4e452b58f96e1ec18a2478f524ad93bb13d4e00b8db3eac",
+    "page_count": 1,
+    "activity_ids": [
+      727,
+      728,
+      729,
+      730,
+      731
+    ]
+  },
+  "MAD-AR-0141": {
+    "lesson_id": 157,
+    "title": "تقييم الإملاء الأساسي — تقييم مركب",
+    "status": "draft",
+    "sha256": "c8d6305a12982cfbf80f6ab1b4468a0887628775c4b84147852aa9bf7336b39f",
+    "page_count": 1,
+    "activity_ids": [
+      732,
+      733,
+      734,
+      735,
+      736
+    ]
+  },
+  "MAD-AR-0142": {
+    "lesson_id": 158,
+    "title": "الدال: التدريب على الكتابة والموضع",
+    "status": "draft",
+    "sha256": "4c451090383f5d365b13c1b74160f7b1f2c70a2de4632bf31aae2c20f482090b",
+    "page_count": 1,
+    "activity_ids": [
+      737,
+      738,
+      739,
+      740,
+      741
+    ]
+  },
+  "MAD-AR-0143": {
+    "lesson_id": 159,
+    "title": "ضمائر المتكلم — تحديد الوظيفة",
+    "status": "draft",
+    "sha256": "9872210e30157d939fd01c410ca1102fa81ca6788f5df117a5fa93a389939a71",
+    "page_count": 1,
+    "activity_ids": [
+      742,
+      743,
+      744,
+      745,
+      746
+    ]
+  },
+  "MAD-AR-0144": {
+    "lesson_id": 160,
+    "title": "الميزان الصرفي — تمييز الصيغة",
+    "status": "draft",
+    "sha256": "77922ea7982289b6326671292bdae60015343b40f0b5a340f71a207d25a845eb",
+    "page_count": 1,
+    "activity_ids": [
+      747,
+      748,
+      749,
+      750,
+      751
+    ]
+  },
+  "MAD-AR-0145": {
+    "lesson_id": 161,
+    "title": "علامة الاستفهام والتعجب — اختيار الرسم الصحيح",
+    "status": "draft",
+    "sha256": "3bc12a08733f8c2662a9367353112a4d381287a5fc05034f80be2f61ac920467",
+    "page_count": 1,
+    "activity_ids": [
+      752,
+      753,
+      754,
+      755,
+      756
+    ]
+  },
+  "MAD-AR-0146": {
+    "lesson_id": 162,
+    "title": "قراءة نص عن الصحة — فهم مباشر",
+    "status": "draft",
+    "sha256": "e029a854d81a84ab199cf918cb15f0fe03b1456a26f230871d0544a42fa88dfb",
+    "page_count": 1,
+    "activity_ids": [
+      757,
+      758,
+      759,
+      760,
+      761
+    ]
+  },
+  "MAD-AR-0147": {
+    "lesson_id": 163,
+    "title": "قصة: رحلة بالحافلة — قصة وفهم",
+    "status": "draft",
+    "sha256": "3c3e54caf7a14b9c9e012b18cb9e215fa376ec9f9d7aa49a014ef4e3ee330d00",
+    "page_count": 3,
+    "activity_ids": [
+      762,
+      763,
+      764,
+      765,
+      766
+    ]
+  },
+  "MAD-AR-0148": {
+    "lesson_id": 164,
+    "title": "الملابس والفصول — تمييز المعنى",
+    "status": "draft",
+    "sha256": "08642eafa1e052ab35b97c980736ca53067734d805c212425957379ba49f2900",
+    "page_count": 1,
+    "activity_ids": [
+      785,
+      767,
+      768,
+      769,
+      770,
+      771
+    ]
+  },
+  "MAD-AR-0149": {
+    "lesson_id": 165,
+    "title": "الربط بالواو والفاء وثم — اختيار التركيب",
+    "status": "draft",
+    "sha256": "001c76ff20cf80fe7337e5fbb60a131261b65ff84c9bdbd8a680c4087a67458f",
+    "page_count": 1,
+    "activity_ids": [
+      772,
+      773,
+      774,
+      775,
+      776
+    ]
+  },
+  "MAD-AR-0150": {
+    "lesson_id": 166,
+    "title": "إكمال نهاية قصة — تخطيط وتنظيم",
+    "status": "draft",
+    "sha256": "d5f90435105864ee9be05b60444df25cdde0e78e424dbd62dd82e3b1d521fe34",
+    "page_count": 1,
+    "activity_ids": [
+      777,
+      778,
+      779,
+      780,
+      781
+    ]
+  }
+}

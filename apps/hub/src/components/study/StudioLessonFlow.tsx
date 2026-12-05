@@ -39,6 +39,7 @@ export function StudioLessonFlow({ initialLessonId }: { initialLessonId?: number
   const [newGameType, setNewGameType] = useState("true_false");
   const [standalone, setStandalone] = useState(false);
   const [insertAt, setInsertAt] = useState<number | null>(null);
+  const [objectives, setObjectives] = useState("");
 
   const loadLesson = async (id: number) => {
     const data = await studyApi.lessons.get(id);
@@ -49,6 +50,7 @@ export function StudioLessonFlow({ initialLessonId }: { initialLessonId?: number
     };
     setPages([...(content.pages || [])]);
     setActivities([...((data.activities as Record<string, unknown>[]) || [])]);
+    setObjectives(String((data.version as Record<string, unknown>)?.objectives || ""));
   };
 
   useEffect(() => {
@@ -311,12 +313,22 @@ export function StudioLessonFlow({ initialLessonId }: { initialLessonId?: number
   const toggleActivityStandalone = async (actId: number, value: boolean) => {
     const act = activities.find((a) => Number(a.id) === actId);
     if (!act) return;
+    const prevStandalone = Boolean(act.standalone_available);
+    const prevDepends = act.depends_on_lesson !== false;
+    setActivities((rows) =>
+      rows.map((a) =>
+        Number(a.id) === actId
+          ? { ...a, standalone_available: value, depends_on_lesson: !value }
+          : a,
+      ),
+    );
     try {
+      const engine = String(act.engine || "custom") === "h5p" ? "h5p" : "custom";
       const updated = await studyApi.lessons.patchActivity(actId, {
         title: act.title,
         description: act.description,
         activity_type: act.activity_type,
-        engine: act.engine,
+        engine,
         payload: act.payload || {},
         h5p_package_path: act.h5p_package_path,
         max_score: act.max_score || 10,
@@ -328,6 +340,13 @@ export function StudioLessonFlow({ initialLessonId }: { initialLessonId?: number
       setActivities((rows) => rows.map((a) => (Number(a.id) === actId ? updated : a)));
       toast.success(value ? "قابل للاستخدام المستقل" : "مرتبط بالدرس");
     } catch (e) {
+      setActivities((rows) =>
+        rows.map((a) =>
+          Number(a.id) === actId
+            ? { ...a, standalone_available: prevStandalone, depends_on_lesson: prevDepends }
+            : a,
+        ),
+      );
       toast.error(e instanceof Error ? e.message : String(e));
     }
   };
@@ -598,6 +617,38 @@ export function StudioLessonFlow({ initialLessonId }: { initialLessonId?: number
               <div className="text-muted-foreground">
                 {String(lesson.category)} · {String(lesson.age_band)} · {String(lesson.status)}
               </div>
+              <label className="block text-sm">
+                الأهداف التعليمية
+                <span className="text-xs text-muted-foreground"> (مطلوبة قبل الاعتماد/النشر)</span>
+                <textarea
+                  className="mt-1 w-full rounded-md border px-3 py-2 min-h-[88px]"
+                  dir="rtl"
+                  value={objectives}
+                  onChange={(e) => setObjectives(e.target.value)}
+                  placeholder="مثال: أن يقرأ الطالب القصة ويفهم أحداثها…"
+                />
+              </label>
+              <Button
+                size="sm"
+                disabled={busy || !objectives.trim()}
+                onClick={() => {
+                  if (!lessonId) return;
+                  setBusy(true);
+                  void studyApi.lessons
+                    .patch(Number(lessonId), { objectives: objectives.trim() })
+                    .then(() => {
+                      toast.success("حُفظت الأهداف التعليمية");
+                      return loadLesson(Number(lessonId));
+                    })
+                    .catch((e) => toast.error(e instanceof Error ? e.message : String(e)))
+                    .finally(() => setBusy(false));
+                }}
+              >
+                حفظ الأهداف
+              </Button>
+              {!objectives.trim() ? (
+                <div className="text-xs text-amber-700">لا يمكن الاعتماد/النشر بدون أهداف تعليمية.</div>
+              ) : null}
               {lesson.cover_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={String(lesson.cover_url)} alt="" className="mt-2 max-h-40 w-full rounded-xl object-cover" />

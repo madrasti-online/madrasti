@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Check, X, Sparkles } from "lucide-react";
+import { Check, X, Sparkles, Volume2 } from "lucide-react";
 import { toast } from "sonner";
+import { mediaUrl } from "@/lib/api";
 import { FeedbackBanner, KidGameCard, useAutoClearFeedback, useKidSound } from "./KidGameChrome";
 import { saveGameAttempt } from "./game-utils";
 
@@ -16,12 +17,16 @@ export function TrueFalseGame({
   lessonId,
   activityId,
   lessonVersion,
+  instructionAudioUrl,
+  instructionText,
 }: {
   title: string;
   questions: Q[];
   lessonId: number;
   activityId?: number | null;
   lessonVersion: number;
+  instructionAudioUrl?: string;
+  instructionText?: string;
 }) {
   const sound = useKidSound();
   const { feedback, setFeedback } = useAutoClearFeedback();
@@ -72,8 +77,27 @@ export function TrueFalseGame({
     }, 900);
   };
 
+  const playInstruction = () => {
+    const url = mediaUrl(instructionAudioUrl || "") || instructionAudioUrl;
+    if (!url) {
+      toast.message("لا يوجد صوت تعليمات بعد");
+      return;
+    }
+    void new Audio(url).play().catch(() => toast.error("تعذّر تشغيل التعليمات"));
+  };
+
   return (
     <KidGameCard title={title || "صح أم خطأ"} eyebrow="لعبة تفاعلية" icon={<Sparkles />}>
+      {instructionText || instructionAudioUrl ? (
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+          {instructionText ? <p className="m-0 flex-1">{instructionText}</p> : null}
+          {instructionAudioUrl ? (
+            <button type="button" className="kid-btn" onClick={playInstruction}>
+              <Volume2 size={16} /> استمع للتعليمات
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       <div className="kid-progress">
         <span>
           سؤال {Math.min(index + 1, questions.length)} / {questions.length}
@@ -82,7 +106,13 @@ export function TrueFalseGame({
       </div>
       {!done ? (
         <>
-          <div className="kid-prompt-card">{q.question}</div>
+          <div className="kid-prompt-card" dir="rtl">
+            <span className="kid-prompt-label">السؤال {index + 1}</span>
+            <span className="kid-prompt-text">{q.question}</span>
+          </div>
+          <div className="kid-select-hint is-pick-word" role="status">
+            اضغط صح أو خطأ
+          </div>
           <div className="kid-tf-row">
             <button
               type="button"

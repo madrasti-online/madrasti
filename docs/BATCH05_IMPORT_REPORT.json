@@ -1,0 +1,84 @@
+{
+  "batch": 5,
+  "scope": "MAD-AR-0201..MAD-AR-0250",
+  "completed_at": "2026-12-04T15:20:00Z",
+  "status": "import_complete_drafts_only",
+  "stopped_after_batch": 5,
+  "mapper_fix": {
+    "change": "Preserve fill_blank.audio_job_id in curriculum_batch_import.question_to_payload",
+    "content_rewritten": false,
+    "approved_by_user": true
+  },
+  "import": {
+    "lessons_created": 50,
+    "lessons_updated": 0,
+    "lessons_skipped": 0,
+    "authored_questions": 250,
+    "db_activity_rows": 250,
+    "status": "draft",
+    "linguistic_approved": 0,
+    "educational_approved": 0,
+    "school_distributed": 0,
+    "published": false,
+    "ai_voices_generated": false,
+    "arabic_text_regenerated": false
+  },
+  "images": {
+    "required": 28,
+    "generated": 28,
+    "attached": 28,
+    "provider": "Cursor GenerateImage (2D cartoon)",
+    "recraft_used": false,
+    "queue": "content/madrasti-curriculum-pilot/image-queue-batch-005.json",
+    "queue_status": "generated",
+    "costs": {
+      "recraft_usd": 0.0,
+      "cursor_image_generations": 28,
+      "third_party_api_usd": 0.0,
+      "billing_note": "Cursor Imagine plan-included usage; no Recraft spend"
+    }
+  },
+  "recordings": {
+    "human_jobs_registered": 109,
+    "ai_tts": false,
+    "queue": "content/madrasti-curriculum-pilot/recording-queue-batch-005.json",
+    "recorder_routes_batches": [1, 2, 3, 4, 5],
+    "audio_only_before_answer_jobs": 11,
+    "dictation_fill_blank_audio_job_ids_preserved": true
+  },
+  "validation": {
+    "dry_run_report": "docs/BATCH05_DRY_RUN_REPORT.json",
+    "dry_run_ok": true,
+    "ok_for_apply_after_mapper_fix": true,
+    "unsupported_question_kinds": [],
+    "offline_blocked_lessons": 0,
+    "offline_critical_high_issues": 0,
+    "id_range_ok": true,
+    "kind_counts": {
+      "multiple_choice": 76,
+      "fill_blank": 49,
+      "teacher_review": 47,
+      "word_match": 33,
+      "classify": 18,
+      "sentence_order": 9,
+      "parsing": 6,
+      "read_record": 5,
+      "tracing": 4,
+      "story_order": 3
+    }
+  },
+  "existing_lessons_unchanged": {
+    "pre_batch05_mad_ar_count": 200,
+    "post_batch05_mad_ar_count": 250,
+    "pre200_updated_since_batch05": 0,
+    "verdict": "Batch 05 did not update any MAD-AR-0001..0200 rows"
+  },
+  "explicit_non_actions": [
+    "No Batch 06",
+    "No Arabic AI TTS",
+    "No publish / school_distributed",
+    "No regeneration of MAD-AR-0001..0200",
+    "No Recraft spend"
+  ],
+  "ok": true
+}

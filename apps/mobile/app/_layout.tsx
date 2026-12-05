@@ -10,7 +10,7 @@ import {
 } from "@expo-google-fonts/plus-jakarta-sans";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { FadeOut } from "react-native-reanimated";
@@ -20,8 +20,9 @@ import { AuthProvider, useAuth } from "../src/auth/AuthContext";
 import { AndroidBackBridge } from "../src/components/AndroidBackBridge";
 import { BootSplash, splashColors } from "../src/components/BootSplash";
 import { I18nProvider } from "../src/i18n";
-import { loadOnboardingDone } from "../src/onboarding/storage";
+import { getOnboardingDoneCached, loadOnboardingDone, subscribeBootAfterOnboarding } from "../src/onboarding/storage";
 import { colors } from "../src/theme/colors";
+import { ThemeProvider, useTheme } from "../src/theme/ThemeContext";
 
 // LiveKit WebRTC globals — required before any Room is created (native builds only).
 if (Platform.OS !== "web") {
@@ -38,7 +39,8 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 });
 
 function RootNavigator() {
-  const { ready } = useAuth();
+  const { colors: themeColors } = useTheme();
+  const { ready, user } = useAuth();
   const [displayLoaded] = useDisplayFonts({ BricolageGrotesque_700Bold });
   const [bodyLoaded] = useBodyFonts({
     PlusJakartaSans_400Regular,
@@ -50,10 +52,20 @@ function RootNavigator() {
   const appReady = ready && fontsReady && onboardingReady;
 
   const [nativeHidden, setNativeHidden] = useState(false);
-  const [showBoot, setShowBoot] = useState(true);
+  const [showBoot, setShowBoot] = useState(false);
   const [minBootElapsed, setMinBootElapsed] = useState(false);
-  /** Keep branded boot splash visible for a few seconds even on fast loads. */
-  const MIN_BOOT_MS = 3500;
+  const bootStarted = useRef(false);
+  const bootTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Match the design splash: the bar fills in 2.2s, then the screen can leave. */
+  const MIN_BOOT_MS = 2400;
+
+  const startBoot = useCallback(() => {
+    if (bootTimer.current) clearTimeout(bootTimer.current);
+    bootStarted.current = true;
+    setMinBootElapsed(false);
+    setShowBoot(true);
+    bootTimer.current = setTimeout(() => setMinBootElapsed(true), MIN_BOOT_MS);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -63,11 +75,6 @@ function RootNavigator() {
     return () => {
       cancelled = true;
     };
-  }, []);
-
-  useEffect(() => {
-    const t = setTimeout(() => setMinBootElapsed(true), MIN_BOOT_MS);
-    return () => clearTimeout(t);
   }, []);
 
   const hideNativeSplash = useCallback(() => {
@@ -84,15 +91,28 @@ function RootNavigator() {
   }, [hideNativeSplash]);
 
   useEffect(() => {
-    if (!appReady || !minBootElapsed) return;
+    if (!onboardingReady || !fontsReady || !ready) return;
+    const needsOnboarding = getOnboardingDoneCached() === false && !user;
+    if (needsOnboarding) {
+      hideNativeSplash();
+      return;
+    }
+    if (bootStarted.current) return;
+    startBoot();
+  }, [fontsReady, hideNativeSplash, onboardingReady, ready, startBoot, user]);
+
+  useEffect(() => subscribeBootAfterOnboarding(() => startBoot()), [startBoot]);
+
+  useEffect(() => {
+    if (!appReady || !showBoot || !minBootElapsed) return;
     const t = setTimeout(() => setShowBoot(false), 280);
     return () => clearTimeout(t);
-  }, [appReady, minBootElapsed]);
+  }, [appReady, minBootElapsed, showBoot]);
 
   return (
     <View style={styles.shell}>
       {appReady ? (
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: themeColors.bg } }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="(app)" />
@@ -105,7 +125,7 @@ function RootNavigator() {
           exiting={FadeOut.duration(380)}
           pointerEvents={appReady ? "none" : "auto"}
         >
-          <BootSplash onArtworkReady={hideNativeSplash} />
+          <BootSplash onArtworkReady={hideNativeSplash} onSkip={() => setShowBoot(false)} />
         </Animated.View>
       ) : null}
     </View>
@@ -116,12 +136,14 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <I18nProvider>
-          <AuthProvider>
-            <RootNavigator />
-            <AndroidBackBridge />
-          </AuthProvider>
-        </I18nProvider>
+        <ThemeProvider>
+          <I18nProvider>
+            <AuthProvider>
+              <RootNavigator />
+              <AndroidBackBridge />
+            </AuthProvider>
+          </I18nProvider>
+        </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

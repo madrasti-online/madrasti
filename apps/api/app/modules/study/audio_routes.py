@@ -21,6 +21,7 @@ from app.modules.study.audio_lab import (
     APPROVAL_CATEGORIES,
     AUDIO_LIBRARY_CATEGORIES,
     EVAL_CRITERIA,
+    align_clip_with_deepgram,
     clip_out,
     compare_expected_recognised,
     generate_lab_audio,
@@ -172,6 +173,27 @@ def register_audio_routes(router: APIRouter) -> None:
             items = [i for i in items if qq in (i.get("text_vocalised") or "") or qq in (i.get("title_ar") or "")]
         return {"items": items, "categories": AUDIO_LIBRARY_CATEGORIES}
 
+    @router.post("/audio-library/{audio_id}/align")
+    async def align_audio_words(
+        audio_id: int,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        """Deepgram word timestamps → permanent timings on the clip (no invented pacing)."""
+        row = await db.get(StudyAudioClip, audio_id)
+        if not row:
+            raise HTTPException(404, "الصوت غير موجود")
+        try:
+            result = await align_clip_with_deepgram(db, row)
+            await db.commit()
+            await db.refresh(row)
+            result["clip"] = clip_out(row)
+            return result
+        except Exception as e:
+            row.alignment_status = "failed"
+            await db.commit()
+            raise HTTPException(400, str(e)) from e
+
     @router.post("/audio-library/{audio_id}/evaluate")
     async def evaluate_audio(
         audio_id: int,
@@ -237,6 +259,39 @@ def register_audio_routes(router: APIRouter) -> None:
         await db.commit()
         await db.refresh(clip)
         return {"clip": clip_out(clip)}
+
+    @router.post("/audio-library/{audio_id}/process")
+    async def process_human_audio(
+        audio_id: int,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        """Derive processed audio from immutable raw — edge silence + loudnorm only."""
+        from pathlib import Path
+
+        from app.modules.study.audio_process import process_human_recording
+
+        clip = await db.get(StudyAudioClip, audio_id)
+        if not clip:
+            raise HTTPException(404, "Audio not found")
+        if clip.provider != "human":
+            raise HTTPException(400, "Processing endpoint is for human recordings only (no AI voice)")
+        raw = Path(str(clip.file_path or ""))
+        result = process_human_recording(raw)
+        settings_obj = {}
+        try:
+            settings_obj = json.loads(clip.settings_json or "{}")
+        except json.JSONDecodeError:
+            settings_obj = {}
+        settings_obj["processing"] = result
+        clip.settings_json = json.dumps(settings_obj, ensure_ascii=False)
+        if result.get("ok") and result.get("processed_path"):
+            # Keep file_path as raw; store derived path in settings only
+            settings_obj["processed_path"] = result["processed_path"]
+            clip.settings_json = json.dumps(settings_obj, ensure_ascii=False)
+        await db.commit()
+        await db.refresh(clip)
+        return {"clip": clip_out(clip), "processing": result}
 
     @router.post("/reading/analyze")
     async def reading_analyze(

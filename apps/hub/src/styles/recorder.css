@@ -1,0 +1,221 @@
+.rec-shell {
+  min-height: 100dvh;
+  background: #0f3d3e;
+  display: grid;
+  place-items: center;
+}
+.rec-phone {
+  width: 100%;
+  max-width: 430px;
+  min-height: 100dvh;
+  background: #f7f4ee;
+  color: #163033;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: "Segoe UI", "Noto Naskh Arabic", Tahoma, sans-serif;
+}
+@media (min-width: 768px) {
+  .rec-phone {
+    min-height: 880px;
+    border-radius: 2.5rem;
+    border: 10px solid #0b2425;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+  }
+}
+.rec-top {
+  padding: 1.1rem 1.15rem 0.75rem;
+  background: linear-gradient(180deg, #147a8a 0%, #0f5f6b 100%);
+  color: #fff;
+}
+.rec-top h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+.rec-top p {
+  margin: 0.2rem 0 0;
+  opacity: 0.9;
+  font-size: 0.9rem;
+}
+.rec-top-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.65rem;
+}
+.rec-back {
+  border: 0;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-weight: 800;
+  font-size: 1rem;
+  padding: 0.55rem 0.95rem;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  line-height: 1;
+}
+.rec-back:active {
+  transform: scale(0.98);
+  background: rgba(255, 255, 255, 0.28);
+}
+.rec-top-spacer {
+  flex: 1;
+}
+.rec-reuse {
+  margin-top: 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #147a8a;
+}
+.rec-body {
+  flex: 1;
+  overflow: auto;
+  padding: 1rem 1rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+.rec-card {
+  border: 0;
+  border-radius: 1.25rem;
+  padding: 1.1rem 1.15rem;
+  text-align: right;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(20, 50, 55, 0.08);
+  cursor: pointer;
+  width: 100%;
+}
+.rec-card h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.rec-card .sub {
+  margin-top: 0.25rem;
+  color: #5b6f72;
+  font-size: 0.9rem;
+}
+.rec-counts {
+  display: flex;
+  gap: 0.55rem;
+  margin-top: 0.9rem;
+}
+.rec-pill {
+  flex: 1;
+  border-radius: 999px;
+  padding: 0.55rem 0.7rem;
+  font-weight: 800;
+  font-size: 0.95rem;
+  text-align: center;
+}
+.rec-pill.todo {
+  background: #ffe4e1;
+  color: #c62828;
+}
+.rec-pill.done {
+  background: #e3f6e8;
+  color: #1b7a3c;
+}
+.rec-card.todo-card {
+  border: 2px solid #e57373;
+  background: #fff5f4;
+}
+.rec-card.done-card {
+  border: 2px solid #66bb6a;
+  background: #f2fbf4;
+}
+.rec-list-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: stretch;
+}
+.rec-list-item .label {
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+.rec-list-item .meta {
+  color: #5b6f72;
+  font-size: 0.85rem;
+}
+.rec-script {
+  background: #fff;
+  border-radius: 1.25rem;
+  padding: 1.15rem;
+  font-size: 1.35rem;
+  line-height: 2.15;
+  white-space: pre-wrap;
+  box-shadow: 0 8px 24px rgba(20, 50, 55, 0.08);
+}
+.rec-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+.rec-btn {
+  border: 0;
+  border-radius: 1rem;
+  padding: 0.95rem 0.75rem;
+  font-weight: 800;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.rec-btn.primary {
+  background: #147a8a;
+  color: #fff;
+}
+.rec-btn.danger {
+  background: #c62828;
+  color: #fff;
+}
+.rec-btn.ok {
+  background: #1b7a3c;
+  color: #fff;
+}
+.rec-btn.ghost {
+  background: #e7eef0;
+  color: #163033;
+}
+.rec-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.rec-status {
+  text-align: center;
+  font-weight: 700;
+  color: #147a8a;
+}
+.rec-login {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 1rem;
+}
+.rec-login input {
+  width: 100%;
+  border: 1.5px solid #c9d6d8;
+  border-radius: 0.9rem;
+  padding: 0.9rem 1rem;
+  font-size: 1rem;
+  background: #fff;
+}
+.rec-err {
+  color: #c62828;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.rec-empty {
+  text-align: center;
+  color: #5b6f72;
+  padding: 2rem 1rem;
+}
+.rec-audio {
+  width: 100%;
+  margin-top: 0.35rem;
+}

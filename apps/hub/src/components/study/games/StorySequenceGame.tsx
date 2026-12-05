@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Images } from "lucide-react";
 import { toast } from "sonner";
+import { mediaUrl } from "@/lib/api";
 import { FeedbackBanner, KidGameCard, useAutoClearFeedback, useKidSound } from "./KidGameChrome";
 import { saveGameAttempt, shuffle } from "./game-utils";
 
@@ -74,7 +75,13 @@ export function StorySequenceGame({
           if (!c) return null;
           return (
             <div key={id} className="kid-seq-card">
-              <div className="kid-seq-media">{c.image ? <img src={c.image} alt="" /> : <span className="kid-seq-num">{idx + 1}</span>}</div>
+              <div className="kid-seq-media">
+                {c.image ? (
+                  <img src={mediaUrl(c.image) || c.image} alt="" />
+                ) : (
+                  <span className="kid-seq-num">{idx + 1}</span>
+                )}
+              </div>
               <p>{c.text}</p>
               <div className="kid-seq-moves">
                 <button type="button" onClick={() => move(id, -1)} disabled={done || idx === 0}>

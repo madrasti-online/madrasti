@@ -188,6 +188,13 @@ def register_school_routes(router: APIRouter) -> None:
         difficulty: str | None = None,
         activity_type: str | None = None,
         q: str | None = None,
+        level_id: str | None = None,
+        unit: str | None = None,
+        topic: str | None = None,
+        content_type: str | None = None,
+        interaction_type: str | None = None,
+        audio_availability: str | None = None,
+        duration_max: int | None = None,
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
@@ -197,7 +204,12 @@ def register_school_routes(router: APIRouter) -> None:
         if status["mode"] == "export_only":
             # Browse still allowed for historical planning; assignment blocked elsewhere.
             pass
-        stmt = select(StudyLesson).where(StudyLesson.status == "published")
+        # Teachers only see published lessons explicitly distributed to schools —
+        # never the full studio/demo catalog.
+        stmt = select(StudyLesson).where(
+            StudyLesson.status == "published",
+            StudyLesson.school_distributed.is_(True),
+        )
         if category:
             stmt = stmt.where(StudyLesson.category == category)
         if age_band:
@@ -209,11 +221,57 @@ def register_school_routes(router: APIRouter) -> None:
             stmt = stmt.where(StudyLesson.title.like(like))
         lessons = (await db.execute(stmt.order_by(StudyLesson.id.desc()).limit(200))).scalars().all()
         out = []
-        from app.modules.study.access import is_tech_demo_lesson
+        from app.modules.study.access import is_tech_demo_lesson, lesson_visible_to_schools
 
+        # Also allow lessons listed on this school's curriculum (even if flag lagging),
+        # but never tech demos / drafts.
+        curriculum_ids: set[int] = set()
+        cur_rows = (
+            await db.execute(
+                select(StudySchoolCurriculum).where(StudySchoolCurriculum.organisation_id == org.id)
+            )
+        ).scalars().all()
+        for crow in cur_rows:
+            for item in _loads(crow.lesson_ids_json, []):
+                if isinstance(item, dict) and item.get("lesson_id"):
+                    try:
+                        curriculum_ids.add(int(item["lesson_id"]))
+                    except (TypeError, ValueError):
+                        pass
+                elif isinstance(item, int):
+                    curriculum_ids.add(item)
+
+        def _meta_ok(lesson: StudyLesson) -> bool:
+            meta = _loads(getattr(lesson, "library_meta_json", None), {})
+            if not isinstance(meta, dict):
+                meta = {}
+            if level_id and meta.get("level_id") != level_id:
+                return False
+            if unit and unit not in str(meta.get("unit_ar") or ""):
+                return False
+            if topic:
+                topics = meta.get("topics") or []
+                if topic not in topics and topic not in str(meta.get("topic") or ""):
+                    return False
+            if content_type and meta.get("content_type") != content_type:
+                return False
+            if interaction_type and meta.get("interaction_type") != interaction_type:
+                return False
+            if audio_availability and meta.get("audio_availability") != audio_availability:
+                return False
+            if duration_max is not None:
+                mins = meta.get("estimated_minutes") or lesson.estimated_minutes or 0
+                if int(mins or 0) > int(duration_max):
+                    return False
+            return True
+
+        seen: set[int] = set()
         for lesson in lessons:
-            if is_tech_demo_lesson(slug=lesson.slug, title=lesson.title):
+            if not lesson_visible_to_schools(lesson):
                 continue
+            if not _meta_ok(lesson):
+                continue
+            seen.add(lesson.id)
             acts = (
                 await db.execute(
                     select(StudyActivity)
@@ -234,7 +292,41 @@ def register_school_routes(router: APIRouter) -> None:
             content = _loads(ver.content_json if ver else None, {})
             page_count = len(content.get("pages") or []) if isinstance(content, dict) else 0
             out.append(_library_card(lesson, activities=list(acts), page_count=page_count))
-        return {"organisation_id": org.id, "mode": status["mode"], "items": out}
+
+        # Curriculum-only extras (published + distributed preferred; skip demos)
+        missing = [lid for lid in curriculum_ids if lid not in seen]
+        if missing:
+            extra = (
+                await db.execute(select(StudyLesson).where(StudyLesson.id.in_(missing)))
+            ).scalars().all()
+            for lesson in extra:
+                if lesson.status != "published" or is_tech_demo_lesson(slug=lesson.slug, title=lesson.title):
+                    continue
+                acts = (
+                    await db.execute(
+                        select(StudyActivity)
+                        .where(StudyActivity.lesson_id == lesson.id)
+                        .order_by(StudyActivity.sequence, StudyActivity.id)
+                    )
+                ).scalars().all()
+                ver = (
+                    await db.execute(
+                        select(StudyLessonVersion).where(
+                            StudyLessonVersion.lesson_id == lesson.id,
+                            StudyLessonVersion.version == lesson.current_version,
+                        )
+                    )
+                ).scalar_one_or_none()
+                content = _loads(ver.content_json if ver else None, {})
+                page_count = len(content.get("pages") or []) if isinstance(content, dict) else 0
+                out.append(_library_card(lesson, activities=list(acts), page_count=page_count))
+
+        return {
+            "organisation_id": org.id,
+            "mode": status["mode"],
+            "items": out,
+            "note": "فقط الدروس المنشورة والموزّعة على المدارس — ليست مكتبة الاستوديو الكاملة",
+        }
 
     @router.get("/school/games")
     async def school_games_library(
@@ -248,11 +340,14 @@ def register_school_routes(router: APIRouter) -> None:
         org, status = await require_school_study_access(
             db=db, user=user, organisation_id=organisation_id, allow_export=True
         )
+        from app.modules.study.access import is_tech_demo_lesson, lesson_visible_to_schools
+
         stmt = (
             select(StudyActivity, StudyLesson)
             .join(StudyLesson, StudyLesson.id == StudyActivity.lesson_id)
             .where(
                 StudyLesson.status == "published",
+                StudyLesson.school_distributed.is_(True),
                 StudyActivity.standalone_available.is_(True),
             )
             .order_by(StudyActivity.id.desc())
@@ -261,6 +356,10 @@ def register_school_routes(router: APIRouter) -> None:
         rows = (await db.execute(stmt)).all()
         items = []
         for act, lesson in rows:
+            if not lesson_visible_to_schools(lesson):
+                continue
+            if is_tech_demo_lesson(slug=lesson.slug, title=lesson.title):
+                continue
             if activity_type and act.activity_type != activity_type:
                 continue
             if q and q.strip() not in (act.title or "") and q.strip() not in (lesson.title or ""):
@@ -298,9 +397,9 @@ def register_school_routes(router: APIRouter) -> None:
             db=db, user=user, organisation_id=organisation_id, allow_export=True
         )
         lesson = await db.get(StudyLesson, lesson_id)
-        from app.modules.study.access import is_tech_demo_lesson
+        from app.modules.study.access import lesson_visible_to_schools
 
-        if not lesson or lesson.status != "published" or is_tech_demo_lesson(slug=lesson.slug, title=lesson.title):
+        if not lesson_visible_to_schools(lesson):
             raise HTTPException(status_code=404, detail="Published lesson not found")
         ver = (
             await db.execute(

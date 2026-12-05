@@ -135,13 +135,111 @@ def school_role_for(user: User, organisation_id: int) -> MembershipRole | None:
 
 
 def is_tech_demo_lesson(*, slug: str | None, title: str | None) -> bool:
+    """True only for technical/QA sandbox lessons — not educational seed content."""
     s = (slug or "").lower()
     t = title or ""
-    return "h5p" in s or "demo" in s or "مختبر" in t
+    return (
+        "h5p" in s
+        or s.endswith("-demo")
+        or s.endswith("_demo")
+        or "-demo-" in s
+        or s == "demo"
+        or "visual-teaching-demo" in s
+        or "مختبر" in t
+    )
+
+
+def lesson_visible_to_schools(lesson) -> bool:
+    """Published + explicitly distributed + not a technical sandbox lesson."""
+    if not lesson or getattr(lesson, "status", None) != "published":
+        return False
+    if is_tech_demo_lesson(slug=getattr(lesson, "slug", None), title=getattr(lesson, "title", None)):
+        return False
+    return bool(getattr(lesson, "school_distributed", False))
+
+
+async def _user_assigned_lesson(db: AsyncSession, user: User, lesson_id: int) -> bool:
+    """True if this user is a student (or linked guardian) with homework containing the lesson."""
+    import json
+
+    from sqlalchemy import select
+
+    from app.models.academic import Enrollment, StudentProfile
+    from app.models.study import StudyAssignment
+
+    profiles = (
+        await db.execute(select(StudentProfile).where(StudentProfile.user_id == user.id))
+    ).scalars().all()
+    if not profiles:
+        # Parent may open assigned lessons read-only for linked children
+        email = (user.email or "").strip().lower()
+        if email:
+            profiles = (
+                await db.execute(
+                    select(StudentProfile).where(StudentProfile.guardian_email == email)
+                )
+            ).scalars().all()
+    if not profiles:
+        return False
+
+    org_ids = list({p.organisation_id for p in profiles})
+    student_ids = [p.id for p in profiles]
+    class_ids = list(
+        (
+            await db.execute(
+                select(Enrollment.class_group_id).where(Enrollment.student_id.in_(student_ids))
+            )
+        ).scalars().all()
+    )
+    if not class_ids and not student_ids:
+        return False
+
+    rows = (
+        await db.execute(
+            select(StudyAssignment).where(
+                StudyAssignment.organisation_id.in_(org_ids),
+                StudyAssignment.status.in_(("assigned", "scheduled")),
+            )
+        )
+    ).scalars().all()
+
+    for asg in rows:
+        if asg.class_group_id and asg.class_group_id not in class_ids:
+            # Still allow if student is in explicit audience
+            try:
+                audience = json.loads(asg.audience_json or "null")
+            except json.JSONDecodeError:
+                audience = None
+            if not (isinstance(audience, list) and any(sid in audience for sid in student_ids)):
+                continue
+        else:
+            try:
+                audience = json.loads(asg.audience_json or "null")
+            except json.JSONDecodeError:
+                audience = None
+            if isinstance(audience, list) and audience and not any(sid in audience for sid in student_ids):
+                continue
+
+        if asg.lesson_id and int(asg.lesson_id) == int(lesson_id):
+            return True
+        try:
+            items = json.loads(asg.items_json or "[]")
+        except json.JSONDecodeError:
+            items = []
+        for it in items:
+            if not isinstance(it, dict):
+                continue
+            try:
+                lid = int(it.get("lesson_id") or 0)
+            except (TypeError, ValueError):
+                lid = 0
+            if lid == int(lesson_id):
+                return True
+    return False
 
 
 async def assert_can_play_lesson(db: AsyncSession, user: User, lesson_id: int) -> None:
-    """Studio allowlist OR school staff with entitlement may open published lessons."""
+    """Allow: studio allowlist, assigned homework (student/parent), or school staff + distributed."""
     if not study_module_on():
         raise HTTPException(status_code=403, detail="Interactive Learning is disabled")
     if user_on_study_allowlist(user):
@@ -155,5 +253,19 @@ async def assert_can_play_lesson(db: AsyncSession, user: User, lesson_id: int) -
         raise HTTPException(status_code=404, detail="Published lesson not found")
     if is_tech_demo_lesson(slug=lesson.slug, title=lesson.title):
         raise HTTPException(status_code=404, detail="Published lesson not found")
-    # School staff / entitled org
-    await require_school_study_access(db=db, user=user, allow_export=True)
+
+    # Student / parent: lesson is part of an assigned interactive homework
+    if await _user_assigned_lesson(db, user, lesson_id):
+        return
+
+    # School staff: only distributed catalog lessons
+    try:
+        await require_school_study_access(db=db, user=user, allow_export=True)
+    except HTTPException as e:
+        raise HTTPException(
+            status_code=403,
+            detail="هذا الدرس غير متاح — افتحه من واجبك المدرسي أو بعد توزيعه للمدرسة",
+        ) from e
+    if bool(getattr(lesson, "school_distributed", False)):
+        return
+    raise HTTPException(status_code=404, detail="Published lesson not found")

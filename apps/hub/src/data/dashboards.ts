@@ -115,6 +115,7 @@ const school_assistant: PageSpec[] = [
 const admin: PageSpec[] = [
   P("Overview", "dashboard", "Dashboard", "LayoutDashboard", { desc: "Platform health." }),
   P("Learning", "studyStudio", "Learning Studio", "BookOpen", { desc: "Interactive Learning Studio." }),
+  P("Learning", "quranOverview", "Quran", "BookMarked", { desc: "Quran Foundation integration and memorisation." }),
   P("Finance", "cashouts", "Tutor cashouts", "Wallet", { desc: "Wire and mark paid." }),
   P("Finance", "bookingPayments", "Student payments", "CreditCard", { desc: "Who paid / unpaid." }),
   P("Finance", "currencyLedger", "Currency ledger", "Coins", { desc: "Totals by currency." }),

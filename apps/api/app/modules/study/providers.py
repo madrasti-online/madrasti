@@ -1,8 +1,10 @@
-"""DeepSeek + Recraft + Deepgram clients. Paid generation stays gated separately."""
+"""DeepSeek + Grok (xAI) + Recraft + Deepgram clients. Paid generation stays gated separately."""
 
 from __future__ import annotations
 
+import base64
 import json
+import os
 from typing import Any
 
 import httpx
@@ -17,11 +19,43 @@ def _deepseek_headers() -> dict[str, str]:
     return {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
 
 
+def xai_api_key() -> str:
+    """Prefer STUDY_XAI_API_KEY, then process XAI_API_KEY (xAI console default)."""
+    return (
+        getattr(settings, "study_xai_api_key", None)
+        or os.environ.get("STUDY_XAI_API_KEY")
+        or os.environ.get("XAI_API_KEY")
+        or ""
+    ).strip()
+
+
+def _xai_headers() -> dict[str, str]:
+    key = xai_api_key()
+    if not key:
+        raise ValueError("xAI / Grok API key is not configured (STUDY_XAI_API_KEY or XAI_API_KEY)")
+    return {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+
+
 def _recraft_headers() -> dict[str, str]:
     key = (settings.study_recraft_api_key or "").strip()
     if not key:
         raise ValueError("Recraft API key is not configured")
     return {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+
+
+def active_image_provider() -> str:
+    pref = (getattr(settings, "study_image_provider", None) or "grok").strip().lower()
+    has_grok = bool(xai_api_key())
+    has_recraft = bool((settings.study_recraft_api_key or "").strip())
+    if pref == "grok" and has_grok:
+        return "grok"
+    if pref == "recraft" and has_recraft:
+        return "recraft"
+    if has_grok:
+        return "grok"
+    if has_recraft:
+        return "recraft"
+    return pref or "grok"
 
 
 def _deepgram_headers() -> dict[str, str]:
@@ -159,6 +193,125 @@ async def recraft_generate_image(
             raise RuntimeError(f"Recraft error {res.status_code}: {res.text[:500]}")
         data = res.json()
         return data
+
+
+async def grok_test_connection() -> dict[str, Any]:
+    """Lightweight auth check against xAI API."""
+    if not xai_api_key():
+        return {
+            "ok": False,
+            "detail": "STUDY_XAI_API_KEY / XAI_API_KEY not configured",
+            "provider": "grok",
+        }
+    base = str(getattr(settings, "study_xai_base_url", None) or "https://api.x.ai/v1").rstrip("/")
+    timeout = int(getattr(settings, "study_xai_timeout_seconds", None) or 120)
+    model = getattr(settings, "study_xai_image_model", None) or "grok-imagine-image-2.0"
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        res = await client.get(f"{base}/models", headers=_xai_headers())
+        if res.status_code in (401, 403):
+            return {"ok": False, "status": res.status_code, "detail": res.text[:500], "provider": "grok"}
+        if res.status_code >= 400:
+            return {
+                "ok": False,
+                "status": res.status_code,
+                "detail": res.text[:500],
+                "provider": "grok",
+                "configured_model": model,
+            }
+        return {
+            "ok": True,
+            "status": res.status_code,
+            "provider": "grok",
+            "configured_model": model,
+            "note": "Authenticated to xAI API (Grok images)",
+        }
+
+
+async def grok_generate_image(
+    *,
+    prompt: str,
+    model: str | None = None,
+    n: int = 1,
+    response_format: str = "b64_json",
+    aspect_ratio: str | None = None,
+    quality: str | None = None,
+) -> dict[str, Any]:
+    """xAI Grok image generations. Returns OpenAI-compatible {data:[{url|b64_json}]}."""
+    base = str(getattr(settings, "study_xai_base_url", None) or "https://api.x.ai/v1").rstrip("/")
+    timeout = int(getattr(settings, "study_xai_timeout_seconds", None) or 120)
+    default_model = getattr(settings, "study_xai_image_model", None) or "grok-imagine-image-2.0"
+    payload: dict[str, Any] = {
+        "model": model or default_model,
+        "prompt": prompt,
+        "n": max(1, min(int(n or 1), 10)),
+        "response_format": response_format if response_format in ("url", "b64_json") else "b64_json",
+    }
+    if aspect_ratio:
+        payload["aspect_ratio"] = aspect_ratio
+    q = (quality or getattr(settings, "study_xai_image_quality", None) or "").strip()
+    if q in ("low", "medium", "auto"):
+        payload["quality"] = q
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        res = await client.post(
+            f"{base}/images/generations",
+            headers=_xai_headers(),
+            json=payload,
+        )
+        if res.status_code >= 400:
+            raise RuntimeError(f"Grok/xAI image error {res.status_code}: {res.text[:500]}")
+        return res.json()
+
+
+def educational_illustration_prompt(brief_ar: str, *, aspect_ratio: str = "4:3") -> str:
+    """Wrap Arabic briefs into English educational illustration prompts (no on-image text)."""
+    brief = (brief_ar or "").strip()
+    return (
+        "Children's educational illustration for an Arabic primary school lesson. "
+        "Clean, colorful, friendly storybook style. Soft lighting. Single clear subject. "
+        "Neutral background. No text, letters, numbers, watermarks, logos, or captions in the image. "
+        f"Aspect composition {aspect_ratio}. Scene brief (Arabic): {brief}"
+    )
+
+
+async def generate_study_image(
+    *,
+    prompt: str,
+    n: int = 1,
+    provider: str | None = None,
+    aspect_ratio: str | None = None,
+) -> dict[str, Any]:
+    """Preferred image entrypoint: Grok first (default), Recraft fallback if chosen/configured."""
+    use = (provider or active_image_provider()).strip().lower()
+    if use == "grok":
+        data = await grok_generate_image(
+            prompt=prompt,
+            n=n,
+            response_format="b64_json",
+            aspect_ratio=aspect_ratio,
+        )
+        data["_provider"] = "grok"
+        data["_model"] = getattr(settings, "study_xai_image_model", None) or "grok-imagine-image-2.0"
+        return data
+    if use == "recraft":
+        data = await recraft_generate_image(prompt=prompt, n=n)
+        data["_provider"] = "recraft"
+        data["_model"] = settings.study_recraft_model
+        return data
+    raise ValueError(f"Unknown image provider: {use}")
+
+
+async def extract_image_bytes(data: dict[str, Any]) -> bytes:
+    """Pull first image bytes from Grok/Recraft-style response."""
+    items = data.get("data") or data.get("images") or []
+    if not items:
+        raise RuntimeError("Image provider returned no images")
+    first = items[0] if isinstance(items[0], dict) else {}
+    if first.get("b64_json"):
+        return base64.b64decode(first["b64_json"])
+    url = first.get("url")
+    if url:
+        return await download_bytes(str(url))
+    raise RuntimeError("Image missing url/b64_json")
 
 
 async def download_bytes(url: str) -> bytes:
@@ -416,7 +569,14 @@ async def deepgram_transcribe_arabic(
     timeout = settings.study_deepgram_timeout_seconds
     m = model or settings.study_deepgram_model
     lang = language or settings.study_deepgram_language
-    params = {"model": m, "language": lang, "punctuate": "true", "smart_format": "true"}
+    # Request word-level timestamps for narration highlighting (not phonetic scoring).
+    params = {
+        "model": m,
+        "language": lang,
+        "punctuate": "true",
+        "smart_format": "true",
+        "utterances": "false",
+    }
     headers = {**_deepgram_headers(), "Content-Type": mime_type}
     async with httpx.AsyncClient(timeout=timeout) as client:
         res = await client.post(
@@ -432,10 +592,13 @@ async def deepgram_transcribe_arabic(
         transcript = str(alt.get("transcript") or "")
         confidence = alt.get("confidence")
         words = alt.get("words") or []
+        # Duration from metadata when available
+        duration = ((data.get("metadata") or {}).get("duration"))
         return {
             "transcript": transcript,
             "confidence": confidence,
             "words": words,
+            "duration": duration,
             "model": m,
             "language": lang,
             "raw": data,

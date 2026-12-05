@@ -47,6 +47,7 @@ import { AdminMonitor } from "@/components/dash/AdminMonitor";
 import { AdminCashouts } from "@/components/dash/AdminCashouts";
 import { AdminBookingPayments } from "@/components/dash/AdminBookingPayments";
 import { AdminCurrencyLedger } from "@/components/dash/AdminCurrencyLedger";
+import { QuranPlatform } from "@/components/dash/QuranPlatform";
 
 export const Route = createFileRoute("/dashboard/$page")({
   validateSearch: (search: Record<string, unknown>): { drawer?: "settings" } =>
@@ -73,6 +74,16 @@ function PageView() {
     if (page === "studyStudio") {
       if (typeof window !== "undefined") window.location.assign("/study/creation");
       return <div className="p-8 text-sm text-muted-foreground">Opening Learning Studio…</div>;
+    }
+    if (
+      page === "quranOverview" ||
+      page === "quranLibrary" ||
+      page === "quranReciters" ||
+      page === "quranMemorisation" ||
+      page === "quranSettings" ||
+      page === "quranMonitor"
+    ) {
+      return <QuranPlatform page={page} />;
     }
     if (page === "cashouts") return <AdminCashouts />;
     if (page === "bookingPayments") return <AdminBookingPayments />;

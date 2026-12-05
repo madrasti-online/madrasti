@@ -60,9 +60,15 @@ VISUAL_TEMPLATES: list[dict[str, Any]] = [
         "template_uid": "reading",
         "title_ar": "القراءة",
         "category": "القراءة",
-        "description_ar": "نص مشكول مفصول، أسئلة فهم، تمييز مفردات.",
+        "description_ar": "نص مشكول، سرد صوتي، تلوين الكلمات أثناء القراءة، تسجيل الطالب.",
         "required_fields": ["title", "image", "image_alt", "sentence", "definitions"],
         "layout": "rtl_stacked_cards",
+        "features": [
+            "narration_audio",
+            "word_highlighting",
+            "student_read_record",
+            "deepgram_word_match_only",
+        ],
     },
     {
         "template_uid": "spelling",

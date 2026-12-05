@@ -1,0 +1,416 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Madrasti draft batch exchange schema (not current DB schema)",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "batch",
+    "status",
+    "activities"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0-draft"
+    },
+    "batch": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16
+    },
+    "status": {
+      "const": "content_draft_for_review"
+    },
+    "activities": {
+      "type": "array",
+      "minItems": 50,
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "revision",
+          "batch",
+          "title_ar",
+          "category_id",
+          "unit_ar",
+          "level_id",
+          "skill_id",
+          "age_min",
+          "age_max",
+          "objectives_ar",
+          "prerequisite_skills_ar",
+          "source_context",
+          "source_evidence",
+          "mapping_status",
+          "grade_mappings",
+          "difficulty",
+          "content_type",
+          "estimated_minutes",
+          "explanation_ar",
+          "instruction_ar",
+          "questions",
+          "recording_jobs",
+          "image_jobs",
+          "audio_required",
+          "review_gates",
+          "publication_allowed"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^MAD-AR-[0-9]{4}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "batch": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16
+          },
+          "title_ar": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category_id": {
+            "enum": [
+              "letters",
+              "grammar",
+              "morphology",
+              "spelling",
+              "reading",
+              "stories",
+              "vocabulary",
+              "syntax",
+              "writing",
+              "rhetoric",
+              "literature",
+              "listening",
+              "assessment"
+            ]
+          },
+          "level_id": {
+            "enum": [
+              "L1",
+              "L2",
+              "L3",
+              "L4",
+              "L5",
+              "L6"
+            ]
+          },
+          "objectives_ar": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "questions": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "kind",
+                "prompt",
+                "feedback"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "kind": {
+                  "enum": [
+                    "multiple_choice",
+                    "fill_blank",
+                    "word_match",
+                    "letter_order",
+                    "sentence_order",
+                    "story_order",
+                    "classify",
+                    "parsing",
+                    "teacher_review",
+                    "tracing",
+                    "read_record"
+                  ]
+                },
+                "prompt": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "feedback": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "multiple_choice"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "options",
+                      "correct_option_ids"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "fill_blank"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "accepted_answers",
+                      "normalization"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "word_match"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "pairs"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "letter_order"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "tokens",
+                      "correct_token_ids"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "sentence_order"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "tokens",
+                      "correct_token_ids"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "story_order"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "tokens",
+                      "correct_token_ids"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "classify"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "groups"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "parsing"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "sentence",
+                      "target_word",
+                      "answer_fields"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "teacher_review"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "model_answer",
+                      "rubric"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "tracing"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "model_answer",
+                      "rubric"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "read_record"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "model_answer",
+                      "rubric"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "recording_jobs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "text",
+                "mode",
+                "target_ref",
+                "visibility",
+                "script_status",
+                "recording_status",
+                "alignment_status",
+                "script_sha256",
+                "source",
+                "text_revision",
+                "required_for_activity"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "mode": {
+                  "enum": [
+                    "isolated",
+                    "continuous"
+                  ]
+                },
+                "visibility": {
+                  "enum": [
+                    "optional_playback",
+                    "audio_only_before_answer"
+                  ]
+                },
+                "source": {
+                  "const": "human_recorder_only"
+                },
+                "script_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            }
+          },
+          "image_jobs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "brief_ar",
+                "role",
+                "aspect_ratio",
+                "required",
+                "status",
+                "review_required"
+              ]
+            }
+          },
+          "audio_required": {
+            "type": "boolean"
+          },
+          "publication_allowed": {
+            "const": false
+          },
+          "grade_mappings": {
+            "type": "array"
+          },
+          "age_min": {
+            "type": "integer",
+            "minimum": 4
+          },
+          "age_max": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "estimated_minutes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "difficulty": {
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

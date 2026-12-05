@@ -30,6 +30,7 @@ TEMPLATE_TYPE_MAP: dict[str, str] = {
     "tracing": "tracing",
     "pronunciation": "pronunciation",
     "read_record": "read_record",
+    "teacher_review": "teacher_review",
     "dialogue": "dialogue",
     "interactive_video": "interactive_video",
     "assessment": "assessment",
@@ -269,6 +270,17 @@ TEMPLATE_META: dict[str, dict[str, Any]] = {
         "scoring": {"type": "per_question", "points": 1},
         "completion": {"require_all_answered": True},
         "feedback": {"summary_score": True},
+    },
+    "teacher_review": {
+        "title_ar": "إجابة مفتوحة — مراجعة المعلّم",
+        "category": "التعبير",
+        "description_ar": "إجابة حرة تُصحَّح بمعايير بشرية (ليست اختياراً من متعدد).",
+        "grading": "manual",
+        "media": {},
+        "scoring": {"type": "rubric_manual"},
+        "completion": {"response_submitted": True},
+        "feedback": {"teacher_review": True, "model_answer_illustrative": True},
+        "status": "active",
     },
 }
 

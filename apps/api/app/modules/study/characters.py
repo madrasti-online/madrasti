@@ -317,7 +317,8 @@ def register_character_routes(router: APIRouter) -> None:
             "images": n,
             "estimated_cost_usd": float(cost),
             "currency": "USD",
-            "note": "Requires budget_approved=true and paid generation enabled before Recraft calls.",
+            "note": "Requires budget_approved=true and paid generation enabled before Grok/Recraft calls.",
+            "provider": provider_clients.active_image_provider(),
         }
 
     @router.post("/characters/generate-masters")
@@ -330,7 +331,10 @@ def register_character_routes(router: APIRouter) -> None:
             raise HTTPException(403, "Paid generation disabled")
         if not body.budget_approved:
             raise HTTPException(400, "يلزم اعتماد الميزانية قبل التوليد المدفوع")
-        if not (settings.study_recraft_api_key or "").strip():
+        img_provider = provider_clients.active_image_provider()
+        if img_provider == "grok" and not provider_clients.xai_api_key():
+            raise HTTPException(400, "xAI / Grok API key missing (STUDY_XAI_API_KEY)")
+        if img_provider == "recraft" and not (settings.study_recraft_api_key or "").strip():
             raise HTTPException(400, "Recraft API key missing")
 
         views = body.views or ["front"]
@@ -383,38 +387,29 @@ def register_character_routes(router: APIRouter) -> None:
             ch.seed = char_seed
             for view in views:
                 prompt = _master_prompt(seed, view)
-                data = await provider_clients.recraft_generate_image(
-                    prompt=prompt,
-                    random_seed=char_seed,
-                    image_format="png",
-                )
-                items = data.get("data") or data.get("images") or []
-                if not items:
-                    raise HTTPException(502, f"Recraft returned no image for {ch.name_ar}/{view}")
-                first = items[0]
-                url = first.get("url")
-                b64 = first.get("b64_json")
-                if url:
-                    raw = await provider_clients.download_bytes(url)
-                elif b64:
-                    import base64
-
-                    raw = base64.b64decode(b64)
-                else:
-                    raise HTTPException(502, "Recraft image missing url/b64")
+                data = await provider_clients.generate_study_image(prompt=prompt)
+                try:
+                    raw = await provider_clients.extract_image_bytes(data)
+                except Exception as e:
+                    raise HTTPException(502, f"Image provider returned no image for {ch.name_ar}/{view}: {e}") from e
                 cost = estimate_image_cost_usd(1)
                 total_cost += cost
+                src = str(data.get("_provider") or img_provider)
+                model_name = str(
+                    data.get("_model")
+                    or (settings.study_xai_image_model if src == "grok" else settings.study_recraft_model)
+                )
                 asset, _ = await persist_asset_bytes(
                     db,
                     data=raw,
                     name_ar=f"{ch.name_ar} — {POSE_AR.get(view, view)}",
                     category="الشخصيات الثابتة",
                     kind="character_pose",
-                    tags=[ch.name_ar, view, "master"],
-                    source="recraft",
+                    tags=[ch.name_ar, view, "master", src],
+                    source=src,
                     source_url=None,
-                    licence="recraft_generated",
-                    copyright_notice="Generated for Madrasti via Recraft; internal educational use.",
+                    licence=f"{src}_generated",
+                    copyright_notice=f"Generated for Madrasti via {src}; internal educational use.",
                     mime_type="image/png",
                     ext=".png",
                     user_id=user.id,
@@ -426,15 +421,15 @@ def register_character_routes(router: APIRouter) -> None:
                 if view == "front":
                     ch.master_asset_id = asset.id
                     ch.generation_prompt = prompt
-                ch.provider = "recraft"
-                ch.model = settings.study_recraft_model
+                ch.provider = src
+                ch.model = model_name
                 ch.status = "pending_review"
                 ch.total_generation_cost_usd = Decimal(str(ch.total_generation_cost_usd or 0)) + cost
                 db.add(
                     StudyProviderUsage(
-                        provider="recraft",
+                        provider=src,
                         operation="character_master",
-                        model=settings.study_recraft_model,
+                        model=model_name,
                         images=1,
                         cost_usd=cost,
                         meta_json=json.dumps({"character_uid": ch.character_uid, "view": view}),
@@ -454,9 +449,10 @@ def register_character_routes(router: APIRouter) -> None:
             "estimated_cost_usd": float(est),
             "actual_cost_usd": float(total_cost),
             "generated": generated,
+            "provider": img_provider,
             "consistency_note": (
-                "Masters use a stable random_seed per character. "
-                "Cross-image identity is best-effort via Recraft seed + prompt; not guaranteed without reference-image API support."
+                "Masters keep identity via prompt consistency. "
+                "Grok image edits can refine identity later; Recraft seed is best-effort only."
             ),
         }
 
@@ -533,30 +529,29 @@ def register_character_routes(router: APIRouter) -> None:
         for pose in poses:
             for expression in exprs:
                 prompt = _pose_prompt(ch, pose, expression)
-                data = await provider_clients.recraft_generate_image(
-                    prompt=prompt,
-                    random_seed=ch.seed,
-                    image_format="png",
-                )
-                items = data.get("data") or data.get("images") or []
-                first = items[0]
-                url = first.get("url")
-                raw = await provider_clients.download_bytes(url) if url else b""
-                if not raw:
+                data = await provider_clients.generate_study_image(prompt=prompt)
+                try:
+                    raw = await provider_clients.extract_image_bytes(data)
+                except Exception:
                     continue
                 cost = estimate_image_cost_usd(1)
                 total += cost
+                src = str(data.get("_provider") or provider_clients.active_image_provider())
+                model_name = str(
+                    data.get("_model")
+                    or (settings.study_xai_image_model if src == "grok" else settings.study_recraft_model)
+                )
                 asset, _ = await persist_asset_bytes(
                     db,
                     data=raw,
                     name_ar=f"{ch.name_ar} — {POSE_AR.get(pose)} — {EXPR_AR.get(expression)}",
                     category="الشخصيات الثابتة",
                     kind="character_pose",
-                    tags=[ch.name_ar, pose, expression],
-                    source="recraft",
+                    tags=[ch.name_ar, pose, expression, src],
+                    source=src,
                     source_url=None,
-                    licence="recraft_generated",
-                    copyright_notice="Generated for Madrasti via Recraft",
+                    licence=f"{src}_generated",
+                    copyright_notice=f"Generated for Madrasti via {src}",
                     mime_type="image/png",
                     ext=".png",
                     user_id=user.id,
@@ -568,9 +563,9 @@ def register_character_routes(router: APIRouter) -> None:
                 ch.total_generation_cost_usd = Decimal(str(ch.total_generation_cost_usd or 0)) + cost
                 db.add(
                     StudyProviderUsage(
-                        provider="recraft",
+                        provider=src,
                         operation="character_pose",
-                        model=settings.study_recraft_model,
+                        model=model_name,
                         images=1,
                         cost_usd=cost,
                         meta_json=json.dumps({"character_id": ch.id, "pose": pose, "expression": expression}),

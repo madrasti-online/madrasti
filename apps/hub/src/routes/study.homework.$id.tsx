@@ -77,9 +77,7 @@ function StudentHomeworkPage() {
                 <div className="kid-actions">
                   {lessonId ? (
                     <Button asChild>
-                      <Link to="/study/lesson/$id" params={{ id: String(lessonId) }}>
-                        فتح
-                      </Link>
+                      <a href={`/study/lesson/${lessonId}?from=homework&hw=${id}`}>فتح الدرس</a>
                     </Button>
                   ) : null}
                   <Button

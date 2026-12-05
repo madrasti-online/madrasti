@@ -8,7 +8,8 @@ import type { TeacherKind, UserOut } from "../api/auth";
 import { userMessageFromError } from "../api/client";
 import { opsApi, type TutorDoc, type TutorProfile } from "../api/ops";
 import { useI18n } from "../i18n";
-import { colors, type AppRole } from "../theme/colors";
+import { type AppRole } from "../theme/colors";
+import { useTheme } from "../theme/ThemeContext";
 import { Avatar, Button, Card, Chip, Empty, Eyebrow, Field, ListItem, Title } from "./ui";
 
 type Props = {
@@ -33,6 +34,8 @@ export function ProfilePanel({
   onDeleted,
 }: Props) {
   const { t } = useI18n();
+  const { colors } = useTheme();
+  const styles = makeStyles(colors);
   const isPrivate = teacherKind === "private";
   const [fullName, setFullName] = useState(user?.full_name || "");
   const [phone, setPhone] = useState(user?.phone || "");
@@ -198,19 +201,29 @@ export function ProfilePanel({
         mediaTypes: ["images"],
         allowsEditing: true,
         aspect: [1, 1],
-        quality: 0.85,
+        quality: 0.7,
+        exif: false,
       });
       if (picked.canceled || !picked.assets?.[0]) return;
       const asset = picked.assets[0];
       setBusy(true);
-      const name =
-        asset.fileName ||
-        `avatar.${(asset.mimeType || "image/jpeg").includes("png") ? "png" : "jpg"}`;
-      const out = await opsApi.accountUploadAvatar(asset.uri, name, asset.mimeType || "image/jpeg");
-      setAvatarUri(out.avatar_url || asset.uri);
-      setOk(t("profile.photo_updated"));
+      const mime = asset.mimeType || "image/jpeg";
+      const name = asset.fileName || `avatar.${mime.includes("png") ? "png" : "jpg"}`;
+      // Show the local pick immediately so the UI does not look stuck.
+      setAvatarUri(asset.uri);
+      const out = await opsApi.accountUploadAvatar(asset.uri, name, mime);
+      if (isPrivate) {
+        try {
+          await opsApi.tutorUploadPhoto(asset.uri, name, mime);
+        } catch {
+          /* account avatar is enough for the header pill */
+        }
+      }
+      const remote = out.avatar_url || out.photo_url;
+      setAvatarUri(remote ? `${remote}${remote.includes("?") ? "&" : "?"}t=${Date.now()}` : asset.uri);
       await onSaved();
       if (isPrivate) await loadTutor();
+      setOk(t("profile.photo_updated"));
     } catch (e) {
       setError(userMessageFromError(e, t("common.error")));
     } finally {
@@ -261,18 +274,21 @@ export function ProfilePanel({
 
       <Card style={{ marginTop: 12 }}>
         <View style={styles.avatarRow}>
-          <Avatar initials={initials} uri={avatarUri || tutor?.photo_url} size={72} />
-          <View style={{ flex: 1, gap: 6 }}>
-            <Text style={styles.photoLabel}>{t("profile.photo")}</Text>
-            <Pressable
-              onPress={() => void changeAvatar()}
-              style={styles.photoBtn}
-              disabled={busy}
-              accessibilityLabel={t("profile.change_photo")}
-            >
-              <Camera size={16} color={colors.brand} strokeWidth={2.2} />
-              <Text style={styles.photoBtnText}>{t("profile.change_photo")}</Text>
-            </Pressable>
+          <Avatar initials={initials} uri={avatarUri || tutor?.photo_url || undefined} size={72} />
+          <View style={{ flex: 1, gap: 8 }}>
+            <Text style={styles.photoName}>{fullName || user?.full_name || roleLabel}</Text>
+            <Text style={styles.photoLabel}>{roleLabel}</Text>
+            <View style={styles.photoActions}>
+              <Pressable
+                onPress={() => void changeAvatar()}
+                style={styles.photoBtn}
+                disabled={busy}
+                accessibilityLabel={t("profile.change_photo")}
+              >
+                <Camera size={16} color={colors.ink} strokeWidth={1.9} />
+                <Text style={styles.photoBtnText}>{t("profile.change_photo")}</Text>
+              </Pressable>
+            </View>
           </View>
         </View>
         <Field label={t("auth.full_name")} value={fullName} onChangeText={setFullName} autoCapitalize="words" />
@@ -284,6 +300,9 @@ export function ProfilePanel({
           keyboardType="phone-pad"
           placeholder={t("profile.mobile_ph")}
         />
+        {isPrivate ? (
+          <Field label={t("profile.city")} value={city} onChangeText={setCity} />
+        ) : null}
         <Field
           label={t("profile.country")}
           value={country}
@@ -436,63 +455,70 @@ export function ProfilePanel({
   );
 }
 
-const styles = StyleSheet.create({
-  err: { color: colors.rose, marginTop: 8, fontWeight: "600", fontSize: 13 },
-  ok: { color: colors.good, marginTop: 8, fontWeight: "600", fontSize: 13 },
-  avatarRow: { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 12 },
-  photoLabel: { fontWeight: "700", color: colors.ink, fontSize: 13 },
-  photoBtn: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-    backgroundColor: colors.brandSoft,
-  },
-  photoBtnText: { fontWeight: "700", color: colors.brand, fontSize: 13 },
-  labelInline: { fontWeight: "700", color: colors.ink, flex: 1 },
-  section: { fontWeight: "800", color: colors.ink, fontSize: 14, marginBottom: 6, flex: 1 },
-  sectionHead: { marginTop: 14, flexDirection: "row", alignItems: "center" },
-  iconBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: colors.brandSoft,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 6,
-  },
-  row: { flexDirection: "row", alignItems: "center", gap: 8 },
-  roleRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
-  chip: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.panel,
-  },
-  chipOn: { backgroundColor: colors.brandSoft, borderColor: colors.brand },
-  chipText: { fontWeight: "700", color: colors.muted, fontSize: 12 },
-  chipTextOn: { color: colors.brand },
-  connectBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 12,
-    borderRadius: 14,
-    backgroundColor: colors.brandSoft,
-  },
-  connectText: { fontWeight: "700", color: colors.brand, fontSize: 14 },
-  deleteBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 12,
-  },
-  deleteText: { fontWeight: "700", color: colors.rose, fontSize: 13 },
-});
+function makeStyles(colors: ReturnType<typeof useTheme>["colors"]) {
+  return StyleSheet.create({
+    err: { color: colors.rose, marginTop: 8, fontWeight: "600", fontSize: 13 },
+    ok: { color: colors.good, marginTop: 8, fontWeight: "600", fontSize: 13 },
+    avatarRow: { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 12 },
+    photoName: { fontFamily: "BricolageGrotesque_700Bold", fontSize: 18, color: colors.ink },
+    photoLabel: { fontWeight: "600", color: colors.muted, fontSize: 12 },
+    photoActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 2 },
+    photoBtn: {
+      alignSelf: "flex-start",
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "flex-start",
+      gap: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.line,
+      backgroundColor: colors.panel,
+    },
+    photoBtnText: { fontWeight: "700", color: colors.ink, fontSize: 13 },
+    labelInline: { fontWeight: "700", color: colors.ink, flex: 1 },
+    section: { fontWeight: "800", color: colors.ink, fontSize: 14, marginBottom: 6, flex: 1 },
+    sectionHead: { marginTop: 14, flexDirection: "row", alignItems: "center" },
+    iconBtn: {
+      width: 34,
+      height: 34,
+      borderRadius: 10,
+      backgroundColor: colors.brandSoft,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 6,
+    },
+    row: { flexDirection: "row", alignItems: "center", gap: 8 },
+    roleRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
+    chip: {
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: colors.line,
+      backgroundColor: colors.panel,
+    },
+    chipOn: { backgroundColor: colors.brandSoft, borderColor: colors.brand },
+    chipText: { fontWeight: "700", color: colors.muted, fontSize: 12 },
+    chipTextOn: { color: colors.brand },
+    connectBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      paddingVertical: 12,
+      borderRadius: 14,
+      backgroundColor: colors.brandSoft,
+    },
+    connectText: { fontWeight: "700", color: colors.brand, fontSize: 14 },
+    deleteBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      paddingVertical: 12,
+    },
+    deleteText: { fontWeight: "700", color: colors.rose, fontSize: 13 },
+  });
+}
