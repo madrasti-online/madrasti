@@ -50,6 +50,7 @@ import productQaida from "@/assets/product-qaida.jpg";
 import productStories from "@/assets/product-stories.jpg";
 import productPuzzle from "@/assets/product-puzzle.jpg";
 import productGift from "@/assets/product-gift.jpg";
+import assessmentHero from "@/assets/self-study/assessment-hero.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -457,21 +458,54 @@ function SelfStudyHomeSection() {
         "Madrasti Self Study is a supplementary learning programme designed to support, not replace, Arabic schools or formal educational curricula.",
       ];
   return (
-    <section id="self-study" className="border-y border-border/60 bg-muted/40 py-16" dir={isAr ? "rtl" : "ltr"}>
-      <div className="mx-auto max-w-7xl px-6">
-        <p className="text-sm font-bold uppercase tracking-wider text-primary">{t("Self Study")}</p>
-        <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-          {title}
-        </h2>
-        <div className="mt-5 max-w-3xl space-y-3 text-base leading-relaxed text-muted-foreground">
-          {paragraphs.map((p) => (
-            <p key={p}>{p}</p>
-          ))}
+    <section
+      id="self-study"
+      className="relative overflow-hidden border-y border-[#11818F]/15 bg-white py-16"
+      dir={isAr ? "rtl" : "ltr"}
+    >
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.55]"
+        style={{
+          background:
+            "radial-gradient(ellipse 70% 80% at 100% 0%, rgba(229,180,69,0.18), transparent 55%), radial-gradient(ellipse 60% 70% at 0% 100%, rgba(17,129,143,0.12), transparent 50%)",
+        }}
+      />
+      <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <div>
+          <p className="text-sm font-bold uppercase tracking-[0.16em] text-[#11818F]">{t("Self Study")}</p>
+          <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#1A353F] sm:text-4xl">
+            {title}
+          </h2>
+          <div className="mt-5 max-w-2xl space-y-3 text-base leading-relaxed text-slate-600">
+            {paragraphs.map((p) => (
+              <p key={p}>{p}</p>
+            ))}
+          </div>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Button asChild size="lg" className="rounded-full bg-[#11818F] px-7 text-white hover:bg-[#0e6f7b]">
+              <Link to="/self-study/assessment">{title}</Link>
+            </Button>
+            <span className="text-sm font-medium text-[#E5B445]">
+              {isAr ? "مجاني · أسئلة بالعربية" : "Free · Arabic questions"}
+            </span>
+          </div>
         </div>
-        <div className="mt-8">
-          <Button asChild size="lg" className="rounded-full px-6">
-            <Link to="/self-study/assessment">{title}</Link>
-          </Button>
+        <div className="relative">
+          <div className="absolute -inset-3 rounded-[2rem] bg-gradient-to-br from-[#11818F]/20 via-transparent to-[#E5B445]/25 blur-2xl" />
+          <div className="relative overflow-hidden rounded-[1.75rem] border border-[#11818F]/15 shadow-[0_24px_60px_-28px_rgba(17,129,143,0.55)]">
+            <img
+              src={assessmentHero}
+              alt={isAr ? "تقييم مستوى العربية" : "Arabic level assessment"}
+              className="aspect-[16/10] w-full object-cover"
+            />
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#11818F]/75 to-transparent p-5 pt-16">
+              <p className="text-sm font-semibold text-white">
+                {isAr
+                  ? "رحلة قصيرة لفهم المستوى وبناء خطة مناسبة"
+                  : "A short journey to understand level and build a suited plan"}
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
