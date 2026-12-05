@@ -146,7 +146,7 @@ async def bulk_set_approval(
     status: str,
     admin_user_id: int,
 ) -> dict[str, Any]:
-    if status not in ("approved", "rejected", "pending"):
+    if status not in ("approved", "rejected", "pending", "fixture"):
         raise ValueError("invalid status")
     updated = 0
     now = datetime.now(timezone.utc)
@@ -156,6 +156,10 @@ async def bulk_set_approval(
             continue
         row.approval_status = status
         if status == "approved":
+            row.approved_by_user_id = admin_user_id
+            row.approved_at = now
+        elif status == "fixture":
+            # Dev/test fixture — not educator educational approval (D8)
             row.approved_by_user_id = admin_user_id
             row.approved_at = now
         elif status == "pending":

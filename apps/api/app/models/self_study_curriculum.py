@@ -110,3 +110,66 @@ class SelfStudyCoachRecommendation(Base):
     token_usage_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     estimated_cost_usd: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SelfStudyObjectiveEvidence(Base):
+    """Server-side objective evidence for Arabic Self Study (D2/D3 adaptation)."""
+
+    __tablename__ = "self_study_objective_evidence"
+    __table_args__ = (
+        UniqueConstraint("learner_id", "objective_id", name="uq_ss_obj_evidence_learner_obj"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    learner_id: Mapped[int] = mapped_column(ForeignKey("self_study_learners.id"), index=True)
+    objective_id: Mapped[str] = mapped_column(String(64), index=True)
+    skill_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    correct: Mapped[int] = mapped_column(Integer, default=0)
+    total: Mapped[int] = mapped_column(Integer, default=0)
+    occasions: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(32), default="developing")  # developing|mastered|limited|locked
+    provenance: Mapped[str] = mapped_column(String(64), default="activity")  # activity|placement|diagnostic|review|monthly
+    last_result_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    graph_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class SelfStudyQuranLearnerLink(Base):
+    """Binds SelfStudyLearner to a personal Quran programme (D5)."""
+
+    __tablename__ = "self_study_quran_learner_links"
+    __table_args__ = (
+        UniqueConstraint("learner_id", name="uq_ss_quran_link_learner"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    learner_id: Mapped[int] = mapped_column(ForeignKey("self_study_learners.id"), index=True)
+    quran_programme_id: Mapped[int] = mapped_column(Integer, index=True)
+    user_id: Mapped[int] = mapped_column(Integer, index=True)  # programme owner user
+    status: Mapped[str] = mapped_column(String(32), default="active")
+    # D6: self-reported prior ranges — unverified until evidence collected
+    unverified_priors_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    readiness_pathway: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class SelfStudyFrameworkVersion(Base):
+    """Published Self Study educational framework snapshots (Phase 5 ready)."""
+
+    __tablename__ = "self_study_framework_versions"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    product: Mapped[str] = mapped_column(String(32), index=True)  # arabic|quran
+    version: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(32), default="draft")  # draft|published|retired
+    payload_json: Mapped[str] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    published_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -1,34 +1,41 @@
 # Self Study — Educational Implementation Plan
 
-**Status:** Awaiting owner approval — **do not implement until approved**  
-**Date:** 2026-12-05  
+**Status:** **OWNER APPROVED** (2026-12-05) — continuous execution authorised  
+**Binding decisions:** `docs/SELF_STUDY_OWNER_DECISIONS.md` (D1–D8)  
+**Date:** 2026-12-05 (revised order)  
 **Sources of truth (permanent):**
 - `docs/ARABIC_SELF_STUDY_EDUCATIONAL_FRAMEWORK.md` (v1.0 proposed)
 - `docs/QURAN_SELF_STUDY_EDUCATIONAL_FRAMEWORK.md` (v1.0 proposed)
 
 **Scope:** Independent Self Study module only. School and tutor workflows must remain unchanged.
 
-**Branch audited:** `feat/arabic-library-run-01`  
-**Related prior reports (status):**  
-- `SELF_STUDY_CURRICULUM_ENGINE_DELIVERY.md` — current curriculum engine (supersedes older empty-map audit for selection behaviour)  
-- `SELF_STUDY_CURRICULUM_ENGINE_AUDIT.md` — **stale** on placement/map emptiness; keep for history only
+**Branch:** `feat/arabic-library-run-01`  
+**Related reports:**  
+- `SELF_STUDY_CURRICULUM_ENGINE_DELIVERY.md` — pre-approval curriculum baseline  
+- `SELF_STUDY_CURRICULUM_ENGINE_AUDIT.md` — historical only  
+
+### Revised execution order (approved)
+
+| Phase | Focus | Status |
+|------|--------|--------|
+| 0 | Governance, mapping, policies, test fixtures | **Done** |
+| 1 | Arabic curriculum engine (objectives, hard prereqs, reviews, evidence) | **Done** |
+| 2 | Arabic Daily Learning Engine | **Done** |
+| 3 | Arabic Parent Guide | **Done** |
+| 4 | Quran Self Study product layer | **Done** |
+| 5 | Complete subscription + framework admin | **Done** |
+| 6 | Final integrated testing + consolidated report | **Done** (see delivery report) |
 
 ---
 
-## 0. Executive summary
+## 0. Executive summary (pre-approval audit snapshot)
 
-| Area | Overall |
+| Area | Overall at approval |
 |------|---------|
-| Arabic identity, placement, claim, preview, Skills Map, comprehensive curriculum + schedule APIs | **Strong / largely in place** |
-| Arabic Daily Learning Engine (Today / activity steps / resume UI) | **Missing / shell only** |
-| Objective-level graph, hard prerequisites, proficiency-band mapping, evidence-driven adaptation | **Partial / incorrect vs framework** |
-| Parent guide cards + real weekly reports | **Missing** (notification stubs only) |
-| Quran Foundation reuse (player, programmes, SRS) | **Strong substrate** |
-| Self Study Daily Hifz (Sabaq/Sabqi/Manzil), evidence provenance, SS parent Quran reports | **Missing / incorrect seeding** |
-| Complete plan: two independent engines + clear combined time | **Entitlements exist; product UX missing** |
-| Public paid subscriptions | **Correctly gated off** |
-
-Highest-impact work after approval: wire Arabic Daily Learning UI → harden curriculum prerequisites/evidence → parent guidance/reports → Quran Self Study product layer on existing Quran engine → versioned framework admin.
+| Arabic identity, placement, claim, preview, Skills Map, curriculum APIs | Strong |
+| Daily Learning / parent guides / objective graph / hard locks / evidence adaptation | Gaps addressed under Phases 1–3 |
+| Quran SS product layer / evidence provenance | Phase 4 |
+| Public paid subscriptions | Remain gated off |
 
 ---
 

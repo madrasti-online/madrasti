@@ -188,15 +188,26 @@ def build_skill_plan(
     }
 
 
+def _map_approval_statuses() -> list[str]:
+    """Genuine educator approvals always included. Fixtures only when explicitly allowed (D8)."""
+    import os
+
+    statuses = ["approved"]
+    if os.getenv("SELF_STUDY_ALLOW_MAP_FIXTURES", "").lower() in ("1", "true", "yes"):
+        statuses.append("fixture")
+    return statuses
+
+
 async def approved_mapped_lessons(
     db: AsyncSession,
     *,
     skill_ids: list[str] | None = None,
     independent_only: bool = False,
     age_band: str | None = None,
-    approval_status: str = "approved",
+    approval_status: str | None = None,
 ) -> tuple[list[SelfStudySkillMapEntry], list[dict[str, Any]]]:
-    stmt = select(SelfStudySkillMapEntry).where(SelfStudySkillMapEntry.approval_status == approval_status)
+    statuses = [approval_status] if approval_status else _map_approval_statuses()
+    stmt = select(SelfStudySkillMapEntry).where(SelfStudySkillMapEntry.approval_status.in_(statuses))
     rows = (await db.execute(stmt)).scalars().all()
     gaps: list[dict[str, Any]] = []
     out: list[SelfStudySkillMapEntry] = []
@@ -400,14 +411,40 @@ async def generate_curriculum(
                 skill_plan["comprehensive_skills"].append(s)
         skill_plan["comprehensive_skills"] = tax.topological_skills(skill_plan["comprehensive_skills"])
 
-    items, gaps, meta = await _deterministic_items(
+    # Seed placement signals into objective evidence (provisional — not blanket mastery)
+    try:
+        from app.modules.self_study import objective_evidence as oev
+
+        await oev.seed_placement_into_objectives(db, learner, placement)
+    except Exception as seed_exc:  # noqa: BLE001
+        skill_plan["evidence_seed_error"] = str(seed_exc)[:200]
+
+    # Objective-graph planner (D1–D3); fall back to legacy skill items if planner yields nothing usable
+    from app.modules.self_study import curriculum_planner as planner
+
+    items, gaps, meta = await planner.plan_curriculum_items(
         db,
+        learner,
         skill_plan=skill_plan,
-        independent=independent,
-        age_band=learner.age_band,
         placement=placement,
+        independent=independent,
         session_minutes=session_minutes,
     )
+    if not any(it.get("lesson_id") for it in items):
+        legacy_items, legacy_gaps, legacy_meta = await _deterministic_items(
+            db,
+            skill_plan=skill_plan,
+            independent=independent,
+            age_band=learner.age_band,
+            placement=placement,
+            session_minutes=session_minutes,
+        )
+        if legacy_items:
+            items = legacy_items
+            gaps = gaps + legacy_gaps
+            meta = {**meta, "legacy_fallback": True, "legacy_meta": legacy_meta}
+        else:
+            gaps = gaps + legacy_gaps
 
     source = "deterministic"
     coach_id = None
@@ -643,23 +680,40 @@ async def materialise_upcoming_sessions(
     lessons_since_review = (
         4 if completed_lessons > 0 and completed_lessons % 4 == 0 else (completed_lessons % 4)
     )
+    # Lessons covered in this materialisation window (for prospective executable reviews)
+    scheduled_lesson_ids: set[int] = set(consumed_ids)
+    recent_window_lesson_ids: list[int] = []
     seq = 0
     while cursor <= end and packed:
         if cursor.weekday() in weekday_set:
             if lessons_since_review >= 4:
+                from app.modules.self_study import curriculum_planner as planner
+
+                review_source = set(scheduled_lesson_ids) | set(recent_window_lesson_ids[-12:])
+                review_acts = planner.build_review_activities(
+                    items, completed_lesson_ids=review_source, max_items=4
+                )
+                primary_review = review_acts[0]["lesson_id"] if review_acts else None
                 sess = SelfStudySession(
                     learner_id=learner.id,
                     curriculum_id=curriculum.id,
                     scheduled_on=cursor,
                     session_kind="review",
                     status="upcoming",
-                    lesson_id=None,
+                    lesson_id=primary_review,
                     objectives_json=json.dumps(
                         {
                             "type": "cumulative_review",
-                            "after_completed_learning_sessions": completed_lessons + sum(
-                                1 for c in created if c.session_kind == "lesson"
-                            ),
+                            "executable": True,
+                            "activities": review_acts,
+                            "after_completed_learning_sessions": completed_lessons
+                            + sum(1 for c in created if c.session_kind == "lesson"),
+                            "gap": None
+                            if review_acts
+                            else {
+                                "code": "missing_review_content",
+                                "message_en": "No studied lessons available for cumulative review yet.",
+                            },
                         },
                         ensure_ascii=False,
                     ),
@@ -668,11 +722,17 @@ async def materialise_upcoming_sessions(
                 db.add(sess)
                 created.append(sess)
                 lessons_since_review = 0
+                recent_window_lesson_ids = []
                 seq += 1
             else:
                 pack = packed[pack_idx % len(packed)]
                 acts = pack["activities"]
                 primary = acts[0]
+                for a in acts:
+                    lid = a.get("lesson_id")
+                    if lid:
+                        scheduled_lesson_ids.add(int(lid))
+                        recent_window_lesson_ids.append(int(lid))
                 sess = SelfStudySession(
                     learner_id=learner.id,
                     curriculum_id=curriculum.id,
@@ -685,8 +745,11 @@ async def materialise_upcoming_sessions(
                             "lesson_ids": [a.get("lesson_id") for a in acts],
                             "titles": [a.get("title") for a in acts],
                             "skills": [a.get("skill_id") for a in acts],
+                            "objective_ids": [a.get("objective_id") for a in acts if a.get("objective_id")],
                             "selection_reasons": [a.get("selection_reason") for a in acts],
                             "estimated_minutes": pack["minutes"],
+                            "why": acts[0].get("selection_reason") if acts else None,
+                            "why_ar": acts[0].get("selection_reason_ar") if acts else None,
                         },
                         ensure_ascii=False,
                     ),
@@ -700,16 +763,42 @@ async def materialise_upcoming_sessions(
         cursor += timedelta(days=1)
 
     monthly_on = date.today() + timedelta(days=28)
+    from app.modules.self_study import curriculum_planner as planner
+
+    studied_oids = {
+        str(it.get("objective_id"))
+        for it in items
+        if it.get("objective_id")
+        and it.get("lesson_id")
+        and int(it["lesson_id"]) in scheduled_lesson_ids
+    }
+    # Prefer objectives actually scheduled in this plan window; fall back empty → gap reported
+    monthly_acts = planner.build_monthly_activities(
+        items, studied_objective_ids=studied_oids, max_items=6
+    )
     monthly = SelfStudySession(
         learner_id=learner.id,
         curriculum_id=curriculum.id,
         scheduled_on=monthly_on,
         session_kind="monthly_assessment",
         status="upcoming",
+        lesson_id=monthly_acts[0]["lesson_id"] if monthly_acts else None,
         objectives_json=json.dumps(
             {
                 "type": "monthly_assessment",
-                "covers_skills": sorted({it.get("skill_id") for it in items if it.get("skill_id")}),
+                "executable": True,
+                "studied_objectives_only": True,
+                "activities": monthly_acts,
+                "covers_objectives": sorted(studied_oids),
+                "covers_skills": sorted(
+                    {a.get("skill_id") for a in monthly_acts if a.get("skill_id")}
+                ),
+                "gap": None
+                if monthly_acts or not consumed_ids
+                else {
+                    "code": "missing_monthly_studied_content",
+                    "message_en": "No studied objectives available for monthly assessment.",
+                },
             },
             ensure_ascii=False,
         ),
@@ -748,6 +837,47 @@ async def complete_session(
         profile["skill_evidence"] = evidence
         learner.profile_json = json.dumps(profile, ensure_ascii=False)
 
+    # Record objective evidence from session activities (server-side)
+    if learner is not None:
+        try:
+            from app.modules.self_study import objective_evidence as oev
+
+            obj_payload = json.loads(session.objectives_json or "{}")
+            acts = obj_payload.get("activities") or []
+            if session.lesson_id and not acts:
+                acts = [{"lesson_id": session.lesson_id, "objective_id": obj_payload.get("objective_id")}]
+            # Prefer explicit skill_scores.objective_results if provided
+            obj_results = (skill_scores or {}).get("objective_results") if skill_scores else None
+            if isinstance(obj_results, list):
+                for r in obj_results:
+                    if r.get("objective_id"):
+                        await oev.record_objective_attempt(
+                            db,
+                            learner.id,
+                            str(r["objective_id"]),
+                            correct=int(r.get("correct") or 0),
+                            total=int(r.get("total") or 1),
+                            provenance=session.session_kind or "activity",
+                        )
+            else:
+                for act in acts:
+                    oid = act.get("objective_id")
+                    if not oid:
+                        continue
+                    # Completion without scores = practised occasion (not mastery)
+                    await oev.record_objective_attempt(
+                        db,
+                        learner.id,
+                        str(oid),
+                        correct=0,
+                        total=1,
+                        provenance=session.session_kind or "activity",
+                        extra={"lesson_id": act.get("lesson_id"), "practised_only": True},
+                    )
+        except Exception:  # noqa: BLE001
+            pass
+
+    # After completed cumulative review — counter naturally resets via completed learning count
     # After monthly assessment → adaptive adjustment (archive+new draft, preserve history)
     if session.session_kind == "monthly_assessment" and learner is not None:
         await generate_curriculum(db, learner, use_deepseek=True, status_override="draft", activate=False)

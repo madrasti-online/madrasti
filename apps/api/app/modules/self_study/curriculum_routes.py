@@ -44,7 +44,7 @@ class SkillMapBody(BaseModel):
 
 class BulkApprovalBody(BaseModel):
     entry_ids: list[int] = Field(min_length=1)
-    status: str = Field(pattern="^(approved|rejected|pending)$")
+    status: str = Field(pattern="^(approved|rejected|pending|fixture)$")
 
 
 class ScheduleBody(BaseModel):
@@ -59,9 +59,21 @@ class CompleteSessionBody(BaseModel):
     skill_scores: dict | None = None
 
 
+class SessionProgressBody(BaseModel):
+    continue_position: dict
+    status: str | None = Field(default=None, pattern="^(upcoming|in_progress|completed)$")
+
+
 class GenerateBody(BaseModel):
     use_deepseek: bool = True
     activate: bool = False
+
+
+class D8RevertBody(BaseModel):
+    """Confirm D8 migration of suspected test approvals → fixture (or pending)."""
+    confirm: bool = False
+    target_status: str = Field(default="fixture", pattern="^(fixture|pending)$")
+    dry_run: bool = True
 
 
 def register_curriculum_routes(router: APIRouter) -> None:
@@ -79,6 +91,132 @@ def register_curriculum_routes(router: APIRouter) -> None:
     @router.get("/admin/skills-taxonomy")
     async def admin_skills_taxonomy(user: User = Depends(ss_access.require_self_study_admin)):
         return tax.taxonomy_summary()
+
+    @router.get("/admin/objective-graph")
+    async def admin_objective_graph(user: User = Depends(ss_access.require_self_study_admin)):
+        from app.modules.self_study import objective_graph as ograph
+        from app.modules.self_study import proficiency_mapping as pmap
+
+        return {
+            "objective_graph": ograph.graph_document(),
+            "proficiency_mapping": pmap.mapping_document(),
+        }
+
+    @router.get("/admin/skill-map/test-approvals-inventory")
+    async def admin_test_approvals_inventory(
+        user: User = Depends(ss_access.require_self_study_admin),
+        db: AsyncSession = Depends(get_db),
+    ):
+        """D8: inventory suspected test Skills Map approvals (read-only)."""
+        from app.models import User as UserModel
+
+        rows = (
+            await db.execute(
+                select(SelfStudySkillMapEntry).where(SelfStudySkillMapEntry.approval_status == "approved")
+            )
+        ).scalars().all()
+        suspected = []
+        for r in rows:
+            approver = await db.get(UserModel, r.approved_by_user_id) if r.approved_by_user_id else None
+            email = (approver.email if approver else "") or ""
+            test_like = email.endswith("@test.local") or "ss-admin-" in email or "ss-cur-" in email
+            suspected.append(
+                {
+                    "id": r.id,
+                    "lesson_id": r.lesson_id,
+                    "skill_id": r.skill_id,
+                    "approved_by_user_id": r.approved_by_user_id,
+                    "approver_email": email or None,
+                    "approved_at": r.approved_at.isoformat() if r.approved_at else None,
+                    "suspected_test_approval": test_like,
+                }
+            )
+        return {
+            "approved_total": len(rows),
+            "suspected_test_count": sum(1 for s in suspected if s["suspected_test_approval"]),
+            "genuine_or_unknown_count": sum(1 for s in suspected if not s["suspected_test_approval"]),
+            "items": suspected,
+            "note": "Read-only inventory. Revert only confirmed test rows with explicit admin action + audit backup.",
+        }
+
+    @router.post("/admin/skill-map/d8-migrate-test-approvals")
+    async def admin_d8_migrate_test_approvals(
+        body: D8RevertBody,
+        user: User = Depends(ss_access.require_self_study_admin),
+        db: AsyncSession = Depends(get_db),
+    ):
+        """D8: backup + migrate confirmed test Skills Map approvals away from 'approved'."""
+        from datetime import datetime, timezone
+        from pathlib import Path
+
+        from app.models import User as UserModel
+
+        rows = (
+            await db.execute(
+                select(SelfStudySkillMapEntry).where(SelfStudySkillMapEntry.approval_status == "approved")
+            )
+        ).scalars().all()
+        migrate: list[SelfStudySkillMapEntry] = []
+        backup_items: list[dict] = []
+        for r in rows:
+            approver = await db.get(UserModel, r.approved_by_user_id) if r.approved_by_user_id else None
+            email = (approver.email if approver else "") or ""
+            test_like = email.endswith("@test.local") or "ss-admin-" in email or "ss-cur-" in email
+            if not test_like:
+                continue
+            migrate.append(r)
+            backup_items.append(
+                {
+                    "id": r.id,
+                    "lesson_id": r.lesson_id,
+                    "skill_id": r.skill_id,
+                    "approval_status": r.approval_status,
+                    "approved_by_user_id": r.approved_by_user_id,
+                    "approver_email": email,
+                    "approved_at": r.approved_at.isoformat() if r.approved_at else None,
+                }
+            )
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        backup_path = (
+            Path(__file__).resolve().parents[5]
+            / "content"
+            / "exports"
+            / f"ss_skill_map_d8_backup_{stamp}.json"
+        )
+        result = {
+            "dry_run": body.dry_run,
+            "target_status": body.target_status,
+            "suspected_test_count": len(migrate),
+            "backup_path": str(backup_path),
+            "sample_ids": [i["id"] for i in backup_items[:20]],
+        }
+        if body.dry_run or not body.confirm:
+            result["applied"] = 0
+            result["note"] = "No changes applied. Set confirm=true and dry_run=false to migrate."
+            return result
+        backup_path.parent.mkdir(parents=True, exist_ok=True)
+        backup_path.write_text(
+            json.dumps(
+                {
+                    "migrated_at": stamp,
+                    "actor_user_id": user.id,
+                    "target_status": body.target_status,
+                    "items": backup_items,
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+        for r in migrate:
+            r.approval_status = body.target_status
+            # Preserve approved_by/at for audit; status no longer claims educator approval
+        await db.commit()
+        result["applied"] = len(migrate)
+        result["note"] = (
+            "Migrated confirmed test approvals. Enable SELF_STUDY_ALLOW_MAP_FIXTURES for fixture use."
+        )
+        return result
 
     @router.post("/admin/skill-map/batch-propose")
     async def admin_batch_propose(
@@ -513,6 +651,118 @@ def register_curriculum_routes(router: APIRouter) -> None:
             ]
         }
 
+    @router.get("/learners/{learner_id}/today")
+    async def learner_today(
+        learner_id: int,
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        """Phase 2 Daily Learning: what to study today, why, duration, ordered activities."""
+        from datetime import date
+
+        from app.models.self_study_curriculum import SelfStudySchedule
+
+        await ss_access.require_learner_access(db, user, learner_id, need_view_progress=True)
+        today = date.today()
+        rows = (
+            await db.execute(
+                select(SelfStudySession)
+                .where(
+                    SelfStudySession.learner_id == learner_id,
+                    SelfStudySession.scheduled_on == today,
+                    SelfStudySession.status.in_(["upcoming", "in_progress"]),
+                )
+                .order_by(SelfStudySession.sequence_index, SelfStudySession.id)
+            )
+        ).scalars().all()
+        sched = (
+            await db.execute(select(SelfStudySchedule).where(SelfStudySchedule.learner_id == learner_id))
+        ).scalar_one_or_none()
+        next_upcoming = (
+            await db.execute(
+                select(SelfStudySession)
+                .where(
+                    SelfStudySession.learner_id == learner_id,
+                    SelfStudySession.status.in_(["upcoming", "in_progress"]),
+                    SelfStudySession.scheduled_on > today,
+                )
+                .order_by(SelfStudySession.scheduled_on, SelfStudySession.id)
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+
+        def _serialize(s: SelfStudySession) -> dict:
+            obj = json.loads(s.objectives_json or "{}")
+            cont = json.loads(s.continue_position_json) if s.continue_position_json else None
+            lesson_ids = obj.get("lesson_ids") or ([s.lesson_id] if s.lesson_id else [])
+            activities = obj.get("activities") or [
+                {"lesson_id": lid, "title": (obj.get("titles") or [None])[i] if obj.get("titles") else None}
+                for i, lid in enumerate(lesson_ids)
+                if lid
+            ]
+            reasons = obj.get("selection_reasons") or []
+            why = obj.get("why") or (reasons[0] if reasons else None) or obj.get("type")
+            return {
+                "id": s.id,
+                "scheduled_on": s.scheduled_on.isoformat(),
+                "session_kind": s.session_kind,
+                "status": s.status,
+                "lesson_id": s.lesson_id,
+                "estimated_minutes": obj.get("estimated_minutes")
+                or (sched.session_minutes if sched else 20),
+                "why": why,
+                "why_ar": obj.get("why_ar"),
+                "activities": activities,
+                "continue_position": cont,
+                "start_path": f"/study/lesson/{s.lesson_id}" if s.lesson_id else None,
+                "action": "continue" if cont else "start",
+            }
+
+        return {
+            "date": today.isoformat(),
+            "is_study_day": bool(rows),
+            "session_minutes": sched.session_minutes if sched else None,
+            "study_days": json.loads(sched.study_days_json) if sched and sched.study_days_json else [],
+            "today_sessions": [_serialize(s) for s in rows],
+            "primary": _serialize(rows[0]) if rows else None,
+            "next_session": _serialize(next_upcoming) if next_upcoming and not rows else None,
+            "empty_reason": None
+            if rows
+            else (
+                "no_session_today"
+                if next_upcoming
+                else "no_curriculum_schedule"
+            ),
+        }
+
+    @router.post("/sessions/{session_id}/progress")
+    async def save_session_progress(
+        session_id: int,
+        body: SessionProgressBody,
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        sess = await db.get(SelfStudySession, session_id)
+        if sess is None:
+            raise HTTPException(status_code=404, detail="Session not found")
+        await ss_access.require_learner_access(db, user, sess.learner_id)
+        sess.continue_position_json = json.dumps(body.continue_position, ensure_ascii=False)
+        if body.status in ("upcoming", "in_progress", "completed"):
+            if body.status == "completed":
+                await cur_eng.complete_session(
+                    db, sess, continue_position=body.continue_position, skill_scores=None
+                )
+            else:
+                sess.status = body.status
+        elif sess.status == "upcoming":
+            sess.status = "in_progress"
+        await db.commit()
+        return {
+            "id": sess.id,
+            "status": sess.status,
+            "continue_position": json.loads(sess.continue_position_json or "{}"),
+        }
+
     @router.post("/sessions/{session_id}/complete")
     async def complete_session(
         session_id: int,
@@ -560,3 +810,229 @@ def register_curriculum_routes(router: APIRouter) -> None:
             "validated_lesson_ids": json.loads(row.validated_lesson_ids_json or "[]"),
             "rejected_invented_ids": json.loads(row.rejected_invented_ids_json or "[]"),
         }
+
+    # ----- Phase 4: Quran Self Study -----
+
+    class QuranBindBody(BaseModel):
+        goal_kind: str = "juz_amma"
+        goal_chapter: int | None = None
+        goal_juz: int | None = 30
+        session_minutes: int = Field(default=15, ge=5, le=120)
+        days: list[int] = Field(default_factory=lambda: list(range(7)))
+        priors: list[dict] = Field(default_factory=list)
+        readiness_answers: dict | None = None
+
+    @router.post("/learners/{learner_id}/quran/bind")
+    async def bind_quran_programme(
+        learner_id: int,
+        body: QuranBindBody,
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        from app.modules.self_study import quran_self_study as qss
+
+        learner = await ss_access.require_learner_access(db, user, learner_id, need_edit_schedule=True)
+        link, prog = await qss.ensure_programme_binding(
+            db,
+            learner,
+            goal_kind=body.goal_kind,
+            goal_chapter=body.goal_chapter,
+            goal_juz=body.goal_juz,
+            session_minutes=body.session_minutes,
+            days=body.days,
+            priors=body.priors,
+            readiness_answers=body.readiness_answers,
+        )
+        await db.commit()
+        return {
+            "link_id": link.id,
+            "quran_programme_id": prog.id,
+            "readiness_pathway": link.readiness_pathway,
+            "unverified_priors": json.loads(link.unverified_priors_json or "[]"),
+            "priors_seeded_as_mastered": False,
+        }
+
+    @router.get("/learners/{learner_id}/quran/today")
+    async def quran_today(
+        learner_id: int,
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        from app.modules.self_study import quran_self_study as qss
+
+        learner = await ss_access.require_learner_access(db, user, learner_id, need_view_progress=True)
+        return await qss.build_ss_quran_today(db, learner)
+
+    @router.get("/learners/{learner_id}/daily-summary")
+    async def daily_summary(
+        learner_id: int,
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        """Phase 5 Complete: separate Arabic + Quran journeys with combined study-time summary."""
+        from app.modules.self_study import entitlements as ss_ent
+        from app.modules.self_study import quran_self_study as qss
+
+        learner = await ss_access.require_learner_access(db, user, learner_id, need_view_progress=True)
+        ent = await ss_ent.entitlement_summary_for_learner(db, learner_id)
+        arabic = None
+        quran = None
+        total_minutes = 0
+        # Reuse today endpoint logic via internal fetch of sessions
+        from datetime import date
+        from app.models.self_study_curriculum import SelfStudySchedule, SelfStudySession
+
+        today = date.today()
+        if ent.get("arabic_access"):
+            rows = (
+                await db.execute(
+                    select(SelfStudySession)
+                    .where(
+                        SelfStudySession.learner_id == learner_id,
+                        SelfStudySession.scheduled_on == today,
+                        SelfStudySession.status.in_(["upcoming", "in_progress"]),
+                    )
+                    .order_by(SelfStudySession.sequence_index)
+                )
+            ).scalars().all()
+            sched = (
+                await db.execute(
+                    select(SelfStudySchedule).where(SelfStudySchedule.learner_id == learner_id)
+                )
+            ).scalar_one_or_none()
+            arabic_sessions = []
+            for s in rows:
+                obj = json.loads(s.objectives_json or "{}")
+                mins = int(obj.get("estimated_minutes") or (sched.session_minutes if sched else 20) or 20)
+                total_minutes += mins
+                arabic_sessions.append(
+                    {
+                        "id": s.id,
+                        "session_kind": s.session_kind,
+                        "lesson_id": s.lesson_id,
+                        "estimated_minutes": mins,
+                        "why": obj.get("why") or obj.get("type"),
+                    }
+                )
+            arabic = {"sessions": arabic_sessions, "minutes": sum(x["estimated_minutes"] for x in arabic_sessions)}
+        if ent.get("quran_access"):
+            try:
+                quran = await qss.build_ss_quran_today(db, learner)
+                qmins = int((quran.get("programme") or {}).get("session_minutes") or 15)
+                if quran.get("bound"):
+                    total_minutes += qmins
+                    quran = {**quran, "estimated_minutes": qmins}
+            except HTTPException:
+                quran = {"entitled": False, "bound": False}
+        return {
+            "learner_id": learner_id,
+            "date": today.isoformat(),
+            "entitlements": ent,
+            "arabic": arabic,
+            "quran": quran,
+            "combined_study_minutes": total_minutes,
+        }
+
+    @router.post("/admin/quran/d6-demote-unverified-priors")
+    async def admin_d6_demote(
+        dry_run: bool = Query(default=True),
+        confirm: bool = Query(default=False),
+        user: User = Depends(ss_access.require_self_study_admin),
+        db: AsyncSession = Depends(get_db),
+    ):
+        from app.modules.self_study import quran_self_study as qss
+
+        result = await qss.demote_ss_auto_mastered_priors(db, dry_run=dry_run or not confirm)
+        if not dry_run and confirm:
+            await db.commit()
+        return result
+
+    # ----- Phase 5: framework version admin -----
+
+    class FrameworkBody(BaseModel):
+        product: str = Field(pattern="^(arabic|quran)$")
+        version: str
+        payload: dict
+        notes: str | None = None
+        publish: bool = False
+
+    @router.get("/admin/framework-versions")
+    async def list_framework_versions(
+        product: str | None = None,
+        user: User = Depends(ss_access.require_self_study_admin),
+        db: AsyncSession = Depends(get_db),
+    ):
+        from app.models.self_study_curriculum import SelfStudyFrameworkVersion
+
+        stmt = select(SelfStudyFrameworkVersion).order_by(SelfStudyFrameworkVersion.id.desc())
+        if product:
+            stmt = stmt.where(SelfStudyFrameworkVersion.product == product)
+        rows = (await db.execute(stmt.limit(100))).scalars().all()
+        return {
+            "items": [
+                {
+                    "id": r.id,
+                    "product": r.product,
+                    "version": r.version,
+                    "status": r.status,
+                    "notes": r.notes,
+                    "published_at": r.published_at.isoformat() if r.published_at else None,
+                    "published_by_user_id": r.published_by_user_id,
+                }
+                for r in rows
+            ]
+        }
+
+    @router.post("/admin/framework-versions")
+    async def save_framework_version(
+        body: FrameworkBody,
+        user: User = Depends(ss_access.require_self_study_admin),
+        db: AsyncSession = Depends(get_db),
+    ):
+        from datetime import datetime, timezone
+
+        from app.models.self_study_curriculum import SelfStudyFrameworkVersion
+
+        row = SelfStudyFrameworkVersion(
+            product=body.product,
+            version=body.version,
+            status="published" if body.publish else "draft",
+            payload_json=json.dumps(body.payload, ensure_ascii=False),
+            notes=body.notes,
+            published_by_user_id=user.id if body.publish else None,
+            published_at=datetime.now(timezone.utc) if body.publish else None,
+        )
+        db.add(row)
+        await db.commit()
+        await db.refresh(row)
+        return {"id": row.id, "status": row.status, "version": row.version}
+
+    @router.post("/admin/framework-versions/{version_id}/rollback")
+    async def rollback_framework_version(
+        version_id: int,
+        user: User = Depends(ss_access.require_self_study_admin),
+        db: AsyncSession = Depends(get_db),
+    ):
+        from datetime import datetime, timezone
+
+        from app.models.self_study_curriculum import SelfStudyFrameworkVersion
+
+        row = await db.get(SelfStudyFrameworkVersion, version_id)
+        if row is None:
+            raise HTTPException(status_code=404, detail="Framework version not found")
+        # Retire currently published for same product, republish this snapshot
+        published = (
+            await db.execute(
+                select(SelfStudyFrameworkVersion).where(
+                    SelfStudyFrameworkVersion.product == row.product,
+                    SelfStudyFrameworkVersion.status == "published",
+                )
+            )
+        ).scalars().all()
+        for p in published:
+            p.status = "retired"
+        row.status = "published"
+        row.published_by_user_id = user.id
+        row.published_at = datetime.now(timezone.utc)
+        await db.commit()
+        return {"id": row.id, "status": row.status, "product": row.product, "version": row.version}

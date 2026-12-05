@@ -20,10 +20,12 @@ from app.modules.self_study import curriculum_engine as cur_eng
 
 
 async def _approved_lesson_id_set(db: AsyncSession) -> set[int]:
+    from app.modules.self_study.curriculum_engine import _map_approval_statuses
+
     rows = (
         await db.execute(
             select(SelfStudySkillMapEntry.lesson_id).where(
-                SelfStudySkillMapEntry.approval_status == "approved"
+                SelfStudySkillMapEntry.approval_status.in_(_map_approval_statuses())
             )
         )
     ).scalars().all()

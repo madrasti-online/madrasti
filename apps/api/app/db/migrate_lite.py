@@ -1088,6 +1088,79 @@ async def ensure_self_study_tables(conn: AsyncConnection) -> None:
             """
         )
     )
+    # Phase 1+ educational engine tables (D2/D5)
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_objective_evidence (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              learner_id INT NOT NULL,
+              objective_id VARCHAR(64) NOT NULL,
+              skill_id VARCHAR(120) NULL,
+              correct INT NOT NULL DEFAULT 0,
+              total INT NOT NULL DEFAULT 0,
+              occasions INT NOT NULL DEFAULT 0,
+              status VARCHAR(32) NOT NULL DEFAULT 'developing',
+              provenance VARCHAR(64) NOT NULL DEFAULT 'activity',
+              last_result_json TEXT NULL,
+              graph_version VARCHAR(64) NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_ss_obj_evidence_learner_obj (learner_id, objective_id),
+              INDEX ix_ss_obj_evidence_learner (learner_id),
+              INDEX ix_ss_obj_evidence_objective (objective_id)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_quran_learner_links (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              learner_id INT NOT NULL,
+              quran_programme_id INT NOT NULL,
+              user_id INT NOT NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'active',
+              unverified_priors_json TEXT NULL,
+              readiness_pathway VARCHAR(64) NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_ss_quran_link_learner (learner_id),
+              INDEX ix_ss_quran_link_programme (quran_programme_id),
+              INDEX ix_ss_quran_link_user (user_id)
+            )
+            """
+        )
+    )
+    ss_q_cols = await _existing_columns(conn, "self_study_quran_learner_links")
+    ss_q_alters: list[str] = []
+    if "unverified_priors_json" not in ss_q_cols:
+        ss_q_alters.append("ADD COLUMN unverified_priors_json TEXT NULL")
+    if "readiness_pathway" not in ss_q_cols:
+        ss_q_alters.append("ADD COLUMN readiness_pathway VARCHAR(64) NULL")
+    if ss_q_alters:
+        await conn.execute(
+            text(f"ALTER TABLE self_study_quran_learner_links {', '.join(ss_q_alters)}")
+        )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_framework_versions (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              product VARCHAR(32) NOT NULL,
+              version VARCHAR(64) NOT NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'draft',
+              payload_json TEXT NOT NULL,
+              notes TEXT NULL,
+              published_by_user_id INT NULL,
+              published_at DATETIME NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              INDEX ix_ss_framework_product (product)
+            )
+            """
+        )
+    )
 
 
 async def ensure_quran_tables(conn: AsyncConnection) -> None:

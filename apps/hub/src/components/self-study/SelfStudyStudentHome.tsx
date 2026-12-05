@@ -5,6 +5,7 @@ import {
   Calendar,
   CreditCard,
   Lock,
+  Play,
   Sparkles,
   Trophy,
 } from "lucide-react";
@@ -22,6 +23,36 @@ async function ssGet<T>(path: string): Promise<T> {
   if (!res.ok) throw new Error(await res.text());
   return res.json() as Promise<T>;
 }
+
+type TodayPayload = {
+  date: string;
+  is_study_day: boolean;
+  session_minutes: number | null;
+  study_days: string[];
+  empty_reason: string | null;
+  primary: {
+    id: number;
+    session_kind: string;
+    status: string;
+    lesson_id: number | null;
+    estimated_minutes: number;
+    why: string | null;
+    why_ar: string | null;
+    activities: Array<{ lesson_id?: number; title?: string | null; objective_id?: string }>;
+    continue_position: Record<string, unknown> | null;
+    start_path: string | null;
+    action: "start" | "continue";
+  } | null;
+  next_session: {
+    id: number;
+    scheduled_on: string;
+    session_kind: string;
+    estimated_minutes: number;
+    why: string | null;
+    start_path: string | null;
+  } | null;
+  today_sessions: Array<Record<string, unknown>>;
+};
 
 export function SelfStudyStudentHome() {
   const statusQ = useQuery({
@@ -44,6 +75,27 @@ export function SelfStudyStudentHome() {
     enabled: Boolean(statusQ.data?.flags?.module_enabled),
     retry: false,
   });
+  const learnerId = meQ.data?.learner?.id as number | undefined;
+  const ent = meQ.data?.entitlements as
+    | { has_active_subscription?: boolean; arabic_access?: boolean; quran_access?: boolean }
+    | null
+    | undefined;
+  const todayQ = useQuery({
+    queryKey: ["ss-today", learnerId],
+    queryFn: () => ssGet<TodayPayload>(`/learners/${learnerId}/today`),
+    enabled: Boolean(learnerId && ent?.has_active_subscription && ent?.arabic_access),
+    retry: false,
+  });
+  const dailyQ = useQuery({
+    queryKey: ["ss-daily-summary", learnerId],
+    queryFn: () =>
+      ssGet<{
+        combined_study_minutes: number;
+        quran: { bound?: boolean; today?: { sabaq?: string[]; sabqi?: string[]; manzil?: string[] }; estimated_minutes?: number } | null;
+      }>(`/learners/${learnerId}/daily-summary`),
+    enabled: Boolean(learnerId && ent?.has_active_subscription),
+    retry: false,
+  });
 
   if (statusQ.isLoading) {
     return <p className="p-8 text-sm text-muted-foreground">Loading…</p>;
@@ -63,13 +115,11 @@ export function SelfStudyStudentHome() {
   }
 
   const learner = meQ.data?.learner;
-  const ent = meQ.data?.entitlements as
-    | { has_active_subscription?: boolean; arabic_access?: boolean; quran_access?: boolean }
-    | null
-    | undefined;
   const contexts = contextsQ.data?.contexts || [];
   const schoolContexts = contexts.filter((c) => c.kind === "school");
   const ssContexts = contexts.filter((c) => c.kind === "self_study");
+  const today = todayQ.data;
+  const primary = today?.primary;
 
   return (
     <div className="mx-auto max-w-4xl space-y-8 p-6" dir="rtl">
@@ -121,12 +171,108 @@ export function SelfStudyStudentHome() {
           </Button>
         </section>
       ) : (
-        <section className="grid gap-3 sm:grid-cols-2">
-          <DashCard to="/study/library" icon={BookOpen} title="متابعة التعلم" sub="الدروس العربية المعتمدة" />
-          <DashCard to="/study/quran" icon={Sparkles} title="حفظ القرآن" sub={ent.quran_access ? "متاح" : "يتطلب اشتراك قرآن / تفعيل"} />
-          <DashCard to="/study/progress" icon={Trophy} title="التقدم والإنجازات" sub="سجل التعلم الشخصي" />
-          <DashCard to="/study/homework" icon={Calendar} title="الجدول والمراجعات" sub="الحصص الشخصية" />
-        </section>
+        <>
+          <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold">جلسة اليوم</h2>
+              {today?.session_minutes ? (
+                <span className="text-xs text-muted-foreground">≈ {today.session_minutes} دقيقة</span>
+              ) : null}
+            </div>
+
+            {todayQ.isLoading ? (
+              <p className="text-sm text-muted-foreground">جاري تحميل خطة اليوم…</p>
+            ) : primary ? (
+              <div className="space-y-3">
+                <p className="text-sm">
+                  <span className="font-medium">
+                    {primary.session_kind === "review"
+                      ? "مراجعة تراكمية"
+                      : primary.session_kind === "monthly_assessment"
+                        ? "تقييم شهري"
+                        : "درس مجدول"}
+                  </span>
+                  {" · "}
+                  {primary.estimated_minutes} دقيقة
+                </p>
+                {(primary.why_ar || primary.why) && (
+                  <p className="text-sm text-muted-foreground">
+                    لماذا اليوم: {primary.why_ar || primary.why}
+                  </p>
+                )}
+                {primary.activities?.length ? (
+                  <ol className="list-decimal space-y-1 pr-5 text-sm">
+                    {primary.activities.map((a, i) => (
+                      <li key={`${a.lesson_id}-${i}`}>
+                        {a.title || `نشاط ${a.lesson_id}`}
+                        {a.objective_id ? (
+                          <span className="text-xs text-muted-foreground"> · {a.objective_id}</span>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ol>
+                ) : null}
+                {primary.lesson_id ? (
+                  <Button asChild className="gap-2">
+                    <Link to="/study/lesson/$id" params={{ id: String(primary.lesson_id) }}>
+                      <Play className="h-4 w-4" />
+                      {primary.action === "continue" ? "متابعة" : "ابدأ"}
+                    </Link>
+                  </Button>
+                ) : (
+                  <p className="text-sm text-muted-foreground">لا يوجد درس قابل للتشغيل لهذه الجلسة بعد.</p>
+                )}
+              </div>
+            ) : today?.next_session ? (
+              <div className="space-y-2 text-sm">
+                <p className="text-muted-foreground">اليوم ليس يوم دراسة مجدولًا.</p>
+                <p>
+                  الجلسة القادمة: {today.next_session.scheduled_on} · {today.next_session.estimated_minutes} دقيقة
+                  {today.next_session.why ? ` · ${today.next_session.why}` : ""}
+                </p>
+                {today.next_session.start_path && today.next_session.session_kind !== "lesson" ? null : null}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                لا توجد جلسات مجدولة بعد. فعّل المنهج والجدول من لوحة الإدارة أو بعد اكتمال التقييم.
+              </p>
+            )}
+          </section>
+
+          {ent.quran_access ? (
+            <section className="space-y-2 rounded-xl border border-border p-5">
+              <h2 className="text-lg font-semibold">قرآن — جلسة اليوم</h2>
+              {dailyQ.data?.quran?.bound ? (
+                <div className="space-y-1 text-sm text-muted-foreground">
+                  <p>سباق: {(dailyQ.data.quran.today?.sabaq || []).length} · سبقي: {(dailyQ.data.quran.today?.sabqi || []).length} · منزل: {(dailyQ.data.quran.today?.manzil || []).length}</p>
+                  <p>الوقت التقديري: {dailyQ.data.quran.estimated_minutes || 15} دقيقة</p>
+                  <Button asChild variant="outline" className="mt-2">
+                    <Link to="/study/quran">فتح مشغّل القرآن</Link>
+                  </Button>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">اربط برنامج حفظ للدراسة الذاتية من لوحة الإدارة أو مسار التفعيل.</p>
+              )}
+              {typeof dailyQ.data?.combined_study_minutes === "number" ? (
+                <p className="text-xs text-muted-foreground">
+                  إجمالي وقت الدراسة اليوم (عربي + قرآن): {dailyQ.data.combined_study_minutes} دقيقة
+                </p>
+              ) : null}
+            </section>
+          ) : null}
+
+          <section className="grid gap-3 sm:grid-cols-2">
+            <DashCard to="/study/progress" icon={Trophy} title="التقدم" sub="أدلة الإتقان والجلسات المكتملة" />
+            <DashCard
+              to="/study/quran"
+              icon={Sparkles}
+              title="حفظ القرآن"
+              sub={ent.quran_access ? "متاح باشتراكك" : "يتطلب اشتراك قرآن / كامل"}
+            />
+            <DashCard to="/study/homework" icon={Calendar} title="الجدول" sub="المراجعات والتقييمات الشهرية" />
+            <DashCard to="/study/library" icon={BookOpen} title="مكتبة الدروس" sub="مرجع فقط — التعلّم من جلسة اليوم" />
+          </section>
+        </>
       )}
 
       <p className="text-xs text-muted-foreground">

@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from datetime import date, datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -500,6 +501,94 @@ def register(router: APIRouter) -> None:
                 }
             )
         return {"children": children, "count": len(children)}
+
+    @router.get("/parent/children/{learner_id}/guide")
+    async def parent_child_guide(
+        learner_id: int,
+        lang: str = Query(default="en"),
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        """Phase 3: personalised parent guidance + this-week evidence for one linked child."""
+        from datetime import date
+
+        from app.modules.self_study import parent_guide as pguide
+        from app.models.self_study_curriculum import SelfStudySchedule, SelfStudySession
+
+        learner = await ss_access.require_learner_access(
+            db, user, learner_id, need_view_progress=True
+        )
+        # Build today payload inline (same shape as /learners/{id}/today)
+        today = date.today()
+        rows = (
+            await db.execute(
+                select(SelfStudySession)
+                .where(
+                    SelfStudySession.learner_id == learner_id,
+                    SelfStudySession.scheduled_on == today,
+                    SelfStudySession.status.in_(["upcoming", "in_progress"]),
+                )
+                .order_by(SelfStudySession.sequence_index, SelfStudySession.id)
+            )
+        ).scalars().all()
+        sched = (
+            await db.execute(select(SelfStudySchedule).where(SelfStudySchedule.learner_id == learner_id))
+        ).scalar_one_or_none()
+        next_upcoming = (
+            await db.execute(
+                select(SelfStudySession)
+                .where(
+                    SelfStudySession.learner_id == learner_id,
+                    SelfStudySession.status.in_(["upcoming", "in_progress"]),
+                    SelfStudySession.scheduled_on > today,
+                )
+                .order_by(SelfStudySession.scheduled_on, SelfStudySession.id)
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+
+        def _ser(s: SelfStudySession) -> dict:
+            obj = json.loads(s.objectives_json or "{}")
+            return {
+                "id": s.id,
+                "scheduled_on": s.scheduled_on.isoformat(),
+                "session_kind": s.session_kind,
+                "status": s.status,
+                "lesson_id": s.lesson_id,
+                "estimated_minutes": obj.get("estimated_minutes")
+                or (sched.session_minutes if sched else 20),
+                "why": obj.get("why") or obj.get("type"),
+                "why_ar": obj.get("why_ar"),
+                "activities": obj.get("activities")
+                or [{"lesson_id": lid} for lid in (obj.get("lesson_ids") or [])],
+            }
+
+        today_payload = {
+            "date": today.isoformat(),
+            "is_study_day": bool(rows),
+            "primary": _ser(rows[0]) if rows else None,
+            "next_session": _ser(next_upcoming) if next_upcoming and not rows else None,
+            "session_minutes": sched.session_minutes if sched else None,
+        }
+        return await pguide.parent_child_overview(
+            db, learner, today_payload=today_payload, lang=lang if lang in ("ar", "en") else "en"
+        )
+
+    @router.get("/parent/children/{learner_id}/weekly-report")
+    async def parent_weekly_report(
+        learner_id: int,
+        lang: str = Query(default="en"),
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        from app.modules.self_study import parent_guide as pguide
+
+        learner = await ss_access.require_learner_access(
+            db, user, learner_id, need_view_progress=True
+        )
+        return await pguide.build_weekly_report(
+            db, learner, lang=lang if lang in ("ar", "en") else "en"
+        )
 
     @router.delete("/parent-links/{link_id}")
     async def revoke_parent_link(

@@ -23,6 +23,29 @@ type MeResponse = {
   } | null;
 };
 
+type TodayPayload = {
+  date: string;
+  is_study_day: boolean;
+  session_minutes: number | null;
+  empty_reason: string | null;
+  primary: {
+    id: number;
+    session_kind: string;
+    status: string;
+    lesson_id: number | null;
+    estimated_minutes: number;
+    why: string | null;
+    why_ar: string | null;
+    activities: Array<{ lesson_id?: number; title?: string | null }>;
+    action: "start" | "continue";
+  } | null;
+  next_session: {
+    scheduled_on: string;
+    estimated_minutes: number;
+    why: string | null;
+  } | null;
+};
+
 type TabId = "home" | "learn" | "practice" | "progress" | "account";
 
 const TABS: Array<{ id: TabId; label: string }> = [
@@ -45,6 +68,7 @@ export function SelfStudyHomePanel() {
   const [error, setError] = useState<string | null>(null);
   const [me, setMe] = useState<MeResponse | null>(null);
   const [contexts, setContexts] = useState<ContextsResponse["contexts"]>([]);
+  const [today, setToday] = useState<TodayPayload | null>(null);
   const [tab, setTab] = useState<TabId>("home");
 
   useEffect(() => {
@@ -58,6 +82,14 @@ export function SelfStudyHomePanel() {
         if (cancelled) return;
         setContexts(ctx.contexts || []);
         setMe(mine);
+        if (mine.learner?.id && mine.entitlements?.has_active_subscription && mine.entitlements?.arabic_access) {
+          try {
+            const t = await api<TodayPayload>(`/modules/self_study/learners/${mine.learner.id}/today`);
+            if (!cancelled) setToday(t);
+          } catch {
+            if (!cancelled) setToday(null);
+          }
+        }
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : "Unavailable");
       } finally {
@@ -90,6 +122,7 @@ export function SelfStudyHomePanel() {
   const ss = contexts.filter((c) => c.kind === "self_study");
   const subscribed = Boolean(me?.entitlements?.has_active_subscription);
   const learner = me?.learner;
+  const primary = today?.primary;
 
   return (
     <View style={styles.pad}>
@@ -147,20 +180,48 @@ export function SelfStudyHomePanel() {
               <Text style={{ color: colors.muted, marginTop: 4 }}>
                 No active subscription. Plans are shown after assessment; live checkout stays disabled until approval.
               </Text>
-              <Text style={{ color: colors.muted, marginTop: 8 }}>Continue Learning · Today&apos;s session · Daily goal</Text>
             </View>
           ) : (
             <View style={[styles.card, { borderColor: colors.border }]}>
-              <Text style={[styles.cardTitle, { color: colors.text }]}>Continue Learning</Text>
-              <Text style={{ color: colors.muted, marginTop: 4 }}>
-                Today&apos;s scheduled session and daily goal sync from the web study home.
-              </Text>
-              <Pressable
-                style={[styles.cta, { backgroundColor: colors.brand }]}
-                onPress={() => void Linking.openURL(`${hubBase()}/study/`)}
-              >
-                <Text style={styles.ctaText}>Open study home</Text>
-              </Pressable>
+              <Text style={[styles.cardTitle, { color: colors.text }]}>Today&apos;s session</Text>
+              {primary ? (
+                <>
+                  <Text style={{ color: colors.muted, marginTop: 6 }}>
+                    {primary.session_kind} · {primary.estimated_minutes} min
+                  </Text>
+                  {(primary.why_ar || primary.why) ? (
+                    <Text style={{ color: colors.muted, marginTop: 4 }}>
+                      Why: {primary.why_ar || primary.why}
+                    </Text>
+                  ) : null}
+                  {(primary.activities || []).slice(0, 4).map((a, i) => (
+                    <Text key={i} style={{ color: colors.text, marginTop: 4 }}>
+                      {i + 1}. {a.title || `Lesson ${a.lesson_id}`}
+                    </Text>
+                  ))}
+                  {primary.lesson_id ? (
+                    <Pressable
+                      style={[styles.cta, { backgroundColor: colors.brand }]}
+                      onPress={() =>
+                        void Linking.openURL(`${hubBase()}/study/lesson/${primary.lesson_id}`)
+                      }
+                    >
+                      <Text style={styles.ctaText}>
+                        {primary.action === "continue" ? "Continue" : "Start"}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </>
+              ) : today?.next_session ? (
+                <Text style={{ color: colors.muted, marginTop: 6 }}>
+                  Not a study day. Next: {today.next_session.scheduled_on} ·{" "}
+                  {today.next_session.estimated_minutes} min
+                </Text>
+              ) : (
+                <Text style={{ color: colors.muted, marginTop: 6 }}>
+                  No scheduled session yet. Curriculum must be activated first.
+                </Text>
+              )}
             </View>
           )}
         </View>
@@ -170,14 +231,23 @@ export function SelfStudyHomePanel() {
         <View style={[styles.card, { borderColor: colors.border }]}>
           <Text style={[styles.cardTitle, { color: colors.text }]}>Learn</Text>
           <Text style={{ color: colors.muted, marginTop: 4 }}>
-            Arabic and Quran cards reuse the approved web lesson engine. Interactive player opens in study home.
+            Follow Today&apos;s session — not the general library browse path.
           </Text>
-          <Pressable
-            style={[styles.cta, { backgroundColor: colors.brand }]}
-            onPress={() => void Linking.openURL(`${hubBase()}/study/`)}
-          >
-            <Text style={styles.ctaText}>Open lessons</Text>
-          </Pressable>
+          {primary?.lesson_id ? (
+            <Pressable
+              style={[styles.cta, { backgroundColor: colors.brand }]}
+              onPress={() => void Linking.openURL(`${hubBase()}/study/lesson/${primary.lesson_id}`)}
+            >
+              <Text style={styles.ctaText}>Open today&apos;s lesson</Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              style={[styles.cta, { backgroundColor: colors.brand }]}
+              onPress={() => void Linking.openURL(`${hubBase()}/study/`)}
+            >
+              <Text style={styles.ctaText}>Open study home</Text>
+            </Pressable>
+          )}
         </View>
       ) : null}
 
@@ -185,7 +255,7 @@ export function SelfStudyHomePanel() {
         <View style={[styles.card, { borderColor: colors.border }]}>
           <Text style={[styles.cardTitle, { color: colors.text }]}>Practice</Text>
           <Text style={{ color: colors.muted, marginTop: 4 }}>
-            Games, assessments and Quran revision reuse existing Study / Quran Foundation surfaces.
+            Reviews and monthly checks come from scheduled Self Study sessions covering studied material only.
           </Text>
           <Pressable
             style={[styles.cta, { backgroundColor: colors.brand }]}
@@ -219,13 +289,6 @@ export function SelfStudyHomePanel() {
           <Text style={{ color: colors.muted, marginTop: 4 }}>
             Independent learners are not forced to connect to a school. Subscriptions stay learner-scoped.
           </Text>
-          {subscribed ? (
-            <Text style={{ color: colors.muted, marginTop: 8 }}>Active Self Study subscription.</Text>
-          ) : (
-            <Text style={{ color: colors.muted, marginTop: 8 }}>
-              No paid plan active. Mobile IAP remains behind a feature flag.
-            </Text>
-          )}
         </View>
       ) : null}
     </View>
@@ -234,13 +297,13 @@ export function SelfStudyHomePanel() {
 
 const styles = StyleSheet.create({
   pad: { padding: 16 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
+  center: { padding: 24, alignItems: "center" },
   title: { fontSize: 22, fontWeight: "700" },
-  tabs: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 14 },
-  tab: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
-  tabLabel: { fontSize: 12, fontWeight: "600" },
-  card: { marginTop: 16, borderWidth: 1, borderRadius: 12, padding: 14 },
-  cardTitle: { fontSize: 16, fontWeight: "600" },
+  tabs: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 14, marginBottom: 10 },
+  tab: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8 },
+  tabLabel: { fontSize: 13, fontWeight: "600" },
+  card: { borderWidth: 1, borderRadius: 12, padding: 14, marginTop: 10 },
+  cardTitle: { fontSize: 16, fontWeight: "700" },
   cta: { marginTop: 12, borderRadius: 10, paddingVertical: 12, alignItems: "center" },
   ctaText: { color: "#fff", fontWeight: "700" },
 });
