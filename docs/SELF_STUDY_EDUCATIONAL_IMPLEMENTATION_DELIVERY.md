@@ -105,4 +105,4 @@ Starting band: `foundation_2` · skills sequenced: `letters`, `letter_sounds` ·
 ## Final GitHub
 
 - Branch: `feat/arabic-library-run-01`
-- Commit: *(filled after commit)*
+- Commit: `b32bd19c972c22533cc846ffcbf1e32316dbb3ad` — Implement owner-approved Self Study educational phases 0–6 (D1–D8).
