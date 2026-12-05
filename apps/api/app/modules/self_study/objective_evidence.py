@@ -118,8 +118,13 @@ async def record_validated_attempt(
     evidence_type: str,
     extra: dict[str, Any] | None = None,
     allow_client_unverified: bool = False,
+    idempotency_key: str | None = None,
 ) -> SelfStudyObjectiveEvidence | None:
-    """Record an attempt only for known objectives and allowed evidence types."""
+    """Record an attempt only for known objectives and allowed evidence types.
+
+    When ``idempotency_key`` is provided, a second call with the same key does not
+    inflate correct/total/occasions (prevents repeated submissions).
+    """
     obj = ograph.get_objective(objective_id)
     if obj is None:
         return None
@@ -152,13 +157,26 @@ async def record_validated_attempt(
         )
         db.add(row)
 
+    prev = _parse_last(row)
+    seen_keys = list(prev.get("idempotency_keys") or [])
+    if idempotency_key and idempotency_key in seen_keys:
+        # Already applied — do not inflate
+        await db.flush()
+        return row
+
     # Client-unverified: store marker only — do not inflate mastery counters
     if provenance == PROVENANCE_CLIENT_UNVERIFIED:
-        prev = _parse_last(row)
         reports = list(prev.get("unverified_reports") or [])
         reports.append({"correct": int(correct), "total": int(total), "extra": extra or {}})
+        if idempotency_key:
+            seen_keys = (seen_keys + [idempotency_key])[-50:]
         row.last_result_json = json.dumps(
-            {**prev, "unverified_reports": reports[-20:], "note": "client_scores_not_verified"},
+            {
+                **prev,
+                "unverified_reports": reports[-20:],
+                "idempotency_keys": seen_keys,
+                "note": "client_scores_not_verified",
+            },
             ensure_ascii=False,
         )
         if row.status not in ("mastered",):
@@ -178,12 +196,15 @@ async def record_validated_attempt(
     row.total = int(row.total or 0) + max(0, int(total))
     row.occasions = int(row.occasions or 0) + 1
     row.provenance = provenance
+    if idempotency_key:
+        seen_keys = (seen_keys + [idempotency_key])[-50:]
     row.last_result_json = json.dumps(
         {
             "correct": int(correct),
             "total": int(total),
             "evidence_type": evidence_type,
             "extra": extra or {},
+            "idempotency_keys": seen_keys,
         },
         ensure_ascii=False,
     )

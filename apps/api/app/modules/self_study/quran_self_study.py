@@ -84,6 +84,12 @@ async def ensure_programme_binding(
             link.unverified_priors_json = json.dumps(priors, ensure_ascii=False)
             await _replace_priors_unverified(db, prog.id, priors)
         await db.flush()
+        from app.modules.quran import revision_engine as engine
+
+        keys = await engine.expand_goal_verse_keys(db, prog)
+        await ensure_ss_learning_cards(
+            db, learner_id=learner.id, programme_id=prog.id, verse_keys=keys
+        )
         await ensure_ss_prior_baseline(db, link)
         return link, prog
 
@@ -110,8 +116,7 @@ async def ensure_programme_binding(
     from app.modules.quran import revision_engine as engine
 
     keys = await engine.expand_goal_verse_keys(db, prog)
-    await engine.ensure_learning_cards(db, user_id=learner.user_id, verse_keys=keys)
-
+    # Learner-scoped SS cards only — do not seed shared user QuranAyahMastery for SS scheduling
     link = SelfStudyQuranLearnerLink(
         learner_id=learner.id,
         quran_programme_id=prog.id,
@@ -122,6 +127,9 @@ async def ensure_programme_binding(
     )
     db.add(link)
     await db.flush()
+    await ensure_ss_learning_cards(
+        db, learner_id=learner.id, programme_id=prog.id, verse_keys=keys
+    )
     await ensure_ss_prior_baseline(db, link)
     return link, prog
 
@@ -166,6 +174,205 @@ def label_today_payload(payload: dict[str, Any], *, pathway: str | None) -> dict
     }
 
 
+def _ss_interval_days(row: SelfStudyQuranEvidence) -> int:
+    try:
+        meta = json.loads(row.last_result_json or "{}")
+    except json.JSONDecodeError:
+        meta = {}
+    try:
+        return int(meta.get("interval_days") or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _aware(dt: datetime | None) -> datetime | None:
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
+def _set_ss_interval(row: SelfStudyQuranEvidence, interval_days: int, *, extra: dict[str, Any] | None = None) -> None:
+    try:
+        meta = json.loads(row.last_result_json or "{}")
+    except json.JSONDecodeError:
+        meta = {}
+    if not isinstance(meta, dict):
+        meta = {}
+    meta["interval_days"] = int(interval_days)
+    if extra:
+        meta.update(extra)
+    row.last_result_json = json.dumps(meta, ensure_ascii=False)
+
+
+async def ensure_ss_learning_cards(
+    db: AsyncSession,
+    *,
+    learner_id: int,
+    programme_id: int,
+    verse_keys: list[str],
+) -> int:
+    """Ensure Self Study evidence rows exist for goal verses (learner-scoped only)."""
+    created = 0
+    for vk in verse_keys:
+        ch_s, vs_s = vk.split(":", 1)
+        row = (
+            await db.execute(
+                select(SelfStudyQuranEvidence).where(
+                    SelfStudyQuranEvidence.learner_id == learner_id,
+                    SelfStudyQuranEvidence.verse_key == vk,
+                )
+            )
+        ).scalar_one_or_none()
+        if row is None:
+            row = SelfStudyQuranEvidence(
+                learner_id=learner_id,
+                quran_programme_id=programme_id,
+                verse_key=vk,
+                chapter_number=int(ch_s),
+                verse_number=int(vs_s),
+                status="learning",
+                provenance="ss_goal_seed",
+                verified=False,
+                occasions=0,
+            )
+            _set_ss_interval(row, 0)
+            db.add(row)
+            created += 1
+    await db.flush()
+    return created
+
+
+async def build_ss_today_from_evidence(
+    db: AsyncSession,
+    *,
+    learner: SelfStudyLearner,
+    programme: QuranProgramme,
+    link: SelfStudyQuranLearnerLink,
+) -> dict[str, Any]:
+    """Build Today using Self Study learner evidence + existing SRS interval rules.
+
+    Does not read QuranAyahMastery (personal/school/tutor). Reuses revision_engine
+    interval helpers and memorisation defaults only.
+    """
+    from app.modules.quran import memorisation_defaults as mem_defaults
+    from app.modules.quran import revision_engine as engine
+
+    defaults = await mem_defaults.get_defaults(db)
+    intervals = list(defaults.get("intervals_days") or [1, 3, 7, 14, 30])
+    day = datetime.now(timezone.utc).date()
+    now = datetime.now(timezone.utc)
+
+    goal_keys = await engine.expand_goal_verse_keys(db, programme)
+    await ensure_ss_learning_cards(
+        db, learner_id=learner.id, programme_id=programme.id, verse_keys=goal_keys
+    )
+    await ensure_ss_prior_baseline(db, link)
+
+    ss_ev = await load_ss_quran_evidence(db, learner.id)
+    by_key = {e.verse_key: e for e in ss_ev}
+    goal_set = set(goal_keys)
+
+    baseline: list[SelfStudyQuranEvidence] = []
+    overdue: list[SelfStudyQuranEvidence] = []
+    relearn: list[SelfStudyQuranEvidence] = []
+    recent_due: list[SelfStudyQuranEvidence] = []
+    older_due: list[SelfStudyQuranEvidence] = []
+    fresh: list[SelfStudyQuranEvidence] = []
+
+    # Baseline priors may sit outside the current goal range (e.g. Al-Fatiha on Juz Amma)
+    for e in ss_ev:
+        if e.status in ("unverified_prior", "baseline_due") and not e.verified:
+            baseline.append(e)
+
+    for vk in goal_keys:
+        e = by_key.get(vk)
+        if e is None:
+            continue
+        if e.status in ("unverified_prior", "baseline_due"):
+            continue
+        interval = _ss_interval_days(e)
+        if e.status in ("needs_relearning",):
+            relearn.append(e)
+        elif e.status == "learning" and not e.last_result and interval <= 0 and not e.verified:
+            fresh.append(e)
+        elif e.status == "needs_revision" or (
+            _aware(e.due_at) and _aware(e.due_at) <= now and e.status in ("recent", "needs_revision")
+        ):
+            recent_due.append(e)
+        elif _aware(e.due_at) and _aware(e.due_at) <= now and e.status in ("older", "mastered_verified"):
+            older_due.append(e)
+        elif _aware(e.due_at) and _aware(e.due_at) <= now:
+            overdue.append(e)
+        elif e.status == "learning" and not e.verified and interval <= 0:
+            fresh.append(e)
+
+    def due_key(e: SelfStudyQuranEvidence):
+        return _aware(e.due_at) or now
+
+    baseline.sort(key=due_key)
+    overdue.sort(key=due_key)
+    relearn.sort(key=due_key)
+    recent_due.sort(key=due_key)
+    older_due.sort(key=due_key)
+    fresh.sort(key=lambda e: (e.chapter_number, e.verse_number))
+
+    due_count = len(overdue) + len(relearn) + len(recent_due) + len(older_due) + len(baseline)
+    new_limit = int(programme.new_limit or defaults["new_limit"])
+    if due_count >= new_limit * 2:
+        new_limit = max(1, new_limit // 2)
+    if relearn:
+        new_limit = max(0, new_limit // 2)
+    if link.readiness_pathway == "arabic_readiness_first":
+        new_limit = 0
+
+    budget = max(20, int(programme.session_minutes or defaults["session_minutes"]) * 12)
+    selected: list[tuple[str, str]] = []
+    used = 0
+
+    def take(bucket: str, items: list[SelfStudyQuranEvidence], limit: int | None = None):
+        nonlocal used
+        n = 0
+        for e in items:
+            if limit is not None and n >= limit:
+                break
+            if any(vk == e.verse_key for _, vk in selected):
+                continue
+            if e.verse_key not in goal_set and bucket != "baseline":
+                continue
+            w = 8
+            if used + w > budget and selected:
+                break
+            selected.append((bucket, e.verse_key))
+            used += w
+            n += 1
+
+    take("baseline", baseline, 20)
+    take("overdue", overdue + relearn)
+    take("recent", recent_due)
+    take("older", older_due)
+    take("new", fresh, new_limit)
+
+    keys = [vk for _, vk in selected]
+    weights = await engine.word_weights(db, keys)
+    raw = {
+        "scheduled_on": day.isoformat(),
+        "new": [vk for b, vk in selected if b == "new"],
+        "recent": [vk for b, vk in selected if b in ("recent", "overdue")],
+        "older": [vk for b, vk in selected if b == "older"],
+        "overdue": [vk for b, vk in selected if b == "overdue"],
+        "baseline_revision": [vk for b, vk in selected if b == "baseline"],
+        "all": keys,
+        "weights": weights,
+        "new_limit_applied": new_limit,
+        "budget_words": budget,
+        "intervals_days": intervals,
+        "evidence_source": "self_study_quran_evidence",
+    }
+    return raw
+
+
 async def build_ss_quran_today(
     db: AsyncSession, learner: SelfStudyLearner
 ) -> dict[str, Any]:
@@ -183,27 +390,18 @@ async def build_ss_quran_today(
     if prog is None:
         raise HTTPException(status_code=500, detail="Linked Quran programme missing")
 
-    from app.modules.quran import revision_engine as engine
-
-    # Re-load to avoid async lazy-load / MissingGreenlet on server_default columns
-    prog = await db.get(QuranProgramme, link.quran_programme_id)
-    if prog is None:
-        raise HTTPException(status_code=500, detail="Linked Quran programme missing")
-    await ensure_ss_prior_baseline(db, link)
-    raw = await engine.build_today_payload(db, user_id=learner.user_id, programme=prog)
+    raw = await build_ss_today_from_evidence(db, learner=learner, programme=prog, link=link)
     today = label_today_payload(raw, pathway=link.readiness_pathway)
-    # Overlay learner-scoped SS evidence (never mix personal/school mastery as verified SS)
-    ss_ev = await load_ss_quran_evidence(db, learner.id)
-    baseline = [e for e in ss_ev if e.status in ("unverified_prior", "baseline_due")]
-    today["baseline_revision"] = [e.verse_key for e in baseline[:20]]
+    today["baseline_revision"] = raw.get("baseline_revision") or []
     today["steps"] = build_hifz_steps(today)
     today["isolation"] = {
         "learner_id": learner.id,
         "programme_id": prog.id,
         "evidence_scope": "self_study_quran_evidence",
-        "engine_user_id": learner.user_id,
-        "note": "Verified SS status comes from self_study_quran_evidence only.",
+        "scheduling_source": "self_study_quran_evidence",
+        "note": "New memorisation, due intervals and retention use Self Study learner evidence only — not personal/school/tutor mastery.",
     }
+    ss_ev = await load_ss_quran_evidence(db, learner.id)
     unverified = []
     try:
         unverified = json.loads(link.unverified_priors_json or "[]")
@@ -397,7 +595,8 @@ async def ensure_ss_prior_baseline(db: AsyncSession, link: SelfStudyQuranLearner
                 provenance="unverified_prior",
                 verified=False,
             )
-            if row.status in ("unverified_prior", "baseline_due") and not row.verified:
+            # Upgrade goal-seeded / learning rows that match unverified priors
+            if not row.verified and row.status not in ("mastered_verified", "recent", "older"):
                 row.status = "baseline_due"
                 row.provenance = "unverified_prior"
                 row.verified = False
@@ -442,7 +641,14 @@ async def record_ss_quran_attempt(
     result: str,
     self_reported: bool = False,
 ) -> dict[str, Any]:
-    """Record SS-scoped evidence. Self-reported practice is never verified mastery/Tajweed."""
+    """Record SS-scoped evidence and advance learner-scoped SRS schedule.
+
+    Reuses revision_engine interval helpers. Never writes QuranAyahMastery.
+    Self-reported practice is never verified mastery/Tajweed.
+    """
+    from app.modules.quran import memorisation_defaults as mem_defaults
+    from app.modules.quran.revision_engine import _next_interval, _status_for_result
+
     await require_ss_quran_entitlement(db, learner.id)
     link = await get_link(db, learner.id)
     if link is None:
@@ -453,44 +659,94 @@ async def record_ss_quran_attempt(
         programme_id=link.quran_programme_id,
         verse_key=verse_key,
     )
+    now = datetime.now(timezone.utc)
+    defaults = await mem_defaults.get_defaults(db)
+    intervals = list(defaults.get("intervals_days") or [1, 3, 7, 14, 30])
+    before_interval = _ss_interval_days(row)
+
     row.occasions = int(row.occasions or 0) + 1
     row.last_result = result
-    row.last_result_json = json.dumps(
-        {
-            "phase": phase,
-            "result": result,
-            "self_reported": self_reported,
-            "at": datetime.now(timezone.utc).isoformat(),
-        },
-        ensure_ascii=False,
-    )
+
     if self_reported or phase != "self_check":
         row.verified = False
         if row.status not in ("mastered_verified",):
-            row.status = "learning"
+            # Keep baseline_due until a verified self-check clears it
+            if row.status not in ("baseline_due", "unverified_prior"):
+                row.status = "learning"
             row.provenance = "ss_self_reported" if self_reported else "ss_activity"
+        _set_ss_interval(
+            row,
+            before_interval,
+            extra={
+                "phase": phase,
+                "result": result,
+                "self_reported": self_reported,
+                "at": now.isoformat(),
+            },
+        )
     else:
-        # Self-check after guided phases — still not Tajweed certification
+        # Map learner result onto revision engine result vocabulary
         if result in ("remembered", "mastered", "pass"):
-            row.status = "mastered_verified"
+            eng_result = "mastered"
+        elif result in ("needs_relearning", "forgot", "fail"):
+            eng_result = "needs_relearning"
+        elif result in ("needs_revision", "weak"):
+            eng_result = "needs_revision"
+        else:
+            eng_result = "needs_revision"
+
+        after_interval = _next_interval(intervals, before_interval, eng_result)
+        engine_status = _status_for_result(eng_result, after_interval, intervals)
+        due_after = now + timedelta(days=after_interval)
+
+        if eng_result == "mastered":
+            row.status = "mastered_verified" if after_interval >= (intervals[-1] if intervals else 30) else (
+                "older" if engine_status == "older" else "recent"
+            )
+            if after_interval >= (intervals[-1] if intervals else 30):
+                row.status = "mastered_verified"
+            elif engine_status == "older":
+                row.status = "older"
+            else:
+                row.status = "recent"
             row.verified = True
             row.provenance = "ss_self_check_verified"
-            row.due_at = datetime.now(timezone.utc) + timedelta(days=3)
-        elif result in ("needs_revision", "weak"):
+        elif eng_result == "needs_relearning":
+            row.status = "needs_relearning"
+            row.verified = False
+            row.provenance = "ss_self_check"
+            due_after = now + timedelta(hours=12)
+        else:
             row.status = "needs_revision"
             row.verified = False
-            row.due_at = datetime.now(timezone.utc)
-        else:
-            row.status = "learning"
-            row.verified = False
+            row.provenance = "ss_self_check"
+
+        row.due_at = due_after
+        _set_ss_interval(
+            row,
+            after_interval if eng_result != "needs_relearning" else intervals[0],
+            extra={
+                "phase": phase,
+                "result": result,
+                "engine_result": eng_result,
+                "engine_status": engine_status,
+                "interval_before": before_interval,
+                "self_reported": False,
+                "at": now.isoformat(),
+            },
+        )
+
     await db.flush()
     return {
         "verse_key": verse_key,
         "status": row.status,
         "verified": row.verified,
         "occasions": row.occasions,
+        "due_at": row.due_at.isoformat() if row.due_at else None,
+        "interval_days": _ss_interval_days(row),
         "tajweed_certified": False,
         "provenance": row.provenance,
+        "schedule_scope": "self_study_quran_evidence",
     }
 
 

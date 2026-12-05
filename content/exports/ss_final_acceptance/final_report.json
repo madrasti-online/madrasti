@@ -1,0 +1,156 @@
+{
+  "generated_at": "2026-12-05T07:18:18.263374+00:00",
+  "paid_checkout_enabled": false,
+  "accounts": {
+    "parent": "ss-parent-545b05@accept.madrasti.online",
+    "arabic": "ss-arabic-545b05@accept.madrasti.online",
+    "quran": "ss-quran-545b05@accept.madrasti.online",
+    "complete_a": "ss-complete-a-545b05@accept.madrasti.online",
+    "complete_b": "ss-complete-b-545b05@accept.madrasti.online",
+    "password": "SsAccept2026!"
+  },
+  "foundation_objectives": [
+    {
+      "objective_id": "OBJ-VOW-SHORT-F1",
+      "skill": "vowels",
+      "band": "foundation_1",
+      "title_en": "Identify short vowel marks (fatha, kasra, damma)",
+      "mapped_count": 1,
+      "suitable_count": 1,
+      "coverage": "ok",
+      "mappings": [
+        {
+          "entry_id": 369,
+          "lesson_id": 20,
+          "external_id": "MAD-AR-0004",
+          "title": "الحركات القصيرة",
+          "map_skill_id": "vowels",
+          "suitable": true,
+          "issues": [],
+          "activity_types": [
+            "matching",
+            "multiple_choice"
+          ],
+          "approval_status": "fixture"
+        }
+      ],
+      "gap": null
+    },
+    {
+      "objective_id": "OBJ-VOW-BLEND-F2",
+      "skill": "vowels",
+      "band": "foundation_2",
+      "title_en": "Blend letter + short vowel into syllables",
+      "mapped_count": 1,
+      "suitable_count": 1,
+      "coverage": "ok",
+      "mappings": [
+        {
+          "entry_id": 369,
+          "lesson_id": 20,
+          "external_id": "MAD-AR-0004",
+          "title": "الحركات القصيرة",
+          "map_skill_id": "vowels",
+          "suitable": true,
+          "issues": [],
+          "activity_types": [
+            "matching",
+            "multiple_choice"
+          ],
+          "approval_status": "fixture"
+        }
+      ],
+      "gap": null
+    },
+    {
+      "objective_id": "OBJ-DEC-WORD-F2",
+      "skill": "word_decoding",
+      "band": "foundation_2",
+      "title_en": "Decode familiar vowelled words",
+      "mapped_count": 1,
+      "suitable_count": 1,
+      "coverage": "ok",
+      "mappings": [
+        {
+          "entry_id": 370,
+          "lesson_id": 23,
+          "external_id": "MAD-AR-0007",
+          "title": "تركيب كلمات من الحروف",
+          "map_skill_id": "word_decoding",
+          "suitable": true,
+          "issues": [],
+          "activity_types": [
+            "letter_order"
+          ],
+          "approval_status": "fixture"
+        }
+      ],
+      "gap": null
+    }
+  ],
+  "educational_report": {
+    "resolved_by_remap": [
+      {
+        "objective_id": "OBJ-VOW-SHORT-F1",
+        "lesson_external_id": "MAD-AR-0004",
+        "rationale": "Lesson title and activities identify fatha/kasra/damma marks."
+      },
+      {
+        "objective_id": "OBJ-VOW-BLEND-F2",
+        "lesson_external_id": "MAD-AR-0004",
+        "rationale": "Activities require selecting open/closed/kasra letter forms (بَ/بُ/بِ) — letter+vowel blending."
+      },
+      {
+        "objective_id": "OBJ-DEC-WORD-F2",
+        "lesson_external_id": "MAD-AR-0007",
+        "rationale": "Five letter_order activities build familiar words from letters."
+      }
+    ],
+    "still_missing": []
+  },
+  "quran_learner_26_evidence_sample": [
+    {
+      "learner_id": 26,
+      "verse_key": "1:1",
+      "status": "baseline_due",
+      "verified": 0,
+      "due_at": "2026-12-05 07:17:54"
+    },
+    {
+      "learner_id": 26,
+      "verse_key": "1:2",
+      "status": "baseline_due",
+      "verified": 0,
+      "due_at": "2026-12-05 07:17:54"
+    },
+    {
+      "learner_id": 26,
+      "verse_key": "1:3",
+      "status": "baseline_due",
+      "verified": 0,
+      "due_at": "2026-12-05 07:17:54"
+    },
+    {
+      "learner_id": 26,
+      "verse_key": "78:1",
+      "status": "recent",
+      "verified": 1,
+      "due_at": "2026-12-06 07:13:11"
+    },
+    {
+      "learner_id": 26,
+      "verse_key": "78:2",
+      "status": "learning",
+      "verified": 0,
+      "due_at": null
+    }
+  ],
+  "mobile_note": "Session start_path / player_path are web Study deep-links (/study/lesson/... and /study/quran?...). Not a native mobile activity runner.",
+  "school_tutor_regression": "Study module routes remain mounted; Self Study uses isolated evidence tables. QuranAyahMastery is not used for SS Today scheduling.",
+  "acceptance_suite": "scripts/test_self_study_acceptance.py ALL PASS",
+  "hardening_suite": "scripts/test_self_study_hardening.py ALL PASS",
+  "screenshots": [
+    "Arabic Today dashboard (browser)",
+    "Arabic session deep-link /study/lesson/17?from=self_study&ss_session=113 (web player path)"
+  ]
+}

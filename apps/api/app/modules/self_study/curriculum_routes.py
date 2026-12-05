@@ -67,6 +67,7 @@ class SessionProgressBody(BaseModel):
 class SessionStepBody(BaseModel):
     step_key: str
     activity_score: dict | None = None
+    answers: dict | None = None
 
 
 class QuranAttemptBody(BaseModel):
@@ -252,6 +253,23 @@ def register_curriculum_routes(router: APIRouter) -> None:
         return await skill_map_batch.list_skill_map(
             db, approval_status=approval_status, skill_id=skill_id, limit=limit, offset=offset
         )
+
+    @router.post("/admin/skill-map/repair-foundation-objectives")
+    async def admin_repair_foundation_objectives(
+        user: User = Depends(ss_access.require_self_study_admin),
+        db: AsyncSession = Depends(get_db),
+        dry_run: bool = Query(default=True),
+    ):
+        """Remap MAD-AR-0004→vowels and MAD-AR-0007→word_decoding (fixture). No lesson edits."""
+        from app.modules.self_study import foundation_mapping_repair as fmr
+
+        out = await fmr.apply_foundation_mapping_repairs(
+            db, admin_user_id=user.id, dry_run=dry_run
+        )
+        out["educational_report"] = fmr.educational_spec_report()
+        if not dry_run:
+            await db.commit()
+        return out
 
     @router.get("/admin/skill-map/coverage")
     async def admin_skill_map_coverage(
@@ -778,7 +796,12 @@ def register_curriculum_routes(router: APIRouter) -> None:
             raise HTTPException(status_code=404, detail="Session not found")
         learner = await ss_access.require_learner_access(db, user, sess.learner_id)
         result = await runner.complete_step(
-            db, sess, learner, step_key=body.step_key, activity_score=body.activity_score
+            db,
+            sess,
+            learner,
+            step_key=body.step_key,
+            activity_score=body.activity_score,
+            answers=body.answers,
         )
         if result.get("session_complete"):
             await _ce.complete_session(db, sess, continue_position=result.get("continue_position"))
