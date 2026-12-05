@@ -1,5 +1,10 @@
 # Self Study Curriculum Engine — Implementation Audit
 
+> **HISTORICAL.** This audit described the pre-fix engine (empty Skills Map / goals-only selection).  
+> Current behaviour and live test outputs: `docs/SELF_STUDY_CURRICULUM_ENGINE_DELIVERY.md`.  
+> Educational source of truth and forward plan: `docs/SELF_STUDY_EDUCATIONAL_IMPLEMENTATION_PLAN.md`  
+> plus `docs/ARABIC_SELF_STUDY_EDUCATIONAL_FRAMEWORK.md` and `docs/QURAN_SELF_STUDY_EDUCATIONAL_FRAMEWORK.md`.
+
 Date: 2026-12-05  
 Scope: **Read-only** audit of code + live DB. No curriculum logic changed for this report.  
 Environment audited: production DB on `/www/madrasti` via `scripts/_audit_curriculum_engine.py`.
