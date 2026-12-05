@@ -173,3 +173,31 @@ class SelfStudyFrameworkVersion(Base):
     published_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SelfStudyQuranEvidence(Base):
+    """Learner-scoped Quran evidence for Self Study — isolated from personal/school mastery."""
+
+    __tablename__ = "self_study_quran_evidence"
+    __table_args__ = (
+        UniqueConstraint("learner_id", "verse_key", name="uq_ss_quran_evidence_learner_verse"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    learner_id: Mapped[int] = mapped_column(ForeignKey("self_study_learners.id"), index=True)
+    quran_programme_id: Mapped[int] = mapped_column(Integer, index=True)
+    verse_key: Mapped[str] = mapped_column(String(16), index=True)
+    chapter_number: Mapped[int] = mapped_column(Integer)
+    verse_number: Mapped[int] = mapped_column(Integer)
+    # unverified_prior|baseline_due|learning|recent|older|mastered_verified|needs_revision
+    status: Mapped[str] = mapped_column(String(32), default="learning", index=True)
+    provenance: Mapped[str] = mapped_column(String(64), default="ss_activity")
+    verified: Mapped[bool] = mapped_column(default=False)
+    occasions: Mapped[int] = mapped_column(Integer, default=0)
+    last_result: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    last_result_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

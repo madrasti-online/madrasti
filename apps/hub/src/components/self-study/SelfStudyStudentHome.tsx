@@ -214,14 +214,19 @@ export function SelfStudyStudentHome() {
                 ) : null}
                 {primary.lesson_id ? (
                   <Button asChild className="gap-2">
-                    <Link to="/study/lesson/$id" params={{ id: String(primary.lesson_id) }}>
-                      <Play className="h-4 w-4" />
-                      {primary.action === "continue" ? "متابعة" : "ابدأ"}
-                    </Link>
+                    <a href={`/study/lesson/${primary.lesson_id}?from=self_study&ss_session=${primary.id}`}>
+                      <span className="inline-flex items-center gap-2">
+                        <Play className="h-4 w-4" />
+                        {primary.action === "continue" ? "متابعة الجلسة" : "ابدأ الجلسة المرتبة"}
+                      </span>
+                    </a>
                   </Button>
                 ) : (
                   <p className="text-sm text-muted-foreground">لا يوجد درس قابل للتشغيل لهذه الجلسة بعد.</p>
                 )}
+                <p className="text-xs text-muted-foreground">
+                  الجلسة تتبع خطوات مرتبة (استرجاع → شرح → تدريب → تعزيز → تحقق) عبر مشغّل الدراسة.
+                </p>
               </div>
             ) : today?.next_session ? (
               <div className="space-y-2 text-sm">

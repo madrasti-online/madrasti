@@ -146,7 +146,7 @@ export function ParentSelfStudy() {
                 </section>
 
                 <section className="rounded-lg border border-border p-4 space-y-2">
-                  <h2 className="font-semibold">التقرير الأسبوعي</h2>
+                  <h2 className="font-semibold">تقرير العربية الأسبوعي</h2>
                   <p className="text-sm">
                     مكتمل: {guideQ.data.this_week.attendance.completed} · فائت:{" "}
                     {guideQ.data.this_week.attendance.missed} · متبقٍ:{" "}
@@ -174,6 +174,23 @@ export function ParentSelfStudy() {
                     {guideQ.data.this_week.limitations.join(" · ")}
                   </p>
                 </section>
+
+                {(guideQ.data as { quran_weekly?: { totals?: Record<string, number> }; quran_guidance?: Array<{ id: string; title: string; body: string }> }).quran_weekly ? (
+                  <section className="rounded-lg border border-border p-4 space-y-2">
+                    <h2 className="font-semibold">تقرير القرآن الأسبوعي</h2>
+                    <p className="text-sm">
+                      آيات متتبعة: {(guideQ.data as { quran_weekly: { totals: Record<string, number> } }).quran_weekly.totals.verses_tracked} ·
+                      موثّق: {(guideQ.data as { quran_weekly: { totals: Record<string, number> } }).quran_weekly.totals.verified} ·
+                      أساسي/غير موثّق: {(guideQ.data as { quran_weekly: { totals: Record<string, number> } }).quran_weekly.totals.unverified_or_baseline}
+                    </p>
+                    {((guideQ.data as { quran_guidance?: Array<{ id: string; title: string; body: string }> }).quran_guidance || []).map((c) => (
+                      <div key={c.id} className="text-sm">
+                        <div className="font-medium">{c.title}</div>
+                        <p className="text-muted-foreground">{c.body}</p>
+                      </div>
+                    ))}
+                  </section>
+                ) : null}
               </>
             ) : null}
           </div>

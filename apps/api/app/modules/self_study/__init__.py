@@ -570,9 +570,39 @@ def register(router: APIRouter) -> None:
             "next_session": _ser(next_upcoming) if next_upcoming and not rows else None,
             "session_minutes": sched.session_minutes if sched else None,
         }
-        return await pguide.parent_child_overview(
+        overview = await pguide.parent_child_overview(
             db, learner, today_payload=today_payload, lang=lang if lang in ("ar", "en") else "en"
         )
+        # Independent Quran report when entitled
+        try:
+            from app.modules.self_study import entitlements as ss_ent
+            from app.modules.self_study import quran_self_study as qss
+            from app.modules.self_study import notifications as ss_notify
+
+            ent = await ss_ent.entitlement_summary_for_learner(db, learner_id)
+            if ent.get("quran_access"):
+                overview["quran_weekly"] = await qss.build_quran_weekly_report(db, learner)
+                overview["quran_guidance"] = await qss.quran_parent_guidance(
+                    db, learner, lang=lang if lang in ("ar", "en") else "en"
+                )
+            else:
+                overview["quran_weekly"] = None
+                overview["quran_guidance"] = []
+            overview["arabic_weekly"] = overview.get("this_week")
+            # Attempt weekly notification delivery (respects prefs / quiet hours)
+            try:
+                overview["notification"] = await ss_notify.dispatch_notification(
+                    db,
+                    user=user,
+                    kind="weekly_parent_report",
+                    dry_run=False,
+                    extra_body=f"Learner {learner_id} weekly Self Study report is ready.",
+                )
+            except Exception:  # noqa: BLE001
+                overview["notification_error"] = "weekly_report_send_skipped"
+        except Exception:  # noqa: BLE001
+            overview["quran_weekly"] = None
+        return overview
 
     @router.get("/parent/children/{learner_id}/weekly-report")
     async def parent_weekly_report(
@@ -582,13 +612,23 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
     ):
         from app.modules.self_study import parent_guide as pguide
+        from app.modules.self_study import entitlements as ss_ent
+        from app.modules.self_study import quran_self_study as qss
 
         learner = await ss_access.require_learner_access(
             db, user, learner_id, need_view_progress=True
         )
-        return await pguide.build_weekly_report(
+        arabic = await pguide.build_weekly_report(
             db, learner, lang=lang if lang in ("ar", "en") else "en"
         )
+        ent = await ss_ent.entitlement_summary_for_learner(db, learner_id)
+        quran = None
+        if ent.get("quran_access"):
+            try:
+                quran = await qss.build_quran_weekly_report(db, learner)
+            except Exception:  # noqa: BLE001
+                quran = {"error": "quran_report_unavailable", "fabricated": False}
+        return {"arabic": arabic, "quran": quran, "fabricated": False}
 
     @router.delete("/parent-links/{link_id}")
     async def revoke_parent_link(

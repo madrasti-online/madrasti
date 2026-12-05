@@ -54,12 +54,21 @@ def build_guidance_cards(
     cards: list[dict[str, str]] = []
     primary = (today_payload or {}).get("primary")
     if primary:
+        acts = primary.get("activities") or []
+        act_titles = ", ".join(
+            str(a.get("title") or a.get("lesson_id") or "") for a in acts[:4] if a
+        ) or (str(primary.get("lesson_id")) if primary.get("lesson_id") else "")
         if lang == "ar":
             cards.append(
                 {
                     "id": "today_focus",
                     "title": "جلسة اليوم",
-                    "body": f"خصّص حوالي {primary.get('estimated_minutes') or 20} دقيقة للجلسة المجدولة. السبب: {primary.get('why_ar') or primary.get('why') or 'خطة المنهج الشخصي'}.",
+                    "body": (
+                        f"خصّص حوالي {primary.get('estimated_minutes') or 20} دقيقة. "
+                        f"الأنشطة: {act_titles or 'انظر خطة اليوم'}. "
+                        f"السبب: {primary.get('why_ar') or primary.get('why') or 'خطة المنهج الشخصي'}. "
+                        "افتح ابدأ/متابعة واتبع الترتيب دون تخطّي المتطلبات."
+                    ),
                 }
             )
         else:
@@ -67,7 +76,12 @@ def build_guidance_cards(
                 {
                     "id": "today_focus",
                     "title": "Today's focus",
-                    "body": f"Set aside about {primary.get('estimated_minutes') or 20} minutes for the scheduled session. Reason: {primary.get('why') or 'personal curriculum plan'}.",
+                    "body": (
+                        f"Set aside about {primary.get('estimated_minutes') or 20} minutes. "
+                        f"Assigned activities: {act_titles or 'see Today plan'}. "
+                        f"Reason: {primary.get('why') or 'personal curriculum plan'}. "
+                        "Open Start/Continue and follow the ordered steps without skipping prerequisites."
+                    ),
                 }
             )
     else:

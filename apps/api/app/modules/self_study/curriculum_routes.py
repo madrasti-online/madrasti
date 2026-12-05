@@ -64,6 +64,18 @@ class SessionProgressBody(BaseModel):
     status: str | None = Field(default=None, pattern="^(upcoming|in_progress|completed)$")
 
 
+class SessionStepBody(BaseModel):
+    step_key: str
+    activity_score: dict | None = None
+
+
+class QuranAttemptBody(BaseModel):
+    verse_key: str
+    phase: str = Field(pattern="^(listening|repetition|recall|recording|self_check)$")
+    result: str
+    self_reported: bool = False
+
+
 class GenerateBody(BaseModel):
     use_deepseek: bool = True
     activate: bool = False
@@ -735,6 +747,44 @@ def register_curriculum_routes(router: APIRouter) -> None:
             ),
         }
 
+    @router.get("/sessions/{session_id}/runner")
+    async def session_runner_state(
+        session_id: int,
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        from app.modules.self_study import session_runner as runner
+
+        sess = await db.get(SelfStudySession, session_id)
+        if sess is None:
+            raise HTTPException(status_code=404, detail="Session not found")
+        learner = await ss_access.require_learner_access(db, user, sess.learner_id)
+        payload = await runner.start_or_resume(db, sess, learner)
+        await db.commit()
+        return payload
+
+    @router.post("/sessions/{session_id}/steps/complete")
+    async def complete_session_step(
+        session_id: int,
+        body: SessionStepBody,
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        from app.modules.self_study import session_runner as runner
+        from app.modules.self_study import curriculum_engine as _ce
+
+        sess = await db.get(SelfStudySession, session_id)
+        if sess is None:
+            raise HTTPException(status_code=404, detail="Session not found")
+        learner = await ss_access.require_learner_access(db, user, sess.learner_id)
+        result = await runner.complete_step(
+            db, sess, learner, step_key=body.step_key, activity_score=body.activity_score
+        )
+        if result.get("session_complete"):
+            await _ce.complete_session(db, sess, continue_position=result.get("continue_position"))
+        await db.commit()
+        return result
+
     @router.post("/sessions/{session_id}/progress")
     async def save_session_progress(
         session_id: int,
@@ -822,6 +872,15 @@ def register_curriculum_routes(router: APIRouter) -> None:
         priors: list[dict] = Field(default_factory=list)
         readiness_answers: dict | None = None
 
+    @router.get("/admin/objective-mapping-audit")
+    async def admin_objective_mapping_audit(
+        user: User = Depends(ss_access.require_self_study_admin),
+        db: AsyncSession = Depends(get_db),
+    ):
+        from app.modules.self_study import objective_mapping_audit as oma
+
+        return await oma.audit_objectives(db)
+
     @router.post("/learners/{learner_id}/quran/bind")
     async def bind_quran_programme(
         learner_id: int,
@@ -861,7 +920,41 @@ def register_curriculum_routes(router: APIRouter) -> None:
         from app.modules.self_study import quran_self_study as qss
 
         learner = await ss_access.require_learner_access(db, user, learner_id, need_view_progress=True)
-        return await qss.build_ss_quran_today(db, learner)
+        out = await qss.build_ss_quran_today(db, learner)
+        await db.commit()
+        return out
+
+    @router.post("/learners/{learner_id}/quran/attempt")
+    async def quran_attempt(
+        learner_id: int,
+        body: QuranAttemptBody,
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        from app.modules.self_study import quran_self_study as qss
+
+        learner = await ss_access.require_learner_access(db, user, learner_id)
+        result = await qss.record_ss_quran_attempt(
+            db,
+            learner,
+            verse_key=body.verse_key,
+            phase=body.phase,
+            result=body.result,
+            self_reported=body.self_reported,
+        )
+        await db.commit()
+        return result
+
+    @router.get("/learners/{learner_id}/quran/weekly-report")
+    async def quran_weekly_report(
+        learner_id: int,
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        from app.modules.self_study import quran_self_study as qss
+
+        learner = await ss_access.require_learner_access(db, user, learner_id, need_view_progress=True)
+        return await qss.build_quran_weekly_report(db, learner)
 
     @router.get("/learners/{learner_id}/daily-summary")
     async def daily_summary(
@@ -992,7 +1085,22 @@ def register_curriculum_routes(router: APIRouter) -> None:
         from datetime import datetime, timezone
 
         from app.models.self_study_curriculum import SelfStudyFrameworkVersion
+        from app.modules.self_study import framework_policy as fpolicy
 
+        errors = fpolicy.validate_policy_payload(body.product, body.payload)
+        if body.publish and errors:
+            raise HTTPException(status_code=400, detail={"code": "policy_validation_failed", "errors": errors})
+        if body.publish:
+            published = (
+                await db.execute(
+                    select(SelfStudyFrameworkVersion).where(
+                        SelfStudyFrameworkVersion.product == body.product,
+                        SelfStudyFrameworkVersion.status == "published",
+                    )
+                )
+            ).scalars().all()
+            for p in published:
+                p.status = "retired"
         row = SelfStudyFrameworkVersion(
             product=body.product,
             version=body.version,
@@ -1005,7 +1113,15 @@ def register_curriculum_routes(router: APIRouter) -> None:
         db.add(row)
         await db.commit()
         await db.refresh(row)
-        return {"id": row.id, "status": row.status, "version": row.version}
+        if body.publish:
+            fpolicy.clear_cache(body.product)
+        return {
+            "id": row.id,
+            "status": row.status,
+            "version": row.version,
+            "validation_errors": errors,
+            "controls_engine": body.publish,
+        }
 
     @router.post("/admin/framework-versions/{version_id}/rollback")
     async def rollback_framework_version(
@@ -1016,11 +1132,18 @@ def register_curriculum_routes(router: APIRouter) -> None:
         from datetime import datetime, timezone
 
         from app.models.self_study_curriculum import SelfStudyFrameworkVersion
+        from app.modules.self_study import framework_policy as fpolicy
 
         row = await db.get(SelfStudyFrameworkVersion, version_id)
         if row is None:
             raise HTTPException(status_code=404, detail="Framework version not found")
-        # Retire currently published for same product, republish this snapshot
+        try:
+            payload = json.loads(row.payload_json or "{}")
+        except json.JSONDecodeError:
+            payload = {}
+        errors = fpolicy.validate_policy_payload(row.product, payload if isinstance(payload, dict) else {})
+        if errors:
+            raise HTTPException(status_code=400, detail={"code": "policy_validation_failed", "errors": errors})
         published = (
             await db.execute(
                 select(SelfStudyFrameworkVersion).where(
@@ -1035,4 +1158,21 @@ def register_curriculum_routes(router: APIRouter) -> None:
         row.published_by_user_id = user.id
         row.published_at = datetime.now(timezone.utc)
         await db.commit()
-        return {"id": row.id, "status": row.status, "product": row.product, "version": row.version}
+        fpolicy.clear_cache(row.product)
+        return {
+            "id": row.id,
+            "status": row.status,
+            "product": row.product,
+            "version": row.version,
+            "controls_engine": True,
+        }
+
+    @router.get("/admin/framework-policy/active")
+    async def active_framework_policy(
+        product: str = Query(default="arabic"),
+        user: User = Depends(ss_access.require_self_study_admin),
+        db: AsyncSession = Depends(get_db),
+    ):
+        from app.modules.self_study import framework_policy as fpolicy
+
+        return await fpolicy.load_published(db, product)

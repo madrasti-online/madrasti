@@ -1161,6 +1161,34 @@ async def ensure_self_study_tables(conn: AsyncConnection) -> None:
             """
         )
     )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_quran_evidence (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              learner_id INT NOT NULL,
+              quran_programme_id INT NOT NULL,
+              verse_key VARCHAR(16) NOT NULL,
+              chapter_number INT NOT NULL,
+              verse_number INT NOT NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'learning',
+              provenance VARCHAR(64) NOT NULL DEFAULT 'ss_activity',
+              verified TINYINT(1) NOT NULL DEFAULT 0,
+              occasions INT NOT NULL DEFAULT 0,
+              last_result VARCHAR(64) NULL,
+              last_result_json TEXT NULL,
+              due_at DATETIME NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_ss_quran_evidence_learner_verse (learner_id, verse_key),
+              INDEX ix_ss_quran_ev_learner (learner_id),
+              INDEX ix_ss_quran_ev_programme (quran_programme_id),
+              INDEX ix_ss_quran_ev_verse (verse_key),
+              INDEX ix_ss_quran_ev_status (status)
+            )
+            """
+        )
+    )
 
 
 async def ensure_quran_tables(conn: AsyncConnection) -> None:

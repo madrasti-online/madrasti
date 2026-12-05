@@ -504,14 +504,13 @@ async def generate_curriculum(
         "starting_level": placement.get("starting_level"),
     }
 
-    # Archive previous active/draft for this learner when creating new version
+    # Version bump. Never strand an entitled learner: keep existing active until
+    # a new plan is explicitly activated (see curriculum_adapt / activate_curriculum).
     prev = (
         await db.execute(select(SelfStudyCurriculum).where(SelfStudyCurriculum.learner_id == learner.id))
     ).scalars().all()
     version = 1
     for p in prev:
-        if p.status in ("active", "draft"):
-            p.status = "archived"
         version = max(version, int(p.version or 1) + 1)
 
     if status_override:
@@ -522,6 +521,16 @@ async def generate_curriculum(
         status = "draft"
     else:
         status = "draft"
+
+    if status == "active":
+        for p in prev:
+            if p.status == "active":
+                p.status = "archived"
+    elif status == "draft":
+        # Replace older drafts only — leave active curriculum intact
+        for p in prev:
+            if p.status == "draft":
+                p.status = "archived"
 
     cur = SelfStudyCurriculum(
         learner_id=learner.id,
@@ -676,9 +685,15 @@ async def materialise_upcoming_sessions(
     cursor = date.today()
     end = cursor + timedelta(days=weeks * 7)
     pack_idx = 0
-    # After every 4 completed learning sessions, the next slot is a cumulative review.
+    from app.modules.self_study import framework_policy as fpolicy
+
+    policy = await fpolicy.arabic_policy(db)
+    review_every = fpolicy.review_every_n(policy)
+    # After every N completed learning sessions, the next slot is a cumulative review.
     lessons_since_review = (
-        4 if completed_lessons > 0 and completed_lessons % 4 == 0 else (completed_lessons % 4)
+        review_every
+        if completed_lessons > 0 and completed_lessons % review_every == 0
+        else (completed_lessons % review_every)
     )
     # Lessons covered in this materialisation window (for prospective executable reviews)
     scheduled_lesson_ids: set[int] = set(consumed_ids)
@@ -686,13 +701,23 @@ async def materialise_upcoming_sessions(
     seq = 0
     while cursor <= end and packed:
         if cursor.weekday() in weekday_set:
-            if lessons_since_review >= 4:
+            if lessons_since_review >= review_every:
+                from app.modules.self_study import curriculum_adapt as adapt
                 from app.modules.self_study import curriculum_planner as planner
 
                 review_source = set(scheduled_lesson_ids) | set(recent_window_lesson_ids[-12:])
                 review_acts = planner.build_review_activities(
                     items, completed_lesson_ids=review_source, max_items=4
                 )
+                fp = "|".join(
+                    str(a["lesson_id"]) for a in review_acts if a.get("lesson_id")
+                )
+                done_fps = await adapt.completed_review_lesson_fingerprint(db, learner.id)
+                if fp and fp in done_fps:
+                    # Same review set already completed — skip duplicate scheduling
+                    lessons_since_review = 0
+                    cursor += timedelta(days=1)
+                    continue
                 primary_review = review_acts[0]["lesson_id"] if review_acts else None
                 sess = SelfStudySession(
                     learner_id=learner.id,
@@ -762,7 +787,12 @@ async def materialise_upcoming_sessions(
                 seq += 1
         cursor += timedelta(days=1)
 
+    # Monthly on a selected study day ~28 days out (not an arbitrary weekday)
     monthly_on = date.today() + timedelta(days=28)
+    for _ in range(7):
+        if monthly_on.weekday() in weekday_set:
+            break
+        monthly_on += timedelta(days=1)
     from app.modules.self_study import curriculum_planner as planner
 
     studied_oids = {
@@ -837,50 +867,78 @@ async def complete_session(
         profile["skill_evidence"] = evidence
         learner.profile_json = json.dumps(profile, ensure_ascii=False)
 
-    # Record objective evidence from session activities (server-side)
+    # Record objective evidence — server-validated only
     if learner is not None:
+        from app.modules.self_study import objective_evidence as oev
+
+        obj_payload = json.loads(session.objectives_json or "{}")
+        acts = obj_payload.get("activities") or []
+        runner_steps = obj_payload.get("runner_steps") or []
+        planned_oids = {
+            str(a.get("objective_id"))
+            for a in acts
+            if a.get("objective_id")
+        } | {
+            str(s.get("objective_id"))
+            for s in runner_steps
+            if s.get("objective_id")
+        }
+        if session.lesson_id and not planned_oids and obj_payload.get("objective_id"):
+            planned_oids.add(str(obj_payload["objective_id"]))
+
+        # Client-reported objective_results are NEVER verified academic performance
+        obj_results = (skill_scores or {}).get("objective_results") if skill_scores else None
+        if isinstance(obj_results, list):
+            for r in obj_results:
+                oid = r.get("objective_id")
+                if not oid:
+                    continue
+                await oev.record_validated_attempt(
+                    db,
+                    learner.id,
+                    str(oid),
+                    correct=int(r.get("correct") or 0),
+                    total=int(r.get("total") or 1),
+                    provenance=oev.PROVENANCE_CLIENT_UNVERIFIED,
+                    evidence_type="activity_score",
+                    extra={"note": "client_reported_rejected_as_verified"},
+                    allow_client_unverified=True,
+                )
+
+        # Practised-only for planned objectives on session complete (runner may have already scored)
+        cont = {}
         try:
-            from app.modules.self_study import objective_evidence as oev
+            cont = json.loads(session.continue_position_json or "{}")
+        except json.JSONDecodeError:
+            cont = {}
+        already = set(cont.get("completed_step_keys") or [])
+        for oid in planned_oids:
+            # Skip if runner already recorded activity evidence this session
+            if already and any(
+                s.get("objective_id") == oid and s.get("key") in already for s in runner_steps
+            ):
+                continue
+            await oev.record_validated_attempt(
+                db,
+                learner.id,
+                oid,
+                correct=0,
+                total=1,
+                provenance=session.session_kind or oev.PROVENANCE_ACTIVITY,
+                evidence_type="practised_only",
+                extra={"session_id": session.id, "practised_only": True},
+            )
 
-            obj_payload = json.loads(session.objectives_json or "{}")
-            acts = obj_payload.get("activities") or []
-            if session.lesson_id and not acts:
-                acts = [{"lesson_id": session.lesson_id, "objective_id": obj_payload.get("objective_id")}]
-            # Prefer explicit skill_scores.objective_results if provided
-            obj_results = (skill_scores or {}).get("objective_results") if skill_scores else None
-            if isinstance(obj_results, list):
-                for r in obj_results:
-                    if r.get("objective_id"):
-                        await oev.record_objective_attempt(
-                            db,
-                            learner.id,
-                            str(r["objective_id"]),
-                            correct=int(r.get("correct") or 0),
-                            total=int(r.get("total") or 1),
-                            provenance=session.session_kind or "activity",
-                        )
-            else:
-                for act in acts:
-                    oid = act.get("objective_id")
-                    if not oid:
-                        continue
-                    # Completion without scores = practised occasion (not mastery)
-                    await oev.record_objective_attempt(
-                        db,
-                        learner.id,
-                        str(oid),
-                        correct=0,
-                        total=1,
-                        provenance=session.session_kind or "activity",
-                        extra={"lesson_id": act.get("lesson_id"), "practised_only": True},
-                    )
-        except Exception:  # noqa: BLE001
-            pass
+    # Adaptive execution after review / monthly
+    if learner is not None and session.session_kind in ("monthly_assessment", "review"):
+        from app.modules.self_study import curriculum_adapt as adapt
 
-    # After completed cumulative review — counter naturally resets via completed learning count
-    # After monthly assessment → adaptive adjustment (archive+new draft, preserve history)
-    if session.session_kind == "monthly_assessment" and learner is not None:
-        await generate_curriculum(db, learner, use_deepseek=True, status_override="draft", activate=False)
+        await adapt.adapt_after_assessment(
+            db,
+            learner,
+            trigger=session.session_kind,
+            use_deepseek=True,
+        )
     return session
 
 
@@ -987,9 +1045,12 @@ async def build_plan_preview(
         end = cursor + timedelta(days=28)
         pack_idx = 0
         lessons_since_review = 0
+        from app.modules.self_study import framework_policy as fpolicy
+
+        preview_review_every = fpolicy.review_every_n(await fpolicy.arabic_policy(db))
         while cursor <= end and packed:
             if cursor.weekday() in weekday_set:
-                if lessons_since_review >= 4:
+                if lessons_since_review >= preview_review_every:
                     schedule_preview.append(
                         {
                             "date": cursor.isoformat(),

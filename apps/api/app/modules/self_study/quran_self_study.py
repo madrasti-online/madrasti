@@ -8,7 +8,7 @@ Prior memorisation stays unverified until evidence is collected.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import HTTPException
@@ -17,9 +17,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.quran import QuranProgramme, QuranProgrammePrior
 from app.models.self_study import SelfStudyLearner
-from app.models.self_study_curriculum import SelfStudyQuranLearnerLink
+from app.models.self_study_curriculum import SelfStudyQuranEvidence, SelfStudyQuranLearnerLink
 from app.modules.self_study import entitlements as ss_ent
 from app.modules.self_study import access as ss_access
+from app.modules.self_study import framework_policy as fpolicy
 
 
 async def require_ss_quran_entitlement(db: AsyncSession, learner_id: int) -> dict[str, Any]:
@@ -83,6 +84,7 @@ async def ensure_programme_binding(
             link.unverified_priors_json = json.dumps(priors, ensure_ascii=False)
             await _replace_priors_unverified(db, prog.id, priors)
         await db.flush()
+        await ensure_ss_prior_baseline(db, link)
         return link, prog
 
     days_json = json.dumps(sorted({int(d) for d in (days or list(range(7))) if 0 <= int(d) <= 6}))
@@ -120,6 +122,7 @@ async def ensure_programme_binding(
     )
     db.add(link)
     await db.flush()
+    await ensure_ss_prior_baseline(db, link)
     return link, prog
 
 
@@ -186,8 +189,21 @@ async def build_ss_quran_today(
     prog = await db.get(QuranProgramme, link.quran_programme_id)
     if prog is None:
         raise HTTPException(status_code=500, detail="Linked Quran programme missing")
+    await ensure_ss_prior_baseline(db, link)
     raw = await engine.build_today_payload(db, user_id=learner.user_id, programme=prog)
     today = label_today_payload(raw, pathway=link.readiness_pathway)
+    # Overlay learner-scoped SS evidence (never mix personal/school mastery as verified SS)
+    ss_ev = await load_ss_quran_evidence(db, learner.id)
+    baseline = [e for e in ss_ev if e.status in ("unverified_prior", "baseline_due")]
+    today["baseline_revision"] = [e.verse_key for e in baseline[:20]]
+    today["steps"] = build_hifz_steps(today)
+    today["isolation"] = {
+        "learner_id": learner.id,
+        "programme_id": prog.id,
+        "evidence_scope": "self_study_quran_evidence",
+        "engine_user_id": learner.user_id,
+        "note": "Verified SS status comes from self_study_quran_evidence only.",
+    }
     unverified = []
     try:
         unverified = json.loads(link.unverified_priors_json or "[]")
@@ -224,6 +240,8 @@ async def build_ss_quran_today(
         "programme": programme_safe,
         "today": today,
         "player_path": "/study/quran",
+        "ss_evidence_count": len(ss_ev),
+        "verified_count": sum(1 for e in ss_ev if e.verified),
     }
 
 
@@ -309,3 +327,240 @@ async def demote_ss_auto_mastered_priors(
         "migrated_at": datetime.now(timezone.utc).isoformat(),
         "note": "Only Self Study linked programmes; school/tutor/personal records untouched unless linked.",
     }
+
+
+async def load_ss_quran_evidence(db: AsyncSession, learner_id: int) -> list[SelfStudyQuranEvidence]:
+    return list(
+        (
+            await db.execute(
+                select(SelfStudyQuranEvidence).where(SelfStudyQuranEvidence.learner_id == learner_id)
+            )
+        ).scalars().all()
+    )
+
+
+async def _get_or_create_ss_verse(
+    db: AsyncSession,
+    *,
+    learner_id: int,
+    programme_id: int,
+    verse_key: str,
+    status: str = "learning",
+    provenance: str = "ss_activity",
+    verified: bool = False,
+) -> SelfStudyQuranEvidence:
+    ch_s, vs_s = verse_key.split(":", 1)
+    row = (
+        await db.execute(
+            select(SelfStudyQuranEvidence).where(
+                SelfStudyQuranEvidence.learner_id == learner_id,
+                SelfStudyQuranEvidence.verse_key == verse_key,
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        row = SelfStudyQuranEvidence(
+            learner_id=learner_id,
+            quran_programme_id=programme_id,
+            verse_key=verse_key,
+            chapter_number=int(ch_s),
+            verse_number=int(vs_s),
+            status=status,
+            provenance=provenance,
+            verified=verified,
+        )
+        db.add(row)
+        await db.flush()
+    return row
+
+
+async def ensure_ss_prior_baseline(db: AsyncSession, link: SelfStudyQuranLearnerLink) -> int:
+    """Seed unverified prior ranges as baseline_due — never as verified mastery."""
+    policy = await fpolicy.quran_policy(db)
+    if not policy.get("require_baseline_revision_for_unverified_priors", True):
+        return 0
+    try:
+        priors = json.loads(link.unverified_priors_json or "[]")
+    except json.JSONDecodeError:
+        priors = []
+    created = 0
+    now = datetime.now(timezone.utc)
+    for p in priors:
+        for n in range(int(p["ayah_from"]), int(p["ayah_to"]) + 1):
+            vk = f"{int(p['chapter_number'])}:{n}"
+            row = await _get_or_create_ss_verse(
+                db,
+                learner_id=link.learner_id,
+                programme_id=link.quran_programme_id,
+                verse_key=vk,
+                status="baseline_due",
+                provenance="unverified_prior",
+                verified=False,
+            )
+            if row.status in ("unverified_prior", "baseline_due") and not row.verified:
+                row.status = "baseline_due"
+                row.provenance = "unverified_prior"
+                row.verified = False
+                row.due_at = now
+                created += 1
+    await db.flush()
+    return created
+
+
+def build_hifz_steps(today: dict[str, Any]) -> list[dict[str, Any]]:
+    """Guided Daily Hifz: listen → repeat → recall → record → self-check per bucket."""
+    steps: list[dict[str, Any]] = []
+    order = [
+        ("baseline_revision", "Baseline revision (unverified priors)"),
+        ("sabaq", "Sabaq — new memorisation"),
+        ("sabqi", "Sabqi — recent revision"),
+        ("manzil", "Manzil — older revision"),
+    ]
+    for bucket, label in order:
+        verses = today.get(bucket) or []
+        for vk in verses:
+            for phase in ("listening", "repetition", "recall", "recording", "self_check"):
+                steps.append(
+                    {
+                        "verse_key": vk,
+                        "bucket": bucket,
+                        "phase": phase,
+                        "label": label,
+                        "player_path": f"/study/quran?verse={vk}&phase={phase}&from=self_study",
+                        "verified_on_complete": phase == "self_check",
+                    }
+                )
+    return steps
+
+
+async def record_ss_quran_attempt(
+    db: AsyncSession,
+    learner: SelfStudyLearner,
+    *,
+    verse_key: str,
+    phase: str,
+    result: str,
+    self_reported: bool = False,
+) -> dict[str, Any]:
+    """Record SS-scoped evidence. Self-reported practice is never verified mastery/Tajweed."""
+    await require_ss_quran_entitlement(db, learner.id)
+    link = await get_link(db, learner.id)
+    if link is None:
+        raise HTTPException(status_code=404, detail="Quran programme not bound")
+    row = await _get_or_create_ss_verse(
+        db,
+        learner_id=learner.id,
+        programme_id=link.quran_programme_id,
+        verse_key=verse_key,
+    )
+    row.occasions = int(row.occasions or 0) + 1
+    row.last_result = result
+    row.last_result_json = json.dumps(
+        {
+            "phase": phase,
+            "result": result,
+            "self_reported": self_reported,
+            "at": datetime.now(timezone.utc).isoformat(),
+        },
+        ensure_ascii=False,
+    )
+    if self_reported or phase != "self_check":
+        row.verified = False
+        if row.status not in ("mastered_verified",):
+            row.status = "learning"
+            row.provenance = "ss_self_reported" if self_reported else "ss_activity"
+    else:
+        # Self-check after guided phases — still not Tajweed certification
+        if result in ("remembered", "mastered", "pass"):
+            row.status = "mastered_verified"
+            row.verified = True
+            row.provenance = "ss_self_check_verified"
+            row.due_at = datetime.now(timezone.utc) + timedelta(days=3)
+        elif result in ("needs_revision", "weak"):
+            row.status = "needs_revision"
+            row.verified = False
+            row.due_at = datetime.now(timezone.utc)
+        else:
+            row.status = "learning"
+            row.verified = False
+    await db.flush()
+    return {
+        "verse_key": verse_key,
+        "status": row.status,
+        "verified": row.verified,
+        "occasions": row.occasions,
+        "tajweed_certified": False,
+        "provenance": row.provenance,
+    }
+
+
+async def build_quran_weekly_report(db: AsyncSession, learner: SelfStudyLearner) -> dict[str, Any]:
+    await require_ss_quran_entitlement(db, learner.id)
+    link = await get_link(db, learner.id)
+    ev = await load_ss_quran_evidence(db, learner.id)
+    return {
+        "learner_id": learner.id,
+        "display_name": learner.display_name,
+        "bound": link is not None,
+        "programme_id": link.quran_programme_id if link else None,
+        "readiness_pathway": link.readiness_pathway if link else None,
+        "totals": {
+            "verses_tracked": len(ev),
+            "verified": sum(1 for e in ev if e.verified),
+            "unverified_or_baseline": sum(
+                1 for e in ev if e.status in ("unverified_prior", "baseline_due") or not e.verified
+            ),
+            "needs_revision": sum(1 for e in ev if e.status == "needs_revision"),
+        },
+        "sample_verified": [e.verse_key for e in ev if e.verified][:20],
+        "sample_baseline_due": [e.verse_key for e in ev if e.status == "baseline_due"][:20],
+        "fabricated": False,
+        "tajweed_certified": False,
+        "active_minutes_measured": None,
+    }
+
+
+async def quran_parent_guidance(
+    db: AsyncSession, learner: SelfStudyLearner, *, lang: str = "en"
+) -> list[dict[str, str]]:
+    today = await build_ss_quran_today(db, learner)
+    cards: list[dict[str, str]] = []
+    t = today.get("today") or {}
+    sabaq = t.get("sabaq") or []
+    baseline = t.get("baseline_revision") or []
+    if baseline:
+        cards.append(
+            {
+                "id": "baseline_priors",
+                "title": "مراجعة أساسية للمحفوظ غير الموثّق" if lang == "ar" else "Baseline for unverified priors",
+                "body": (
+                    f"ابدأ بمراجعة {len(baseline)} آية مبلغ عنها سابقًا دون اعتبارها متقنة."
+                    if lang == "ar"
+                    else f"Start with baseline revision of {len(baseline)} previously reported ayahs — they are not verified mastery."
+                ),
+            }
+        )
+    if sabaq:
+        cards.append(
+            {
+                "id": "sabaq_today",
+                "title": "السباق اليوم" if lang == "ar" else "Today's Sabaq",
+                "body": (
+                    f"الآيات الجديدة: {', '.join(sabaq[:5])}. استمع ثم كرّر ثم سجّل ثم تحقق."
+                    if lang == "ar"
+                    else f"New ayahs: {', '.join(sabaq[:5])}. Listen → repeat → record → self-check."
+                ),
+            }
+        )
+    cards.append(
+        {
+            "id": "no_tajweed_claim",
+            "title": "لا شهادة تجويد تلقائية" if lang == "ar" else "No automatic Tajweed certification",
+            "body": (
+                "التقدم المعروض يعتمد على ممارسة موثّقة داخل الدراسة الذاتية فقط."
+                if lang == "ar"
+                else "Shown progress reflects Self Study verified practise only — never Tajweed certification."
+            ),
+        }
+    )
+    return cards
