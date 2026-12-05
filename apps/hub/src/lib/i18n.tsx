@@ -23,6 +23,10 @@ const ar: Record<string, string> = {
     "اعثر على المدرسة المثالية، أو معلّم ملهم، أو شغف جديد. عالم من التعلم قريب منك.",
   "Find your next adventure": "ابدأ رحلتك القادمة",
   "Parent app": "تطبيق أولياء الأمور",
+  "Discover Your Child's Level — Free Assessment": "اكتشف مستوى طفلك — اختبار مجاني",
+  "Self Study": "الدراسة الذاتية",
+  "Arabic learning, Quran memorisation and personalised plans — at your pace.":
+    "تعلّم العربية وحفظ القرآن وخطط شخصية — وفق وتيرتكم.",
   "Quran & Arabic": "قرآن وعربية",
   "Schools, tutors & more": "مدارس ومعلّمون والمزيد",
   "Learning. Belonging. Growing.": "تعلّم. انتماء. نموّ.",

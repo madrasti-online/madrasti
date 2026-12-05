@@ -1,0 +1,530 @@
+"""Self Study module — independent learners, entitlements, learning contexts."""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.deps import get_current_user
+from app.db.session import get_db
+from app.models import GlobalRole, User
+from app.models.self_study import SelfStudyLearner, SelfStudyParentLink, SelfStudyPlan
+from app.modules.registry import ModuleSpec, register_module
+from app.modules.self_study import access as ss_access
+from app.modules.self_study import entitlements as ss_ent
+
+_optional_bearer = HTTPBearer(auto_error=False)
+
+
+async def get_current_user_optional(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_optional_bearer),
+    db: AsyncSession = Depends(get_db),
+) -> User | None:
+    if credentials is None:
+        return None
+    try:
+        return await get_current_user(credentials, db)
+    except HTTPException:
+        return None
+
+
+# ---------------------------------------------------------------------------
+# Schemas
+# ---------------------------------------------------------------------------
+
+
+class LearnerCreateBody(BaseModel):
+    user_id: int | None = None  # default: current user (adult self) or required for child
+    display_name: str = Field(min_length=1, max_length=200)
+    learner_kind: str = Field(default="child", pattern="^(child|adult)$")
+    date_of_birth: date | None = None
+    age_years: int | None = Field(default=None, ge=0, le=120)
+    country_code: str | None = Field(default=None, max_length=2)
+    preferred_language: str = Field(default="ar", max_length=8)
+    parental_consent: bool = False
+
+
+class LearnerPatchBody(BaseModel):
+    display_name: str | None = Field(default=None, min_length=1, max_length=200)
+    date_of_birth: date | None = None
+    age_years: int | None = Field(default=None, ge=0, le=120)
+    country_code: str | None = Field(default=None, max_length=2)
+    preferred_language: str | None = Field(default=None, max_length=8)
+    status: str | None = Field(default=None, pattern="^(active|suspended|archived)$")
+
+
+class ParentLinkCreateBody(BaseModel):
+    learner_id: int
+    relationship_label: str | None = Field(default=None, max_length=64)
+    can_manage_subscription: bool = True
+    can_edit_schedule: bool = True
+    can_view_progress: bool = True
+    can_confirm_memorisation: bool = True
+
+
+class ChildLearnerCreateBody(BaseModel):
+    """Parent creates a child learner bound to an existing child user account."""
+
+    child_user_id: int
+    display_name: str = Field(min_length=1, max_length=200)
+    date_of_birth: date | None = None
+    age_years: int | None = Field(default=None, ge=0, le=120)
+    country_code: str | None = Field(default=None, max_length=2)
+    preferred_language: str = Field(default="ar", max_length=8)
+    relationship_label: str | None = Field(default=None, max_length=64)
+    parental_consent: bool = True
+
+
+# ---------------------------------------------------------------------------
+# Serialisers
+# ---------------------------------------------------------------------------
+
+
+def _learner_out(learner: SelfStudyLearner) -> dict:
+    return {
+        "id": learner.id,
+        "user_id": learner.user_id,
+        "display_name": learner.display_name,
+        "learner_kind": learner.learner_kind,
+        "date_of_birth": learner.date_of_birth.isoformat() if learner.date_of_birth else None,
+        "age_years": learner.age_years,
+        "age_band": learner.age_band,
+        "country_code": learner.country_code,
+        "preferred_language": learner.preferred_language,
+        "parental_consent_at": learner.parental_consent_at.isoformat() if learner.parental_consent_at else None,
+        "status": learner.status,
+        "created_at": learner.created_at.isoformat() if learner.created_at else None,
+    }
+
+
+def _link_out(link: SelfStudyParentLink) -> dict:
+    return {
+        "id": link.id,
+        "parent_user_id": link.parent_user_id,
+        "learner_id": link.learner_id,
+        "relationship_label": link.relationship_label,
+        "can_manage_subscription": link.can_manage_subscription,
+        "can_edit_schedule": link.can_edit_schedule,
+        "can_view_progress": link.can_view_progress,
+        "can_confirm_memorisation": link.can_confirm_memorisation,
+        "status": link.status,
+    }
+
+
+def _plan_out(plan: SelfStudyPlan) -> dict:
+    return {
+        "id": plan.id,
+        "code": plan.code,
+        "name_en": plan.name_en,
+        "name_ar": plan.name_ar,
+        "description_en": plan.description_en,
+        "description_ar": plan.description_ar,
+        "product_scope": plan.product_scope,
+        "price_amount": float(plan.price_amount) if plan.price_amount is not None else 0.0,
+        "currency": plan.currency,
+        "billing_period": plan.billing_period,
+        "includes_arabic": plan.includes_arabic,
+        "includes_quran": plan.includes_quran,
+        "is_active": plan.is_active,
+        "sort_order": plan.sort_order,
+    }
+
+
+def _years_from_dob(dob: date | None) -> int | None:
+    if dob is None:
+        return None
+    today = date.today()
+    years = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+    return max(0, years)
+
+
+# ---------------------------------------------------------------------------
+# Routes
+# ---------------------------------------------------------------------------
+
+
+def register(router: APIRouter) -> None:
+    from app.modules.self_study.assessment import register_assessment_routes
+    from app.modules.self_study.claim_billing_routes import register_claim_billing_routes
+    from app.modules.self_study.curriculum_routes import register_curriculum_routes
+    from app.modules.self_study.hardening_routes import register_hardening_routes
+
+    register_assessment_routes(router)
+    register_claim_billing_routes(router)
+    register_curriculum_routes(router)
+    register_hardening_routes(router)
+
+    @router.get("/status")
+    async def status(
+        user: User | None = Depends(get_current_user_optional),
+    ):
+        """Public status. When module disabled, still returns flags (no secrets)."""
+        flags = ss_access.flag_snapshot()
+        quran_module_present = False
+        try:
+            import app.modules.quran  # noqa: F401
+
+            quran_module_present = True
+        except Exception:  # noqa: BLE001
+            quran_module_present = False
+        payload: dict = {
+            "module": "self_study",
+            "flags": flags,
+            "authenticated": user is not None,
+            "quran_foundation_module_present": quran_module_present,
+            "quran_product_note": (
+                "Quran playback/memorisation reuses /modules/quran when enabled and healthy; "
+                "Self Study quran product flag is separate."
+            ),
+        }
+        if user is not None and ss_access.module_enabled():
+            allow = ss_access.self_study_allowlist()
+            payload["access"] = {
+                "on_allowlist": ss_access.user_on_allowlist(user) if allow else True,
+                "is_platform_admin": user.global_role == GlobalRole.platform_admin,
+            }
+        return payload
+
+    @router.get("/quran/questionnaire")
+    async def quran_questionnaire_screens(
+        user: User = Depends(ss_access.require_self_study_access),
+    ):
+        if not ss_access.quran_product_enabled():
+            raise HTTPException(
+                status_code=403,
+                detail="Quran Self Study product is disabled until credentials/rights and flag approval",
+            )
+        from app.modules.self_study import quran_questionnaire as qq
+
+        return {
+            "version": qq.QURAN_QUESTIONNAIRE_VERSION,
+            "screens": qq.visible_screens({}),
+            "reuses_module": "/modules/quran",
+        }
+
+    @router.get("/contexts")
+    async def learning_contexts(
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        contexts = await ss_ent.list_learning_contexts(db, user)
+        return {"contexts": contexts, "count": len(contexts)}
+
+    @router.get("/plans")
+    async def list_plans(
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        await ss_ent.ensure_default_plans(db)
+        await db.commit()
+        rows = (
+            await db.execute(select(SelfStudyPlan).order_by(SelfStudyPlan.sort_order, SelfStudyPlan.id))
+        ).scalars().all()
+        # Non-admin callers only see active plans
+        if user.global_role != GlobalRole.platform_admin and not ss_access.user_on_allowlist(user):
+            rows = [p for p in rows if p.is_active]
+        elif user.global_role != GlobalRole.platform_admin:
+            # Allowlisted testers see all for QA
+            pass
+        return {"plans": [_plan_out(p) for p in rows]}
+
+    @router.post("/learners")
+    async def create_learner(
+        body: LearnerCreateBody,
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        target_user_id = body.user_id or user.id
+        if target_user_id != user.id and user.global_role != GlobalRole.platform_admin:
+            raise HTTPException(
+                status_code=403,
+                detail="Use /learners/child to create a child learner under parental link",
+            )
+
+        existing = await ss_access.learner_for_user(db, target_user_id)
+        if existing is not None:
+            raise HTTPException(status_code=409, detail="Self Study learner already exists for this user")
+
+        if body.learner_kind == "child" and not body.parental_consent and target_user_id == user.id:
+            # Adult creating own profile as child is invalid; require adult kind or consent via parent flow
+            raise HTTPException(
+                status_code=400,
+                detail="Child learners require parental consent via /learners/child",
+            )
+
+        age_years = body.age_years
+        if body.date_of_birth is not None:
+            age_years = _years_from_dob(body.date_of_birth)
+        age_band = ss_ent.age_band_for_years(age_years, learner_kind=body.learner_kind)
+
+        learner = SelfStudyLearner(
+            user_id=target_user_id,
+            display_name=body.display_name.strip(),
+            learner_kind=body.learner_kind,
+            date_of_birth=body.date_of_birth,
+            age_years=age_years,
+            age_band=age_band,
+            country_code=(body.country_code or "").upper() or None,
+            preferred_language=body.preferred_language,
+            parental_consent_at=(
+                datetime.now(timezone.utc) if body.parental_consent else None
+            ),
+            status="active",
+        )
+        db.add(learner)
+        await db.commit()
+        await db.refresh(learner)
+        return _learner_out(learner)
+
+    @router.post("/learners/child")
+    async def create_child_learner(
+        body: ChildLearnerCreateBody,
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        if body.child_user_id == user.id:
+            raise HTTPException(status_code=400, detail="Child user must be a separate account")
+        if not body.parental_consent:
+            raise HTTPException(status_code=400, detail="Parental consent is required")
+
+        child_user = await db.get(User, body.child_user_id)
+        if child_user is None or not child_user.is_active:
+            raise HTTPException(status_code=404, detail="Child user not found")
+
+        existing = await ss_access.learner_for_user(db, body.child_user_id)
+        if existing is not None:
+            # Ensure parent link exists
+            link = await ss_access.get_active_parent_link(
+                db, parent_user_id=user.id, learner_id=existing.id
+            )
+            if link is None:
+                link = SelfStudyParentLink(
+                    parent_user_id=user.id,
+                    learner_id=existing.id,
+                    relationship_label=body.relationship_label,
+                    status="active",
+                )
+                db.add(link)
+                await db.commit()
+            return {
+                "learner": _learner_out(existing),
+                "parent_link": _link_out(link) if link else None,
+                "created": False,
+            }
+
+        age_years = body.age_years
+        if body.date_of_birth is not None:
+            age_years = _years_from_dob(body.date_of_birth)
+        age_band = ss_ent.age_band_for_years(age_years, learner_kind="child")
+
+        learner = SelfStudyLearner(
+            user_id=body.child_user_id,
+            display_name=body.display_name.strip(),
+            learner_kind="child",
+            date_of_birth=body.date_of_birth,
+            age_years=age_years,
+            age_band=age_band,
+            country_code=(body.country_code or "").upper() or None,
+            preferred_language=body.preferred_language,
+            parental_consent_at=datetime.now(timezone.utc),
+            status="active",
+        )
+        db.add(learner)
+        await db.flush()
+
+        link = SelfStudyParentLink(
+            parent_user_id=user.id,
+            learner_id=learner.id,
+            relationship_label=body.relationship_label,
+            status="active",
+        )
+        db.add(link)
+        await db.commit()
+        await db.refresh(learner)
+        await db.refresh(link)
+        return {"learner": _learner_out(learner), "parent_link": _link_out(link), "created": True}
+
+    @router.get("/learners/me")
+    async def my_learner(
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        learner = await ss_access.learner_for_user(db, user.id)
+        if learner is None:
+            return {"learner": None, "entitlements": None}
+        ent = await ss_ent.entitlement_summary_for_learner(db, learner.id)
+        return {"learner": _learner_out(learner), "entitlements": ent}
+
+    @router.get("/learners/{learner_id}")
+    async def get_learner(
+        learner_id: int,
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        learner = await ss_access.require_learner_access(
+            db, user, learner_id, need_view_progress=True
+        )
+        ent = await ss_ent.entitlement_summary_for_learner(db, learner.id)
+        return {"learner": _learner_out(learner), "entitlements": ent}
+
+    @router.patch("/learners/{learner_id}")
+    async def patch_learner(
+        learner_id: int,
+        body: LearnerPatchBody,
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        learner = await ss_access.require_learner_access(db, user, learner_id)
+        if body.display_name is not None:
+            learner.display_name = body.display_name.strip()
+        if body.date_of_birth is not None:
+            learner.date_of_birth = body.date_of_birth
+            learner.age_years = _years_from_dob(body.date_of_birth)
+        elif body.age_years is not None:
+            learner.age_years = body.age_years
+        if body.country_code is not None:
+            learner.country_code = body.country_code.upper() or None
+        if body.preferred_language is not None:
+            learner.preferred_language = body.preferred_language
+        if body.status is not None:
+            if user.global_role != GlobalRole.platform_admin and learner.user_id != user.id:
+                # Parents may suspend via link but not archive permanently without being the learner
+                link = await ss_access.get_active_parent_link(
+                    db, parent_user_id=user.id, learner_id=learner_id
+                )
+                if link is None and user.global_role != GlobalRole.platform_admin:
+                    raise HTTPException(status_code=403, detail="Cannot change status")
+            learner.status = body.status
+        learner.age_band = ss_ent.age_band_for_years(
+            learner.age_years, learner_kind=learner.learner_kind
+        )
+        await db.commit()
+        await db.refresh(learner)
+        return _learner_out(learner)
+
+    @router.get("/learners/{learner_id}/entitlements")
+    async def learner_entitlements(
+        learner_id: int,
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        await ss_access.require_learner_access(db, user, learner_id, need_view_progress=True)
+        return await ss_ent.entitlement_summary_for_learner(db, learner_id)
+
+    @router.post("/parent-links")
+    async def create_parent_link(
+        body: ParentLinkCreateBody,
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        """Create/reactivate parent link. Preferred path for parents: POST /learners/child.
+
+        Platform admin may create a link as themselves. Parents use /learners/child.
+        """
+        learner = await db.get(SelfStudyLearner, body.learner_id)
+        if learner is None or learner.status == "archived":
+            raise HTTPException(status_code=404, detail="Learner not found")
+        if learner.user_id == user.id:
+            raise HTTPException(status_code=400, detail="Cannot parent-link to yourself")
+
+        if user.global_role != GlobalRole.platform_admin:
+            raise HTTPException(
+                status_code=403,
+                detail="Parents should use POST /learners/child; admin may create links here",
+            )
+
+        parent_user_id = user.id
+        existing = (
+            await db.execute(
+                select(SelfStudyParentLink).where(
+                    SelfStudyParentLink.parent_user_id == parent_user_id,
+                    SelfStudyParentLink.learner_id == body.learner_id,
+                )
+            )
+        ).scalar_one_or_none()
+        if existing is not None:
+            existing.status = "active"
+            existing.relationship_label = body.relationship_label
+            existing.can_manage_subscription = body.can_manage_subscription
+            existing.can_edit_schedule = body.can_edit_schedule
+            existing.can_view_progress = body.can_view_progress
+            existing.can_confirm_memorisation = body.can_confirm_memorisation
+            await db.commit()
+            await db.refresh(existing)
+            return _link_out(existing)
+
+        link = SelfStudyParentLink(
+            parent_user_id=parent_user_id,
+            learner_id=body.learner_id,
+            relationship_label=body.relationship_label,
+            can_manage_subscription=body.can_manage_subscription,
+            can_edit_schedule=body.can_edit_schedule,
+            can_view_progress=body.can_view_progress,
+            can_confirm_memorisation=body.can_confirm_memorisation,
+            status="active",
+        )
+        db.add(link)
+        await db.commit()
+        await db.refresh(link)
+        return _link_out(link)
+
+    @router.get("/parent/children")
+    async def parent_children(
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        links = (
+            await db.execute(
+                select(SelfStudyParentLink).where(
+                    SelfStudyParentLink.parent_user_id == user.id,
+                    SelfStudyParentLink.status == "active",
+                )
+            )
+        ).scalars().all()
+        children = []
+        for link in links:
+            learner = await db.get(SelfStudyLearner, link.learner_id)
+            if learner is None or learner.status == "archived":
+                continue
+            ent = await ss_ent.entitlement_summary_for_learner(db, learner.id)
+            children.append(
+                {
+                    "learner": _learner_out(learner),
+                    "parent_link": _link_out(link),
+                    "entitlements": ent,
+                }
+            )
+        return {"children": children, "count": len(children)}
+
+    @router.delete("/parent-links/{link_id}")
+    async def revoke_parent_link(
+        link_id: int,
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        link = await db.get(SelfStudyParentLink, link_id)
+        if link is None:
+            raise HTTPException(status_code=404, detail="Parent link not found")
+        learner = await db.get(SelfStudyLearner, link.learner_id)
+        if user.global_role != GlobalRole.platform_admin:
+            if link.parent_user_id != user.id and (learner is None or learner.user_id != user.id):
+                raise HTTPException(status_code=403, detail="Not authorised to revoke this link")
+        link.status = "revoked"
+        await db.commit()
+        return {"ok": True, "id": link_id, "status": "revoked"}
+
+
+register_module(
+    ModuleSpec(
+        code="self_study",
+        name="Self Study",
+        description="Independent Self Study learners, entitlements and learning contexts",
+        default_enabled=True,
+        register=register,
+    )
+)

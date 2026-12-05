@@ -1,0 +1,651 @@
+{
+  "product": "Madrasti Self Study — Free Arabic Placement Assessment",
+  "note": "Draft content for design/demo. Not educationally calibrated. Listening items excluded from examples.",
+  "intro": {
+    "title_en": "Discover Your Child's Arabic Level",
+    "title_ar": "اكتشف مستوى طفلك في اللغة العربية",
+    "paragraphs_en": [
+      "This assessment is specially designed for children and young learners living outside the Arab world who are learning Arabic as a second or heritage language.",
+      "It helps us understand your child's abilities and educational needs to create a personalised learning journey suited to their proficiency and language environment.",
+      "Madrasti Self Study is a supplementary learning programme designed to support, not replace, Arabic schools or formal educational curricula.",
+      "Registration is not required for the basic result. We do not ask for the child's name, email, or full date of birth here."
+    ],
+    "paragraphs_ar": [
+      "صُمّم هذا التقييم خصيصاً للأطفال والناشئة المقيمين خارج الوطن العربي، ممن يتعلمون العربية كلغة ثانية أو لغة تراثية.",
+      "يساعدنا التقييم على فهم قدرات طفلك واحتياجاته التعليمية، لبناء مسار تعلّم شخصي يتناسب مع مستواه وبيئته اللغوية.",
+      "برنامج مدرستي للتعلّم الذاتي هو برنامج تعليمي داعم ومكمّل للتعليم المدرسي، وليس بديلاً عن المدارس العربية أو المناهج الدراسية الرسمية.",
+      "لا يلزم التسجيل لعرض النتيجة الأساسية. لا نطلب اسم الطفل أو بريده أو تاريخ ميلاده الكامل هنا."
+    ]
+  },
+  "brand": {
+    "primary_teal": "#11818F",
+    "saffron": "#E5B445",
+    "background": "#F4FBFC",
+    "text": "#1A353F",
+    "border": "#D7E6EA"
+  },
+  "questionnaire": {
+    "version": "arabic-v1",
+    "total_screens": 12,
+    "sample_pages": [
+      {
+        "id": "learner_kind",
+        "title_en": "Who is learning?",
+        "title_ar": "من يتعلم؟",
+        "note_en": null,
+        "note_ar": null,
+        "fields": [
+          {
+            "id": "learner_kind",
+            "type": "single_choice",
+            "required": true,
+            "label_en": "Is the learner a child or an adult?",
+            "label_ar": "هل المتعلم طفل أم بالغ؟",
+            "options": [
+              {
+                "id": "child",
+                "label_en": "Child",
+                "label_ar": "طفل"
+              },
+              {
+                "id": "adult",
+                "label_en": "Adult",
+                "label_ar": "بالغ"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "age_years",
+        "title_en": "Age",
+        "title_ar": "العمر",
+        "note_en": null,
+        "note_ar": null,
+        "fields": [
+          {
+            "id": "age_years",
+            "type": "number",
+            "required": true,
+            "min": 4,
+            "max": 16,
+            "label_en": "Current age (years)",
+            "label_ar": "العمر الحالي (بالسنوات)",
+            "help_en": "Full date of birth is not required before registration.",
+            "help_ar": "لا يُطلب تاريخ الميلاد الكامل قبل التسجيل."
+          }
+        ]
+      },
+      {
+        "id": "adult_age_note",
+        "title_en": "Adult learner",
+        "title_ar": "متعلم بالغ",
+        "note_en": null,
+        "note_ar": null,
+        "fields": [
+          {
+            "id": "adult_acknowledged",
+            "type": "single_choice",
+            "required": true,
+            "label_en": "Adult assessment content may be limited. Continue?",
+            "label_ar": "قد يكون محتوى تقييم البالغين محدودًا. هل تريد المتابعة؟",
+            "options": [
+              {
+                "id": "yes",
+                "label_en": "Yes, continue",
+                "label_ar": "نعم، متابعة"
+              },
+              {
+                "id": "no",
+                "label_en": "Stop for now",
+                "label_ar": "توقف الآن"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "country_language",
+        "title_en": "Location and language",
+        "title_ar": "المكان واللغة",
+        "note_en": null,
+        "note_ar": null,
+        "fields": [
+          {
+            "id": "country_code",
+            "type": "text",
+            "required": false,
+            "max_length": 2,
+            "label_en": "Country of residence (optional)",
+            "label_ar": "بلد الإقامة (اختياري)"
+          },
+          {
+            "id": "preferred_language",
+            "type": "single_choice",
+            "required": true,
+            "label_en": "Preferred interface language",
+            "label_ar": "لغة الواجهة المفضلة",
+            "options": [
+              {
+                "id": "ar",
+                "label_en": "Arabic",
+                "label_ar": "العربية"
+              },
+              {
+                "id": "en",
+                "label_en": "English",
+                "label_ar": "الإنجليزية"
+              }
+            ]
+          },
+          {
+            "id": "previous_arabic_experience",
+            "type": "single_choice",
+            "required": true,
+            "label_en": "Previous Arabic learning experience",
+            "label_ar": "خبرة سابقة في تعلم العربية",
+            "options": [
+              {
+                "id": "none",
+                "label_en": "None",
+                "label_ar": "لا شيء"
+              },
+              {
+                "id": "informal",
+                "label_en": "Informal / at home",
+                "label_ar": "غير رسمي / في البيت"
+              },
+              {
+                "id": "some_classes",
+                "label_en": "Some classes",
+                "label_ar": "بعض الحصص"
+              },
+              {
+                "id": "regular",
+                "label_en": "Regular study",
+                "label_ar": "دراسة منتظمة"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "home_language",
+        "title_en": "Home language",
+        "title_ar": "لغة البيت",
+        "note_en": null,
+        "note_ar": null,
+        "fields": [
+          {
+            "id": "main_home_language",
+            "type": "single_choice",
+            "required": true,
+            "label_en": "What is the main language spoken at home?",
+            "label_ar": "ما اللغة الأساسية في البيت؟",
+            "options": [
+              {
+                "id": "arabic",
+                "label_en": "Arabic",
+                "label_ar": "العربية"
+              },
+              {
+                "id": "english",
+                "label_en": "English",
+                "label_ar": "الإنجليزية"
+              },
+              {
+                "id": "other",
+                "label_en": "Other",
+                "label_ar": "أخرى"
+              },
+              {
+                "id": "mixed",
+                "label_en": "Mixed",
+                "label_ar": "مختلطة"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "many_questions_one_page_example": {
+      "id": "reported_skills",
+      "group": "reported_skills",
+      "title_en": "Reported Arabic skills",
+      "title_ar": "مهارات عربية مبلغ عنها",
+      "note_en": "Parent-reported information, not verified academic results.",
+      "note_ar": "معلومات يبلغ عنها ولي الأمر وليست نتائج أكاديمية موثقة.",
+      "fields": [
+        {
+          "id": "can_recognise_letters",
+          "type": "yes_no_somewhat",
+          "required": true,
+          "label_en": "Recognise Arabic letters",
+          "label_ar": "تمييز الحروف العربية"
+        },
+        {
+          "id": "can_recognise_letter_positions",
+          "type": "yes_no_somewhat",
+          "required": true,
+          "label_en": "Recognise letters in different positions",
+          "label_ar": "تمييز الحروف في مواضع مختلفة"
+        },
+        {
+          "id": "can_understand_vowels",
+          "type": "yes_no_somewhat",
+          "required": true,
+          "label_en": "Understand Arabic vowel marks",
+          "label_ar": "فهم الحركات والتشكيل"
+        },
+        {
+          "id": "can_read_words",
+          "type": "yes_no_somewhat",
+          "required": true,
+          "label_en": "Read individual words",
+          "label_ar": "قراءة الكلمات منفردة"
+        },
+        {
+          "id": "can_read_sentences",
+          "type": "yes_no_somewhat",
+          "required": true,
+          "label_en": "Read complete sentences",
+          "label_ar": "قراءة جمل كاملة"
+        },
+        {
+          "id": "can_understand_stories",
+          "type": "yes_no_somewhat",
+          "required": true,
+          "label_en": "Understand short stories",
+          "label_ar": "فهم قصص قصيرة"
+        },
+        {
+          "id": "can_write_letters_words",
+          "type": "yes_no_somewhat",
+          "required": true,
+          "label_en": "Write Arabic letters and words",
+          "label_ar": "كتابة الحروف والكلمات"
+        },
+        {
+          "id": "can_understand_spoken",
+          "type": "yes_no_somewhat",
+          "required": true,
+          "label_en": "Understand spoken Arabic",
+          "label_ar": "فهم العربية المنطوقة"
+        },
+        {
+          "id": "can_speak_independently",
+          "type": "yes_no_somewhat",
+          "required": true,
+          "label_en": "Speak Arabic independently",
+          "label_ar": "التحدث بالعربية باستقلالية"
+        },
+        {
+          "id": "can_understand_basic_grammar",
+          "type": "yes_no_somewhat",
+          "required": true,
+          "label_en": "Understand basic Arabic grammar",
+          "label_ar": "فهم أساسيات النحو"
+        }
+      ]
+    }
+  },
+  "placement_examples": {
+    "source_bank_id": "madrasti-arabic-placement-v1",
+    "full_bank_file": "content/self-study/placement/madrasti-arabic-placement-v1.json",
+    "full_bank_counts": {
+      "total": 108,
+      "usable_mcq": 96,
+      "listening_blocked_until_audio": 12
+    },
+    "questions": [
+      {
+        "id": "AR-PL-4_6-001",
+        "age_band": "4-6",
+        "skill": "letters",
+        "difficulty": 1,
+        "type": "single_choice",
+        "prompt_ar": "أيُّ حرفٍ هو الباء؟",
+        "options": [
+          {
+            "id": "1",
+            "text_ar": "ث"
+          },
+          {
+            "id": "2",
+            "text_ar": "ت"
+          },
+          {
+            "id": "3",
+            "text_ar": "ن"
+          },
+          {
+            "id": "4",
+            "text_ar": "ب"
+          }
+        ],
+        "correct_option_id": "4",
+        "explanation_ar": "الباء نقطة واحدة تحت الحرف.",
+        "status": "draft_review_required"
+      },
+      {
+        "id": "AR-PL-4_6-007",
+        "age_band": "4-6",
+        "skill": "vowels",
+        "difficulty": 1,
+        "type": "single_choice",
+        "prompt_ar": "أي حرف عليه فتحة؟",
+        "options": [
+          {
+            "id": "1",
+            "text_ar": "بِ"
+          },
+          {
+            "id": "2",
+            "text_ar": "بَ"
+          },
+          {
+            "id": "3",
+            "text_ar": "بُ"
+          },
+          {
+            "id": "4",
+            "text_ar": "بْ"
+          }
+        ],
+        "correct_option_id": "2",
+        "explanation_ar": "الفتحة فوق الحرف.",
+        "status": "draft_review_required"
+      },
+      {
+        "id": "AR-PL-4_6-010",
+        "age_band": "4-6",
+        "skill": "word_decoding",
+        "difficulty": 1,
+        "type": "single_choice",
+        "prompt_ar": "اختر الكلمة التي حروفها ب، ا، ب بهذا الترتيب.",
+        "options": [
+          {
+            "id": "1",
+            "text_ar": "باب"
+          },
+          {
+            "id": "2",
+            "text_ar": "تاب"
+          },
+          {
+            "id": "3",
+            "text_ar": "بنت"
+          },
+          {
+            "id": "4",
+            "text_ar": "أب"
+          }
+        ],
+        "correct_option_id": "1",
+        "explanation_ar": "الحروف ب ا ب تكوّن باب.",
+        "status": "draft_review_required"
+      },
+      {
+        "id": "AR-PL-4_6-013",
+        "age_band": "4-6",
+        "skill": "vocabulary",
+        "difficulty": 1,
+        "type": "single_choice",
+        "prompt_ar": "بماذا نكتب على الورق؟",
+        "options": [
+          {
+            "id": "1",
+            "text_ar": "قلم"
+          },
+          {
+            "id": "2",
+            "text_ar": "كوب"
+          },
+          {
+            "id": "3",
+            "text_ar": "حذاء"
+          },
+          {
+            "id": "4",
+            "text_ar": "كرة"
+          }
+        ],
+        "correct_option_id": "1",
+        "explanation_ar": "القلم أداة للكتابة.",
+        "status": "draft_review_required"
+      },
+      {
+        "id": "AR-PL-4_6-017",
+        "age_band": "4-6",
+        "skill": "reading",
+        "difficulty": 1,
+        "type": "single_choice",
+        "prompt_ar": "قرأ سامي: «هذا بيت». ما الشيء المذكور؟",
+        "options": [
+          {
+            "id": "1",
+            "text_ar": "قلم"
+          },
+          {
+            "id": "2",
+            "text_ar": "كرة"
+          },
+          {
+            "id": "3",
+            "text_ar": "شجرة"
+          },
+          {
+            "id": "4",
+            "text_ar": "بيت"
+          }
+        ],
+        "correct_option_id": "4",
+        "explanation_ar": "الجملة تذكر البيت.",
+        "status": "draft_review_required"
+      },
+      {
+        "id": "AR-PL-7_9-011",
+        "age_band": "7-9",
+        "skill": "grammar",
+        "difficulty": 1,
+        "type": "single_choice",
+        "prompt_ar": "أي كلمة تدل على فعل؟",
+        "options": [
+          {
+            "id": "1",
+            "text_ar": "مدرسة"
+          },
+          {
+            "id": "2",
+            "text_ar": "قلم"
+          },
+          {
+            "id": "3",
+            "text_ar": "يكتب"
+          },
+          {
+            "id": "4",
+            "text_ar": "كتاب"
+          }
+        ],
+        "correct_option_id": "3",
+        "explanation_ar": "يكتب فعل مضارع.",
+        "status": "draft_review_required"
+      },
+      {
+        "id": "AR-PL-7_9-022",
+        "age_band": "7-9",
+        "skill": "writing",
+        "difficulty": 1,
+        "type": "single_choice",
+        "prompt_ar": "أي كتابة صحيحة للكلمة الدالة على مكان الدراسة؟",
+        "options": [
+          {
+            "id": "1",
+            "text_ar": "مدرسة"
+          },
+          {
+            "id": "2",
+            "text_ar": "مدرست"
+          },
+          {
+            "id": "3",
+            "text_ar": "مدرصه"
+          },
+          {
+            "id": "4",
+            "text_ar": "مدرسه"
+          }
+        ],
+        "correct_option_id": "1",
+        "explanation_ar": "الكتابة المعيارية مدرسة.",
+        "status": "draft_review_required"
+      },
+      {
+        "id": "AR-PL-10_12-004",
+        "age_band": "10-12",
+        "skill": "morphology",
+        "difficulty": 1,
+        "type": "single_choice",
+        "prompt_ar": "ما مفرد «أشجار»؟",
+        "options": [
+          {
+            "id": "1",
+            "text_ar": "شجيرات"
+          },
+          {
+            "id": "2",
+            "text_ar": "شجيرتان"
+          },
+          {
+            "id": "3",
+            "text_ar": "تشجير"
+          },
+          {
+            "id": "4",
+            "text_ar": "شجرة"
+          }
+        ],
+        "correct_option_id": "4",
+        "explanation_ar": "شجرة مفرد أشجار.",
+        "status": "draft_review_required"
+      },
+      {
+        "id": "AR-PL-10_12-021",
+        "age_band": "10-12",
+        "skill": "syntax",
+        "difficulty": 1,
+        "type": "single_choice",
+        "prompt_ar": "ما علامة رفع «الطالبُ» في «حضر الطالبُ»؟",
+        "options": [
+          {
+            "id": "1",
+            "text_ar": "الضمة"
+          },
+          {
+            "id": "2",
+            "text_ar": "الفتحة"
+          },
+          {
+            "id": "3",
+            "text_ar": "الكسرة"
+          },
+          {
+            "id": "4",
+            "text_ar": "السكون"
+          }
+        ],
+        "correct_option_id": "1",
+        "explanation_ar": "الفاعل المفرد مرفوع بالضمة.",
+        "status": "draft_review_required"
+      },
+      {
+        "id": "AR-PL-4_6-002",
+        "age_band": "4-6",
+        "skill": "letters",
+        "difficulty": 1,
+        "type": "single_choice",
+        "prompt_ar": "أيُّ حرفٍ هو الميم؟",
+        "options": [
+          {
+            "id": "1",
+            "text_ar": "ل"
+          },
+          {
+            "id": "2",
+            "text_ar": "س"
+          },
+          {
+            "id": "3",
+            "text_ar": "ك"
+          },
+          {
+            "id": "4",
+            "text_ar": "م"
+          }
+        ],
+        "correct_option_id": "4",
+        "explanation_ar": "هذا شكل حرف الميم.",
+        "status": "draft_review_required"
+      },
+      {
+        "id": "AR-PL-4_6-003",
+        "age_band": "4-6",
+        "skill": "letters",
+        "difficulty": 1,
+        "type": "single_choice",
+        "prompt_ar": "ما الحرف الأول في كلمة «باب»؟",
+        "options": [
+          {
+            "id": "1",
+            "text_ar": "ا"
+          },
+          {
+            "id": "2",
+            "text_ar": "ب"
+          },
+          {
+            "id": "3",
+            "text_ar": "م"
+          },
+          {
+            "id": "4",
+            "text_ar": "د"
+          }
+        ],
+        "correct_option_id": "2",
+        "explanation_ar": "تبدأ باب بحرف الباء.",
+        "status": "draft_review_required"
+      },
+      {
+        "id": "AR-PL-4_6-004",
+        "age_band": "4-6",
+        "skill": "letters",
+        "difficulty": 2,
+        "type": "single_choice",
+        "prompt_ar": "ما الحرف الأخير في كلمة «قلم»؟",
+        "options": [
+          {
+            "id": "1",
+            "text_ar": "ق"
+          },
+          {
+            "id": "2",
+            "text_ar": "ن"
+          },
+          {
+            "id": "3",
+            "text_ar": "ل"
+          },
+          {
+            "id": "4",
+            "text_ar": "م"
+          }
+        ],
+        "correct_option_id": "4",
+        "explanation_ar": "تنتهي قلم بحرف الميم.",
+        "status": "draft_review_required"
+      }
+    ]
+  }
+}

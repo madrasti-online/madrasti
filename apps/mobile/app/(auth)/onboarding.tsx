@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { Redirect, router } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
-import { AccessibilityInfo, BackHandler, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, BackHandler, Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -14,6 +14,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../src/auth/AuthContext";
 import { splashColors } from "../../src/components/BootSplash";
 import { completeOnboarding, requestBootAfterOnboarding } from "../../src/onboarding/storage";
+import { selfStudyApi } from "../../src/api/selfStudy";
+import { getApiBaseUrl } from "../../src/api/config";
 
 const LOGO = require("../../assets/madrasti-logo.png");
 
@@ -90,10 +92,26 @@ export default function OnboardingScreen() {
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const [index, setIndex] = useState(0);
+  const [showAssessment, setShowAssessment] = useState(false);
   const slide = SLIDES[index] ?? SLIDES[0];
   const last = index >= SLIDES.length - 1;
   const enter = useSharedValue(0);
   const dir = useSharedValue(1);
+
+  useEffect(() => {
+    let cancelled = false;
+    void selfStudyApi
+      .publicStatus()
+      .then((s) => {
+        if (!cancelled) setShowAssessment(Boolean(s.module_enabled && s.public_assessment_enabled));
+      })
+      .catch(() => {
+        if (!cancelled) setShowAssessment(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     enter.value = withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) });
@@ -135,13 +153,6 @@ export default function OnboardingScreen() {
     <View style={[styles.root, { paddingTop: Math.max(insets.top, 12), paddingBottom: Math.max(insets.bottom, 16) }]}>
       <View style={styles.top}>
         <Image source={LOGO} style={styles.logo} contentFit="contain" />
-        {last ? (
-          <View style={styles.skipSpacer} />
-        ) : (
-          <Pressable onPress={() => void finish()} hitSlop={12} accessibilityRole="button">
-            <Text style={styles.skip}>Skip · تخطي</Text>
-          </Pressable>
-        )}
       </View>
 
       <View style={styles.slide}>
@@ -160,14 +171,45 @@ export default function OnboardingScreen() {
             <View key={item.key} style={[styles.dot, i === index && styles.dotOn]} />
           ))}
         </View>
+        {showAssessment && last ? (
+          <Pressable
+            onPress={() => {
+              // Hub assessment page — same app ecosystem, no new subdomain
+              const hub =
+                getApiBaseUrl().includes("127.0.0.1") || getApiBaseUrl().includes("localhost")
+                  ? "http://127.0.0.1:5173"
+                  : "https://madrasti.online";
+              void Linking.openURL(`${hub}/self-study/assessment`);
+            }}
+            style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed, { marginBottom: 10 }]}
+            accessibilityRole="button"
+            accessibilityLabel="Free placement assessment"
+          >
+            <Text style={styles.secondaryEn}>Free Assessment</Text>
+            <Text style={styles.secondaryAr}>اختبار مجاني</Text>
+          </Pressable>
+        ) : null}
         <View style={styles.actions}>
           {index > 0 ? (
             <Pressable
               onPress={() => go(index - 1)}
-              style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
               accessibilityRole="button"
+              accessibilityLabel="Back"
             >
-              <Text style={styles.backLabel}>Back · رجوع</Text>
+              <Text style={styles.secondaryEn}>Back</Text>
+              <Text style={styles.secondaryAr}>رجوع</Text>
+            </Pressable>
+          ) : null}
+          {!last ? (
+            <Pressable
+              onPress={() => void finish()}
+              style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel="Skip"
+            >
+              <Text style={styles.secondaryEn}>Skip</Text>
+              <Text style={styles.secondaryAr}>تخطّي</Text>
             </Pressable>
           ) : null}
           <Pressable
@@ -175,7 +217,8 @@ export default function OnboardingScreen() {
             style={({ pressed }) => [styles.cta, pressed && styles.pressed]}
             accessibilityRole="button"
           >
-            <Text style={styles.ctaLabel}>{last ? "Get started · ابدأ الآن" : "Next · التالي"}</Text>
+            <Text style={styles.ctaEn}>{last ? "Get started" : "Next"}</Text>
+            <Text style={styles.ctaAr}>{last ? "ابدأ الآن" : "التالي"}</Text>
           </Pressable>
         </View>
       </View>
@@ -192,11 +235,9 @@ const styles = StyleSheet.create({
   top: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
   },
   logo: { height: 40, width: 92 },
-  skipSpacer: { width: 88 },
-  skip: { fontSize: 13, fontWeight: "700", color: splashColors.muted },
   slide: { flex: 1, alignItems: "center", justifyContent: "center" },
   art: {
     width: 250,
@@ -254,10 +295,11 @@ const styles = StyleSheet.create({
   dots: { flexDirection: "row", gap: 8, alignItems: "center" },
   dot: { width: 8, height: 8, borderRadius: 8, backgroundColor: splashColors.line },
   dotOn: { width: 26, backgroundColor: splashColors.select },
-  actions: { flexDirection: "row", gap: 10, width: "100%" },
-  back: {
-    height: 54,
-    paddingHorizontal: 16,
+  actions: { flexDirection: "row", gap: 10, width: "100%", alignItems: "stretch" },
+  secondaryBtn: {
+    minWidth: 84,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: 18,
     borderWidth: 1.5,
     borderColor: splashColors.line,
@@ -265,15 +307,31 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "#FFFFFF",
   },
-  backLabel: { fontWeight: "800", fontSize: 15, color: splashColors.navy },
+  secondaryEn: { fontWeight: "800", fontSize: 14, color: splashColors.navy },
+  secondaryAr: {
+    fontWeight: "700",
+    fontSize: 13,
+    color: splashColors.teal,
+    writingDirection: "rtl",
+    marginTop: 1,
+  },
   cta: {
     flex: 1,
-    height: 54,
+    minHeight: 54,
+    paddingVertical: 8,
     borderRadius: 18,
     backgroundColor: splashColors.select,
     alignItems: "center",
     justifyContent: "center",
   },
-  ctaLabel: { fontWeight: "800", fontSize: 16, color: splashColors.onSelect },
+  ctaEn: { fontWeight: "800", fontSize: 16, color: splashColors.onSelect },
+  ctaAr: {
+    fontWeight: "700",
+    fontSize: 13,
+    color: splashColors.onSelect,
+    opacity: 0.92,
+    writingDirection: "rtl",
+    marginTop: 1,
+  },
   pressed: { transform: [{ scale: 0.98 }] },
 });

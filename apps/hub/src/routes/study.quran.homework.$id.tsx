@@ -1,0 +1,256 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { QuranPlayer, type PlayerPayload } from "@/components/quran/QuranPlayer";
+import { API_BASE } from "@/lib/api";
+import { getAccessToken } from "@/lib/api-auth";
+import { quranApi } from "@/lib/quran-api";
+
+export const Route = createFileRoute("/study/quran/homework/$id")({
+  component: QuranSessionPage,
+});
+
+const STEPS: { id: string; label: string }[] = [
+  { id: "revision", label: "مراجعة" },
+  { id: "listen", label: "استماع" },
+  { id: "repeat", label: "تكرار" },
+  { id: "memorise", label: "حفظ" },
+  { id: "record", label: "تسجيل" },
+  { id: "compare", label: "مقارنة" },
+  { id: "submit", label: "إرسال" },
+  { id: "done", label: "تم" },
+];
+
+function QuranSessionPage() {
+  const { id } = Route.useParams();
+  const [data, setData] = useState<Record<string, unknown> | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const mediaRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const startedAtRef = useRef<number>(0);
+
+  const refresh = async () => {
+    const row = await quranApi.student.get(Number(id));
+    setData(row);
+  };
+
+  useEffect(() => {
+    void refresh().catch((e) => setError(e instanceof Error ? e.message : String(e)));
+  }, [id]);
+
+  const assignment = (data?.assignment || {}) as Record<string, unknown>;
+  const session = (data?.session || null) as Record<string, unknown> | null;
+  const player = data?.player as PlayerPayload | undefined;
+  const rec = (data?.recording || null) as Record<string, unknown> | null;
+  const assessment = (data?.assessment || null) as Record<string, unknown> | null;
+  const readOnly = Boolean(data?.read_only);
+  const step = String(session?.current_step || "revision");
+  const hideText = Boolean(session?.hide_text) || step === "memorise";
+
+  const ensureSession = async () => {
+    if (session?.id) return Number(session.id);
+    const out = await quranApi.student.startSession(Number(id));
+    await refresh();
+    return Number((out.session as { id: number }).id);
+  };
+
+  const goStep = async (next: string) => {
+    setBusy(true);
+    setError("");
+    try {
+      const sid = await ensureSession();
+      await quranApi.student.setStep(sid, {
+        step: next,
+        hide_text: next === "memorise" ? true : next === "record" || next === "compare" ? undefined : false,
+      });
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startRec = async () => {
+    setError("");
+    try {
+      const sid = await ensureSession();
+      await quranApi.student.setStep(sid, { step: "record" });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream);
+      chunksRef.current = [];
+      mr.ondataavailable = (ev) => {
+        if (ev.data.size) chunksRef.current.push(ev.data);
+      };
+      mediaRef.current = mr;
+      (mr as MediaRecorder & { _stream?: MediaStream })._stream = stream;
+      startedAtRef.current = Date.now();
+      mr.start();
+      setRecording(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const stopRec = async () => {
+    const mr = mediaRef.current;
+    if (!mr) return;
+    setBusy(true);
+    await new Promise<void>((resolve) => {
+      mr.onstop = () => {
+        const stream = (mr as MediaRecorder & { _stream?: MediaStream })._stream;
+        stream?.getTracks().forEach((t) => t.stop());
+        resolve();
+      };
+      mr.stop();
+    });
+    setRecording(false);
+    try {
+      const sid = await ensureSession();
+      const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+      const durationMs = Date.now() - startedAtRef.current;
+      await quranApi.student.uploadRecording(sid, blob, durationMs);
+      await quranApi.student.setStep(sid, { step: "compare" });
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submit = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const sid = await ensureSession();
+      await quranApi.student.submit(sid);
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Auth-gated audio: fetch with Authorization, play via object URL
+  const [recObjectUrl, setRecObjectUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let revoked: string | null = null;
+    const load = async () => {
+      if (!rec?.id) {
+        setRecObjectUrl(null);
+        return;
+      }
+      const t = getAccessToken();
+      const res = await fetch(`${API_BASE}/modules/quran/recordings/${rec.id}/audio`, {
+        headers: t ? { Authorization: `Bearer ${t}` } : {},
+      });
+      if (!res.ok) return;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      revoked = url;
+      setRecObjectUrl(url);
+    };
+    void load();
+    return () => {
+      if (revoked) URL.revokeObjectURL(revoked);
+    };
+  }, [rec?.id]);
+
+  if (!data && !error) {
+    return <div className="p-6 text-sm text-muted-foreground">Loading…</div>;
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-4 p-4" dir="rtl">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/study/quran/homework">رجوع</Link>
+          </Button>
+          <h1 className="mt-3 text-2xl font-extrabold">{String(assignment.title || "واجب قرآن")}</h1>
+          <p className="text-sm text-muted-foreground" dir="ltr">
+            Surah {String(assignment.chapter_number)} · ayah {String(assignment.ayah_from)}–
+            {String(assignment.ayah_to)}
+          </p>
+        </div>
+      </div>
+
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {readOnly ? (
+        <p className="rounded-lg border bg-muted/40 px-3 py-2 text-sm">عرض ولي الأمر — لا يمكن التسجيل أو الإرسال.</p>
+      ) : null}
+
+      <div className="flex flex-wrap gap-2">
+        {STEPS.map((s) => (
+          <Button
+            key={s.id}
+            size="sm"
+            variant={step === s.id ? "default" : "outline"}
+            disabled={busy || readOnly || String(session?.status) === "submitted" || String(session?.status) === "assessed"}
+            onClick={() => void goStep(s.id)}
+          >
+            {s.label}
+          </Button>
+        ))}
+      </div>
+
+      {player && !("error" in player && player.error) ? (
+        <QuranPlayer
+          payload={player}
+          hideText={hideText && step !== "compare"}
+          ayahFrom={Number(assignment.ayah_from)}
+          ayahTo={Number(assignment.ayah_to)}
+        />
+      ) : (
+        <p className="text-sm text-muted-foreground">Player unavailable for this assignment.</p>
+      )}
+
+      {!readOnly && (step === "record" || step === "compare" || step === "submit") ? (
+        <div className="space-y-3 rounded-xl border p-4">
+          <h2 className="font-semibold">التسجيل</h2>
+          <div className="flex flex-wrap gap-2">
+            {!recording ? (
+              <Button disabled={busy} onClick={() => void startRec()}>
+                Start recording
+              </Button>
+            ) : (
+              <Button disabled={busy} variant="destructive" onClick={() => void stopRec()}>
+                Stop &amp; save
+              </Button>
+            )}
+            <Button
+              disabled={busy || !rec}
+              variant="outline"
+              onClick={() => void goStep("compare")}
+            >
+              Compare
+            </Button>
+            <Button disabled={busy || !rec} onClick={() => void submit()}>
+              Submit to teacher
+            </Button>
+          </div>
+          {recObjectUrl ? (
+            <div>
+              <p className="mb-1 text-xs text-muted-foreground">Your recording (private)</p>
+              <audio controls src={recObjectUrl} className="w-full" />
+            </div>
+          ) : null}
+          <p className="text-xs text-muted-foreground">
+            Compare plays your recording and the reciter separately — no automatic Tajweed scoring.
+          </p>
+        </div>
+      ) : null}
+
+      {assessment ? (
+        <div className="rounded-xl border p-4 text-sm">
+          <div className="font-semibold">Assessment: {String(assessment.status)}</div>
+          {assessment.feedback ? <p className="mt-2">{String(assessment.feedback)}</p> : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}

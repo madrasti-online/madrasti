@@ -24,9 +24,11 @@ import type { TabId } from "./BottomNav";
 import { DocumentsPanel } from "./DocumentsPanel";
 import { FreelancerClassesPanel } from "./FreelancerClassesPanel";
 import { PreferencesPanel } from "./PreferencesPanel";
+import { SelfStudyHomePanel } from "./SelfStudyHomePanel";
 import { StudyLibraryPanel } from "./StudyLibraryPanel";
 import { TutorCalendar } from "./TutorCalendar";
 import { Eyebrow, Title } from "./ui";
+import { Sparkles } from "lucide-react-native";
 
 type IconTone = "brand" | "amber" | "blue" | "rose";
 
@@ -36,6 +38,7 @@ type ScreenId =
   | "preferences"
   | "privacy"
   | "study"
+  | "self_study"
   | "profit"
   | "cashout"
   | "bank"
@@ -55,6 +58,7 @@ const SHARED_ROWS: RowAction[] = [
   { kind: "screen", id: "preferences", labelKey: "more.preferences", hintKey: "more.hint.preferences", Icon: SlidersHorizontal },
   { kind: "screen", id: "calendar", labelKey: "nav.calendar", hintKey: "more.hint.calendar", Icon: Calendar },
   { kind: "screen", id: "study", labelKey: "more.study", hintKey: "more.hint.study", Icon: BookOpen, tone: "amber" },
+  { kind: "screen", id: "self_study", labelKey: "more.self_study", hintKey: "more.hint.self_study", Icon: Sparkles, tone: "brand" },
 ];
 
 const TEACHER_EXTRA: RowAction[] = [
@@ -171,6 +175,13 @@ export function MoreMenu({
             <Eyebrow>{t("nav.more")}</Eyebrow>
             <Title>{t("more.study")}</Title>
             <StudyLibraryPanel />
+          </View>
+        ) : null}
+        {screen === "self_study" ? (
+          <View>
+            <Eyebrow>{t("nav.more")}</Eyebrow>
+            <Title>{t("more.self_study")}</Title>
+            <SelfStudyHomePanel />
           </View>
         ) : null}
         {screen === "recordings" ? (

@@ -48,6 +48,8 @@ import { AdminCashouts } from "@/components/dash/AdminCashouts";
 import { AdminBookingPayments } from "@/components/dash/AdminBookingPayments";
 import { AdminCurrencyLedger } from "@/components/dash/AdminCurrencyLedger";
 import { QuranPlatform } from "@/components/dash/QuranPlatform";
+import { SelfStudyAdmin } from "@/components/dash/SelfStudyAdmin";
+import { ParentSelfStudy } from "@/components/dash/ParentSelfStudy";
 
 export const Route = createFileRoute("/dashboard/$page")({
   validateSearch: (search: Record<string, unknown>): { drawer?: "settings" } =>
@@ -84,6 +86,9 @@ function PageView() {
       page === "quranMonitor"
     ) {
       return <QuranPlatform page={page} />;
+    }
+    if (page.startsWith("ss")) {
+      return <SelfStudyAdmin page={page} />;
     }
     if (page === "cashouts") return <AdminCashouts />;
     if (page === "bookingPayments") return <AdminBookingPayments />;
@@ -184,6 +189,7 @@ function PageView() {
     if (page === "payments") return <ParentFees />;
     if (page === "live") return <ParentLiveClasses />;
     if (page === "updates") return <ParentUpdates />;
+    if (page === "selfStudy") return <ParentSelfStudy />;
     if (page === "children" || page === "attendance") return <ParentLive page={page} />;
     if (page === "myschools" || page === "courses" || page === "messages" || page === "account") {
       return <ParentExtras page={page} />;

@@ -1,0 +1,3715 @@
+{
+  "schema_version": "1.0.0",
+  "bank_id": "madrasti-arabic-placement-v1",
+  "language": "ar",
+  "direction": "rtl",
+  "subject": "arabic",
+  "status": "draft",
+  "notes_ar": [
+    "بنك تأسيسي يحتاج مراجعة تربوية واعتمادًا قبل النشر.",
+    "الاختيار من متعدد يقيس التعرّف والفهم ولا يثبت الطلاقة الشفهية أو القدرة على الكتابة الحرة.",
+    "لا تعرض مفاتيح الإجابة أو نص تسجيل الاستماع في واجهة الطالب.",
+    "أسئلة الاستماع معطلة حتى تسجيل الصوت واعتماده.",
+    "لا يستخدم هذا البنك لتقييم حفظ القرآن أو التجويد."
+  ],
+  "age_bands": [
+    "4-6",
+    "7-9",
+    "10-12",
+    "13-16"
+  ],
+  "difficulty_scale": {
+    "1": "أساسي داخل الفئة العمرية",
+    "2": "متوسط داخل الفئة العمرية",
+    "3": "متقدم داخل الفئة العمرية"
+  },
+  "skills": [
+    {
+      "id": "letters",
+      "label_ar": "تمييز الحروف"
+    },
+    {
+      "id": "vowels",
+      "label_ar": "الحركات والتشكيل"
+    },
+    {
+      "id": "word_decoding",
+      "label_ar": "قراءة الكلمات"
+    },
+    {
+      "id": "vocabulary",
+      "label_ar": "المفردات"
+    },
+    {
+      "id": "reading",
+      "label_ar": "فهم المقروء"
+    },
+    {
+      "id": "grammar",
+      "label_ar": "النحو"
+    },
+    {
+      "id": "morphology",
+      "label_ar": "الصرف"
+    },
+    {
+      "id": "syntax",
+      "label_ar": "الإعراب"
+    },
+    {
+      "id": "writing",
+      "label_ar": "الإملاء والتراكيب الكتابية"
+    },
+    {
+      "id": "listening",
+      "label_ar": "فهم المسموع"
+    }
+  ],
+  "placement_policy_proposal": {
+    "status": "requires_calibration",
+    "start_difficulty": 2,
+    "target_text_items": 16,
+    "max_items": 24,
+    "minimum_evidence_per_reported_skill": 3,
+    "allow_cross_age_band_followup": true,
+    "unassessed_skill_status": "insufficient_evidence",
+    "no_answer_policy": "record separately; do not infer mastery",
+    "rules_ar": [
+      "اختيار أسئلة متنوعة حسب المهارة والصعوبة دون تكرار.",
+      "الصعوبة ليست مستوى عمريًا أو معيارًا رسميًا.",
+      "لا تعتمد عتبات النجاح أو الانتقال قبل معايرة تجريبية ومراجعة تربوية.",
+      "يمكن لولي الأمر اختيار مستوى بداية مؤقت عند تجاوز الاختبار."
+    ]
+  },
+  "counts": {
+    "total": 108,
+    "text": 96,
+    "audio_pending": 12
+  },
+  "questions": [
+    {
+      "id": "AR-PL-4_6-001",
+      "age_band": "4-6",
+      "skill": "letters",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "أيُّ حرفٍ هو الباء؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "ث"
+        },
+        {
+          "id": "2",
+          "text_ar": "ت"
+        },
+        {
+          "id": "3",
+          "text_ar": "ن"
+        },
+        {
+          "id": "4",
+          "text_ar": "ب"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "الباء نقطة واحدة تحت الحرف.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-002",
+      "age_band": "4-6",
+      "skill": "letters",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "أيُّ حرفٍ هو الميم؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "ل"
+        },
+        {
+          "id": "2",
+          "text_ar": "س"
+        },
+        {
+          "id": "3",
+          "text_ar": "ك"
+        },
+        {
+          "id": "4",
+          "text_ar": "م"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "هذا شكل حرف الميم.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-003",
+      "age_band": "4-6",
+      "skill": "letters",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "ما الحرف الأول في كلمة «باب»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "ا"
+        },
+        {
+          "id": "2",
+          "text_ar": "ب"
+        },
+        {
+          "id": "3",
+          "text_ar": "م"
+        },
+        {
+          "id": "4",
+          "text_ar": "د"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "تبدأ باب بحرف الباء.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-004",
+      "age_band": "4-6",
+      "skill": "letters",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "ما الحرف الأخير في كلمة «قلم»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "ق"
+        },
+        {
+          "id": "2",
+          "text_ar": "ن"
+        },
+        {
+          "id": "3",
+          "text_ar": "ل"
+        },
+        {
+          "id": "4",
+          "text_ar": "م"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "تنتهي قلم بحرف الميم.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-005",
+      "age_band": "4-6",
+      "skill": "letters",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "أي كلمة تبدأ بحرف السين؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "قمر"
+        },
+        {
+          "id": "2",
+          "text_ar": "ورد"
+        },
+        {
+          "id": "3",
+          "text_ar": "سمك"
+        },
+        {
+          "id": "4",
+          "text_ar": "بيت"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "سمك تبدأ بالسين.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-006",
+      "age_band": "4-6",
+      "skill": "letters",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "أي كلمة تحتوي على حرف الشين؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "شمس"
+        },
+        {
+          "id": "2",
+          "text_ar": "قلم"
+        },
+        {
+          "id": "3",
+          "text_ar": "سمك"
+        },
+        {
+          "id": "4",
+          "text_ar": "باب"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "تبدأ شمس بالشين.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-007",
+      "age_band": "4-6",
+      "skill": "vowels",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "أي حرف عليه فتحة؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "بِ"
+        },
+        {
+          "id": "2",
+          "text_ar": "بَ"
+        },
+        {
+          "id": "3",
+          "text_ar": "بُ"
+        },
+        {
+          "id": "4",
+          "text_ar": "بْ"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "الفتحة فوق الحرف.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-008",
+      "age_band": "4-6",
+      "skill": "vowels",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "أي حرف عليه كسرة؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "مَ"
+        },
+        {
+          "id": "2",
+          "text_ar": "مْ"
+        },
+        {
+          "id": "3",
+          "text_ar": "مِ"
+        },
+        {
+          "id": "4",
+          "text_ar": "مُ"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "الكسرة تحت الحرف.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-009",
+      "age_band": "4-6",
+      "skill": "vowels",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "أي حرف عليه ضمة؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "سُ"
+        },
+        {
+          "id": "2",
+          "text_ar": "سَ"
+        },
+        {
+          "id": "3",
+          "text_ar": "سْ"
+        },
+        {
+          "id": "4",
+          "text_ar": "سِ"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "الضمة فوق الحرف بشكل واو صغيرة.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-010",
+      "age_band": "4-6",
+      "skill": "word_decoding",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "اختر الكلمة التي حروفها ب، ا، ب بهذا الترتيب.",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "باب"
+        },
+        {
+          "id": "2",
+          "text_ar": "تاب"
+        },
+        {
+          "id": "3",
+          "text_ar": "بنت"
+        },
+        {
+          "id": "4",
+          "text_ar": "أب"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "الحروف ب ا ب تكوّن باب.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-011",
+      "age_band": "4-6",
+      "skill": "word_decoding",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "اختر الكلمة التي حروفها ق، ل، م بهذا الترتيب.",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "قدم"
+        },
+        {
+          "id": "2",
+          "text_ar": "علم"
+        },
+        {
+          "id": "3",
+          "text_ar": "قمر"
+        },
+        {
+          "id": "4",
+          "text_ar": "قلم"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "الحروف ق ل م تكوّن قلم.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-012",
+      "age_band": "4-6",
+      "skill": "word_decoding",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "أي كلمة حروفها س، م، ك بهذا الترتيب؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "مسك"
+        },
+        {
+          "id": "2",
+          "text_ar": "مكس"
+        },
+        {
+          "id": "3",
+          "text_ar": "كسم"
+        },
+        {
+          "id": "4",
+          "text_ar": "سمك"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "الترتيب المطلوب س م ك.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-013",
+      "age_band": "4-6",
+      "skill": "vocabulary",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "بماذا نكتب على الورق؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "قلم"
+        },
+        {
+          "id": "2",
+          "text_ar": "كوب"
+        },
+        {
+          "id": "3",
+          "text_ar": "حذاء"
+        },
+        {
+          "id": "4",
+          "text_ar": "كرة"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "القلم أداة للكتابة.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-014",
+      "age_band": "4-6",
+      "skill": "vocabulary",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "أين ينام الطفل عادة؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "حقيبة"
+        },
+        {
+          "id": "2",
+          "text_ar": "باب"
+        },
+        {
+          "id": "3",
+          "text_ar": "سرير"
+        },
+        {
+          "id": "4",
+          "text_ar": "طاولة"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "السرير مكان النوم.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-015",
+      "age_band": "4-6",
+      "skill": "vocabulary",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "ما عكس «كبير»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "صغير"
+        },
+        {
+          "id": "2",
+          "text_ar": "قريب"
+        },
+        {
+          "id": "3",
+          "text_ar": "طويل"
+        },
+        {
+          "id": "4",
+          "text_ar": "جميل"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "الصغير عكس الكبير.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-016",
+      "age_band": "4-6",
+      "skill": "vocabulary",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "أي كلمة تدل على حيوان؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "كرسي"
+        },
+        {
+          "id": "2",
+          "text_ar": "كتاب"
+        },
+        {
+          "id": "3",
+          "text_ar": "نافذة"
+        },
+        {
+          "id": "4",
+          "text_ar": "قطة"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "القطة حيوان.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-017",
+      "age_band": "4-6",
+      "skill": "reading",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "قرأ سامي: «هذا بيت». ما الشيء المذكور؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "قلم"
+        },
+        {
+          "id": "2",
+          "text_ar": "كرة"
+        },
+        {
+          "id": "3",
+          "text_ar": "شجرة"
+        },
+        {
+          "id": "4",
+          "text_ar": "بيت"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "الجملة تذكر البيت.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-018",
+      "age_band": "4-6",
+      "skill": "reading",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "«أكلت سارة تفاحة». ماذا أكلت؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "موزة"
+        },
+        {
+          "id": "2",
+          "text_ar": "برتقالة"
+        },
+        {
+          "id": "3",
+          "text_ar": "تفاحة"
+        },
+        {
+          "id": "4",
+          "text_ar": "خبزًا"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "ذكرت الجملة التفاحة.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-019",
+      "age_band": "4-6",
+      "skill": "reading",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "«ذهب عمر إلى الحديقة». أين ذهب؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "الحديقة"
+        },
+        {
+          "id": "2",
+          "text_ar": "المدرسة"
+        },
+        {
+          "id": "3",
+          "text_ar": "السوق"
+        },
+        {
+          "id": "4",
+          "text_ar": "البيت"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "ذهب عمر إلى الحديقة.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-020",
+      "age_band": "4-6",
+      "skill": "reading",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "«مع ليلى كتاب أحمر». ما لون الكتاب؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "أزرق"
+        },
+        {
+          "id": "2",
+          "text_ar": "أخضر"
+        },
+        {
+          "id": "3",
+          "text_ar": "أحمر"
+        },
+        {
+          "id": "4",
+          "text_ar": "أصفر"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "لون الكتاب أحمر.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-021",
+      "age_band": "4-6",
+      "skill": "reading",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "«شرب علي الماء ثم نام». ماذا فعل أولًا؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "أكل"
+        },
+        {
+          "id": "2",
+          "text_ar": "نام"
+        },
+        {
+          "id": "3",
+          "text_ar": "شرب الماء"
+        },
+        {
+          "id": "4",
+          "text_ar": "لعب"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "الشرب حدث قبل النوم.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-022",
+      "age_band": "4-6",
+      "skill": "word_decoding",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "أي كلمة تطابق «بَيْت» من دون الحركات؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "بيض"
+        },
+        {
+          "id": "2",
+          "text_ar": "بات"
+        },
+        {
+          "id": "3",
+          "text_ar": "بيت"
+        },
+        {
+          "id": "4",
+          "text_ar": "بنت"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "حروف بَيْت هي ب ي ت.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-023",
+      "age_band": "4-6",
+      "skill": "vocabulary",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "أي شيء نلبسه في القدم؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "حذاء"
+        },
+        {
+          "id": "2",
+          "text_ar": "قميص"
+        },
+        {
+          "id": "3",
+          "text_ar": "قفاز"
+        },
+        {
+          "id": "4",
+          "text_ar": "قبعة"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "الحذاء يُلبس في القدم.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-024",
+      "age_band": "4-6",
+      "skill": "letters",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "أي كلمة تبدأ بالحرف نفسه الذي تبدأ به «قطة»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "أسد"
+        },
+        {
+          "id": "2",
+          "text_ar": "قمر"
+        },
+        {
+          "id": "3",
+          "text_ar": "فيل"
+        },
+        {
+          "id": "4",
+          "text_ar": "كلب"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "الكلمتان تبدأان بالقاف.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-001",
+      "age_band": "7-9",
+      "skill": "letters",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "أي كلمة تبدأ بحرف الذال؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "زهرة"
+        },
+        {
+          "id": "2",
+          "text_ar": "زرافة"
+        },
+        {
+          "id": "3",
+          "text_ar": "دب"
+        },
+        {
+          "id": "4",
+          "text_ar": "ذرة"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "ذرة تبدأ بالذال.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-002",
+      "age_band": "7-9",
+      "skill": "vowels",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "أي كلمة تبدأ بحرف مضموم؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "مُدَرِّس"
+        },
+        {
+          "id": "2",
+          "text_ar": "مَدْرَسَة"
+        },
+        {
+          "id": "3",
+          "text_ar": "مَكْتَب"
+        },
+        {
+          "id": "4",
+          "text_ar": "مِفْتَاح"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "الميم في مُدَرِّس عليها ضمة.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-003",
+      "age_band": "7-9",
+      "skill": "vowels",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "أي كلمة تحتوي على شدة؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "كِتَاب"
+        },
+        {
+          "id": "2",
+          "text_ar": "قَلَم"
+        },
+        {
+          "id": "3",
+          "text_ar": "بَاب"
+        },
+        {
+          "id": "4",
+          "text_ar": "مُعَلِّم"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "اللام في مُعَلِّم مشددة.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-004",
+      "age_band": "7-9",
+      "skill": "vowels",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "أي كلمة تنتهي بتنوين الفتح؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "الكِتَابُ"
+        },
+        {
+          "id": "2",
+          "text_ar": "كِتَابًا"
+        },
+        {
+          "id": "3",
+          "text_ar": "كِتَابٍ"
+        },
+        {
+          "id": "4",
+          "text_ar": "كِتَابٌ"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "الفتحتان علامة تنوين الفتح.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-005",
+      "age_band": "7-9",
+      "skill": "word_decoding",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "أي كلمة تحتوي على مد بالألف؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "باب"
+        },
+        {
+          "id": "2",
+          "text_ar": "كتب"
+        },
+        {
+          "id": "3",
+          "text_ar": "قلم"
+        },
+        {
+          "id": "4",
+          "text_ar": "بنت"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "الألف بعد الباء في باب حرف مد.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-006",
+      "age_band": "7-9",
+      "skill": "word_decoding",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "أي كلمة تحتوي على مد بالياء؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "فَوْز"
+        },
+        {
+          "id": "2",
+          "text_ar": "فِيل"
+        },
+        {
+          "id": "3",
+          "text_ar": "بَاب"
+        },
+        {
+          "id": "4",
+          "text_ar": "قَلَم"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "الياء الساكنة بعد الكسرة في فِيل حرف مد.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-007",
+      "age_band": "7-9",
+      "skill": "word_decoding",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "أي كلمة تنتهي بتاء مربوطة؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "مدرسة"
+        },
+        {
+          "id": "2",
+          "text_ar": "بنت"
+        },
+        {
+          "id": "3",
+          "text_ar": "صوت"
+        },
+        {
+          "id": "4",
+          "text_ar": "بيت"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "مدرسة تنتهي بـ ة.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-008",
+      "age_band": "7-9",
+      "skill": "vocabulary",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "ما عكس «قريب»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "صغير"
+        },
+        {
+          "id": "2",
+          "text_ar": "سريع"
+        },
+        {
+          "id": "3",
+          "text_ar": "خفيف"
+        },
+        {
+          "id": "4",
+          "text_ar": "بعيد"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "بعيد عكس قريب.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-009",
+      "age_band": "7-9",
+      "skill": "vocabulary",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "ما جمع «كتاب»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "كتابة"
+        },
+        {
+          "id": "2",
+          "text_ar": "مكتبة"
+        },
+        {
+          "id": "3",
+          "text_ar": "كتب"
+        },
+        {
+          "id": "4",
+          "text_ar": "كاتب"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "كتب جمع كتاب.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-010",
+      "age_band": "7-9",
+      "skill": "vocabulary",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "أي كلمة أقرب معنى إلى «مسرور»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "حزين"
+        },
+        {
+          "id": "2",
+          "text_ar": "سعيد"
+        },
+        {
+          "id": "3",
+          "text_ar": "غاضب"
+        },
+        {
+          "id": "4",
+          "text_ar": "متعب"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "مسرور تعني سعيد.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-011",
+      "age_band": "7-9",
+      "skill": "grammar",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "أي كلمة تدل على فعل؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "مدرسة"
+        },
+        {
+          "id": "2",
+          "text_ar": "قلم"
+        },
+        {
+          "id": "3",
+          "text_ar": "يكتب"
+        },
+        {
+          "id": "4",
+          "text_ar": "كتاب"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "يكتب فعل مضارع.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-012",
+      "age_band": "7-9",
+      "skill": "grammar",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "أكمل: «هذه ... جميلة».",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "حديقة"
+        },
+        {
+          "id": "2",
+          "text_ar": "قلم"
+        },
+        {
+          "id": "3",
+          "text_ar": "بيت"
+        },
+        {
+          "id": "4",
+          "text_ar": "جبل"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "هذه تناسب الاسم المؤنث حديقة.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-013",
+      "age_band": "7-9",
+      "skill": "grammar",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "أكمل: «الطالبان ...».",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "مجتهدون"
+        },
+        {
+          "id": "2",
+          "text_ar": "مجتهد"
+        },
+        {
+          "id": "3",
+          "text_ar": "مجتهدة"
+        },
+        {
+          "id": "4",
+          "text_ar": "مجتهدان"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "المثنى المذكر يناسبه مجتهدان.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-014",
+      "age_band": "7-9",
+      "skill": "grammar",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "ما الفعل الماضي في «لعب الطفل في الحديقة»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "لعب"
+        },
+        {
+          "id": "2",
+          "text_ar": "في"
+        },
+        {
+          "id": "3",
+          "text_ar": "الحديقة"
+        },
+        {
+          "id": "4",
+          "text_ar": "الطفل"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "لعب يدل على حدث مضى.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-015",
+      "age_band": "7-9",
+      "skill": "grammar",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "ما الفاعل في «قرأ خالدٌ الكتابَ»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "لا يوجد فاعل"
+        },
+        {
+          "id": "2",
+          "text_ar": "الكتاب"
+        },
+        {
+          "id": "3",
+          "text_ar": "خالد"
+        },
+        {
+          "id": "4",
+          "text_ar": "قرأ"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "خالد هو الذي قام بالقراءة.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-016",
+      "age_band": "7-9",
+      "skill": "grammar",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "أي جملة اسمية؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "ذهبت ليلى"
+        },
+        {
+          "id": "2",
+          "text_ar": "يلعب عمر"
+        },
+        {
+          "id": "3",
+          "text_ar": "السماء صافية"
+        },
+        {
+          "id": "4",
+          "text_ar": "كتب خالد"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "تبدأ السماء صافية باسم.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-017",
+      "age_band": "7-9",
+      "skill": "reading",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "«وضعت مريم القلم في الحقيبة». أين القلم؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "في الدرج"
+        },
+        {
+          "id": "2",
+          "text_ar": "على الطاولة"
+        },
+        {
+          "id": "3",
+          "text_ar": "في الحقيبة"
+        },
+        {
+          "id": "4",
+          "text_ar": "في الحديقة"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "القلم في الحقيبة.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-018",
+      "age_band": "7-9",
+      "skill": "reading",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "«زرع أحمد بذرة وسقاها كل يوم حتى نبتت». ماذا فعل بعد الزرع؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "أحرقها"
+        },
+        {
+          "id": "2",
+          "text_ar": "سقاها"
+        },
+        {
+          "id": "3",
+          "text_ar": "قطفها"
+        },
+        {
+          "id": "4",
+          "text_ar": "باعها"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "سقى أحمد البذرة بعد زرعها.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-019",
+      "age_band": "7-9",
+      "skill": "reading",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "«لم يخرج سامي لأن المطر كان غزيرًا». لماذا بقي في الداخل؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "بسبب السفر"
+        },
+        {
+          "id": "2",
+          "text_ar": "بسبب المطر"
+        },
+        {
+          "id": "3",
+          "text_ar": "بسبب الدراسة"
+        },
+        {
+          "id": "4",
+          "text_ar": "بسبب الحر"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "المطر الغزير سبب بقائه.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-020",
+      "age_band": "7-9",
+      "skill": "reading",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "«أعارت نور كتابها لصديقتها، فأعادته في اليوم التالي». من أعاد الكتاب؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "صديقة نور"
+        },
+        {
+          "id": "2",
+          "text_ar": "أخو نور"
+        },
+        {
+          "id": "3",
+          "text_ar": "نور"
+        },
+        {
+          "id": "4",
+          "text_ar": "المعلّم"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "الصديقة هي التي استعارت الكتاب وأعادته.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-021",
+      "age_band": "7-9",
+      "skill": "reading",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "«أطفأ عمر المصباح قبل مغادرة الغرفة لتوفير الكهرباء». ما هدفه؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "تغيير المصباح"
+        },
+        {
+          "id": "2",
+          "text_ar": "قراءة كتاب"
+        },
+        {
+          "id": "3",
+          "text_ar": "زيادة الإضاءة"
+        },
+        {
+          "id": "4",
+          "text_ar": "توفير الكهرباء"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "النص يصرح بهدف توفير الكهرباء.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-022",
+      "age_band": "7-9",
+      "skill": "writing",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "أي كتابة صحيحة للكلمة الدالة على مكان الدراسة؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "مدرسة"
+        },
+        {
+          "id": "2",
+          "text_ar": "مدرست"
+        },
+        {
+          "id": "3",
+          "text_ar": "مدرصه"
+        },
+        {
+          "id": "4",
+          "text_ar": "مدرسه"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "الكتابة المعيارية مدرسة.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-023",
+      "age_band": "7-9",
+      "skill": "writing",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "أي جملة مكتوبة بترتيب صحيح؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "ذهب إلى المدرسة الطفل إلى"
+        },
+        {
+          "id": "2",
+          "text_ar": "الطفل إلى ذهب المدرسة"
+        },
+        {
+          "id": "3",
+          "text_ar": "ذهب الطفل إلى المدرسة"
+        },
+        {
+          "id": "4",
+          "text_ar": "إلى الطفل ذهب المدرسة"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "الجملة الصحيحة فعل ثم فاعل ثم جار ومجرور.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-7_9-024",
+      "age_band": "7-9",
+      "skill": "writing",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "أي علامة تناسب نهاية «أين كتابك»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "!"
+        },
+        {
+          "id": "2",
+          "text_ar": "؟"
+        },
+        {
+          "id": "3",
+          "text_ar": "،"
+        },
+        {
+          "id": "4",
+          "text_ar": "."
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "السؤال يحتاج علامة استفهام.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-001",
+      "age_band": "10-12",
+      "skill": "vocabulary",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "ما ضد «الشجاعة»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "الجبن"
+        },
+        {
+          "id": "2",
+          "text_ar": "الكرم"
+        },
+        {
+          "id": "3",
+          "text_ar": "الصبر"
+        },
+        {
+          "id": "4",
+          "text_ar": "الصدق"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "الجبن ضد الشجاعة.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-002",
+      "age_band": "10-12",
+      "skill": "vocabulary",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "ما مرادف «يحرص على» في «يحرص على النظافة»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "يبتعد عن"
+        },
+        {
+          "id": "2",
+          "text_ar": "يهتم بـ"
+        },
+        {
+          "id": "3",
+          "text_ar": "يسخر من"
+        },
+        {
+          "id": "4",
+          "text_ar": "يتخلى عن"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "يحرص هنا تعني يهتم.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-003",
+      "age_band": "10-12",
+      "skill": "vocabulary",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "ما معنى «ازدهرت التجارة»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "نمت وتحسنت"
+        },
+        {
+          "id": "2",
+          "text_ar": "توقفت تمامًا"
+        },
+        {
+          "id": "3",
+          "text_ar": "انتقلت فقط"
+        },
+        {
+          "id": "4",
+          "text_ar": "تراجعت"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "الازدهار يدل على النمو والتحسن.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-004",
+      "age_band": "10-12",
+      "skill": "morphology",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "ما مفرد «أشجار»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "شجيرات"
+        },
+        {
+          "id": "2",
+          "text_ar": "شجيرتان"
+        },
+        {
+          "id": "3",
+          "text_ar": "تشجير"
+        },
+        {
+          "id": "4",
+          "text_ar": "شجرة"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "شجرة مفرد أشجار.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-005",
+      "age_band": "10-12",
+      "skill": "morphology",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "ما جذر «مكتبة»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "ت ب ة"
+        },
+        {
+          "id": "2",
+          "text_ar": "ك ت م"
+        },
+        {
+          "id": "3",
+          "text_ar": "م ك ت"
+        },
+        {
+          "id": "4",
+          "text_ar": "ك ت ب"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "مكتبة من الجذر كتب.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-006",
+      "age_band": "10-12",
+      "skill": "morphology",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "ما اسم الفاعل القياسي من «حَفِظَ»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "محفوظ"
+        },
+        {
+          "id": "2",
+          "text_ar": "حافظ"
+        },
+        {
+          "id": "3",
+          "text_ar": "حفظ"
+        },
+        {
+          "id": "4",
+          "text_ar": "حفيظ"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "اسم الفاعل القياسي من حفظ هو حافظ.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-007",
+      "age_band": "10-12",
+      "skill": "grammar",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "ما المبتدأ في «الحديقةُ جميلةٌ»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "الحديقة"
+        },
+        {
+          "id": "2",
+          "text_ar": "الجملة كلها"
+        },
+        {
+          "id": "3",
+          "text_ar": "جميلة"
+        },
+        {
+          "id": "4",
+          "text_ar": "لا مبتدأ"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "الحديقة هي الاسم المخبر عنه.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-008",
+      "age_band": "10-12",
+      "skill": "grammar",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "ما الخبر في «الجوُّ معتدلٌ»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "معتدل"
+        },
+        {
+          "id": "2",
+          "text_ar": "الجو معتدل"
+        },
+        {
+          "id": "3",
+          "text_ar": "لا خبر"
+        },
+        {
+          "id": "4",
+          "text_ar": "الجو"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "معتدل يخبر عن الجو.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-009",
+      "age_band": "10-12",
+      "skill": "grammar",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "ما المفعول به في «رسمتْ هدى لوحةً»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "هدى"
+        },
+        {
+          "id": "2",
+          "text_ar": "لوحة"
+        },
+        {
+          "id": "3",
+          "text_ar": "رسمت"
+        },
+        {
+          "id": "4",
+          "text_ar": "التاء"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "اللوحة وقع عليها فعل الرسم.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-010",
+      "age_band": "10-12",
+      "skill": "grammar",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "ما نوع «في» في «في البيت»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "فعل ماض"
+        },
+        {
+          "id": "2",
+          "text_ar": "اسم إشارة"
+        },
+        {
+          "id": "3",
+          "text_ar": "ضمير"
+        },
+        {
+          "id": "4",
+          "text_ar": "حرف جر"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "في حرف جر.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-011",
+      "age_band": "10-12",
+      "skill": "grammar",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "أكمل: «إنَّ العلمَ ...».",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "نافعَ"
+        },
+        {
+          "id": "2",
+          "text_ar": "نافعٍ"
+        },
+        {
+          "id": "3",
+          "text_ar": "نافعًا"
+        },
+        {
+          "id": "4",
+          "text_ar": "نافعٌ"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "خبر إن مرفوع.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-012",
+      "age_band": "10-12",
+      "skill": "grammar",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "أكمل: «كان الجوُّ ...».",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "جميلٌ"
+        },
+        {
+          "id": "2",
+          "text_ar": "جميلٍ"
+        },
+        {
+          "id": "3",
+          "text_ar": "جميلًا"
+        },
+        {
+          "id": "4",
+          "text_ar": "جميلُ"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "خبر كان منصوب.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-013",
+      "age_band": "10-12",
+      "skill": "writing",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "أي كلمة مكتوبة كتابة صحيحة؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "مسؤول"
+        },
+        {
+          "id": "2",
+          "text_ar": "مسئولل"
+        },
+        {
+          "id": "3",
+          "text_ar": "مسوول"
+        },
+        {
+          "id": "4",
+          "text_ar": "مسؤل"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "مسؤول كتابة معيارية صحيحة.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-014",
+      "age_band": "10-12",
+      "skill": "writing",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "أي جملة تستخدم الفاصلة في موضع مناسب؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "اشتريت خبزًا، وحليبًا، وتفاحًا."
+        },
+        {
+          "id": "2",
+          "text_ar": "اشتريت، خبزًا وحليبًا وتفاحًا."
+        },
+        {
+          "id": "3",
+          "text_ar": "اشتريت خبزًا وحليبًا وتفاحًا،"
+        },
+        {
+          "id": "4",
+          "text_ar": "اشتريت خبزًا وحليبًا، وتفاحًا،."
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "الفواصل تفصل عناصر التعداد دون فصل الفعل عن مفعوله.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-015",
+      "age_band": "10-12",
+      "skill": "writing",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "أي جملة تخلو من الخطأ في المطابقة؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "الطالبتان مجتهدة"
+        },
+        {
+          "id": "2",
+          "text_ar": "الطالبتان مجتهدتان"
+        },
+        {
+          "id": "3",
+          "text_ar": "الطالبتان مجتهدون"
+        },
+        {
+          "id": "4",
+          "text_ar": "الطالبتان مجتهدان"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "الخبر يطابق المبتدأ المثنى المؤنث.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-016",
+      "age_band": "10-12",
+      "skill": "reading",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "«تتغذى النحلة على الرحيق وتساعد في تلقيح الأزهار». على ماذا تتغذى؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "الأوراق"
+        },
+        {
+          "id": "2",
+          "text_ar": "الرحيق"
+        },
+        {
+          "id": "3",
+          "text_ar": "الحجارة"
+        },
+        {
+          "id": "4",
+          "text_ar": "الجذور"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "النص يذكر الرحيق.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-017",
+      "age_band": "10-12",
+      "skill": "reading",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "«تأخر القطار بسبب عطل، فانتظر المسافرون على الرصيف». ما سبب الانتظار؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "وصول القطار مبكرًا"
+        },
+        {
+          "id": "2",
+          "text_ar": "ازدحام الرصيف"
+        },
+        {
+          "id": "3",
+          "text_ar": "عطل القطار"
+        },
+        {
+          "id": "4",
+          "text_ar": "غياب التذاكر"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "العطل أدى إلى التأخر والانتظار.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-018",
+      "age_band": "10-12",
+      "skill": "reading",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "«رغم صعوبة المسألة، أعاد تامر المحاولة حتى حلها». ما الصفة التي يدل عليها سلوكه؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "التسرع"
+        },
+        {
+          "id": "2",
+          "text_ar": "اللامبالاة"
+        },
+        {
+          "id": "3",
+          "text_ar": "التردد"
+        },
+        {
+          "id": "4",
+          "text_ar": "المثابرة"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "استمرار المحاولة يدل على المثابرة.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-019",
+      "age_band": "10-12",
+      "skill": "reading",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "«خصصت المدرسة سلالًا مختلفة للورق والبلاستيك لتسهيل إعادة التدوير». ما الفكرة الرئيسة؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "زيادة استهلاك الورق"
+        },
+        {
+          "id": "2",
+          "text_ar": "تنظيم فرز النفايات"
+        },
+        {
+          "id": "3",
+          "text_ar": "شراء أدوات مدرسية"
+        },
+        {
+          "id": "4",
+          "text_ar": "تزيين الصفوف"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "السلال تساعد على فرز المواد لإعادة التدوير.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-020",
+      "age_band": "10-12",
+      "skill": "reading",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "«قلّت مياه النهر في الصيف، لذلك نظّم المزارعون أوقات الري». ما العلاقة بين الجزأين؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "تعداد"
+        },
+        {
+          "id": "2",
+          "text_ar": "تشابه"
+        },
+        {
+          "id": "3",
+          "text_ar": "تعريف"
+        },
+        {
+          "id": "4",
+          "text_ar": "سبب ونتيجة"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "قلة المياه سبب وتنظيم الري نتيجة.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-021",
+      "age_band": "10-12",
+      "skill": "syntax",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "ما علامة رفع «الطالبُ» في «حضر الطالبُ»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "الضمة"
+        },
+        {
+          "id": "2",
+          "text_ar": "الفتحة"
+        },
+        {
+          "id": "3",
+          "text_ar": "الكسرة"
+        },
+        {
+          "id": "4",
+          "text_ar": "السكون"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "الفاعل المفرد مرفوع بالضمة.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-022",
+      "age_band": "10-12",
+      "skill": "syntax",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "ما علامة جر «المدرسةِ» في «إلى المدرسةِ»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "الفتحة"
+        },
+        {
+          "id": "2",
+          "text_ar": "السكون"
+        },
+        {
+          "id": "3",
+          "text_ar": "الضمة"
+        },
+        {
+          "id": "4",
+          "text_ar": "الكسرة"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "الاسم المفرد بعد إلى مجرور بالكسرة.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-023",
+      "age_band": "10-12",
+      "skill": "syntax",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "ما علامة رفع الفاعل في «حضر المعلمانِ»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "الواو"
+        },
+        {
+          "id": "2",
+          "text_ar": "الألف"
+        },
+        {
+          "id": "3",
+          "text_ar": "الياء"
+        },
+        {
+          "id": "4",
+          "text_ar": "الفتحة"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "المثنى يرفع بالألف.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-10_12-024",
+      "age_band": "10-12",
+      "skill": "morphology",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "ما وزن «مَكْتَب»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "فَعِيل"
+        },
+        {
+          "id": "2",
+          "text_ar": "فَاعِل"
+        },
+        {
+          "id": "3",
+          "text_ar": "مَفْعَل"
+        },
+        {
+          "id": "4",
+          "text_ar": "مَفْعُول"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "مكتب على وزن مفعل.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-001",
+      "age_band": "13-16",
+      "skill": "vocabulary",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "ما ضد «التفاؤل»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "التعاون"
+        },
+        {
+          "id": "2",
+          "text_ar": "التواضع"
+        },
+        {
+          "id": "3",
+          "text_ar": "التشاؤم"
+        },
+        {
+          "id": "4",
+          "text_ar": "التسامح"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "التشاؤم ضد التفاؤل.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-002",
+      "age_band": "13-16",
+      "skill": "vocabulary",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "ما معنى «أحجم عن المشاركة»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "أصر عليها"
+        },
+        {
+          "id": "2",
+          "text_ar": "امتنع عنها"
+        },
+        {
+          "id": "3",
+          "text_ar": "شجّع عليها"
+        },
+        {
+          "id": "4",
+          "text_ar": "أسرع إليها"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "أحجم يعني امتنع أو تراجع.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-003",
+      "age_band": "13-16",
+      "skill": "vocabulary",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "ما معنى «تضافرت الجهود»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "تعارضت"
+        },
+        {
+          "id": "2",
+          "text_ar": "تفرقت"
+        },
+        {
+          "id": "3",
+          "text_ar": "تعاونت وتكاملت"
+        },
+        {
+          "id": "4",
+          "text_ar": "توقفت"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "التضافر هو التعاون والتكامل.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-004",
+      "age_band": "13-16",
+      "skill": "morphology",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "ما جذر «استغفار»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "غ ف ر"
+        },
+        {
+          "id": "2",
+          "text_ar": "س ت غ"
+        },
+        {
+          "id": "3",
+          "text_ar": "ا س ت"
+        },
+        {
+          "id": "4",
+          "text_ar": "غ ف ا"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "استغفار من غفر.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-005",
+      "age_band": "13-16",
+      "skill": "morphology",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "ما اسم المفعول من «كَتَبَ»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "مكتوب"
+        },
+        {
+          "id": "2",
+          "text_ar": "كتاب"
+        },
+        {
+          "id": "3",
+          "text_ar": "كتابة"
+        },
+        {
+          "id": "4",
+          "text_ar": "كاتب"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "اسم المفعول القياسي مكتوب.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-006",
+      "age_band": "13-16",
+      "skill": "morphology",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "ما وزن «استخرج»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "استفعل"
+        },
+        {
+          "id": "2",
+          "text_ar": "انفعل"
+        },
+        {
+          "id": "3",
+          "text_ar": "تفاعل"
+        },
+        {
+          "id": "4",
+          "text_ar": "افتعل"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "استخرج على وزن استفعل.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-007",
+      "age_band": "13-16",
+      "skill": "grammar",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "ما نائب الفاعل في «كُتِبَ الدرسُ»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "لا نائب فاعل"
+        },
+        {
+          "id": "2",
+          "text_ar": "كُتب"
+        },
+        {
+          "id": "3",
+          "text_ar": "الدرس"
+        },
+        {
+          "id": "4",
+          "text_ar": "الكاتب"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "الدرس نائب فاعل مرفوع.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-008",
+      "age_band": "13-16",
+      "skill": "grammar",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "ما الحال في «عاد المسافرُ مسرورًا»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "عاد"
+        },
+        {
+          "id": "2",
+          "text_ar": "مسرورًا"
+        },
+        {
+          "id": "3",
+          "text_ar": "لا حال"
+        },
+        {
+          "id": "4",
+          "text_ar": "المسافر"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "مسرورًا يبين هيئة المسافر عند العودة.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-009",
+      "age_band": "13-16",
+      "skill": "grammar",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "ما التمييز في «اشتريتُ عشرينَ كتابًا»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "التاء"
+        },
+        {
+          "id": "2",
+          "text_ar": "عشرين"
+        },
+        {
+          "id": "3",
+          "text_ar": "كتابًا"
+        },
+        {
+          "id": "4",
+          "text_ar": "اشتريت"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "كتابًا يوضح المقصود بالعدد.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-010",
+      "age_band": "13-16",
+      "skill": "syntax",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "ما علامة نصب «المعلّمينَ» في «كرّمتُ المعلّمينَ»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "الضمة"
+        },
+        {
+          "id": "2",
+          "text_ar": "الياء"
+        },
+        {
+          "id": "3",
+          "text_ar": "الواو"
+        },
+        {
+          "id": "4",
+          "text_ar": "الألف"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "جمع المذكر السالم ينصب بالياء.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-011",
+      "age_band": "13-16",
+      "skill": "syntax",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "أكمل: «لم ... الطالبُ عن الدرس».",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "يتأخرَ"
+        },
+        {
+          "id": "2",
+          "text_ar": "يتأخرِ"
+        },
+        {
+          "id": "3",
+          "text_ar": "يتأخرُ"
+        },
+        {
+          "id": "4",
+          "text_ar": "يتأخرْ"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "لم تجزم المضارع الصحيح الآخر بالسكون.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-012",
+      "age_band": "13-16",
+      "skill": "syntax",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "ما علامة نصب «تجتهدوا» في «لن تجتهدوا»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "ثبوت النون"
+        },
+        {
+          "id": "2",
+          "text_ar": "الكسرة"
+        },
+        {
+          "id": "3",
+          "text_ar": "حذف النون"
+        },
+        {
+          "id": "4",
+          "text_ar": "حذف الواو"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "الأفعال الخمسة تنصب بحذف النون.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-013",
+      "age_band": "13-16",
+      "skill": "grammar",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "ما نوع الأسلوب في «لا تهملْ واجبك»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "استفهام"
+        },
+        {
+          "id": "2",
+          "text_ar": "نهي"
+        },
+        {
+          "id": "3",
+          "text_ar": "نداء"
+        },
+        {
+          "id": "4",
+          "text_ar": "تعجب"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "لا الناهية تطلب الكف عن الفعل.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-014",
+      "age_band": "13-16",
+      "skill": "writing",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "أي كلمة تبدأ بهمزة وصل؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "أحمد"
+        },
+        {
+          "id": "2",
+          "text_ar": "إكرام"
+        },
+        {
+          "id": "3",
+          "text_ar": "استماع"
+        },
+        {
+          "id": "4",
+          "text_ar": "أخذ"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "استماع مصدر الفعل الخماسي استمع ويبدأ بهمزة وصل.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-015",
+      "age_band": "13-16",
+      "skill": "writing",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "أي جملة صحيحة إملائيًا؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "قراء الطالبُ القصةَ"
+        },
+        {
+          "id": "2",
+          "text_ar": "قرأ الطالبُ القصةَ"
+        },
+        {
+          "id": "3",
+          "text_ar": "قرئ الطالبُ القصةَ"
+        },
+        {
+          "id": "4",
+          "text_ar": "قرء الطالبُ القصةَ"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "الفعل الماضي هنا يكتب قرأ.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-016",
+      "age_band": "13-16",
+      "skill": "writing",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "أي رابط يفيد الاستدراك في «كان الطريق طويلًا، ... الرحلة ممتعة»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "لكنَّ"
+        },
+        {
+          "id": "2",
+          "text_ar": "لأنَّ"
+        },
+        {
+          "id": "3",
+          "text_ar": "لعلَّ"
+        },
+        {
+          "id": "4",
+          "text_ar": "ليتَ"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "لكن تفيد الاستدراك.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-017",
+      "age_band": "13-16",
+      "skill": "reading",
+      "difficulty": 1,
+      "type": "single_choice",
+      "prompt_ar": "«تتيح المكتبات الرقمية الوصول إلى الكتب عن بعد، لكنها تتطلب وسائل اتصال مناسبة». ما إحدى فوائدها؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "الوصول عن بعد"
+        },
+        {
+          "id": "2",
+          "text_ar": "منع القراءة"
+        },
+        {
+          "id": "3",
+          "text_ar": "إغلاق المكتبات"
+        },
+        {
+          "id": "4",
+          "text_ar": "إلغاء الحاجة إلى الأجهزة"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "الفائدة المذكورة هي الوصول عن بعد.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-018",
+      "age_band": "13-16",
+      "skill": "reading",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "«تزيد الأشجار الظل وتخفف حرارة الشوارع، لذلك تهتم المدن بزراعتها». ما سبب الاهتمام؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "رفع الحرارة"
+        },
+        {
+          "id": "2",
+          "text_ar": "زيادة الضجيج"
+        },
+        {
+          "id": "3",
+          "text_ar": "تقليل الظل"
+        },
+        {
+          "id": "4",
+          "text_ar": "تلطيف حرارة الشوارع"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "النص يذكر التظليل وتخفيف الحرارة.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-019",
+      "age_band": "13-16",
+      "skill": "reading",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "«نجحت المبادرة بعدما وزعت الأدوار بوضوح وحددت موعدًا لكل مهمة». ما العامل الذي ساعد على النجاح؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "تكرار الأدوار دون تنسيق"
+        },
+        {
+          "id": "2",
+          "text_ar": "إلغاء المهام"
+        },
+        {
+          "id": "3",
+          "text_ar": "تجاهل المواعيد"
+        },
+        {
+          "id": "4",
+          "text_ar": "تنظيم المسؤوليات والمواعيد"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "وضوح الأدوار والمواعيد ساعد على النجاح.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-020",
+      "age_band": "13-16",
+      "skill": "reading",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "«قد توفر التقنية وقتًا، غير أن الإفراط في استخدامها قد يشتت الانتباه». ما موقف الكاتب؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "لا يذكر أي أثر للتقنية"
+        },
+        {
+          "id": "2",
+          "text_ar": "متوازن بين الفائدة والمخاطر"
+        },
+        {
+          "id": "3",
+          "text_ar": "يرفض التقنية تمامًا"
+        },
+        {
+          "id": "4",
+          "text_ar": "يمدح التقنية بلا تحفظ"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "يعرض فائدة ومخاطرة معًا.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-021",
+      "age_band": "13-16",
+      "skill": "reading",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "«أعلنت المدرسة زيادة المشاركة في القراءة بعد فتح المكتبة عصرًا. لم تُدرس عوامل أخرى». ما الاستنتاج الأكثر دقة؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "ثبت أن المكتبة لا تؤثر إطلاقًا"
+        },
+        {
+          "id": "2",
+          "text_ar": "ثبت أن فتح المكتبة هو السبب الوحيد"
+        },
+        {
+          "id": "3",
+          "text_ar": "تزامنت الزيادة مع فتح المكتبة دون إثبات السبب وحده"
+        },
+        {
+          "id": "4",
+          "text_ar": "انخفضت المشاركة"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "التزامن وحده لا يثبت السببية.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-022",
+      "age_band": "13-16",
+      "skill": "reading",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "«يؤكد المقال أن ترشيد الماء مسؤولية مشتركة، ويعرض أمثلة من المنزل والمدرسة». ما وظيفة الأمثلة؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "توضيح تطبيق الفكرة الرئيسة"
+        },
+        {
+          "id": "2",
+          "text_ar": "تغيير موضوع المقال"
+        },
+        {
+          "id": "3",
+          "text_ar": "نفي الفكرة الرئيسة"
+        },
+        {
+          "id": "4",
+          "text_ar": "إثبات أن المسؤولية فردية فقط"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "الأمثلة توضح تطبيق المسؤولية المشتركة.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-023",
+      "age_band": "13-16",
+      "skill": "syntax",
+      "difficulty": 2,
+      "type": "single_choice",
+      "prompt_ar": "ما إعراب «العلمِ» في «طالبُ العلمِ مجتهدٌ»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "مضاف إليه مجرور"
+        },
+        {
+          "id": "2",
+          "text_ar": "خبر مرفوع"
+        },
+        {
+          "id": "3",
+          "text_ar": "مفعول به منصوب"
+        },
+        {
+          "id": "4",
+          "text_ar": "فاعل مرفوع"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "العلم مضاف إليه.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-13_16-024",
+      "age_band": "13-16",
+      "skill": "morphology",
+      "difficulty": 3,
+      "type": "single_choice",
+      "prompt_ar": "ما مصدر الفعل «تعاونَ»؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "عون"
+        },
+        {
+          "id": "2",
+          "text_ar": "معاونة"
+        },
+        {
+          "id": "3",
+          "text_ar": "إعانة"
+        },
+        {
+          "id": "4",
+          "text_ar": "تعاوُن"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "مصدر تفاعل هو تفاعُل.",
+      "status": "draft_review_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": null
+    },
+    {
+      "id": "AR-PL-4_6-L01",
+      "age_band": "4-6",
+      "skill": "listening",
+      "difficulty": 1,
+      "type": "audio_single_choice",
+      "prompt_ar": "ماذا في يده؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "قلم"
+        },
+        {
+          "id": "2",
+          "text_ar": "كرة"
+        },
+        {
+          "id": "3",
+          "text_ar": "كتاب"
+        },
+        {
+          "id": "4",
+          "text_ar": "كوب"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "الإجابة الصحيحة: كرة.",
+      "status": "blocked_audio_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": {
+        "type": "audio",
+        "recording_script_ar": "في يدي كرة.",
+        "asset_id": null,
+        "learner_transcript_visible": false
+      }
+    },
+    {
+      "id": "AR-PL-4_6-L02",
+      "age_band": "4-6",
+      "skill": "listening",
+      "difficulty": 2,
+      "type": "audio_single_choice",
+      "prompt_ar": "أين ذهبت هند؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "المدرسة"
+        },
+        {
+          "id": "2",
+          "text_ar": "الحديقة"
+        },
+        {
+          "id": "3",
+          "text_ar": "السوق"
+        },
+        {
+          "id": "4",
+          "text_ar": "البيت"
+        }
+      ],
+      "correct_option_id": "4",
+      "explanation_ar": "الإجابة الصحيحة: البيت.",
+      "status": "blocked_audio_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": {
+        "type": "audio",
+        "recording_script_ar": "ذهبت هند إلى البيت ثم أكلت.",
+        "asset_id": null,
+        "learner_transcript_visible": false
+      }
+    },
+    {
+      "id": "AR-PL-4_6-L03",
+      "age_band": "4-6",
+      "skill": "listening",
+      "difficulty": 3,
+      "type": "audio_single_choice",
+      "prompt_ar": "ما لون القلم؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "أصفر"
+        },
+        {
+          "id": "2",
+          "text_ar": "أخضر"
+        },
+        {
+          "id": "3",
+          "text_ar": "أزرق"
+        },
+        {
+          "id": "4",
+          "text_ar": "أحمر"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "الإجابة الصحيحة: أزرق.",
+      "status": "blocked_audio_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": {
+        "type": "audio",
+        "recording_script_ar": "مع سامي قلم أزرق وكتاب أحمر.",
+        "asset_id": null,
+        "learner_transcript_visible": false
+      }
+    },
+    {
+      "id": "AR-PL-7_9-L01",
+      "age_band": "7-9",
+      "skill": "listening",
+      "difficulty": 1,
+      "type": "audio_single_choice",
+      "prompt_ar": "إلى أين ذهبت سلمى؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "السوق"
+        },
+        {
+          "id": "2",
+          "text_ar": "المدرسة"
+        },
+        {
+          "id": "3",
+          "text_ar": "المكتبة"
+        },
+        {
+          "id": "4",
+          "text_ar": "الحديقة"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "الإجابة الصحيحة: المدرسة.",
+      "status": "blocked_audio_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": {
+        "type": "audio",
+        "recording_script_ar": "استيقظت سلمى مبكرًا وذهبت إلى المدرسة.",
+        "asset_id": null,
+        "learner_transcript_visible": false
+      }
+    },
+    {
+      "id": "AR-PL-7_9-L02",
+      "age_band": "7-9",
+      "skill": "listening",
+      "difficulty": 2,
+      "type": "audio_single_choice",
+      "prompt_ar": "لماذا حمل مازن مظلة؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "للعب بالكرة"
+        },
+        {
+          "id": "2",
+          "text_ar": "لشراء مظلة"
+        },
+        {
+          "id": "3",
+          "text_ar": "بسبب المطر"
+        },
+        {
+          "id": "4",
+          "text_ar": "بسبب الرياح فقط"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "الإجابة الصحيحة: بسبب المطر.",
+      "status": "blocked_audio_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": {
+        "type": "audio",
+        "recording_script_ar": "حمل مازن مظلة لأن المطر بدأ يهطل.",
+        "asset_id": null,
+        "learner_transcript_visible": false
+      }
+    },
+    {
+      "id": "AR-PL-7_9-L03",
+      "age_band": "7-9",
+      "skill": "listening",
+      "difficulty": 3,
+      "type": "audio_single_choice",
+      "prompt_ar": "ماذا فعلت بعد القراءة؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "كتبت ملخصًا"
+        },
+        {
+          "id": "2",
+          "text_ar": "اشترت قصة"
+        },
+        {
+          "id": "3",
+          "text_ar": "ذهبت إلى المدرسة"
+        },
+        {
+          "id": "4",
+          "text_ar": "نامت مباشرة"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "الإجابة الصحيحة: كتبت ملخصًا.",
+      "status": "blocked_audio_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": {
+        "type": "audio",
+        "recording_script_ar": "قرأت ريم القصة ثم كتبت ملخصًا لها قبل النوم.",
+        "asset_id": null,
+        "learner_transcript_visible": false
+      }
+    },
+    {
+      "id": "AR-PL-10_12-L01",
+      "age_band": "10-12",
+      "skill": "listening",
+      "difficulty": 1,
+      "type": "audio_single_choice",
+      "prompt_ar": "متى تفتح المكتبة؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "منتصف الليل"
+        },
+        {
+          "id": "2",
+          "text_ar": "مساءً"
+        },
+        {
+          "id": "3",
+          "text_ar": "صباحًا"
+        },
+        {
+          "id": "4",
+          "text_ar": "ليلًا"
+        }
+      ],
+      "correct_option_id": "3",
+      "explanation_ar": "الإجابة الصحيحة: صباحًا.",
+      "status": "blocked_audio_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": {
+        "type": "audio",
+        "recording_script_ar": "تفتح المكتبة أبوابها في الصباح وتغلق مساءً.",
+        "asset_id": null,
+        "learner_transcript_visible": false
+      }
+    },
+    {
+      "id": "AR-PL-10_12-L02",
+      "age_band": "10-12",
+      "skill": "listening",
+      "difficulty": 2,
+      "type": "audio_single_choice",
+      "prompt_ar": "لماذا تغير الموعد؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "بسبب الأمطار"
+        },
+        {
+          "id": "2",
+          "text_ar": "بسبب انتهاء المباراة"
+        },
+        {
+          "id": "3",
+          "text_ar": "بسبب العطلة"
+        },
+        {
+          "id": "4",
+          "text_ar": "بسبب نقص الكتب"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "الإجابة الصحيحة: بسبب الأمطار.",
+      "status": "blocked_audio_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": {
+        "type": "audio",
+        "recording_script_ar": "أعاد فريق المدرسة المباراة إلى موعد آخر بسبب الأمطار الغزيرة.",
+        "asset_id": null,
+        "learner_transcript_visible": false
+      }
+    },
+    {
+      "id": "AR-PL-10_12-L03",
+      "age_band": "10-12",
+      "skill": "listening",
+      "difficulty": 3,
+      "type": "audio_single_choice",
+      "prompt_ar": "ما هدف حسن؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "إرسال رسالة"
+        },
+        {
+          "id": "2",
+          "text_ar": "زيادة التركيز"
+        },
+        {
+          "id": "3",
+          "text_ar": "شراء هاتف"
+        },
+        {
+          "id": "4",
+          "text_ar": "شحن الهاتف"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "الإجابة الصحيحة: زيادة التركيز.",
+      "status": "blocked_audio_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": {
+        "type": "audio",
+        "recording_script_ar": "وضع حسن هاتفه جانبًا أثناء المذاكرة حتى يركز في دروسه.",
+        "asset_id": null,
+        "learner_transcript_visible": false
+      }
+    },
+    {
+      "id": "AR-PL-13_16-L01",
+      "age_band": "13-16",
+      "skill": "listening",
+      "difficulty": 1,
+      "type": "audio_single_choice",
+      "prompt_ar": "في أي يوم تبدأ الندوة؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "الثلاثاء"
+        },
+        {
+          "id": "2",
+          "text_ar": "الاثنين"
+        },
+        {
+          "id": "3",
+          "text_ar": "الخميس"
+        },
+        {
+          "id": "4",
+          "text_ar": "الأربعاء"
+        }
+      ],
+      "correct_option_id": "1",
+      "explanation_ar": "الإجابة الصحيحة: الثلاثاء.",
+      "status": "blocked_audio_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": {
+        "type": "audio",
+        "recording_script_ar": "تبدأ الندوة يوم الثلاثاء وتستمر ساعتين.",
+        "asset_id": null,
+        "learner_transcript_visible": false
+      }
+    },
+    {
+      "id": "AR-PL-13_16-L02",
+      "age_band": "13-16",
+      "skill": "listening",
+      "difficulty": 2,
+      "type": "audio_single_choice",
+      "prompt_ar": "ما الهدف الرئيس من الاقتراح؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "زيادة استهلاك الورق"
+        },
+        {
+          "id": "2",
+          "text_ar": "تقليل الهدر"
+        },
+        {
+          "id": "3",
+          "text_ar": "إغلاق المجلس"
+        },
+        {
+          "id": "4",
+          "text_ar": "منع الطباعة تمامًا"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "الإجابة الصحيحة: تقليل الهدر.",
+      "status": "blocked_audio_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": {
+        "type": "audio",
+        "recording_script_ar": "اقترح المجلس تقليل استخدام الورق لتقليل الهدر، مع إبقاء النسخ المطبوعة لمن يحتاج إليها.",
+        "asset_id": null,
+        "learner_transcript_visible": false
+      }
+    },
+    {
+      "id": "AR-PL-13_16-L03",
+      "age_band": "13-16",
+      "skill": "listening",
+      "difficulty": 3,
+      "type": "audio_single_choice",
+      "prompt_ar": "أي استنتاج تدعمه العبارة؟",
+      "options": [
+        {
+          "id": "1",
+          "text_ar": "لم ترتفع النتائج"
+        },
+        {
+          "id": "2",
+          "text_ar": "التحسن تزامن مع التعديل دون إثبات سببي حاسم"
+        },
+        {
+          "id": "3",
+          "text_ar": "العوامل الأخرى مستحيلة التأثير"
+        },
+        {
+          "id": "4",
+          "text_ar": "التعديل هو السبب الوحيد المؤكد"
+        }
+      ],
+      "correct_option_id": "2",
+      "explanation_ar": "الإجابة الصحيحة: التحسن تزامن مع التعديل دون إثبات سببي حاسم.",
+      "status": "blocked_audio_required",
+      "scoring": {
+        "max_score": 1
+      },
+      "media": {
+        "type": "audio",
+        "recording_script_ar": "ارتفعت نتائج الاختبار بعد تعديل طريقة التدريس، لكن الباحثين لم يعزلوا أثر العوامل الأخرى.",
+        "asset_id": null,
+        "learner_transcript_visible": false
+      }
+    }
+  ]
+}

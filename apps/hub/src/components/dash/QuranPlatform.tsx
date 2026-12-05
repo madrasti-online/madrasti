@@ -6,9 +6,11 @@ import { GuideButton, GuideDrawer } from "@/components/dash/GuideDrawer";
 import {
   quranApi,
   type DiagnosticRun,
+  type QuranChapter,
   type QuranReciter,
   type QuranSettings,
 } from "@/lib/quran-api";
+import { QuranPlayer, type PlayerPayload } from "@/components/quran/QuranPlayer";
 
 type Tab = "overview" | "library" | "reciters" | "memorisation" | "settings" | "monitoring";
 
@@ -66,6 +68,24 @@ export function QuranPlatform({ page }: { page?: string }) {
   const [reciters, setReciters] = useState<QuranReciter[]>([]);
   const [job, setJob] = useState<Record<string, unknown> | null>(null);
   const [draft, setDraft] = useState({ client_id: "", client_secret: "", environment: "production" });
+  const [chapters, setChapters] = useState<QuranChapter[]>([]);
+  const [libraryStats, setLibraryStats] = useState<{
+    chapters: number;
+    verses: number;
+    words: number;
+    ready: boolean;
+  } | null>(null);
+  const [selectedChapter, setSelectedChapter] = useState(1);
+  const [selectedReciterId, setSelectedReciterId] = useState<number | "">("");
+  const [player, setPlayer] = useState<PlayerPayload | null>(null);
+  const [memDefaults, setMemDefaults] = useState({
+    intervals_days: [1, 3, 7, 14, 30] as number[],
+    session_minutes: 15,
+    default_repetitions: 3,
+    new_limit: 5,
+    max_catchup_days: 2,
+    default_target_ayahs: 5,
+  });
 
   const goTab = (t: (typeof TABS)[number]) => {
     setTab(t.id);
@@ -92,6 +112,33 @@ export function QuranPlatform({ page }: { page?: string }) {
       setReciters(rec.reciters);
       if (tab === "monitoring") {
         setMonitoring(await quranApi.monitoring().catch(() => null));
+      }
+      if (tab === "library") {
+        const [stats, ch] = await Promise.all([
+          quranApi.libraryStats().catch(() => null),
+          quranApi.libraryChapters().catch(() => ({ chapters: [] as QuranChapter[] })),
+        ]);
+        if (stats) setLibraryStats(stats);
+        setChapters(ch.chapters);
+        if (!selectedReciterId) {
+          const preferred =
+            rec.reciters.find((r) => r.enabled_sync_memorisation) ||
+            rec.reciters.find((r) => r.enabled_listening);
+          if (preferred) setSelectedReciterId(preferred.id);
+        }
+      }
+      if (tab === "memorisation") {
+        const d = await quranApi.getMemorisationDefaults().catch(() => null);
+        if (d) {
+          setMemDefaults({
+            intervals_days: (d.intervals_days as number[]) || [1, 3, 7, 14, 30],
+            session_minutes: Number(d.session_minutes || 15),
+            default_repetitions: Number(d.default_repetitions || 3),
+            new_limit: Number(d.new_limit || 5),
+            max_catchup_days: Number(d.max_catchup_days || 2),
+            default_target_ayahs: Number(d.default_target_ayahs || 5),
+          });
+        }
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -133,7 +180,7 @@ export function QuranPlatform({ page }: { page?: string }) {
           <p className="text-xs text-muted-foreground">Learning / Quran</p>
           <h1 className="text-2xl font-extrabold tracking-tight">Quran</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Quran Foundation Content API · Phase 1 administration
+            Quran Foundation Content API · Phase 2 library &amp; player
           </p>
         </div>
         <GuideButton onClick={() => setGuideOpen(true)} />
@@ -167,29 +214,167 @@ export function QuranPlatform({ page }: { page?: string }) {
             />
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Metric
+              label="Library chapters"
+              value={String((overview?.library as { chapters?: number } | undefined)?.chapters ?? 0)}
+            />
+            <Metric
+              label="Library verses"
+              value={String((overview?.library as { verses?: number } | undefined)?.verses ?? 0)}
+            />
             <Metric label="Active schools" value={String(overview?.active_schools ?? 0)} sub="Phase 3+" />
-            <Metric label="Active students" value={String(overview?.active_students ?? 0)} sub="Phase 3+" />
-            <Metric label="Assignments" value={String(overview?.assignments ?? 0)} sub="Phase 3+" />
             <Metric label="Pending assessments" value={String(overview?.pending_assessments ?? 0)} sub="Phase 4+" />
           </div>
           <div className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
-            Live school/student metrics appear after later phases. Integration health and reciter coverage are live in Phase 1.
-            Module stays disabled for schools until Production diagnostics pass.
+            Phase 2: sync the Content library, enable verified reciters, and preview the word-synced player. Schools stay
+            gated until you explicitly enable the module after healthy Production diagnostics.
           </div>
         </div>
       ) : null}
 
       {tab === "library" ? (
-        <div className="rounded-xl border bg-card p-5 space-y-3">
-          <h2 className="text-lg font-semibold">Quran Library</h2>
-          <p className="text-sm text-muted-foreground">
-            Central shared library synchronisation checkpoint is available in Settings. Full Surah/Ayah browsing ships in
-            Phase 2 after Content Sync materialisation. Sync status:{" "}
-            <strong>{String((overview as { last_sync_at?: string } | null)?.last_sync_at || "not synced")}</strong>
-          </p>
-          <Button disabled={busy} onClick={() => void run(() => quranApi.syncContent())}>
-            Sync Content
-          </Button>
+        <div className="space-y-4">
+          <div className="rounded-xl border bg-card p-5 space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold">Quran Library</h2>
+                <p className="text-sm text-muted-foreground">
+                  Local Content Sync copy of <code>quran_core:1</code>. Last sync:{" "}
+                  <strong>{String((overview as { last_sync_at?: string } | null)?.last_sync_at || "not synced")}</strong>
+                </p>
+              </div>
+              <Button
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    await quranApi.syncContent();
+                    setPlayer(null);
+                  })
+                }
+              >
+                Sync Content
+              </Button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-4">
+              <Metric label="Chapters" value={String(libraryStats?.chapters ?? chapters.length ?? 0)} />
+              <Metric label="Verses" value={String(libraryStats?.verses ?? 0)} />
+              <Metric label="Words" value={String(libraryStats?.words ?? 0)} />
+              <Metric label="Ready" value={libraryStats?.ready ? statusTag("passed") : statusTag("pending")} />
+            </div>
+          </div>
+
+          <div className="rounded-xl border bg-card p-5 space-y-3">
+            <h3 className="font-semibold">Preview player</h3>
+            <div className="flex flex-wrap gap-3">
+              <label className="grid gap-1 text-sm">
+                <span className="text-muted-foreground">Surah</span>
+                <select
+                  className="rounded-md border bg-background px-3 py-2"
+                  value={selectedChapter}
+                  onChange={(e) => setSelectedChapter(Number(e.target.value))}
+                >
+                  {(chapters.length ? chapters : Array.from({ length: 114 }, (_, i) => ({
+                    chapter_number: i + 1,
+                    name_simple: `Surah ${i + 1}`,
+                    name_arabic: "",
+                  }))).map((c) => (
+                    <option key={c.chapter_number} value={c.chapter_number}>
+                      {c.chapter_number}. {c.name_simple} {c.name_arabic}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="grid gap-1 text-sm">
+                <span className="text-muted-foreground">Reciter</span>
+                <select
+                  className="rounded-md border bg-background px-3 py-2 min-w-[220px]"
+                  value={selectedReciterId}
+                  onChange={(e) => setSelectedReciterId(e.target.value ? Number(e.target.value) : "")}
+                >
+                  <option value="">Auto (enabled / priority)</option>
+                  {reciters.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name_en}
+                      {r.enabled_sync_memorisation
+                        ? " · sync"
+                        : r.enabled_listening
+                          ? " · listen"
+                          : r.priority_candidate
+                            ? " · priority"
+                            : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="flex items-end gap-2">
+                <Button
+                  disabled={busy}
+                  variant="outline"
+                  onClick={() => void run(() => quranApi.discoverReciters())}
+                >
+                  Discover reciters
+                </Button>
+                <Button
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      if (!reciters.length) {
+                        await quranApi.discoverReciters();
+                      }
+                      const data = await quranApi.playerChapter(
+                        selectedChapter,
+                        typeof selectedReciterId === "number" ? selectedReciterId : undefined,
+                      );
+                      setPlayer(data as unknown as PlayerPayload);
+                    })
+                  }
+                >
+                  Open player
+                </Button>
+              </div>
+            </div>
+            {!chapters.length ? (
+              <p className="text-sm text-muted-foreground">
+                Library is empty. Run <strong>Sync Content</strong> after diagnostics are healthy.
+              </p>
+            ) : null}
+            {!reciters.length ? (
+              <p className="text-sm text-amber-800">
+                No reciters yet — click <strong>Discover reciters</strong> (or Open player) to load audio voices.
+              </p>
+            ) : null}
+          </div>
+
+          {player ? <QuranPlayer payload={player} /> : null}
+
+          {chapters.length ? (
+            <div className="overflow-auto rounded-xl border">
+              <table className="w-full min-w-[640px] text-sm">
+                <thead>
+                  <tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
+                    <th className="p-3">#</th>
+                    <th className="p-3">Name</th>
+                    <th className="p-3">Arabic</th>
+                    <th className="p-3">Verses</th>
+                    <th className="p-3">Revelation</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {chapters.map((c) => (
+                    <tr key={c.id} className="border-b">
+                      <td className="p-3 font-mono text-xs">{c.chapter_number}</td>
+                      <td className="p-3">{c.name_simple}</td>
+                      <td className="p-3" dir="rtl">
+                        {c.name_arabic}
+                      </td>
+                      <td className="p-3">{c.verses_count}</td>
+                      <td className="p-3 capitalize">{c.revelation_place || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -304,10 +489,91 @@ export function QuranPlatform({ page }: { page?: string }) {
       ) : null}
 
       {tab === "memorisation" ? (
-        <div className="rounded-xl border bg-card p-5 space-y-3 text-sm text-muted-foreground">
-          <h2 className="text-lg font-semibold text-foreground">Memorisation defaults</h2>
-          <p>Educational defaults (repetitions, session duration, revision intervals) are configured in Phase 5.</p>
-          <p>Phase 1 focuses on API health and reciter verification required before memorisation features open.</p>
+        <div className="rounded-xl border bg-card p-5 space-y-4">
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">Memorisation defaults</h2>
+            <p className="text-sm text-muted-foreground">
+              Educational SRS intervals for personal programmes (not religious rulings). Learners open{" "}
+              <code>/study/quran</code>.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1 text-sm">
+              <span className="font-medium">Intervals (days, comma-separated)</span>
+              <input
+                className="rounded-md border bg-background px-3 py-2"
+                value={memDefaults.intervals_days.join(",")}
+                onChange={(e) =>
+                  setMemDefaults({
+                    ...memDefaults,
+                    intervals_days: e.target.value
+                      .split(",")
+                      .map((x) => Number(x.trim()))
+                      .filter((n) => n > 0),
+                  })
+                }
+              />
+            </label>
+            <label className="grid gap-1 text-sm">
+              <span className="font-medium">Default session minutes</span>
+              <input
+                type="number"
+                className="rounded-md border bg-background px-3 py-2"
+                value={memDefaults.session_minutes}
+                onChange={(e) => setMemDefaults({ ...memDefaults, session_minutes: Number(e.target.value) })}
+              />
+            </label>
+            <label className="grid gap-1 text-sm">
+              <span className="font-medium">Default repetitions</span>
+              <input
+                type="number"
+                className="rounded-md border bg-background px-3 py-2"
+                value={memDefaults.default_repetitions}
+                onChange={(e) =>
+                  setMemDefaults({ ...memDefaults, default_repetitions: Number(e.target.value) })
+                }
+              />
+            </label>
+            <label className="grid gap-1 text-sm">
+              <span className="font-medium">New ayah limit / day</span>
+              <input
+                type="number"
+                className="rounded-md border bg-background px-3 py-2"
+                value={memDefaults.new_limit}
+                onChange={(e) => setMemDefaults({ ...memDefaults, new_limit: Number(e.target.value) })}
+              />
+            </label>
+            <label className="grid gap-1 text-sm">
+              <span className="font-medium">Max catch-up days</span>
+              <input
+                type="number"
+                className="rounded-md border bg-background px-3 py-2"
+                value={memDefaults.max_catchup_days}
+                onChange={(e) => setMemDefaults({ ...memDefaults, max_catchup_days: Number(e.target.value) })}
+              />
+            </label>
+            <label className="grid gap-1 text-sm">
+              <span className="font-medium">Default target ayahs</span>
+              <input
+                type="number"
+                className="rounded-md border bg-background px-3 py-2"
+                value={memDefaults.default_target_ayahs}
+                onChange={(e) =>
+                  setMemDefaults({ ...memDefaults, default_target_ayahs: Number(e.target.value) })
+                }
+              />
+            </label>
+          </div>
+          <Button
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                await quranApi.putMemorisationDefaults(memDefaults);
+              })
+            }
+          >
+            Save memorisation defaults
+          </Button>
         </div>
       ) : null}
 
@@ -379,6 +645,12 @@ export function QuranPlatform({ page }: { page?: string }) {
                 Enable for schools
               </label>
             </div>
+            {settings?.client_secret_looks_truncated ? (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                Stored Client Secret looks truncated (length {settings.client_secret_length}). Paste the full
+                Production Client Secret from the Quran Foundation Developer Console, then Save credentials.
+              </div>
+            ) : null}
             <div className="text-xs text-muted-foreground space-y-1">
               <div>
                 Server encryption:{" "}
@@ -472,6 +744,32 @@ export function QuranPlatform({ page }: { page?: string }) {
             />
             <Metric label="Jobs" value={String(((monitoring?.jobs as unknown[]) || []).length)} />
           </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Metric
+              label="Pending assessments"
+              value={String((monitoring?.metrics as { pending_assessments?: number } | undefined)?.pending_assessments ?? "—")}
+            />
+            <Metric
+              label="Aging &gt;24h"
+              value={String(
+                (monitoring?.metrics as { pending_assessments_aging_24h?: number } | undefined)
+                  ?.pending_assessments_aging_24h ?? "—",
+              )}
+            />
+            <Metric
+              label="Overdue revision cards"
+              value={String(
+                (monitoring?.metrics as { overdue_revision_cards?: number } | undefined)?.overdue_revision_cards ?? "—",
+              )}
+            />
+            <Metric
+              label="Listening incomplete timing"
+              value={String(
+                (monitoring?.metrics as { reciters_listening_incomplete_timing?: number } | undefined)
+                  ?.reciters_listening_incomplete_timing ?? "—",
+              )}
+            />
+          </div>
           {settings?.last_error ? (
             <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">{settings.last_error}</div>
           ) : null}
@@ -484,6 +782,7 @@ export function QuranPlatform({ page }: { page?: string }) {
                   <th className="p-3">Status</th>
                   <th className="p-3">Progress</th>
                   <th className="p-3">Message</th>
+                  <th className="p-3">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -494,6 +793,55 @@ export function QuranPlatform({ page }: { page?: string }) {
                     <td className="p-3">{statusTag(String(j.status))}</td>
                     <td className="p-3">{String(j.progress_pct)}%</td>
                     <td className="p-3 text-muted-foreground">{String(j.progress_message || j.error_message || "—")}</td>
+                    <td className="p-3">
+                      <div className="flex flex-wrap gap-1">
+                        {["queued", "running"].includes(String(j.status)) ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() =>
+                              void run(async () => {
+                                await quranApi.pauseJob(Number(j.id));
+                                setMonitoring(await quranApi.monitoring());
+                              })
+                            }
+                          >
+                            Pause
+                          </Button>
+                        ) : null}
+                        {String(j.status) === "paused" ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() =>
+                              void run(async () => {
+                                await quranApi.resumeJob(Number(j.id));
+                                setMonitoring(await quranApi.monitoring());
+                              })
+                            }
+                          >
+                            Resume
+                          </Button>
+                        ) : null}
+                        {!["completed", "cancelled"].includes(String(j.status)) ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() =>
+                              void run(async () => {
+                                await quranApi.cancelJob(Number(j.id));
+                                setMonitoring(await quranApi.monitoring());
+                              })
+                            }
+                          >
+                            Cancel
+                          </Button>
+                        ) : null}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>

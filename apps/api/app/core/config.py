@@ -59,6 +59,22 @@ class Settings(BaseSettings):
     frappe_api_key: str | None = None
     frappe_api_secret: str | None = None
 
+    # Quran Foundation (reuse — credentials prefer admin UI / encrypted platform_settings)
+    quran_qf_credentials_key: str | None = None
+    quran_qf_environment: str = "production"  # production | prelive
+    quran_qf_client_id: str | None = None
+    quran_qf_client_secret: str | None = None
+
+    # Self Study — disabled by default; unfinished surfaces stay flagged off
+    self_study_module_enabled: bool = False
+    self_study_public_assessment_enabled: bool = False
+    self_study_paid_checkout_enabled: bool = False
+    self_study_quran_enabled: bool = False
+    self_study_mobile_iap_enabled: bool = False
+    self_study_test_account_emails: str = ""  # comma-separated; empty = any auth user when module on
+    self_study_assessment_session_ttl_hours: int = 48
+    self_study_assessment_rate_limit_per_hour: int = 20
+
     # Interactive Learning (/study) — disabled by default; allowlist only
     study_module_enabled: bool = False
     study_paid_generation_enabled: bool = False
