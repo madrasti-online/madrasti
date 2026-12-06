@@ -13,7 +13,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.deps import get_current_user
-from app.core.management_access import LOCKED_DETAIL, management_open, require_management
+from app.core.management_access import (
+    LOCKED_DETAIL,
+    management_open,
+    require_management,
+    require_student_capacity,
+)
 from app.core.security import hash_password, verify_password
 from app.db.session import get_db
 
@@ -1310,6 +1315,8 @@ def register(router: APIRouter) -> None:
         if not first and not last and not (payload.full_name or "").strip():
             raise HTTPException(status_code=400, detail="First name or last name is required")
         full = _compose_full_name(first, last, payload.full_name)
+        if (payload.status or "Active").strip().lower() == "active":
+            await require_student_capacity(db, org)
         row = StudentProfile(
             organisation_id=org.id,
             full_name=full,

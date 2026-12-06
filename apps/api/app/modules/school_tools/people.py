@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_current_user
+from app.core.management_access import require_student_capacity, student_capacity
 from app.db.session import get_db
 from app.models import (
     AcademicSemester,
@@ -521,6 +522,7 @@ def register_people(router: APIRouter) -> None:
             for c in (await db.execute(select(ClassGroup).where(ClassGroup.organisation_id == org.id))).scalars().all()
         }
         year = await current_year(db, org.id)
+        cap = await student_capacity(db, org)
         created: list[StudentProfile] = []
         skipped: list[dict[str, Any]] = []
         errors: list[dict[str, Any]] = []
@@ -553,6 +555,9 @@ def register_people(router: APIRouter) -> None:
                         break
                     except ValueError:
                         continue
+            if cap["limit"] is not None and cap["used"] + len(created) >= cap["limit"]:
+                skipped.append({"row": idx, "name": full, "reason": "student_limit"})
+                continue
             s = StudentProfile(
                 organisation_id=org.id,
                 full_name=full,
@@ -647,6 +652,7 @@ def register_people(router: APIRouter) -> None:
         if enq is None or enq.organisation_id != ctx.org.id:
             raise HTTPException(status_code=404, detail="Enquiry not found")
         email = _clean_email(body.guardian_email) or _clean_email(enq.requester_email)
+        await require_student_capacity(db, ctx.org)
         s = StudentProfile(
             organisation_id=ctx.org.id,
             full_name=f"{body.first_name.strip()} {body.last_name.strip()}".strip(),

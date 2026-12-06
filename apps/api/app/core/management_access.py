@@ -14,7 +14,15 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Membership, MembershipRole, Organisation, SchoolSubscription, SubscriptionPackage, User
+from app.models import (
+    Membership,
+    MembershipRole,
+    Organisation,
+    SchoolSubscription,
+    StudentProfile,
+    SubscriptionPackage,
+    User,
+)
 
 DEMO_ADMIN_EMAIL = "school@madrasti.online"
 # School 1 in the demo pack, plus the soft-launch school signed in as school@madrasti.online.
@@ -282,3 +290,42 @@ async def require_interactive_learning(db: AsyncSession, org: Organisation, *, a
     if status["mode"] == "export_only":
         raise HTTPException(status_code=403, detail=INTERACTIVE_LEARNING_EXPIRED)
     raise HTTPException(status_code=403, detail=INTERACTIVE_LEARNING_LOCKED)
+
+
+STUDENT_LIMIT_DETAIL = (
+    "Student limit reached for this school's plan ({used} of {limit} active students). "
+    "Upgrade the plan or archive students to add more."
+)
+
+
+async def student_capacity(db: AsyncSession, org: Organisation) -> dict:
+    """Seat limit from the current package (max_students). limit None = unlimited.
+
+    Demo schools are unlimited. Only students with status Active use a seat; this
+    one limit covers exercises, Quran and live classes because they all run on the roster.
+    """
+    limit: int | None = None
+    if not await _demo_open(db, org):
+        sub = await _latest_subscription(db, org.id)
+        if sub is not None and sub.package_id and _subscription_current(sub, date.today()):
+            pkg = await db.get(SubscriptionPackage, sub.package_id)
+            if pkg is not None and pkg.max_students is not None and int(pkg.max_students) > 0:
+                limit = int(pkg.max_students)
+    used = (
+        await db.execute(
+            select(func.count())
+            .select_from(StudentProfile)
+            .where(StudentProfile.organisation_id == org.id, func.lower(StudentProfile.status) == "active")
+        )
+    ).scalar() or 0
+    used = int(used)
+    return {"limit": limit, "used": used, "remaining": None if limit is None else max(0, limit - used)}
+
+
+async def require_student_capacity(db: AsyncSession, org: Organisation, adding: int = 1) -> None:
+    cap = await student_capacity(db, org)
+    if cap["limit"] is not None and cap["used"] + adding > cap["limit"]:
+        raise HTTPException(
+            status_code=403,
+            detail=STUDENT_LIMIT_DETAIL.format(used=cap["used"], limit=cap["limit"]),
+        )
