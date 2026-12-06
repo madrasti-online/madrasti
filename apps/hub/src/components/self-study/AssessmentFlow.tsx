@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { useLang } from "@/lib/i18n";
 import { getAccessToken } from "@/lib/api-auth";
+import { attachTutorLink, captureTutorLink, clearTutorLink, fetchTutorLinkInfo } from "@/lib/tutor-assessment-link";
 import { selfStudyApi, type SelfStudyApiError } from "@/lib/self-study-api";
 import { skillLabel, skillTheme, SS_GOLD, SS_INK, SS_MIST, SS_TEAL } from "@/components/self-study/skillThemes";
 import assessmentHero from "@/assets/self-study/assessment-hero.jpg";
@@ -674,6 +675,21 @@ export function AssessmentFlow({
     setSignedIn(Boolean(getAccessToken()));
     setAuthChecked(true);
   }, []);
+  // Link created by a tutor (?tl=TL-XXXXXX): the result is reported back to that tutor.
+  const [tlCode, setTlCode] = useState<string | null>(null);
+  useEffect(() => {
+    setTlCode(captureTutorLink());
+  }, []);
+  const tlQ = useQuery({
+    queryKey: ["ss-tutor-link", tlCode],
+    queryFn: () => fetchTutorLinkInfo(tlCode!),
+    enabled: Boolean(tlCode),
+    retry: false,
+  });
+  const tlValid = Boolean(tlCode && tlQ.data?.valid);
+  useEffect(() => {
+    if (tlCode && tlQ.data && !tlQ.data.valid) clearTutorLink();
+  }, [tlCode, tlQ.data]);
   const mineQ = useQuery({
     queryKey: ["ss-assessment-mine"],
     queryFn: () => selfStudyApi.mine(),
@@ -683,6 +699,8 @@ export function AssessmentFlow({
   useEffect(() => {
     const s = mineQ.data?.session;
     if (!s?.has_result || phase !== "intro" || sessionToken) return;
+    // A tutor link always starts a fresh assessment instead of re-showing an old result.
+    if (tlCode && tlQ.data?.valid !== false) return;
     void selfStudyApi
       .result(s.session_token)
       .then((data) => {
@@ -692,7 +710,7 @@ export function AssessmentFlow({
         setPhase("completed");
       })
       .catch(() => undefined);
-  }, [mineQ.data, phase, sessionToken]);
+  }, [mineQ.data, phase, sessionToken, tlCode, tlQ.data]);
 
   const clearFieldError = (fieldId: string) => {
     setFieldErrors((prev) => {
@@ -736,6 +754,11 @@ export function AssessmentFlow({
       setError(null);
       setFieldErrors({});
       setSessionToken(data.session_token);
+      if (tlCode && tlValid) {
+        void attachTutorLink(tlCode, data.session_token)
+          .then(() => clearTutorLink())
+          .catch(() => undefined);
+      }
       setPhase("questionnaire");
       setScreen((data.screen as Screen) || null);
       setForm({});
@@ -910,6 +933,14 @@ export function AssessmentFlow({
               <h1 className="mt-2 font-display text-3xl font-extrabold leading-tight" style={{ color: SS_INK }}>
                 {title}
               </h1>
+              {tlValid ? (
+                <div className="mt-3 rounded-2xl border border-[#C9A24D]/40 bg-[#FFF9EB] px-3.5 py-3 text-sm text-slate-700">
+                  {isAr
+                    ? `هذا التقييم من معلمك${tlQ.data?.tutor_name_ar || tlQ.data?.tutor_name ? ` ${tlQ.data?.tutor_name_ar || tlQ.data?.tutor_name}` : ""}. ستصله نتيجتك بعد الانتهاء.`
+                    : `This assessment is from your tutor${tlQ.data?.tutor_name ? ` ${tlQ.data.tutor_name}` : ""}. They will receive your result when you finish.`}
+                  <span className="ms-1 font-mono text-xs text-slate-500" dir="ltr">{tlCode}</span>
+                </div>
+              ) : null}
               <p className="mt-3 text-sm leading-relaxed text-slate-600">{intro.privacy}</p>
               <ul className="mt-5 space-y-2.5">
                 {intro.bullets.map((b) => (

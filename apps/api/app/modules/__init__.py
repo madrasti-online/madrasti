@@ -17,6 +17,7 @@ from app.modules import (  # noqa: F401
     seo,
     self_study,
     study,
+    tutor_tools,
 )
 from app.modules.registry import mount_modules
 

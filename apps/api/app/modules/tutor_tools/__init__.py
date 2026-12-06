@@ -1,0 +1,687 @@
+"""Tutor tools: assessment links with a reference, a real message inbox, class roster control and
+an Arabic public profile. Kept in its own module so it only depends on stable models."""
+
+from __future__ import annotations
+
+import json
+import secrets
+from datetime import datetime
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.config import settings
+from app.core.deps import get_current_user
+from app.db.base import Base
+from app.db.session import get_db
+from app.models import (
+    AppNotification,
+    DirectMessage,
+    PlacementSession,
+    TutorBooking,
+    TutorOffering,
+    TutorProfile,
+    User,
+)
+from app.models.self_study import PlacementQuestion
+from app.modules.registry import ModuleSpec, register_module
+from app.services.email import send_email as dispatch_email
+
+_REF_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+# --------------------------------------------------------------------------------------
+# Models
+# --------------------------------------------------------------------------------------
+class TutorAssessmentLink(Base):
+    """A shareable placement-assessment link created by a tutor, identified by a reference code."""
+
+    __tablename__ = "tutor_assessment_links"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    tutor_profile_id: Mapped[int] = mapped_column(ForeignKey("tutor_profiles.id"), index=True)
+    code: Mapped[str] = mapped_column(String(16), unique=True, index=True)
+    student_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    student_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="active")  # active | revoked
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class TutorAssessmentLinkSession(Base):
+    """One student attempt that came in through a tutor link."""
+
+    __tablename__ = "tutor_assessment_link_sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    link_id: Mapped[int] = mapped_column(ForeignKey("tutor_assessment_links.id"), index=True)
+    placement_session_id: Mapped[int] = mapped_column(
+        ForeignKey("self_study_placement_sessions.id"), unique=True, index=True
+    )
+    user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    completed_notified: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# --------------------------------------------------------------------------------------
+# Schemas
+# --------------------------------------------------------------------------------------
+class LinkCreate(BaseModel):
+    student_name: str | None = Field(default=None, max_length=200)
+    student_email: str | None = Field(default=None, max_length=255)
+    note: str | None = Field(default=None, max_length=2000)
+
+
+class AttachBody(BaseModel):
+    code: str = Field(min_length=4, max_length=16)
+    session_token: str
+
+
+class ReadBody(BaseModel):
+    email: str
+
+
+class AddStudentBody(BaseModel):
+    student_name: str = Field(min_length=2, max_length=200)
+    parent_email: str = Field(min_length=5, max_length=255)
+    note: str | None = None
+    notify: bool = True
+
+
+class RemoveStudentBody(BaseModel):
+    delete: bool = False
+    notify: bool = True
+    reason: str | None = Field(default=None, max_length=1000)
+
+
+class ProfileArBody(BaseModel):
+    display_name_ar: str | None = Field(default=None, max_length=200)
+    bio_ar: str | None = None
+    subjects_ar: str | None = Field(default=None, max_length=500)
+
+
+# --------------------------------------------------------------------------------------
+# Helpers
+# --------------------------------------------------------------------------------------
+async def _tutor(db: AsyncSession, user: User) -> TutorProfile:
+    tp = (await db.execute(select(TutorProfile).where(TutorProfile.user_id == user.id))).scalar_one_or_none()
+    if tp is None:
+        raise HTTPException(status_code=403, detail="Tutor account required")
+    return tp
+
+
+def _new_code() -> str:
+    return "TL-" + "".join(secrets.choice(_REF_ALPHABET) for _ in range(6))
+
+
+async def _unique_code(db: AsyncSession) -> str:
+    for _ in range(12):
+        code = _new_code()
+        if (
+            await db.execute(select(TutorAssessmentLink.id).where(TutorAssessmentLink.code == code))
+        ).scalar_one_or_none() is None:
+            return code
+    return "TL-" + secrets.token_hex(4).upper()
+
+
+def _link_url(code: str) -> str:
+    return f"{settings.hub_public_url.rstrip('/')}/self-study/assessment?tl={code}"
+
+
+def _loads(raw: str | None, default: Any) -> Any:
+    if not raw:
+        return default
+    try:
+        return json.loads(raw)
+    except Exception:  # noqa: BLE001
+        return default
+
+
+def _score(answers: list[dict[str, Any]]) -> dict[str, int]:
+    answered = [a for a in answers if not a.get("no_answer")]
+    return {
+        "correct": sum(1 for a in answered if a.get("correct")),
+        "answered": len(answered),
+        "total": len(answers),
+    }
+
+
+def _session_summary(ps: PlacementSession | None, link_session: TutorAssessmentLinkSession) -> dict[str, Any]:
+    if ps is None:
+        return {"session_id": link_session.placement_session_id, "status": "unknown"}
+    result = _loads(ps.result_json, {})
+    level = result.get("recommended_starting_level") or {}
+    answers = _loads(ps.answers_json, [])
+    done = ps.status in ("completed", "claimed")
+    return {
+        "session_id": ps.id,
+        "reference_code": ps.reference_code,
+        "status": "completed" if done else ("in_progress" if ps.status in ("questionnaire", "assessing") else ps.status),
+        "started_at": ps.created_at.isoformat() if ps.created_at else None,
+        "completed": done,
+        "level_en": level.get("label_en"),
+        "level_ar": level.get("label_ar"),
+        "score": _score(answers) if answers else None,
+    }
+
+
+async def _notify_user(db: AsyncSession, user_id: int | None, *, title: str, body: str, kind: str) -> None:
+    if not user_id:
+        return
+    db.add(AppNotification(user_id=user_id, title=title[:200], body=body[:500], kind=kind, read=False))
+
+
+def _try_email(to: str | None, subject: str, body: str) -> bool:
+    if not to:
+        return False
+    try:
+        dispatch_email(to=to, subject=subject, body=body)
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+async def on_assessment_completed(db: AsyncSession, ps: PlacementSession) -> None:
+    """Called by the assessment module when a placement finishes. Tells the tutor, once."""
+    ls = (
+        await db.execute(
+            select(TutorAssessmentLinkSession).where(TutorAssessmentLinkSession.placement_session_id == ps.id)
+        )
+    ).scalar_one_or_none()
+    if ls is None or ls.completed_notified:
+        return
+    link = await db.get(TutorAssessmentLink, ls.link_id)
+    if link is None:
+        return
+    tp = await db.get(TutorProfile, link.tutor_profile_id)
+    if tp is None:
+        return
+    tutor_user = await db.get(User, tp.user_id)
+    student_user = await db.get(User, ls.user_id) if ls.user_id else None
+    who = link.student_name or (student_user.full_name if student_user else None) or "A student"
+    ref = ps.reference_code or link.code
+    title = f"Arabic level result ready — {who}"
+    body = f"{who} finished the assessment (link {link.code}, result {ref}). Open Arabic level to read the answers report."
+    await _notify_user(db, tp.user_id, title=title, body=body, kind="assessment_link_done")
+    if tutor_user is not None:
+        _try_email(
+            tutor_user.email,
+            title,
+            f"Hello,\n\n{body}\n\n{settings.hub_public_url.rstrip('/')}/dashboard/arabicLevel\n\n— Madrasti\n",
+        )
+    ls.completed_notified = 1
+
+
+# --------------------------------------------------------------------------------------
+# Routes
+# --------------------------------------------------------------------------------------
+def register(router: APIRouter) -> None:
+    # ---------------- Assessment links ----------------
+    @router.get("/assessment-links/public/{code}")
+    async def link_public(code: str, db: AsyncSession = Depends(get_db)) -> dict:
+        link = (
+            await db.execute(select(TutorAssessmentLink).where(TutorAssessmentLink.code == code.strip().upper()))
+        ).scalar_one_or_none()
+        if link is None or link.status != "active":
+            return {"valid": False}
+        tp = await db.get(TutorProfile, link.tutor_profile_id)
+        return {
+            "valid": True,
+            "code": link.code,
+            "tutor_name": tp.display_name if tp else None,
+            "tutor_name_ar": tp.display_name_ar if tp else None,
+            "student_name": link.student_name,
+        }
+
+    @router.post("/assessment-links/attach")
+    async def link_attach(
+        body: AttachBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        link = (
+            await db.execute(select(TutorAssessmentLink).where(TutorAssessmentLink.code == body.code.strip().upper()))
+        ).scalar_one_or_none()
+        if link is None or link.status != "active":
+            raise HTTPException(status_code=404, detail="Link not found or no longer active")
+        ps = (
+            await db.execute(select(PlacementSession).where(PlacementSession.session_token == body.session_token))
+        ).scalar_one_or_none()
+        if ps is None or ps.user_id != user.id:
+            raise HTTPException(status_code=404, detail="Assessment session not found")
+        exists = (
+            await db.execute(
+                select(TutorAssessmentLinkSession).where(TutorAssessmentLinkSession.placement_session_id == ps.id)
+            )
+        ).scalar_one_or_none()
+        if exists is None:
+            db.add(TutorAssessmentLinkSession(link_id=link.id, placement_session_id=ps.id, user_id=user.id))
+            await db.commit()
+        return {"ok": True, "code": link.code}
+
+    @router.post("/assessment-links", status_code=201)
+    async def link_create(
+        body: LinkCreate,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        tp = await _tutor(db, user)
+        link = TutorAssessmentLink(
+            tutor_profile_id=tp.id,
+            code=await _unique_code(db),
+            student_name=(body.student_name or "").strip() or None,
+            student_email=(body.student_email or "").strip().lower() or None,
+            note=(body.note or "").strip() or None,
+        )
+        db.add(link)
+        await db.commit()
+        await db.refresh(link)
+        url = _link_url(link.code)
+        emailed = False
+        if link.student_email:
+            emailed = _try_email(
+                link.student_email,
+                f"Arabic level assessment from {tp.display_name}",
+                (
+                    f"Hello{(' ' + link.student_name) if link.student_name else ''},\n\n"
+                    f"{tp.display_name} invited you to take a free Arabic level assessment.\n"
+                    f"Open this link and sign in (or create an account) to start:\n{url}\n\n"
+                    f"Reference: {link.code}\n\n— Madrasti\n"
+                ),
+            )
+        return {
+            "id": link.id,
+            "code": link.code,
+            "url": url,
+            "student_name": link.student_name,
+            "student_email": link.student_email,
+            "emailed": emailed,
+        }
+
+    @router.get("/assessment-links")
+    async def link_list(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> list[dict]:
+        tp = await _tutor(db, user)
+        links = (
+            await db.execute(
+                select(TutorAssessmentLink)
+                .where(TutorAssessmentLink.tutor_profile_id == tp.id)
+                .order_by(TutorAssessmentLink.created_at.desc())
+                .limit(200)
+            )
+        ).scalars().all()
+        out: list[dict] = []
+        for link in links:
+            sessions = (
+                await db.execute(
+                    select(TutorAssessmentLinkSession)
+                    .where(TutorAssessmentLinkSession.link_id == link.id)
+                    .order_by(TutorAssessmentLinkSession.id.desc())
+                )
+            ).scalars().all()
+            latest = None
+            if sessions:
+                ps = await db.get(PlacementSession, sessions[0].placement_session_id)
+                latest = _session_summary(ps, sessions[0])
+            out.append(
+                {
+                    "id": link.id,
+                    "code": link.code,
+                    "url": _link_url(link.code),
+                    "student_name": link.student_name,
+                    "student_email": link.student_email,
+                    "note": link.note,
+                    "status": link.status,
+                    "created_at": link.created_at.isoformat() if link.created_at else None,
+                    "attempts": len(sessions),
+                    "latest": latest,
+                }
+            )
+        return out
+
+    @router.delete("/assessment-links/{link_id}")
+    async def link_revoke(
+        link_id: int,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        tp = await _tutor(db, user)
+        link = await db.get(TutorAssessmentLink, link_id)
+        if link is None or link.tutor_profile_id != tp.id:
+            raise HTTPException(status_code=404, detail="Link not found")
+        link.status = "revoked"
+        await db.commit()
+        return {"ok": True}
+
+    @router.get("/assessment-links/{link_id}/report")
+    async def link_report(
+        link_id: int,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        tp = await _tutor(db, user)
+        link = await db.get(TutorAssessmentLink, link_id)
+        if link is None or link.tutor_profile_id != tp.id:
+            raise HTTPException(status_code=404, detail="Link not found")
+        sessions = (
+            await db.execute(
+                select(TutorAssessmentLinkSession)
+                .where(TutorAssessmentLinkSession.link_id == link.id)
+                .order_by(TutorAssessmentLinkSession.id.desc())
+            )
+        ).scalars().all()
+        attempts: list[dict] = []
+        qcache: dict[str, PlacementQuestion | None] = {}
+        for ls in sessions:
+            ps = await db.get(PlacementSession, ls.placement_session_id)
+            summary = _session_summary(ps, ls)
+            attempt: dict[str, Any] = {**summary, "student": None, "answers": [], "report": None}
+            if ps is not None:
+                u = await db.get(User, ls.user_id) if ls.user_id else None
+                attempt["student"] = {"name": u.full_name if u else None, "email": u.email if u else None}
+                result = _loads(ps.result_json, {})
+                pub = result.get("public_report") or {}
+                attempt["report"] = {
+                    "headline_en": pub.get("headline_en"),
+                    "headline_ar": pub.get("headline_ar"),
+                    "summary_en": pub.get("summary_en"),
+                    "summary_ar": pub.get("summary_ar"),
+                    "strengths": [
+                        {"label_en": s.get("label_en"), "label_ar": s.get("label_ar")} for s in pub.get("strengths") or []
+                    ],
+                    "areas_to_improve": [
+                        {"label_en": s.get("label_en"), "label_ar": s.get("label_ar")}
+                        for s in pub.get("areas_to_improve") or []
+                    ],
+                    "limited_evidence": [
+                        {"label_en": s.get("label_en"), "label_ar": s.get("label_ar")}
+                        for s in pub.get("limited_evidence") or []
+                    ],
+                }
+                for a in _loads(ps.answers_json, []):
+                    qid = str(a.get("question_id"))
+                    if qid not in qcache:
+                        qcache[qid] = (
+                            await db.execute(select(PlacementQuestion).where(PlacementQuestion.question_id == qid))
+                        ).scalars().first()
+                    q = qcache[qid]
+                    opts = _loads(q.options_json, []) if q else []
+                    text_of = {str(o.get("id")): o.get("text_ar") for o in opts}
+                    sel = a.get("selected_option_id")
+                    attempt["answers"].append(
+                        {
+                            "question_id": qid,
+                            "skill": a.get("skill"),
+                            "difficulty": a.get("difficulty"),
+                            "prompt_ar": q.prompt_ar if q else None,
+                            "selected": text_of.get(str(sel)) if sel else None,
+                            "correct_answer": text_of.get(str(q.correct_option_id)) if q else None,
+                            "no_answer": bool(a.get("no_answer")),
+                            "correct": bool(a.get("correct")),
+                        }
+                    )
+            attempts.append(attempt)
+        return {
+            "link": {
+                "id": link.id,
+                "code": link.code,
+                "url": _link_url(link.code),
+                "student_name": link.student_name,
+                "student_email": link.student_email,
+                "note": link.note,
+                "status": link.status,
+            },
+            "attempts": attempts,
+        }
+
+    # ---------------- Inbox (read + reply) ----------------
+    @router.get("/inbox")
+    async def inbox(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        me = (user.email or "").lower()
+        rows = (
+            await db.execute(
+                select(DirectMessage)
+                .where(or_(func.lower(DirectMessage.recipient_email) == me, DirectMessage.sender_user_id == user.id))
+                .order_by(DirectMessage.created_at.asc())
+                .limit(500)
+            )
+        ).scalars().all()
+        sender_ids = {m.sender_user_id for m in rows if m.sender_user_id != user.id}
+        senders: dict[int, User] = {}
+        if sender_ids:
+            for u in (await db.execute(select(User).where(User.id.in_(sender_ids)))).scalars().all():
+                senders[u.id] = u
+        names: dict[str, str | None] = {}
+        threads: dict[str, dict] = {}
+        for m in rows:
+            mine = m.sender_user_id == user.id
+            other = (m.recipient_email or "").lower() if mine else (senders[m.sender_user_id].email or "").lower()
+            if not other:
+                continue
+            if not mine:
+                names[other] = senders[m.sender_user_id].full_name
+            t = threads.setdefault(
+                other,
+                {"email": other, "name": None, "unread": 0, "last_at": None, "last_preview": "", "child": None, "messages": []},
+            )
+            t["messages"].append(
+                {
+                    "id": m.id,
+                    "mine": mine,
+                    "subject": m.subject,
+                    "body": m.body,
+                    "related_child": m.related_child,
+                    "is_read": bool(m.is_read) or mine,
+                    "created_at": m.created_at.isoformat() if m.created_at else None,
+                }
+            )
+            if not mine and not m.is_read:
+                t["unread"] += 1
+            t["last_at"] = m.created_at.isoformat() if m.created_at else t["last_at"]
+            t["last_preview"] = (m.body or "")[:120]
+            if m.related_child:
+                t["child"] = m.related_child
+        # Fill names for recipients we only wrote to
+        missing = [e for e in threads if not names.get(e)]
+        if missing:
+            for u in (
+                await db.execute(select(User).where(func.lower(User.email).in_(missing)))
+            ).scalars().all():
+                names[(u.email or "").lower()] = u.full_name
+        for e, t in threads.items():
+            t["name"] = names.get(e) or t["child"]
+        ordered = sorted(threads.values(), key=lambda x: x["last_at"] or "", reverse=True)
+        return {"threads": ordered, "unread": sum(t["unread"] for t in ordered)}
+
+    @router.post("/inbox/read")
+    async def inbox_read(
+        body: ReadBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        other = (
+            await db.execute(select(User).where(func.lower(User.email) == body.email.strip().lower()))
+        ).scalar_one_or_none()
+        if other is None:
+            return {"ok": True, "marked": 0}
+        rows = (
+            await db.execute(
+                select(DirectMessage).where(
+                    DirectMessage.sender_user_id == other.id,
+                    func.lower(DirectMessage.recipient_email) == (user.email or "").lower(),
+                    DirectMessage.is_read.is_(False),
+                )
+            )
+        ).scalars().all()
+        for m in rows:
+            m.is_read = True
+        await db.commit()
+        return {"ok": True, "marked": len(rows)}
+
+    # ---------------- Class roster ----------------
+    async def _own_offering(db: AsyncSession, user: User, offering_id: int) -> tuple[TutorProfile, TutorOffering]:
+        tp = await _tutor(db, user)
+        o = await db.get(TutorOffering, offering_id)
+        if o is None or o.tutor_profile_id != tp.id:
+            raise HTTPException(status_code=404, detail="Class not found")
+        return tp, o
+
+    @router.post("/classes/{offering_id}/students", status_code=201)
+    async def class_add_student(
+        offering_id: int,
+        body: AddStudentBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        _tp, o = await _own_offering(db, user, offering_id)
+        email = body.parent_email.strip().lower()
+        name = body.student_name.strip()
+        if "@" not in email:
+            raise HTTPException(status_code=400, detail="Enter a valid parent email")
+        existing = (
+            await db.execute(
+                select(TutorBooking).where(
+                    TutorBooking.offering_id == o.id,
+                    func.lower(TutorBooking.parent_email) == email,
+                    func.lower(TutorBooking.student_name) == name.lower(),
+                )
+            )
+        ).scalars().first()
+        if existing is not None and existing.status == "Confirmed":
+            raise HTTPException(status_code=409, detail="This student is already in the class")
+        if o.capacity is not None:
+            confirmed = (
+                await db.execute(
+                    select(func.count())
+                    .select_from(TutorBooking)
+                    .where(TutorBooking.offering_id == o.id, TutorBooking.status == "Confirmed")
+                )
+            ).scalar_one()
+            if int(confirmed or 0) >= int(o.capacity):
+                raise HTTPException(status_code=400, detail="Class is at capacity — raise the capacity first")
+        parent = (
+            await db.execute(select(User).where(func.lower(User.email) == email))
+        ).scalar_one_or_none()
+        if existing is not None:
+            existing.status = "Confirmed"
+            if body.note:
+                existing.note = body.note.strip()
+            booking = existing
+        else:
+            booking = TutorBooking(
+                offering_id=o.id,
+                parent_user_id=parent.id if parent else None,
+                student_name=name,
+                parent_email=email,
+                note=(body.note or "").strip() or None,
+                status="Confirmed",
+            )
+            db.add(booking)
+        await db.flush()
+        emailed = False
+        if body.notify:
+            title = "Added to class"
+            text = f"{name} was added to {o.title}."
+            await _notify_user(db, parent.id if parent else None, title=title, body=text, kind="booking_approved")
+            emailed = _try_email(email, f"{title} — {o.title}", f"Hello,\n\n{text}\n\n— Madrasti\n")
+        await db.commit()
+        return {"ok": True, "booking_id": booking.id, "emailed": emailed}
+
+    @router.post("/classes/{offering_id}/students/{booking_id}/remove")
+    async def class_remove_student(
+        offering_id: int,
+        booking_id: int,
+        body: RemoveStudentBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        _tp, o = await _own_offering(db, user, offering_id)
+        b = await db.get(TutorBooking, booking_id)
+        if b is None or b.offering_id != o.id:
+            raise HTTPException(status_code=404, detail="Student not found in this class")
+        name, email = b.student_name, (b.parent_email or "").lower()
+        parent_id = b.parent_user_id
+        if body.delete:
+            await db.delete(b)
+        else:
+            b.status = "Cancelled"
+        if body.notify:
+            parent = (
+                await db.execute(select(User).where(func.lower(User.email) == email))
+            ).scalar_one_or_none()
+            uid = parent_id or (parent.id if parent else None)
+            reason = (body.reason or "").strip()
+            text = f"{name} was removed from {o.title}." + (f" Reason: {reason}" if reason else "")
+            await _notify_user(db, uid, title="Removed from class", body=text, kind="booking_removed")
+            _try_email(email, f"Class update — {o.title}", f"Hello,\n\n{text}\n\n— Madrasti\n")
+        await db.commit()
+        return {"ok": True}
+
+    # ---------------- Arabic public profile ----------------
+    def _details(tp: TutorProfile) -> dict:
+        d = _loads(getattr(tp, "details_json", None), {})
+        return d if isinstance(d, dict) else {}
+
+    @router.get("/profile-ar")
+    async def profile_ar_get(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        tp = await _tutor(db, user)
+        d = _details(tp)
+        return {
+            "display_name_ar": tp.display_name_ar or "",
+            "bio_ar": d.get("bio_ar") or "",
+            "subjects_ar": d.get("subjects_ar") or "",
+        }
+
+    @router.put("/profile-ar")
+    async def profile_ar_put(
+        body: ProfileArBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        tp = await _tutor(db, user)
+        data = body.model_dump(exclude_unset=True)
+        d = _details(tp)
+        if "display_name_ar" in data:
+            tp.display_name_ar = (data["display_name_ar"] or "").strip() or None
+        if "bio_ar" in data:
+            d["bio_ar"] = (data["bio_ar"] or "").strip()
+        if "subjects_ar" in data:
+            d["subjects_ar"] = (data["subjects_ar"] or "").strip()
+        tp.details_json = json.dumps(d, ensure_ascii=False)
+        await db.commit()
+        return {"ok": True}
+
+    @router.get("/public/tutors/{slug}/ar")
+    async def public_profile_ar(slug: str, db: AsyncSession = Depends(get_db)) -> dict:
+        tp = (await db.execute(select(TutorProfile).where(TutorProfile.slug == slug))).scalar_one_or_none()
+        if tp is None or not tp.is_listed:
+            raise HTTPException(status_code=404, detail="Tutor not found")
+        d = _details(tp)
+        return {
+            "display_name_ar": tp.display_name_ar,
+            "bio_ar": d.get("bio_ar") or None,
+            "subjects_ar": d.get("subjects_ar") or None,
+        }
+
+
+register_module(
+    ModuleSpec(
+        code="tutor_tools",
+        name="Tutor tools",
+        description="Assessment links, message inbox, class roster and Arabic profile for tutors",
+        default_enabled=True,
+        register=register,
+    )
+)

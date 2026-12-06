@@ -421,6 +421,12 @@ def register_assessment_routes(router: APIRouter) -> None:
                     pass
                 await _ensure_reference_code(db, sess)
                 await _link_to_account(db, sess)
+                try:
+                    from app.modules.tutor_tools import on_assessment_completed
+
+                    await on_assessment_completed(db, sess)
+                except Exception:  # noqa: BLE001 - never block the student result
+                    pass
                 await db.commit()
                 return {
                     **_public_session(sess, include_result=True),
@@ -510,6 +516,12 @@ def register_assessment_routes(router: APIRouter) -> None:
                 pass
             await _ensure_reference_code(db, sess)
             await _link_to_account(db, sess)
+            try:
+                from app.modules.tutor_tools import on_assessment_completed
+
+                await on_assessment_completed(db, sess)
+            except Exception:  # noqa: BLE001 - never block the student result
+                pass
             await db.commit()
             return {
                 **_public_session(sess, include_result=True),

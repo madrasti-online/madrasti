@@ -26,6 +26,7 @@ import { AdminOps } from "@/components/dash/AdminOps";
 import { TutorOps } from "@/components/dash/TutorOps";
 import { TutorHome } from "@/components/dash/TutorHome";
 import { TutorArabicLevel } from "@/components/dash/TutorArabicLevel";
+import { TutorMessages } from "@/components/dash/TutorMessages";
 import { SchoolHome } from "@/components/dash/SchoolHome";
 import { ParentExtras } from "@/components/dash/ParentExtras";
 import { SchoolStaff } from "@/components/dash/SchoolStaff";
@@ -227,7 +228,7 @@ function PageView() {
     if (page === "classes" || page === "bookings" || page === "students" || page === "profile" || page === "profit") {
       return <TutorOps page={page} />;
     }
-    if (page === "messages") return <ParentExtras page="messages" />;
+    if (page === "messages") return <TutorMessages />;
     if (page === "account") return <ParentExtras page="account" />;
   }
 
