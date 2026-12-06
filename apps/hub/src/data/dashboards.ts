@@ -193,6 +193,7 @@ const admin: PageSpec[] = [
   P("System", "teachingCatalog", "Teaching catalog", "BookOpen"),
   P("System", "emailTemplates", "Email templates", "Mails"),
   P("System", "audit", "Activity log", "History", { desc: "Every change made by a Madrasti admin." }),
+  P("System", "freeQuran", "Free Quran by country", "Globe", { desc: "Countries where students get Quran free." }),
   P("System", "settings", "Platform settings", "Settings"),
 ];
 

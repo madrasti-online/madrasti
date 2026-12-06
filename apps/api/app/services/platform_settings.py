@@ -57,6 +57,12 @@ SETTING_META: dict[str, dict] = {
     "email_from_hello": {"group": "email", "label": "Hello from address", "secret": False},
     "email_from_news": {"group": "email", "label": "News from address", "secret": False},
     "email_from_support": {"group": "email", "label": "Support from address", "secret": False},
+    # Access rules
+    "free_quran_countries": {
+        "group": "access",
+        "label": "Countries where students get Quran free (ISO codes, comma separated)",
+        "secret": False,
+    },
 }
 
 ENV_FALLBACK: dict[str, str | None] = {

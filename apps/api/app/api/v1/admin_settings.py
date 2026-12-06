@@ -36,8 +36,19 @@ async def get_settings(
             {"id": "email", "label": "From emails (custom mailboxes)"},
             {"id": "payments", "label": "Payments (Stripe, PayPal, bank wire)"},
             {"id": "oauth", "label": "Social login (Google, Facebook, Apple)"},
+            {"id": "access", "label": "Access rules (free Quran by country)"},
         ],
     }
+
+
+@router.get("/geoip")
+async def geoip_status(user: User = Depends(get_current_user)) -> dict[str, Any]:
+    """Is the country database installed? Without it nobody can be detected as 'from a free country'."""
+    _require_admin(user)
+    from app.services import geo
+
+    ready = geo.db_path().exists() and geo._open() is not None  # noqa: SLF001
+    return {"ready": bool(ready)}
 
 
 @router.put("")
