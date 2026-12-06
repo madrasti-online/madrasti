@@ -22,6 +22,7 @@ import { studyApi } from "@/lib/study-api";
 import { selfStudyApi } from "@/lib/self-study-api";
 import "@/styles/study-player.css";
 import "@/styles/study-player-fit.css";
+import { FitStage } from "@/components/study/FitStage";
 
 export const Route = createFileRoute("/study/lesson/$id")({
   component: LessonPlayerPage,
@@ -726,7 +727,7 @@ function LessonPlayerPage() {
             </span>
           </div>
 
-          <div className="kid-stage" key={current?.key || playIndex}>
+          <FitStage className="kid-stage" enabled={sequential} key={current?.key || playIndex}>
             {current?.kind === "page" ? (
               <section className="kid-stage-page">
                 {(() => {
@@ -927,7 +928,7 @@ function LessonPlayerPage() {
               ) : null}
             </section>
           ) : null}
-          </div>
+          </FitStage>
 
           {playSteps.length ? (
             <div className="kid-nav">

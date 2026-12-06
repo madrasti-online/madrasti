@@ -50,29 +50,29 @@
   margin-bottom: 4px;
   font-size: 0.75rem;
 }
+/* Stage content is scaled down by <FitStage> (CSS zoom) so it never scrolls. */
 .kid-fit .kid-stage {
   flex: 1;
   min-height: 0;
-  overflow-y: auto; /* last resort only; content is sized to fit */
-  overscroll-behavior: contain;
-  display: flex;
-  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  animation: none;
+}
+.kid-fit .kid-fit-inner {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100%;
+  transform-origin: top center;
 }
 .kid-fit .kid-stage-page {
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex: 1;
-  min-height: 0;
   width: 100%;
 }
 .kid-fit .kid-page-illust {
   width: auto;
   max-width: 100%;
-  max-height: min(44vh, 460px);
-  max-height: min(44dvh, 460px);
+  max-height: min(50dvh, 520px);
   display: block;
   margin: 0 auto 8px;
 }
@@ -93,10 +93,6 @@
 .kid-fit .vt-page img {
   max-height: 38dvh;
   object-fit: contain;
-}
-.kid-fit .kid-stage-activity {
-  flex: 1;
-  min-height: 0;
 }
 .kid-fit .kid-game {
   padding: 0;
@@ -119,8 +115,6 @@
 }
 .kid-fit .kid-results {
   padding: 14px 16px;
-  overflow-y: auto;
-  max-height: 100%;
 }
 .kid-fit .kid-results-hero h2 {
   font-size: 1.3rem;
