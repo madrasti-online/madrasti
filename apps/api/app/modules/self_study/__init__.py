@@ -250,6 +250,7 @@ def register(router: APIRouter) -> None:
         if learner is not None and ip_country and (learner.country_code or "").upper() != ip_country:
             learner.country_code = ip_country
             await db.commit()
+        # Address not readable (private network, blocked lookup): keep the country saved from an earlier readable address.
         country = ip_country or ((learner.country_code if learner else None) or "").strip().upper()
         free_quran = bool(
             country
@@ -346,7 +347,7 @@ def register(router: APIRouter) -> None:
             date_of_birth=body.date_of_birth,
             age_years=age_years,
             age_band=age_band,
-            country_code=geo.country_for_request(request) or (body.country_code or "").upper() or None,
+            country_code=geo.country_for_request(request),  # IP only; typed country is ignored
             preferred_language=body.preferred_language,
             parental_consent_at=(
                 datetime.now(timezone.utc) if body.parental_consent else None
@@ -407,7 +408,7 @@ def register(router: APIRouter) -> None:
             date_of_birth=body.date_of_birth,
             age_years=age_years,
             age_band=age_band,
-            country_code=geo.country_for_request(request) or (body.country_code or "").upper() or None,
+            country_code=geo.country_for_request(request),  # IP only; typed country is ignored
             preferred_language=body.preferred_language,
             parental_consent_at=datetime.now(timezone.utc),
             status="active",
@@ -465,8 +466,7 @@ def register(router: APIRouter) -> None:
             learner.age_years = _years_from_dob(body.date_of_birth)
         elif body.age_years is not None:
             learner.age_years = body.age_years
-        if body.country_code is not None:
-            learner.country_code = body.country_code.upper() or None
+        # Country is never edited by hand: it comes from the visitor's IP address only (see menu-access).
         if body.preferred_language is not None:
             learner.preferred_language = body.preferred_language
         if body.status is not None:
