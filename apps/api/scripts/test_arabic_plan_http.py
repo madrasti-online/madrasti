@@ -18,6 +18,7 @@ if DB.exists():
 A_EMAIL = f"a-{uuid.uuid4().hex[:6]}@t.test"
 os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{DB.as_posix()}"
 os.environ["SELF_STUDY_MODULE_ENABLED"] = "true"
+os.environ["STUDY_MODULE_ENABLED"] = "true"
 os.environ["SELF_STUDY_MENU_BOTH_EMAILS"] = A_EMAIL
 os.environ.setdefault("CORS_ORIGINS", '["http://localhost"]')
 logging.disable(logging.WARNING)
@@ -165,6 +166,31 @@ async def main():
         ok("resume -> active with sessions again", j["state"] == "active" and len(j["upcoming"]) > 0, r.text[:160])
         r = await c.post(f"{P}/learners/{lida}/arabic-plan/pause", headers=tb)
         ok("other user cannot pause -> 403", r.status_code == 403)
+
+        # --- Lesson player reports finished lessons; session completes when all are done ---
+        async with AsyncSessionLocal() as db:
+            nxt = (await db.execute(select(SelfStudySession).where(
+                SelfStudySession.learner_id == lida, SelfStudySession.status == "upcoming",
+                SelfStudySession.session_kind == "lesson").order_by(SelfStudySession.scheduled_on))).scalars().first()
+            sid = nxt.id
+            ids = [i for i in (json.loads(nxt.objectives_json or "{}").get("lesson_ids") or []) if i]
+        ok("future session has lessons", len(ids) >= 1, str(ids))
+        r = await c.get(f"/api/v1/modules/study/lessons/{ids[0]}", headers=ta)
+        ok("learner can open a lesson from their plan", r.status_code == 200, f"{r.status_code} {r.text[:120]}")
+        r = await c.get(f"/api/v1/modules/study/lessons/{ids[0]}", headers=tb)
+        ok("another user cannot open it", r.status_code in (403, 404), str(r.status_code))
+        r = await c.post(f"{P}/sessions/{sid}/lesson-done", json={"lesson_id": 999999}, headers=ta)
+        ok("lesson not in session -> 400", r.status_code == 400)
+        r = await c.post(f"{P}/sessions/{sid}/lesson-done", json={"lesson_id": ids[0]}, headers=tb)
+        ok("other user cannot report -> 403", r.status_code == 403)
+        for k, lid in enumerate(ids):
+            r = await c.post(f"{P}/sessions/{sid}/lesson-done", json={"lesson_id": lid}, headers=ta)
+            j = r.json()
+            last = k == len(ids) - 1
+            ok(f"lesson {k + 1}/{len(ids)} done (early start allowed)", r.status_code == 200 and j["session_complete"] == last
+               and (j["next_lesson_id"] == (None if last else ids[k + 1])), r.text[:160])
+        r = await c.get(f"{P}/learners/{lida}/arabic-plan", headers=ta)
+        ok("completed session counted in progress", r.json()["completed_sessions"] == 2, str(r.json()["completed_sessions"]))
 
     # --- Link a finished assessment to an account that has no learner yet ---
     from datetime import datetime, timezone

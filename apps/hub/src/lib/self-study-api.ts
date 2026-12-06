@@ -270,6 +270,11 @@ export const selfStudyApi = {
     ssFetch<{ learner: { id: number; learner_kind?: string; age_band?: string } | null; entitlements: Record<string, unknown> | null }>(
       "/learners/me",
     ),
+  lessonDone: (sessionId: number, lessonId: number) =>
+    ssFetch<{ session_id: number; status: string; session_complete: boolean; next_lesson_id: number | null }>(
+      `/sessions/${sessionId}/lesson-done`,
+      { method: "POST", body: JSON.stringify({ lesson_id: lessonId }) },
+    ),
   linkAssessment: () => ssFetch<{ learner_id: number }>("/arabic-plan/link-assessment", { method: "POST" }),
   arabicPlan: (learnerId: number) => ssFetch<ArabicPlanOverview>(`/learners/${learnerId}/arabic-plan`),
   arabicPreview: (learnerId: number, body: ArabicPlanInput, lang: string = "en") =>
@@ -293,14 +298,24 @@ export const selfStudyApi = {
       empty_reason: string | null;
       primary: {
         id: number;
+        scheduled_on: string;
         session_kind: string;
         lesson_id: number | null;
         estimated_minutes: number;
         why: string | null;
         why_ar: string | null;
         activities: Array<{ lesson_id?: number; title?: string | null }>;
+        continue_position: { done_lesson_ids?: number[] } | null;
         action: "start" | "continue";
       } | null;
-      next_session: { id: number; scheduled_on: string; session_kind: string; estimated_minutes: number } | null;
+      next_session: {
+        id: number;
+        scheduled_on: string;
+        session_kind: string;
+        estimated_minutes: number;
+        lesson_id: number | null;
+        activities: Array<{ lesson_id?: number; title?: string | null }>;
+        continue_position: { done_lesson_ids?: number[] } | null;
+      } | null;
     }>(`/learners/${learnerId}/today`),
 };

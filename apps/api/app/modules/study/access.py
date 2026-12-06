@@ -238,11 +238,57 @@ async def _user_assigned_lesson(db: AsyncSession, user: User, lesson_id: int) ->
     return False
 
 
+async def _self_study_planned_lesson(db: AsyncSession, user: User, lesson_id: int) -> bool:
+    """Self Study learner (or linked parent) may play a lesson the planner scheduled for that learner."""
+    import json
+
+    from sqlalchemy import or_, select
+
+    from app.models.self_study import SelfStudyLearner, SelfStudyParentLink
+    from app.models.self_study_curriculum import SelfStudySession
+    from app.models.study import StudyLesson
+    from app.modules.self_study import content_inventory as inv
+
+    lesson = await db.get(StudyLesson, lesson_id)
+    if lesson is None or not inv.lesson_catalog_eligible(lesson):
+        return False
+    learner_ids = (
+        await db.execute(
+            select(SelfStudyLearner.id).where(
+                or_(
+                    SelfStudyLearner.user_id == user.id,
+                    SelfStudyLearner.id.in_(
+                        select(SelfStudyParentLink.learner_id).where(
+                            SelfStudyParentLink.parent_user_id == user.id,
+                            SelfStudyParentLink.status == "active",
+                        )
+                    ),
+                )
+            )
+        )
+    ).scalars().all()
+    if not learner_ids:
+        return False
+    sessions = (
+        await db.execute(select(SelfStudySession).where(SelfStudySession.learner_id.in_(learner_ids)))
+    ).scalars().all()
+    for s in sessions:
+        if s.lesson_id == lesson_id:
+            return True
+        obj = json.loads(s.objectives_json or "{}")
+        ids = obj.get("lesson_ids") or [a.get("lesson_id") for a in (obj.get("activities") or [])]
+        if lesson_id in {int(i) for i in ids if i}:
+            return True
+    return False
+
+
 async def assert_can_play_lesson(db: AsyncSession, user: User, lesson_id: int) -> None:
     """Allow: studio allowlist, assigned homework (student/parent), or school staff + distributed."""
     if not study_module_on():
         raise HTTPException(status_code=403, detail="Interactive Learning is disabled")
     if user_on_study_allowlist(user):
+        return
+    if await _self_study_planned_lesson(db, user, lesson_id):
         return
     if not school_surfaces_on():
         raise HTTPException(status_code=403, detail="School Interactive Learning surfaces are disabled")

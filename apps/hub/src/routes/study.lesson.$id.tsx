@@ -19,6 +19,7 @@ import { WordHighlightNarration, type WordTiming } from "@/components/study/Word
 import { mediaUrl } from "@/lib/api";
 import { lessonCoverUrl } from "@/lib/category-covers";
 import { studyApi } from "@/lib/study-api";
+import { selfStudyApi } from "@/lib/self-study-api";
 import "@/styles/study-player.css";
 
 export const Route = createFileRoute("/study/lesson/$id")({
@@ -48,6 +49,9 @@ function resolveLessonExitHref(): string {
   const hw = qs.get("hw");
   if (from === "homework") {
     return hw ? `/study/homework/${hw}` : "/study/homework";
+  }
+  if (from === "self_study") {
+    return "/dashboard/arabic";
   }
   if (from === "school" || from === "teacher" || from === "library") {
     return "/dashboard/ilLibrary";
@@ -108,6 +112,23 @@ function LessonPlayerPage() {
     return { active, queue: active ? (queue as "review" | "approved") : ("" as const) };
   }, [lessonId]);
   const [publishBusy, setPublishBusy] = useState(false);
+  const ssSessionId = useMemo(() => {
+    if (typeof window === "undefined") return null;
+    const qs = new URLSearchParams(window.location.search);
+    if ((qs.get("from") || "").toLowerCase() !== "self_study") return null;
+    const n = Number(qs.get("ss_session"));
+    return Number.isFinite(n) && n > 0 ? n : null;
+  }, [lessonId]);
+  const [ssResult, setSsResult] = useState<{ session_complete: boolean; next_lesson_id: number | null } | null>(null);
+  const markSelfStudyDone = useCallback(async () => {
+    if (!ssSessionId) return;
+    try {
+      const r = await selfStudyApi.lessonDone(ssSessionId, lessonId);
+      setSsResult({ session_complete: r.session_complete, next_lesson_id: r.next_lesson_id });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    }
+  }, [ssSessionId, lessonId]);
   const [queueIds, setQueueIds] = useState<number[]>([]);
   const [lesson, setLesson] = useState<Record<string, unknown> | null>(null);
   const [steps, setSteps] = useState<FlowStep[]>([]);
@@ -473,6 +494,7 @@ function LessonPlayerPage() {
     const arriving = playSteps[next];
     if (arriving?.kind === "results") {
       await persist({ completedFlag: true, percent: 100, idx: next, doneMap: nextCompleted });
+      void markSelfStudyDone();
     } else {
       await persist({ idx: next, doneMap: nextCompleted });
     }
@@ -851,6 +873,22 @@ function LessonPlayerPage() {
                   ))}
               </ul>
               <p className="kid-encourage">واصل التعلّم — أنت نجم اليوم! ⭐</p>
+              {ssSessionId ? (
+                <div className="kid-results-actions">
+                  {ssResult?.next_lesson_id ? (
+                    <a
+                      className="kid-nav-btn primary"
+                      href={`/study/lesson/${ssResult.next_lesson_id}?from=self_study&ss_session=${ssSessionId}`}
+                    >
+                      الدرس التالي ←
+                    </a>
+                  ) : ssResult?.session_complete ? (
+                    <a className="kid-nav-btn primary" href="/dashboard/arabic">
+                      أنهيت جلسة اليوم ✓ العودة إلى خطتي
+                    </a>
+                  ) : null}
+                </div>
+              ) : null}
               <div className="kid-results-actions">
                 <button type="button" className="kid-nav-btn" onClick={jumpToStory}>
                   اقرأ القصة من جديد
@@ -865,6 +903,27 @@ function LessonPlayerPage() {
           {!current && !playSteps.length ? (
             <section className="kid-page">
               <p>لا توجد ألعاب مرتبطة بعد — استمتع بقراءة القصة أعلاه.</p>
+              {ssSessionId && !ssResult ? (
+                <button type="button" className="kid-nav-btn primary" onClick={() => void markSelfStudyDone()}>
+                  أنهيت الدرس ✓
+                </button>
+              ) : null}
+              {ssSessionId ? (
+                <div className="kid-results-actions">
+                  {ssResult?.next_lesson_id ? (
+                    <a
+                      className="kid-nav-btn primary"
+                      href={`/study/lesson/${ssResult.next_lesson_id}?from=self_study&ss_session=${ssSessionId}`}
+                    >
+                      الدرس التالي ←
+                    </a>
+                  ) : ssResult?.session_complete ? (
+                    <a className="kid-nav-btn primary" href="/dashboard/arabic">
+                      أنهيت جلسة اليوم ✓ العودة إلى خطتي
+                    </a>
+                  ) : null}
+                </div>
+              ) : null}
             </section>
           ) : null}
           </div>

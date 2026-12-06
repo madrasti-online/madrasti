@@ -247,6 +247,11 @@ function Overview({
     s.session_kind === "lesson" ? s.titles.join(" + ") || kindLabel(s.session_kind) : kindLabel(s.session_kind);
 
   const primary = today?.primary ?? null;
+  const startable = primary ?? today?.next_session ?? null;
+  const doneIds = startable?.continue_position?.done_lesson_ids ?? [];
+  const nextLessonId =
+    startable?.activities?.map((a) => a.lesson_id).find((id): id is number => Boolean(id) && !doneIds.includes(id as number)) ??
+    (startable?.lesson_id && !doneIds.includes(startable.lesson_id) ? startable.lesson_id : null);
   const paused = ov.state === "paused";
   const waiting = ov.state === "waiting_content";
   const totalPlanned = ov.skills_progress.reduce((n, p) => n + p.planned, 0);
@@ -333,44 +338,56 @@ function Overview({
       ) : null}
 
       {!paused && !waiting ? (
-        <Card title={tr("Today", "اليوم")}>
+        <Card title={primary ? tr("Today's lesson", "درس اليوم") : tr("Your next lesson", "درسك القادم")}>
           {todayLoading ? (
-            <p className="text-[#6d6890]">{tr("Loading today's lesson…", "جارٍ تحميل درس اليوم…")}</p>
-          ) : primary ? (
+            <p className="text-[#6d6890]">{tr("Loading…", "جارٍ التحميل…")}</p>
+          ) : startable ? (
             <div className="space-y-3">
               <p>
-                <b>{kindLabel(primary.session_kind)}</b> · {tr(`${primary.estimated_minutes} min`, `${primary.estimated_minutes} دقيقة`)}
+                <b>{kindLabel(startable.session_kind)}</b> · {tr(`${startable.estimated_minutes} min`, `${startable.estimated_minutes} دقيقة`)}
+                {!primary ? (
+                  <span className="ms-2 rounded-full px-2.5 py-0.5 text-xs font-bold" style={{ background: AR_SOFT, color: AR_DEEP }}>
+                    {tr("Scheduled for ", "موعده ")}
+                    {dateFmt(startable.scheduled_on)}
+                  </span>
+                ) : null}
               </p>
-              {primary.activities?.length ? (
+              {startable.activities?.length ? (
                 <ol className="list-decimal space-y-1 ps-6 text-sm">
-                  {primary.activities.map((a, i) => (
-                    <li key={`${a.lesson_id}-${i}`}>{a.title || tr("Activity", "نشاط")}</li>
+                  {startable.activities.map((a, i) => (
+                    <li key={`${a.lesson_id}-${i}`}>
+                      {a.title || tr("Lesson", "درس")}
+                      {a.lesson_id && doneIds.includes(a.lesson_id) ? (
+                        <span className="ms-1 font-bold text-[#1d6b3a]">✓</span>
+                      ) : null}
+                    </li>
                   ))}
                 </ol>
               ) : null}
-              {(isAr ? primary.why_ar : primary.why) ? (
-                <p className="text-sm text-[#6d6890]">
-                  {tr("Why today: ", "لماذا اليوم: ")}
-                  {isAr ? primary.why_ar : primary.why}
-                </p>
-              ) : null}
-              {primary.lesson_id ? (
+              {nextLessonId ? (
                 <a
-                  href={`/study/lesson/${primary.lesson_id}?from=self_study&ss_session=${primary.id}`}
+                  href={`/study/lesson/${nextLessonId}?from=self_study&ss_session=${startable.id}`}
                   className="inline-block rounded-xl px-6 py-3 font-bold text-white"
                   style={{ background: AR_BRAND, boxShadow: `0 4px 0 ${AR_DEEP}` }}
                 >
-                  {primary.action === "continue" ? tr("Continue the lesson", "تابع الدرس") : tr("Start today's lesson", "ابدأ درس اليوم")}
+                  {doneIds.length
+                    ? tr("Continue ▶", "تابع ▶")
+                    : primary
+                      ? tr("Start today's lesson ▶", "ابدأ درس اليوم ▶")
+                      : tr("Start now ▶", "ابدأ الآن ▶")}
                 </a>
               ) : (
                 <p className="text-sm text-[#6d6890]">{tr("This session has no lesson to open yet.", "لا يوجد درس لفتحه في هذه الجلسة بعد.")}</p>
               )}
+              {!primary ? (
+                <p className="text-xs text-[#6d6890]">
+                  {tr(
+                    "No lesson is scheduled today. You can start your next lesson early — it counts toward your plan.",
+                    "لا يوجد درس مجدول اليوم. يمكنك بدء درسك القادم مبكرًا وسيُحتسب في خطتك.",
+                  )}
+                </p>
+              ) : null}
             </div>
-          ) : today?.next_session ? (
-            <p>
-              {tr("No lesson today. Next session: ", "لا يوجد درس اليوم. الجلسة القادمة: ")}
-              <b>{dateFmt(today.next_session.scheduled_on)}</b>
-            </p>
           ) : (
             <p className="text-[#6d6890]">{tr("No sessions are scheduled right now.", "لا توجد جلسات مجدولة الآن.")}</p>
           )}

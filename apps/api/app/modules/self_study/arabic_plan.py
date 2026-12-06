@@ -307,7 +307,52 @@ async def _materialise(
     return len(created)
 
 
+class LessonDoneIn(BaseModel):
+    lesson_id: int
+
+
+def _session_lesson_ids(s: SelfStudySession) -> list[int]:
+    obj = json.loads(s.objectives_json or "{}")
+    ids = obj.get("lesson_ids") or [a.get("lesson_id") for a in (obj.get("activities") or [])]
+    if not ids and s.lesson_id:
+        ids = [s.lesson_id]
+    return list(dict.fromkeys(int(i) for i in ids if i))
+
+
 def register_arabic_plan_routes(router: APIRouter) -> None:
+    @router.post("/sessions/{session_id}/lesson-done")
+    async def lesson_done(
+        session_id: int,
+        body: LessonDoneIn,
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        """Lesson player finished one lesson of a session; the session completes when all its lessons are done."""
+        sess = await db.get(SelfStudySession, session_id)
+        if sess is None:
+            raise HTTPException(status_code=404, detail="Session not found")
+        await ss_access.require_learner_access(db, user, sess.learner_id)
+        lesson_ids = _session_lesson_ids(sess)
+        if body.lesson_id not in lesson_ids:
+            raise HTTPException(status_code=400, detail="Lesson is not part of this session")
+        pos = json.loads(sess.continue_position_json or "{}") if sess.continue_position_json else {}
+        done = set(int(x) for x in (pos.get("done_lesson_ids") or [])) | {body.lesson_id}
+        pos["done_lesson_ids"] = sorted(done)
+        remaining = [i for i in lesson_ids if i not in done]
+        if sess.status != "completed":
+            if remaining:
+                sess.status = "in_progress"
+                sess.continue_position_json = json.dumps(pos, ensure_ascii=False)
+            else:
+                await cur_eng.complete_session(db, sess, continue_position=pos)
+        await db.commit()
+        return {
+            "session_id": sess.id,
+            "status": sess.status,
+            "session_complete": sess.status == "completed",
+            "next_lesson_id": remaining[0] if remaining else None,
+        }
+
     @router.post("/arabic-plan/link-assessment")
     async def link_assessment(
         user: User = Depends(ss_access.require_self_study_access),
