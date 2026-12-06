@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+import math
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -17,6 +18,7 @@ from app.models import User
 from app.models.academic import Enrollment
 from app.models.quran import (
     QuranAyahMastery,
+    QuranVerse,
     QuranPersonalSession,
     QuranProgramme,
     QuranProgrammePrior,
@@ -28,6 +30,7 @@ from app.modules.quran import library as library_mod
 from app.modules.quran import memorisation_defaults as mem_defaults
 from app.modules.quran import player as player_mod
 from app.modules.quran import revision_engine as engine
+from app.modules.quran import settings_service as qsettings
 from app.modules.quran.access import (
     require_platform_admin,
     require_quran_personal_access,
@@ -49,6 +52,8 @@ class ProgrammeIn(BaseModel):
     target_ayahs: int | None = None
     new_limit: int | None = None
     priors: list[dict[str, int]] | None = None  # {chapter_number, ayah_from, ayah_to}
+    starts_on: date | None = None
+    reads_independently: bool | None = None
 
 
 class AdjustIn(BaseModel):
@@ -87,6 +92,130 @@ async def _active_programme(db: AsyncSession, user_id: int) -> QuranProgramme | 
             .limit(1)
         )
     ).scalar_one_or_none()
+
+
+LEVEL_BASE_AYAHS = {"beginner": 3, "some": 5, "advanced": 7}
+# Average ayah length (Uthmani characters incl. diacritics) the base counts are tuned for.
+REFERENCE_AYAH_CHARS = 100
+
+
+def _level(raw: str | None) -> str:
+    return raw if raw in LEVEL_BASE_AYAHS else "beginner"
+
+
+def suggest_target_ayahs(level: str, minutes: int, avg_chars: float | None, *, needs_help: bool) -> int:
+    """Deterministic daily new-ayah count from ability, available time and ayah length."""
+    base = LEVEL_BASE_AYAHS.get(level, 3) * max(5, minutes) / 15
+    if avg_chars:
+        base *= min(2.0, max(0.4, REFERENCE_AYAH_CHARS / avg_chars))
+    if needs_help:
+        base *= 0.7
+    return max(1, min(20, round(base)))
+
+
+def _clean_priors(counts: dict[int, int], priors: list[dict[str, int]] | None) -> list[tuple[int, int, int]]:
+    out: list[tuple[int, int, int]] = []
+    for p in priors or []:
+        try:
+            ch = int(p["chapter_number"])
+            lo = int(p.get("ayah_from") or 1)
+            hi = int(p.get("ayah_to") or 0)
+        except (KeyError, TypeError, ValueError):
+            continue
+        vmax = counts.get(ch) or 0
+        if vmax <= 0:
+            continue
+        lo = max(1, lo)
+        hi = min(vmax, hi if hi > 0 else vmax)
+        if hi >= lo:
+            out.append((ch, lo, hi))
+    return out
+
+
+async def _plan_numbers(db: AsyncSession, user_id: int, body: ProgrammeIn) -> dict[str, Any]:
+    """Goal size, starting point and workload computed from the real Quran metadata."""
+    from app.modules.quran.juz_ranges import ranges_for_goal
+
+    defaults = await mem_defaults.get_defaults(db)
+    ranges = ranges_for_goal(goal_kind=body.goal_kind, goal_chapter=body.goal_chapter, goal_juz=body.goal_juz)
+    counts = await engine._chapter_verse_counts(db)
+    goal_keys: list[str] = []
+    for ch, a_from, a_to in ranges:
+        vmax = counts.get(ch) or 0
+        for n in range(max(1, a_from), min(vmax, a_to if a_to < 999 else vmax) + 1):
+            goal_keys.append(f"{ch}:{n}")
+    priors = _clean_priors(counts, body.priors)
+    prior_keys = {f"{ch}:{n}" for ch, lo, hi in priors for n in range(lo, hi + 1)}
+    mastered = set(
+        (
+            await db.execute(
+                select(QuranAyahMastery.verse_key).where(
+                    QuranAyahMastery.user_id == user_id, QuranAyahMastery.status == "mastered"
+                )
+            )
+        ).scalars().all()
+    )
+    known = prior_keys | mastered
+    remaining = [k for k in goal_keys if k not in known]
+
+    avg_chars: float | None = None
+    sample = remaining[:30]
+    if sample:
+        cfg = await qsettings.get_config(db)
+        texts = (
+            await db.execute(
+                select(QuranVerse.text_uthmani).where(
+                    QuranVerse.environment == cfg["environment"], QuranVerse.verse_key.in_(sample)
+                )
+            )
+        ).scalars().all()
+        lengths = [len(t) for t in texts if t]
+        if lengths:
+            avg_chars = sum(lengths) / len(lengths)
+
+    level = _level(body.level)
+    minutes = int(body.session_minutes or defaults["session_minutes"])
+    days = sorted({int(d) for d in body.days if 0 <= int(d) <= 6})
+    target = int(body.target_ayahs) if body.target_ayahs else suggest_target_ayahs(
+        level, minutes, avg_chars, needs_help=body.reads_independently is False
+    )
+    start = body.starts_on or datetime.now(timezone.utc).date()
+    first_week: list[dict[str, Any]] = []
+    cursor = 0
+    for i in range(7):
+        d = start + timedelta(days=i)
+        if d.weekday() not in days:
+            continue
+        chunk = remaining[cursor : cursor + target]
+        cursor += len(chunk)
+        first_week.append(
+            {
+                "date": d.isoformat(),
+                "weekday": d.weekday(),
+                "new_from": chunk[0] if chunk else None,
+                "new_to": chunk[-1] if chunk else None,
+                "new_count": len(chunk),
+            }
+        )
+    per_week = target * len(days)
+    return {
+        "level": level,
+        "goal_ayahs": len(goal_keys),
+        "known_in_goal": len(goal_keys) - len(remaining),
+        "remaining_ayahs": len(remaining),
+        "revision_pool_ayahs": len(known),
+        "starting_point": remaining[0] if remaining else None,
+        "days": days,
+        "session_minutes": minutes,
+        "weekly_minutes": minutes * len(days),
+        "target_ayahs": target,
+        "avg_ayah_chars": round(avg_chars) if avg_chars else None,
+        "study_days_needed": math.ceil(len(remaining) / target) if remaining else 0,
+        "weeks_needed": math.ceil(len(remaining) / per_week) if remaining and per_week else None,
+        "starts_on": start.isoformat(),
+        "first_week": first_week,
+        "priors": [{"chapter_number": c, "ayah_from": lo, "ayah_to": hi} for c, lo, hi in priors],
+    }
 
 
 async def _priors(db: AsyncSession, programme_id: int) -> list[QuranProgrammePrior]:
@@ -148,6 +277,19 @@ def register_personal_routes(router: APIRouter) -> None:
             return {"programme": None}
         return {"programme": engine.programme_out(prog, await _priors(db, prog.id))}
 
+    @router.post("/me/programme/preview")
+    async def preview_programme(
+        body: ProgrammeIn,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        """Wizard step 5: what the plan will look like, without saving anything."""
+        await require_quran_personal_access(db)
+        try:
+            return {"preview": await _plan_numbers(db, user.id, body)}
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e)) from e
+
     @router.put("/me/programme")
     async def upsert_programme(
         body: ProgrammeIn,
@@ -183,6 +325,7 @@ def register_personal_routes(router: APIRouter) -> None:
                 cg = await db.get(ClassGroup, enr.class_group_id)
                 org_id = cg.organisation_id if cg else None
 
+        numbers = await _plan_numbers(db, user.id, body)
         prog = await _active_programme(db, user.id)
         if not prog:
             prog = QuranProgramme(user_id=user.id)
@@ -191,7 +334,9 @@ def register_personal_routes(router: APIRouter) -> None:
         prog.organisation_id = org_id
         prog.status = "active"
         prog.paused_at = None
-        prog.level = body.level if body.level in ("beginner", "some", "advanced") else "beginner"
+        prog.level = numbers["level"]
+        prog.starts_on = body.starts_on
+        prog.reads_independently = body.reads_independently
         prog.goal_kind = body.goal_kind
         prog.goal_chapter = body.goal_chapter
         prog.goal_juz = body.goal_juz
@@ -199,8 +344,8 @@ def register_personal_routes(router: APIRouter) -> None:
         prog.session_minutes = int(body.session_minutes or defaults["session_minutes"])
         prog.reminder_time = body.reminder_time
         prog.reciter_id = body.reciter_id
-        prog.target_ayahs = int(body.target_ayahs or defaults["default_target_ayahs"])
-        prog.new_limit = int(body.new_limit or defaults["new_limit"])
+        prog.target_ayahs = int(numbers["target_ayahs"])
+        prog.new_limit = int(body.new_limit or numbers["target_ayahs"])
         await db.flush()
 
         # Replace priors
@@ -208,7 +353,7 @@ def register_personal_routes(router: APIRouter) -> None:
         for o in old:
             await db.delete(o)
         priors: list[QuranProgrammePrior] = []
-        for p in body.priors or []:
+        for p in numbers["priors"]:
             row = QuranProgrammePrior(
                 programme_id=prog.id,
                 chapter_number=int(p["chapter_number"]),
@@ -409,6 +554,8 @@ def register_personal_routes(router: APIRouter) -> None:
         prog = await _active_programme(db, user.id)
         if not prog:
             raise HTTPException(status_code=400, detail="Create a programme first")
+        if prog.starts_on and prog.starts_on > datetime.now(timezone.utc).date():
+            raise HTTPException(status_code=400, detail=f"Your plan starts on {prog.starts_on.isoformat()}")
         try:
             session = await engine.get_or_create_today_session(db, user_id=user.id, programme=prog)
         except RuntimeError as e:

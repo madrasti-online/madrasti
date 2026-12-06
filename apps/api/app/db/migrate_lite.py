@@ -1588,6 +1588,12 @@ async def ensure_quran_tables(conn: AsyncConnection) -> None:
             """
         )
     )
+    try:
+        await conn.execute(
+            text("ALTER TABLE quran_programmes ADD COLUMN starts_on DATE NULL, ADD COLUMN reads_independently TINYINT(1) NULL")
+        )
+    except Exception:
+        pass
     await conn.execute(
         text(
             """

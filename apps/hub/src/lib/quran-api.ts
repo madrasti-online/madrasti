@@ -211,6 +211,11 @@ export const quranApi = {
         method: "PUT",
         body: JSON.stringify(body),
       }),
+    previewProgramme: (body: Record<string, unknown>) =>
+      quranFetch<{ preview: Record<string, unknown> }>("/me/programme/preview", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
     pause: () => quranFetch<Record<string, unknown>>("/me/programme/pause", { method: "POST" }),
     resume: () => quranFetch<Record<string, unknown>>("/me/programme/resume", { method: "POST" }),
     adjust: (body: Record<string, unknown>) =>

@@ -3,7 +3,9 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { QuranSessionView } from "@/components/quran/QuranSessionView";
 import { QuranFontPicker } from "@/components/quran/QuranFontPicker";
+import { QuranPlanWizard } from "@/components/quran/QuranPlanWizard";
 import { quranApi } from "@/lib/quran-api";
+import { useLang } from "@/lib/i18n";
 import "@/styles/quran-studio.css";
 
 export type QuranTab = "overview" | "today" | "plan" | "progress" | "homework";
@@ -28,6 +30,38 @@ export function StudentQuran({
   const navigate = useNavigate();
   const [tab, setTab] = useState<QuranTab>(initialTab);
   const [sessionId, setSessionId] = useState<number | null>(initialSessionId);
+
+  const [plan, setPlan] = useState<{
+    loaded: boolean;
+    personalOk: boolean;
+    programme: Record<string, unknown> | null;
+  }>({ loaded: false, personalOk: false, programme: null });
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [contentKey, setContentKey] = useState(0);
+  const loadPlan = async () => {
+    try {
+      const s = await quranApi.me.status();
+      setPlan({
+        loaded: true,
+        personalOk: Boolean(s.personal_ok),
+        programme: (s.programme as Record<string, unknown> | null) || null,
+      });
+    } catch {
+      setPlan((p) => ({ ...p, loaded: true }));
+    }
+  };
+  useEffect(() => {
+    void loadPlan();
+  }, []);
+  // No personal plan yet: the wizard replaces every tab except school homework.
+  const showWizard =
+    plan.loaded && plan.personalOk && tab !== "homework" && (wizardOpen || !plan.programme);
+  const wizardDone = async () => {
+    setWizardOpen(false);
+    await loadPlan();
+    setContentKey((k) => k + 1);
+    setTab("overview");
+  };
 
   useEffect(() => setTab(initialTab), [initialTab]);
   useEffect(() => setSessionId(initialSessionId), [initialSessionId]);
@@ -79,14 +113,26 @@ export function StudentQuran({
           </div>
         </div>
       ) : null}
-      <div className={sessionId ? "px-4 py-3 md:px-6" : "px-4 py-5 md:px-8"}>
+      <div key={contentKey} className={sessionId ? "px-4 py-3 md:px-6" : "px-4 py-5 md:px-8"}>
         {sessionId ? (
           <QuranSessionView sessionId={sessionId} onClose={closeSession} />
+        ) : showWizard ? (
+          <QuranPlanWizard
+            programme={wizardOpen ? plan.programme : null}
+            onDone={() => void wizardDone()}
+            {...(wizardOpen ? { onCancel: () => setWizardOpen(false) } : {})}
+          />
         ) : (
           <>
             {tab === "overview" ? <OverviewTab onGo={setTab} onOpenSession={openSession} /> : null}
             {tab === "today" ? <TodayTab onOpenSession={openSession} /> : null}
-            {tab === "plan" ? <PlanTab /> : null}
+            {tab === "plan" ? (
+              <PlanSummary
+                programme={plan.programme}
+                onEdit={() => setWizardOpen(true)}
+                onChanged={() => void loadPlan()}
+              />
+            ) : null}
             {tab === "progress" ? <ProgressTab /> : null}
             {tab === "homework" ? <HomeworkTab /> : null}
           </>
@@ -413,69 +459,57 @@ function TodayTab({ onOpenSession }: { onOpenSession: (id: number) => void }) {
   );
 }
 
-function PlanTab() {
-  const [programme, setProgramme] = useState<Record<string, unknown> | null>(null);
-  const [reciters, setReciters] = useState<Array<Record<string, unknown>>>([]);
-  const [chapters, setChapters] = useState<Array<Record<string, unknown>>>([]);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+function PlanSummary({
+  programme,
+  onEdit,
+  onChanged,
+}: {
+  programme: Record<string, unknown> | null;
+  onEdit: () => void;
+  onChanged: () => void;
+}) {
+  const { lang } = useLang();
+  const isAr = lang === "ar";
+  const tr = (en: string, ar: string) => (isAr ? ar : en);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({
-    level: "beginner",
-    goal_kind: "surah",
-    goal_chapter: 1,
-    goal_juz: 30,
-    days: [0, 1, 2, 3, 4, 5, 6] as number[],
-    session_minutes: 15,
-    target_ayahs: 5,
-    new_limit: 5,
-    reciter_id: "" as number | "",
-    reminder_time: "17:00",
-  });
-
-  const refresh = async () => {
-    const [p, r, c] = await Promise.all([
-      quranApi.me.getProgramme(),
-      quranApi.me.reciters().catch(() => ({ reciters: [] })),
-      quranApi.me.chapters().catch(() => ({ chapters: [] })),
-    ]);
-    setProgramme(p.programme);
-    setReciters(r.reciters || []);
-    setChapters((c.chapters || []) as Array<Record<string, unknown>>);
-    if (p.programme) {
-      const prog = p.programme;
-      setForm((f) => ({
-        ...f,
-        level: String(prog.level || "beginner"),
-        goal_kind: String(prog.goal_kind || "surah"),
-        goal_chapter: Number(prog.goal_chapter || 1),
-        goal_juz: Number(prog.goal_juz || 30),
-        days: Array.isArray(prog.days) ? (prog.days as number[]) : f.days,
-        session_minutes: Number(prog.session_minutes || 15),
-        target_ayahs: Number(prog.target_ayahs || 5),
-        new_limit: Number(prog.new_limit || 5),
-        reciter_id: (prog.reciter_id as number) || "",
-        reminder_time: String(prog.reminder_time || "17:00"),
-      }));
-    }
-  };
+  const [error, setError] = useState("");
+  const [chapterName, setChapterName] = useState("");
 
   useEffect(() => {
-    void refresh().catch((e) => setError(e instanceof Error ? e.message : String(e)));
-  }, []);
+    const n = Number(programme?.goal_chapter || 0);
+    if (programme?.goal_kind !== "surah" || !n) return;
+    void quranApi.me
+      .chapters()
+      .then((c) => {
+        const ch = (c.chapters || []).find((x) => x.chapter_number === n);
+        if (ch) setChapterName(isAr ? `سورة ${ch.name_arabic}` : ch.name_simple);
+      })
+      .catch(() => undefined);
+  }, [programme?.goal_kind, programme?.goal_chapter, isAr]);
 
-  const save = async () => {
+  if (!programme) return null;
+  const paused = String(programme.status) === "paused";
+  const days = (Array.isArray(programme.days) ? (programme.days as number[]) : []).map((d) =>
+    isAr ? ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"][d] : DAY_LABELS[d],
+  );
+  const kind = String(programme.goal_kind || "surah");
+  const goal =
+    kind === "juz"
+      ? tr(`Juz ${programme.goal_juz}`, `الجزء ${programme.goal_juz}`)
+      : kind === "juz_amma"
+        ? tr("Juz Amma", "جزء عمّ")
+        : kind === "full"
+          ? tr("The whole Quran", "القرآن كاملاً")
+          : chapterName || tr(`Surah ${programme.goal_chapter}`, `سورة ${programme.goal_chapter}`);
+  const priors = (programme.priors as Array<Record<string, unknown>>) || [];
+
+  const toggle = async () => {
     setBusy(true);
     setError("");
-    setNotice("");
     try {
-      await quranApi.me.putProgramme({
-        ...form,
-        reciter_id: form.reciter_id === "" ? null : form.reciter_id,
-        priors: [],
-      });
-      await refresh();
-      setNotice(programme ? "Plan saved." : "Plan created. Open Today to start.");
+      if (paused) await quranApi.me.resume();
+      else await quranApi.me.pause();
+      onChanged();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -483,203 +517,61 @@ function PlanTab() {
     }
   };
 
-  const chapter =
-    chapters.find((ch) => Number(ch.chapter_number) === Number(form.goal_chapter)) || null;
-  const daySummary =
-    form.days.length === 7
-      ? "Every day"
-      : form.days.length
-        ? form.days.map((d) => DAY_LABELS[d]).join(" · ")
-        : "No days selected";
+  const rows: Array<[string, string]> = [
+    [tr("Goal", "الهدف"), goal],
+    [tr("Learning days", "أيام التعلم"), days.join(" · ") || "—"],
+    [tr("Daily session", "مدة الحصة"), tr(`${programme.session_minutes} min`, `${programme.session_minutes} دقيقة`)],
+    [tr("New ayahs per study day", "آيات جديدة في كل يوم"), String(programme.target_ayahs ?? "—")],
+    [tr("Start date", "تاريخ البدء"), String(programme.starts_on || "—")],
+    [tr("Reminder", "التذكير"), String(programme.reminder_time || tr("None", "بدون"))],
+    [tr("Already memorised", "المحفوظ السابق"), priors.length ? tr(`${priors.length} surahs/ranges`, `${priors.length} سورة/نطاق`) : tr("None", "لا شيء")],
+  ];
 
   return (
-    <div className="plan-wrap">
-      <div className="plan-hero">
-        <div className="eyebrow">{programme ? "Your plan" : "Set up your plan"}</div>
-        <h2 className="self-surah" lang="ar" dir="rtl">
-          {chapter ? String(chapter.name_arabic || chapter.name_simple) : "خطة الحفظ"}
-        </h2>
-        <p className="muted self-quran-meta">
-          {form.goal_kind === "juz"
-            ? `Juz ${form.goal_juz}`
-            : chapter
-              ? `${String(chapter.name_simple)} · Surah ${form.goal_chapter}`
-              : `Surah ${form.goal_chapter}`}
-          {" · "}
-          {form.session_minutes} min
-          {" · "}
-          {daySummary}
-        </p>
-      </div>
-
-      {error ? (
-        <div className="session-banner bad" role="alert">
-          <div>
-            <b>Could not save plan</b>
-            <p>{error}</p>
-          </div>
+    <div dir={isAr ? "rtl" : "ltr"} className="mx-auto max-w-3xl space-y-4">
+      <div className="rounded-3xl border border-[#dce7e3] bg-white p-5 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-extrabold">{tr("My personal plan", "خطتي الشخصية")}</h2>
+          <span
+            className="rounded-full px-3 py-0.5 text-xs font-bold"
+            style={paused ? { background: "#fff8e5", color: "#8a6a12" } : { background: "#e6f5f6", color: "#0c5f6a" }}
+          >
+            {paused ? tr("Paused", "متوقفة مؤقتاً") : tr("Active", "نشطة")}
+          </span>
         </div>
-      ) : null}
-      {notice ? <div className="session-banner ok">{notice}</div> : null}
-
-      <div className="plan-grid">
-        <section className="plan-card">
-          <div className="eyebrow">Goal</div>
-          <h3>What are you memorising?</h3>
-          <div className="plan-fields">
-            <label className="plan-field">
-              <span>Level</span>
-              <select value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })}>
-                <option value="beginner">Beginner</option>
-                <option value="intermediate">Intermediate</option>
-                <option value="advanced">Advanced</option>
-              </select>
-            </label>
-            <label className="plan-field">
-              <span>Goal type</span>
-              <select
-                value={form.goal_kind}
-                onChange={(e) => setForm({ ...form, goal_kind: e.target.value })}
-              >
-                <option value="surah">Surah</option>
-                <option value="juz">Juz</option>
-              </select>
-            </label>
-            {form.goal_kind === "juz" ? (
-              <label className="plan-field">
-                <span>Juz number</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={30}
-                  value={form.goal_juz}
-                  onChange={(e) => setForm({ ...form, goal_juz: Number(e.target.value) })}
-                />
-              </label>
-            ) : (
-              <label className="plan-field plan-field-wide">
-                <span>Surah</span>
-                <select
-                  value={form.goal_chapter}
-                  onChange={(e) => setForm({ ...form, goal_chapter: Number(e.target.value) })}
-                >
-                  {chapters.length
-                    ? chapters.map((ch) => (
-                        <option key={String(ch.chapter_number)} value={Number(ch.chapter_number)}>
-                          {Number(ch.chapter_number)}. {String(ch.name_simple)} —{" "}
-                          {String(ch.name_arabic || "")}
-                        </option>
-                      ))
-                    : Array.from({ length: 114 }, (_, i) => (
-                        <option key={i + 1} value={i + 1}>
-                          Surah {i + 1}
-                        </option>
-                      ))}
-                </select>
-              </label>
-            )}
-          </div>
-        </section>
-
-        <section className="plan-card">
-          <div className="eyebrow">Routine</div>
-          <h3>When and how long?</h3>
-          <div className="plan-fields">
-            <label className="plan-field">
-              <span>Session minutes</span>
-              <input
-                type="number"
-                min={5}
-                max={120}
-                value={form.session_minutes}
-                onChange={(e) => setForm({ ...form, session_minutes: Number(e.target.value) })}
-              />
-            </label>
-            <label className="plan-field">
-              <span>New ayahs / day</span>
-              <input
-                type="number"
-                min={1}
-                max={40}
-                value={form.target_ayahs}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    target_ayahs: Number(e.target.value),
-                    new_limit: Number(e.target.value),
-                  })
-                }
-              />
-            </label>
-            <label className="plan-field">
-              <span>Reminder</span>
-              <input
-                type="time"
-                value={form.reminder_time}
-                onChange={(e) => setForm({ ...form, reminder_time: e.target.value })}
-              />
-            </label>
-            <div className="plan-field plan-field-wide">
-              <span>Learning days</span>
-              <div className="plan-days">
-                {DAY_LABELS.map((label, i) => {
-                  const on = form.days.includes(i);
-                  return (
-                    <button
-                      key={label}
-                      type="button"
-                      className={on ? "on" : ""}
-                      onClick={() =>
-                        setForm({
-                          ...form,
-                          days: on
-                            ? form.days.filter((d) => d !== i)
-                            : [...form.days, i].sort((a, b) => a - b),
-                        })
-                      }
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
+        <dl className="mt-4 divide-y divide-[#edf1ef]">
+          {rows.map(([k, v]) => (
+            <div key={k} className="flex flex-wrap justify-between gap-2 py-2.5 text-sm">
+              <dt className="text-[#5d746c]">{k}</dt>
+              <dd className="font-semibold">{v}</dd>
             </div>
-          </div>
-        </section>
-
-        <section className="plan-card">
-          <div className="eyebrow">Voice</div>
-          <h3>Reciter</h3>
-          <div className="plan-fields">
-            <label className="plan-field plan-field-wide">
-              <span>Preferred reciter</span>
-              <select
-                value={form.reciter_id}
-                onChange={(e) =>
-                  setForm({ ...form, reciter_id: e.target.value ? Number(e.target.value) : "" })
-                }
-              >
-                <option value="">Platform default</option>
-                {reciters.map((r) => (
-                  <option key={String(r.id)} value={Number(r.id)}>
-                    {String(r.name_en)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </section>
-      </div>
-
-      <div className="plan-actions">
-        <button type="button" className="btn primary" disabled={busy} onClick={() => void save()}>
-          {busy ? "Saving…" : programme ? "Save plan" : "Create plan"}
-        </button>
-        {!form.days.length ? (
-          <span className="muted">Pick at least one learning day.</span>
-        ) : (
-          <span className="muted">Changes apply to your next memorisation session.</span>
-        )}
+          ))}
+        </dl>
+        {error ? <p className="mt-3 text-sm font-semibold text-[#b33b3b]">{error}</p> : null}
+        <div className="mt-5 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={onEdit}
+            className="rounded-xl px-5 py-2.5 font-bold text-white"
+            style={{ background: "#11818f", boxShadow: "0 4px 0 #0c5f6a" }}
+          >
+            {tr("Edit plan", "تعديل الخطة")}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void toggle()}
+            className="rounded-xl border border-[#d9e5e1] bg-white px-5 py-2.5 font-bold text-[#31575a]"
+          >
+            {paused ? tr("Resume plan", "استئناف الخطة") : tr("Pause plan", "إيقاف مؤقت")}
+          </button>
+        </div>
+        <p className="mt-3 text-xs text-[#5d746c]">
+          {tr(
+            "Editing keeps everything you have memorised. Only future lessons change.",
+            "التعديل يحتفظ بكل ما حفظته. تتغير الحصص القادمة فقط.",
+          )}
+        </p>
       </div>
     </div>
   );

@@ -554,6 +554,8 @@ def programme_out(row: QuranProgramme, priors: list[QuranProgrammePrior] | None 
         "reciter_id": row.reciter_id,
         "target_ayahs": row.target_ayahs,
         "new_limit": row.new_limit,
+        "starts_on": row.starts_on.isoformat() if row.starts_on else None,
+        "reads_independently": row.reads_independently,
         "paused_at": row.paused_at.isoformat() if row.paused_at else None,
         "created_at": row.created_at.isoformat() if row.created_at else None,
         "priors": [
