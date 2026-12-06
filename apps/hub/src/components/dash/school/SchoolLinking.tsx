@@ -562,11 +562,13 @@ function AddDialog({ open, classes, onClose, onSaved }: { open: boolean; classes
     }
     setBusy(true);
     try {
-      const r = await st<{ created: number; skipped: unknown[]; errors: { reason: string }[] }>("/students/import", {
+      const r = await st<{ created: number; skipped: { reason?: string }[]; errors: { reason: string }[] }>("/students/import", {
         method: "POST",
         body: JSON.stringify({ rows: [form], create_missing_classes: false, send_invites: invite }),
       });
       if (r.created) toast.success(tx("Student added", "تمت إضافة الطالب"));
+      else if (r.skipped.some((s) => s.reason === "student_limit"))
+        toast.error(tx("Student limit reached for this school's plan. Upgrade the plan to add more students.", "وصلتم للحد الأقصى للطلاب في باقتكم. رقّوا الباقة لإضافة المزيد."));
       else if (r.skipped.length) toast.warning(tx("This student already exists", "هذا الطالب موجود بالفعل"));
       else toast.error(r.errors[0]?.reason || "Error");
       onSaved();
@@ -717,7 +719,7 @@ function ImportPanel({ classes, onDone }: { classes: Klass[]; onDone: () => void
   const [createClasses, setCreateClasses] = useState(true);
   const [invite, setInvite] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ created: number; skipped: { row: number; name: string }[]; errors: { row: number; reason: string }[]; classes_created: string[]; invites_sent: number } | null>(null);
+  const [result, setResult] = useState<{ created: number; skipped: { row: number; name: string; reason?: string }[]; errors: { row: number; reason: string }[]; classes_created: string[]; invites_sent: number } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const parsed = useMemo(() => {
@@ -885,7 +887,13 @@ function ImportPanel({ classes, onDone }: { classes: Klass[]; onDone: () => void
               {result.invites_sent ? tx(` · ${result.invites_sent} parent invites`, ` · ${result.invites_sent} دعوات`) : ""}
               {result.classes_created.length ? tx(` · new classes: ${result.classes_created.join(", ")}`, ` · صفوف جديدة: ${result.classes_created.join(", ")}`) : ""}
             </div>
-            {result.skipped.length ? <div className="text-xs">{tx("Skipped (already exist):", "تم تخطيهم (موجودون):")} {result.skipped.map((s) => s.name).join(", ")}</div> : null}
+            {result.skipped.some((s) => s.reason === "student_limit") ? (
+              <div className="text-xs font-medium text-red-700">
+                {tx("Student limit reached for this plan. These rows were not added:", "وصلتم للحد الأقصى للطلاب في الباقة. لم تتم إضافة هذه الصفوف:")}{" "}
+                {result.skipped.filter((s) => s.reason === "student_limit").map((s) => s.name).join(", ")}
+              </div>
+            ) : null}
+            {result.skipped.some((s) => s.reason !== "student_limit") ? <div className="text-xs">{tx("Skipped (already exist):", "تم تخطيهم (موجودون):")} {result.skipped.filter((s) => s.reason !== "student_limit").map((s) => s.name).join(", ")}</div> : null}
             {result.errors.length ? <div className="text-xs text-rose-700">{tx("Rows with errors:", "صفوف فيها أخطاء:")} {result.errors.map((e) => `#${e.row} (${e.reason})`).join(", ")}</div> : null}
           </div>
         ) : null}

@@ -12,6 +12,8 @@ type Mod = {
   kind: string;
   enabled: boolean;
   locked: boolean;
+  can_change?: boolean;
+  can_enable?: boolean;
 };
 
 export function SchoolModules() {
@@ -92,10 +94,18 @@ export function SchoolModules() {
                 <td className="px-3 py-2">
                   {m.locked ? (
                     <span className="text-xs text-muted-foreground">Core</span>
-                  ) : (
+                  ) : m.enabled && m.can_change ? (
                     <Button size="sm" variant="outline" disabled={busy === m.code} onClick={() => void toggle(m)}>
-                      {m.enabled ? "Disable" : "Enable"}
+                      Disable
                     </Button>
+                  ) : !m.enabled && m.can_enable ? (
+                    <Button size="sm" variant="outline" disabled={busy === m.code} onClick={() => void toggle(m)}>
+                      Enable
+                    </Button>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">
+                      {m.can_change === false ? "Ask the school admin" : "Needs an active subscription"}
+                    </span>
                   )}
                 </td>
               </tr>
