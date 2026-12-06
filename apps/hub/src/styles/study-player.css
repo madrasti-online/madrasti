@@ -1658,3 +1658,85 @@
     font-size: 1.2rem;
   }
 }
+
+/* —— Matching: compact two-column board (every matching question) —— */
+.kid-match-hint {
+  margin: 0 0 8px;
+  padding: 6px 12px;
+  font-size: 0.95rem;
+  border-radius: 12px;
+  animation: none;
+}
+.kid-match-grid.kid-match-compact {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+.kid-match-compact .kid-match-col {
+  gap: 8px;
+  align-content: start;
+}
+.kid-match-compact .kid-match-card {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-items: center;
+  text-align: center;
+  min-height: 54px;
+  padding: 8px 12px;
+  font-size: clamp(1rem, 2.2vw, 1.2rem);
+  line-height: 1.55;
+  gap: 8px;
+  border-width: 2px;
+  border-radius: 16px;
+  box-shadow: 0 3px 0 rgba(80, 60, 140, 0.12);
+  position: relative;
+  overflow-wrap: anywhere;
+}
+.kid-match-compact .kid-match-card:has(img) {
+  grid-template-columns: 56px minmax(0, 1fr);
+  justify-items: stretch;
+  text-align: start;
+}
+.kid-match-compact .kid-match-card img {
+  width: 56px;
+  height: 44px;
+  border-radius: 10px;
+}
+.kid-match-compact .kid-match-card.right.waiting {
+  opacity: 0.85;
+}
+.kid-match-compact .kid-match-card.selected {
+  background: #fff;
+  outline: 0;
+  transform: none;
+  border-color: var(--kid-green);
+  box-shadow: 0 0 0 3px rgba(31, 157, 106, 0.25);
+}
+.kid-match-compact .kid-match-card.matched {
+  padding-inline-end: 34px;
+  opacity: 1;
+  box-shadow: none;
+}
+.kid-match-compact .kid-match-card.matched::after {
+  content: "\2713";
+  position: absolute;
+  inset-inline-end: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: var(--kid-green-deep);
+}
+@media (max-width: 780px) {
+  .kid-match-grid.kid-match-compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .kid-match-compact .kid-match-card {
+    font-size: 1rem;
+    padding: 8px 8px;
+  }
+  .kid-match-compact .kid-match-card.matched {
+    padding-inline-end: 28px;
+  }
+}

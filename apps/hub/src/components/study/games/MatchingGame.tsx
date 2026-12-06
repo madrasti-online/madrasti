@@ -64,7 +64,17 @@ export function MatchingGame({
 
   return (
     <KidGameCard title={title || ui("طابق الكلمات", "Match the words")} eyebrow={ui("مطابقة", "Matching")} icon={<Layers />}>
-      <div className="kid-match-grid">
+      {!done ? (
+        <div
+          className={`kid-select-hint kid-match-hint ${selectedLeft ? "is-pick-bin" : "is-pick-word"}`}
+          role="status"
+        >
+          {selectedLeft
+            ? ui("٢) الآن اختر ما يناسبها من العمود الآخر", "2) Now pick its match from the other column")
+            : ui("١) اضغط على بطاقة من العمود الأول", "1) Tap a card from the first column")}
+        </div>
+      ) : null}
+      <div className="kid-match-grid kid-match-compact">
         <div className="kid-match-col">
           {pairs.map((p) => (
             <button
@@ -86,7 +96,7 @@ export function MatchingGame({
             <button
               key={r.id}
               type="button"
-              className={`kid-match-card right ${matched.includes(r.id) ? "matched" : ""}`}
+              className={`kid-match-card right ${matched.includes(r.id) ? "matched" : ""} ${!selectedLeft && !matched.includes(r.id) ? "waiting" : ""}`}
               disabled={matched.includes(r.id) || done || !selectedLeft}
               onClick={() => void onPickRight(r.id)}
             >
