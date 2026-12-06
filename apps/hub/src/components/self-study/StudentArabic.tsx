@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import arabicIcon from "@/assets/self-study/arabic-icon.jpg";
+import { AssessmentFlow } from "@/components/self-study/AssessmentFlow";
 import { ArabicPlanWizard, AR_BRAND, AR_DEEP, AR_SOFT, levelText } from "@/components/self-study/ArabicPlanWizard";
 import { skillLabel } from "@/components/self-study/skillThemes";
 import { selfStudyApi, type ArabicPlanOverview, type ArabicSessionRow } from "@/lib/self-study-api";
@@ -53,6 +53,7 @@ export function StudentArabic() {
   const tr = (en: string, ar: string) => (isAr ? ar : en);
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
+  const [viewingResult, setViewingResult] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -110,31 +111,28 @@ export function StudentArabic() {
     );
   }
 
-  const assessmentCta = (
-    <Card>
-      <div className="flex flex-wrap items-center gap-5">
-        <img src={arabicIcon} alt="" width={96} height={96} className="h-24 w-24 rounded-3xl" />
-        <div className="min-w-[220px] flex-1">
-          <h2 className="text-xl font-extrabold">{tr("First, find your Arabic level", "أولاً، اعرف مستواك في العربية")}</h2>
-          <p className="mt-1 text-[#6d6890]">
-            {tr(
-              "A short assessment tells us where to start. Then you build your plan.",
-              "اختبار قصير يحدد من أين نبدأ، ثم تُعدّ خطتك.",
-            )}
-          </p>
-          <Link
-            to="/self-study/assessment"
-            className="mt-3 inline-block rounded-xl px-6 py-3 font-bold text-white"
-            style={{ background: AR_BRAND, boxShadow: `0 4px 0 ${AR_DEEP}` }}
-          >
-            {tr("Take the level test", "ابدأ اختبار المستوى")}
-          </Link>
-        </div>
-      </div>
-    </Card>
+  const finishAssessment = () => {
+    setViewingResult(false);
+    void qc.invalidateQueries({ queryKey: ["ar-me"] });
+    void qc.invalidateQueries({ queryKey: ["ar-plan"] });
+  };
+  const inDashboardAssessment = (
+    <div className="space-y-4">
+      {viewingResult ? (
+        <button
+          type="button"
+          onClick={() => setViewingResult(false)}
+          className="rounded-xl border border-[#d9d4ec] bg-white px-4 py-2 font-bold text-[#46406b]"
+        >
+          {tr("← Back to my plan", "→ العودة إلى خطتي")}
+        </button>
+      ) : null}
+      <AssessmentFlow embedded onOpenLearning={finishAssessment} />
+    </div>
   );
 
-  if (!learnerId || !ov || !ov.placement.has_result) return wrap(assessmentCta);
+  // No result yet (or the learner wants to see it): the assessment opens inside the dashboard.
+  if (!learnerId || !ov || !ov.placement.has_result || viewingResult) return wrap(inDashboardAssessment);
 
   if (!ov.entitled) {
     return wrap(
@@ -145,13 +143,18 @@ export function StudentArabic() {
             <h2 className="text-xl font-extrabold">🔒 {tr("Arabic needs a subscription", "العربية تتطلب اشتراكًا")}</h2>
             <p className="mt-1 text-[#6d6890]">
               {tr(
-                "Your level result is saved. An Arabic or Complete subscription unlocks your personal plan.",
-                "نتيجة مستواك محفوظة. اشتراك العربية أو الاشتراك الكامل يفتح لك خطتك الشخصية.",
+                "Your assessment result is saved. An Arabic or Complete subscription unlocks your personal plan.",
+                "نتيجة تقييمك محفوظة. اشتراك العربية أو الاشتراك الكامل يفتح لك خطتك الشخصية.",
               )}
             </p>
-            <Link to="/self-study/assessment" className="mt-3 inline-block font-bold underline" style={{ color: AR_DEEP }}>
-              {tr("Review my level result", "راجع نتيجة مستواي")}
-            </Link>
+            <button
+              type="button"
+              onClick={() => setViewingResult(true)}
+              className="mt-3 inline-block font-bold underline"
+              style={{ color: AR_DEEP }}
+            >
+              {tr("View my assessment result", "عرض نتيجة التقييم")}
+            </button>
           </div>
         </div>
       </Card>,
@@ -183,6 +186,7 @@ export function StudentArabic() {
       onPause={() => void run(() => selfStudyApi.arabicPause(learnerId))}
       onResume={() => void run(() => selfStudyApi.arabicResume(learnerId))}
       onReschedule={() => void run(() => selfStudyApi.rescheduleMissed(learnerId))}
+      onViewAssessment={() => setViewingResult(true)}
     />,
   );
 }
@@ -199,7 +203,9 @@ function Overview({
   onPause,
   onResume,
   onReschedule,
+  onViewAssessment,
 }: {
+  onViewAssessment: () => void;
   ov: ArabicPlanOverview;
   busy: boolean;
   err: string;
@@ -462,13 +468,14 @@ function Overview({
                 {tr("Pause plan", "إيقاف مؤقت")}
               </button>
             ) : null}
-            <Link
-              to="/self-study/assessment"
+            <button
+              type="button"
+              onClick={onViewAssessment}
               className="rounded-xl border-2 bg-white px-5 py-2.5 font-bold"
               style={{ borderColor: "#d9d4ec", color: "#46406b" }}
             >
-              {tr("Retake level test", "إعادة اختبار المستوى")}
-            </Link>
+              {tr("View my assessment", "عرض نتيجة التقييم")}
+            </button>
           </div>
           <small className="mt-2 block text-[#6d6890]">
             {tr(

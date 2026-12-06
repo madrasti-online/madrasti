@@ -248,7 +248,7 @@ export function ArabicPlanWizard({
       <>
         <h2 className="text-xl font-extrabold">{tr("Your starting point", "نقطة انطلاقك")}</h2>
         <p className="text-[#6d6890]">
-          {tr("This comes from your placement assessment.", "هذه النتيجة من اختبار تحديد المستوى.")}
+          {tr("This comes from your assessment.", "هذه النتيجة من التقييم الذي أجريته.")}
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Tile label={tr("Your level", "مستواك")} value={levelText(placement.starting_level) || "—"} />
@@ -273,8 +273,8 @@ export function ArabicPlanWizard({
         </div>
         <p className="mt-4 text-sm text-[#6d6890]">
           {tr(
-            "If you want to re-check your level later, you can retake the assessment from the overview.",
-            "إن أردت إعادة قياس مستواك لاحقًا يمكنك إعادة الاختبار من الصفحة الرئيسية.",
+            "Your plan is built from this assessment. You can see the full result any time from your plan page.",
+            "تُبنى خطتك من هذا التقييم. يمكنك رؤية النتيجة الكاملة في أي وقت من صفحة خطتك.",
           )}
         </p>
       </>
