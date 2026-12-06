@@ -14,7 +14,7 @@ import {
 import { opsApi } from "../api/ops";
 import { userMessageFromError } from "../api/client";
 import { Button, Card, Chip, Field, Title } from "./ui";
-import { colors } from "../theme/colors";
+import { useTheme } from "../theme/ThemeContext";
 import type { LiveSessionCreds } from "./LiveClassRoomNative";
 
 type Session = {
@@ -91,6 +91,8 @@ export function LiveClassroomPanel({
   /** When true, skip inner ScrollView (parent already scrolls) */
   embedded?: boolean;
 }) {
+  const { colors } = useTheme();
+  const styles = makeStyles(colors);
   const [rows, setRows] = useState<Session[]>([]);
   const [title, setTitle] = useState("Live class");
   const [busy, setBusy] = useState(false);
@@ -300,22 +302,24 @@ export function LiveClassroomPanel({
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: 12, paddingBottom: 24 },
-  cardInner: { gap: 10 },
-  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
-  title: { flex: 1, fontSize: 16, fontWeight: "700", color: colors.ink },
-  meta: { color: colors.muted, fontSize: 13 },
-  countdown: { color: colors.brand, fontSize: 15, fontWeight: "700" },
-  liveNow: { color: colors.good, fontSize: 13, fontWeight: "700" },
-  wait: { color: colors.muted, fontSize: 13 },
-  join: {
-    alignSelf: "flex-start",
-    backgroundColor: colors.brand,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  joinText: { color: "#fff", fontWeight: "700" },
-  err: { color: "#b91c1c", fontSize: 13 },
-});
+function makeStyles(colors: ReturnType<typeof useTheme>["colors"]) {
+  return StyleSheet.create({
+    wrap: { gap: 12, paddingBottom: 24 },
+    cardInner: { gap: 10 },
+    row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+    title: { flex: 1, fontSize: 16, fontWeight: "700", color: colors.ink },
+    meta: { color: colors.muted, fontSize: 13 },
+    countdown: { color: colors.brand, fontSize: 15, fontWeight: "700" },
+    liveNow: { color: colors.good, fontSize: 13, fontWeight: "700" },
+    wait: { color: colors.muted, fontSize: 13 },
+    join: {
+      alignSelf: "flex-start",
+      backgroundColor: colors.brand,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+    },
+    joinText: { color: "#fff", fontWeight: "700" },
+    err: { color: "#b91c1c", fontSize: 13 },
+  });
+}

@@ -514,6 +514,8 @@ def clip_out(row: StudyAudioClip) -> dict[str, Any]:
         "evaluation": _j(row.evaluation_json),
         "reviewer_notes": row.reviewer_notes,
         "approved_categories": _j(row.approved_categories_json) or [],
+        "word_timings": _j(getattr(row, "word_timings_json", None)),
+        "alignment_status": getattr(row, "alignment_status", None) or "none",
         "version": row.version,
         "usage_count": row.usage_count,
         "created_at": row.created_at.isoformat() if row.created_at else None,
@@ -633,6 +635,65 @@ async def generate_lab_audio(
         "actual_cost_usd": float(result["actual_cost_usd"]),
         "chars": result["chars"],
     }
+
+
+async def align_clip_with_deepgram(
+    db: AsyncSession,
+    clip: StudyAudioClip,
+    *,
+    original_text: str | None = None,
+) -> dict[str, Any]:
+    """Run Deepgram on stored narration and permanently save word timings.
+
+    Does not invent timings. Failed alignment is flagged for review.
+    """
+    from app.modules.study.word_align import align_words_to_original
+
+    path = Path(clip.file_path)
+    if not path.is_file():
+        # try relative under uploads/study
+        alt = _AUDIO_ROOT.parent / Path(clip.public_url.split("/uploads/study/")[-1])
+        path = alt if alt.is_file() else path
+    if not path.is_file():
+        raise RuntimeError(f"audio file missing: {clip.file_path}")
+    audio_bytes = path.read_bytes()
+    mime = clip.mime_type or "audio/mpeg"
+    dg = await provider_clients.deepgram_transcribe_arabic(audio_bytes, mime_type=mime)
+    source_text = (original_text or clip.text_vocalised or clip.display_text or clip.text_raw or "").strip()
+    aligned = align_words_to_original(original_text=source_text, deepgram_words=dg.get("words") or [])
+    clip.word_timings_json = json.dumps(
+        {
+            "words": aligned.get("words") or [],
+            "alignment": {
+                "status": aligned.get("status"),
+                "note": aligned.get("note"),
+                "coverage": aligned.get("coverage"),
+                "unmatched_original": aligned.get("unmatched_original"),
+                "unmatched_recognised": aligned.get("unmatched_recognised"),
+                "original_word_count": aligned.get("original_word_count"),
+                "deepgram_word_count": aligned.get("deepgram_word_count"),
+                "transcript": dg.get("transcript"),
+                "model": dg.get("model"),
+            },
+        },
+        ensure_ascii=False,
+    )
+    clip.alignment_status = str(aligned.get("status") or "failed")
+    if dg.get("duration") is not None and not clip.duration_ms:
+        try:
+            clip.duration_ms = int(float(dg["duration"]) * 1000)
+        except (TypeError, ValueError):
+            pass
+    meta = {}
+    try:
+        meta = json.loads(clip.meta_json or "{}")
+    except json.JSONDecodeError:
+        meta = {}
+    meta["alignment"] = aligned.get("note")
+    meta["deepgram_align_model"] = dg.get("model")
+    clip.meta_json = json.dumps(meta, ensure_ascii=False)
+    await db.flush()
+    return {"clip": clip_out(clip), "alignment": aligned, "deepgram": {"transcript": dg.get("transcript"), "words": dg.get("words")}}
 
 
 def normalize_ar_for_match(text: str) -> list[str]:

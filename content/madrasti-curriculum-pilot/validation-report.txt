@@ -1,0 +1,5 @@
+PASS: JSON Schema draft 2020-12
+PASS: 800 unique catalog IDs/titles; 16 batches; 50 authored drafts; 750 planned
+PASS: 250 question/task records; 138 recording tasks; 31 image requests; IDs and references consistent
+PASS: categories total 800; no published records or assumed grade mapping; audio script hashes valid
+NOT TESTED: Arabic pedagogy and vocalization, exact grade alignment, live importer, real audio alignment, media generation, app/browser behavior

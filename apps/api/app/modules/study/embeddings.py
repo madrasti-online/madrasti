@@ -105,15 +105,23 @@ def _ensure_fastembed() -> bool:
 
 
 def embedding_status() -> dict:
-    ready = _ensure_fastembed()
+    """Report current state without loading the ONNX model.
+
+    Status/monitoring hits this on every studio open. Forcing fastembed load
+    here blocked the single uvicorn worker for ~1–2 minutes and made login
+    and the whole site feel hung.
+    """
+    ready = _fastembed is not None
     return {
         "backend": _active_model,
         "dim": _active_dim,
-        "degraded": _degraded or not ready,
+        "degraded": (not ready) or _degraded or _fastembed_failed,
+        "loaded": ready,
+        "load_failed": _fastembed_failed,
         "preferred_model": FASTEMBED_MODEL,
         "fallback_model": NGRAM_MODEL,
         "deepseek_embeddings": False,
-        "note": "DeepSeek API has no embeddings endpoint (404). Using local multilingual ONNX via fastembed when installed.",
+        "note": "DeepSeek API has no embeddings endpoint (404). Using local multilingual ONNX via fastembed when installed. Model loads lazily on first embed, not on status.",
     }
 
 

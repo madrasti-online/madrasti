@@ -23,6 +23,9 @@ import {
 } from "@/components/study/AssetLibraryPages";
 import { StudioMediaCompletion } from "@/components/study/StudioMediaCompletion";
 import { StudioPronunciationLab } from "@/components/study/StudioPronunciationLab";
+import { StudioArabicLibrary } from "@/components/study/StudioArabicLibrary";
+import { StudioAudioStudio } from "@/components/study/StudioAudioStudio";
+import { StudioImageJobs } from "@/components/study/StudioImageJobs";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 
@@ -43,6 +46,9 @@ const map: Record<string, () => JSX.Element> = {
   generation: StudioGeneration,
   queue: StudioQueue,
   lessons: StudioLessons,
+  "arabic-library": StudioArabicLibrary,
+  "audio-studio": StudioAudioStudio,
+  "image-jobs": StudioImageJobs,
   editor: StudioEditor,
   templates: StudioTemplates,
   games: StudioTemplates,

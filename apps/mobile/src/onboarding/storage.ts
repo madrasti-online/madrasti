@@ -20,3 +20,18 @@ export async function completeOnboarding(): Promise<void> {
   cached = true;
   await AsyncStorage.setItem(KEY, "1");
 }
+
+type BootListener = () => void;
+const bootListeners = new Set<BootListener>();
+
+/** First launch shows onboarding, then the splash. The root layout listens for this. */
+export function subscribeBootAfterOnboarding(listener: BootListener): () => void {
+  bootListeners.add(listener);
+  return () => {
+    bootListeners.delete(listener);
+  };
+}
+
+export function requestBootAfterOnboarding(): void {
+  bootListeners.forEach((listener) => listener());
+}

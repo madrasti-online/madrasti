@@ -1,0 +1,130 @@
+{
+  "batch": 5,
+  "status": "content_draft_for_review",
+  "activity_count": 50,
+  "question_count": 250,
+  "kind_counts": {
+    "sentence_order": 9,
+    "fill_blank": 49,
+    "multiple_choice": 76,
+    "teacher_review": 47,
+    "word_match": 33,
+    "classify": 18,
+    "tracing": 4,
+    "parsing": 6,
+    "story_order": 3,
+    "read_record": 5
+  },
+  "mapping_matrix_count": 250,
+  "unsupported": [],
+  "recording_job_count": 109,
+  "image_job_count": 28,
+  "publication_allowed_any": false,
+  "batch_file": "C:\\Madrasti\\content\\madrasti-curriculum-pilot\\batches\\batch-005.json",
+  "id_check": {
+    "count": 50,
+    "unexpected": [],
+    "missing": [],
+    "ok": true
+  },
+  "listening_dictation_compatibility": {
+    "mapper_preserves_fill_blank_audio_job_id": true,
+    "audio_only_before_answer_jobs": 11,
+    "fill_blank_questions_with_audio_job_id": 10,
+    "fill_blank_audio_job_id_dropped_by_current_mapper": 0,
+    "read_record_questions_with_audio_job_id": 5,
+    "missing_audio_job_refs": [],
+    "findings": [
+      {
+        "severity": "info",
+        "code": "listening_lesson_inventory",
+        "id": "MAD-AR-0205",
+        "title": "الإملاء الصوتي للكلمات — استماع وفهم",
+        "audio_required": true,
+        "recording_jobs": 6,
+        "required_recording_jobs": 5,
+        "audio_only_before_answer_jobs": 5,
+        "question_kinds": {
+          "fill_blank": 5
+        },
+        "script_statuses": {
+          "pending_human_vocalization_approval": 6
+        }
+      },
+      {
+        "severity": "info",
+        "code": "listening_lesson_inventory",
+        "id": "MAD-AR-0218",
+        "title": "الإملاء الصوتي للجمل — استماع وفهم",
+        "audio_required": true,
+        "recording_jobs": 6,
+        "required_recording_jobs": 5,
+        "audio_only_before_answer_jobs": 5,
+        "question_kinds": {
+          "fill_blank": 5
+        },
+        "script_statuses": {
+          "pending_human_vocalization_approval": 6
+        }
+      },
+      {
+        "severity": "info",
+        "code": "listening_lesson_inventory",
+        "id": "MAD-AR-0231",
+        "title": "المحادثة في المدرسة — استماع وفهم",
+        "audio_required": true,
+        "recording_jobs": 2,
+        "required_recording_jobs": 1,
+        "audio_only_before_answer_jobs": 1,
+        "question_kinds": {
+          "multiple_choice": 2,
+          "fill_blank": 1,
+          "sentence_order": 1,
+          "teacher_review": 1
+        },
+        "script_statuses": {
+          "pending_human_vocalization_approval": 2
+        }
+      },
+      {
+        "severity": "info",
+        "code": "listening_lesson_inventory",
+        "id": "MAD-AR-0244",
+        "title": "القراءة الجهرية لجملة — استماع وفهم",
+        "audio_required": true,
+        "recording_jobs": 6,
+        "required_recording_jobs": 5,
+        "audio_only_before_answer_jobs": 0,
+        "question_kinds": {
+          "read_record": 5
+        },
+        "script_statuses": {
+          "pending_human_vocalization_approval": 6
+        }
+      }
+    ],
+    "incompatibility_count": 0,
+    "incompatibilities": [],
+    "incompatibility_ids": [],
+    "note": "Hidden scripts remain in recording_jobs with visibility=audio_only_before_answer; human recording required (script_status=pending_human_vocalization_approval). No AI TTS."
+  },
+  "offline_validation": {
+    "blocked_lessons": 0,
+    "blocked_sample": [],
+    "critical_high_issues": 0,
+    "critical_high_sample": []
+  },
+  "expected": {
+    "lessons": 50,
+    "questions": 250,
+    "recording_jobs": 109,
+    "image_jobs": 28,
+    "id_range": "MAD-AR-0201..MAD-AR-0250"
+  },
+  "counts_match_expected": true,
+  "architecture_ok": true,
+  "ok_for_apply": true,
+  "ok": true,
+  "stop_before_apply": true,
+  "apply_blocked_reason": null
+}

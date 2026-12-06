@@ -130,6 +130,33 @@ def normalize_page_media(page: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+_MEDIA_KEYS = (
+    "image",
+    "image_url",
+    "audio",
+    "audio_url",
+    "audio_file",
+    "video_file",
+    "reference_audio_url",
+    "instruction_audio_url",
+)
+
+
+def absolutize_payload_media(payload: Any) -> Any:
+    """Walk activity payload and absolutize relative /uploads media paths for the hub player."""
+    if isinstance(payload, dict):
+        out: dict[str, Any] = {}
+        for k, v in payload.items():
+            if k in _MEDIA_KEYS and isinstance(v, str) and v.strip():
+                out[k] = absolute_media_url(v) or v
+            else:
+                out[k] = absolutize_payload_media(v)
+        return out
+    if isinstance(payload, list):
+        return [absolutize_payload_media(x) for x in payload]
+    return payload
+
+
 def build_default_flow(
     *,
     pages: list[dict[str, Any]],
@@ -206,9 +233,45 @@ def ensure_flow(
                 if aid not in act_ids:
                     continue
             cleaned.append(step)
+        # Append any activities missing from the saved flow (e.g. newly added read_record)
+        present = {
+            int(s.get("activity_id"))
+            for s in cleaned
+            if s.get("kind") == "activity" and s.get("activity_id") is not None
+        }
+        insert_at = next((i for i, s in enumerate(cleaned) if s.get("kind") == "results"), len(cleaned))
+        for a in activities:
+            aid = int(getattr(a, "id", None) or (a.get("id") if isinstance(a, dict) else 0) or 0)
+            if not aid or aid in present:
+                continue
+            title = str(
+                getattr(a, "title", None) or (a.get("title") if isinstance(a, dict) else None) or "نشاط"
+            )
+            engine = str(
+                getattr(a, "engine", None) or (a.get("engine") if isinstance(a, dict) else "") or "custom"
+            )
+            atype = str(
+                getattr(a, "activity_type", None)
+                or (a.get("activity_type") if isinstance(a, dict) else "")
+                or ""
+            )
+            cleaned.insert(
+                insert_at,
+                {
+                    "key": f"activity:{aid}",
+                    "kind": "activity",
+                    "activity_id": aid,
+                    "activity_type": atype,
+                    "engine": engine,
+                    "required": True,
+                    "title": title,
+                },
+            )
+            insert_at += 1
+            present.add(aid)
         # Ensure results at end
-        if not any(s.get("kind") == "results" for s in cleaned):
-            cleaned.append({"key": "results", "kind": "results", "required": False, "title": "النتائج"})
+        cleaned = [s for s in cleaned if s.get("kind") != "results"]
+        cleaned.append({"key": "results", "kind": "results", "required": False, "title": "النتائج"})
         if cleaned:
             return cleaned
     return build_default_flow(pages=pages, activities=activities, has_cover=bool(cover_url))

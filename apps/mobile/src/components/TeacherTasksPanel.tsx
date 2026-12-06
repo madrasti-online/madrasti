@@ -15,7 +15,7 @@ import {
 import { userMessageFromError } from "../api/client";
 import { learningApi, type ClassRow, type Homework } from "../api/learning";
 import { useI18n } from "../i18n";
-import { colors } from "../theme/colors";
+import { useTheme } from "../theme/ThemeContext";
 import { Button, Card, Chip, Empty, Field, ListItem, Title } from "./ui";
 
 type RosterStudent = { student_id: number; full_name: string };
@@ -29,6 +29,8 @@ type Props = {
 
 export function TeacherTasksPanel({ classes, homework, onChanged }: Props) {
   const { t } = useI18n();
+  const { colors } = useTheme();
+  const styles = makeStyles(colors);
   const [mode, setMode] = useState<Mode>("menu");
   const [classId, setClassId] = useState<number | null>(classes[0]?.id ?? null);
   const [roster, setRoster] = useState<RosterStudent[]>([]);
@@ -284,58 +286,60 @@ export function TeacherTasksPanel({ classes, homework, onChanged }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  cards: { flexDirection: "row", gap: 10, marginTop: 14 },
-  actionCard: {
-    flex: 1,
-    backgroundColor: colors.panel,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 18,
-    padding: 14,
-    minHeight: 100,
-  },
-  actionTitle: { fontFamily: "BricolageGrotesque_700Bold", fontSize: 16, color: colors.ink },
-  actionSub: { marginTop: 6, fontSize: 11, color: colors.muted, lineHeight: 15 },
-  hwBlock: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.line, gap: 6 },
-  hwTitle: { fontSize: 14, fontWeight: "700", color: colors.ink, paddingRight: 8 },
-  hwSub: { fontSize: 11, color: colors.muted },
-  hwMeta: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4, flexWrap: "wrap" },
-  modal: { flex: 1, backgroundColor: colors.bg, padding: 20, paddingTop: 56 },
-  label: { fontSize: 12, fontWeight: "700", color: colors.muted, marginBottom: 6 },
-  pill: {
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.panel,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  pillOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  pillText: { fontWeight: "700", fontSize: 12, color: colors.ink },
-  pillTextOn: { color: colors.onBrand },
-  rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginVertical: 10 },
-  studentRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8 },
-  check: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  checkOn: { backgroundColor: colors.brandDeep, borderColor: colors.brandDeep },
-  checkMark: { color: colors.onBrand, fontWeight: "800", fontSize: 12 },
-  studentName: { fontSize: 14, color: colors.ink, fontWeight: "600" },
-  fileName: { fontSize: 12, color: colors.muted, marginTop: 4 },
-  err: { color: colors.rose, marginVertical: 8 },
-  linkBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: colors.brandSoft,
-    maxWidth: 110,
-  },
-  linkBtnText: { fontSize: 11, fontWeight: "700", color: colors.brandDeep },
-});
+function makeStyles(colors: ReturnType<typeof useTheme>["colors"]) {
+  return StyleSheet.create({
+    cards: { flexDirection: "row", gap: 10, marginTop: 14 },
+    actionCard: {
+      flex: 1,
+      backgroundColor: colors.panel,
+      borderWidth: 1,
+      borderColor: colors.line,
+      borderRadius: 18,
+      padding: 14,
+      minHeight: 100,
+    },
+    actionTitle: { fontFamily: "BricolageGrotesque_700Bold", fontSize: 16, color: colors.ink },
+    actionSub: { marginTop: 6, fontSize: 11, color: colors.muted, lineHeight: 15 },
+    hwBlock: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.line, gap: 6 },
+    hwTitle: { fontSize: 14, fontWeight: "700", color: colors.ink, paddingRight: 8 },
+    hwSub: { fontSize: 11, color: colors.muted },
+    hwMeta: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4, flexWrap: "wrap" },
+    modal: { flex: 1, backgroundColor: colors.bg, padding: 20, paddingTop: 56 },
+    label: { fontSize: 12, fontWeight: "700", color: colors.muted, marginBottom: 6 },
+    pill: {
+      borderWidth: 1,
+      borderColor: colors.line,
+      backgroundColor: colors.panel,
+      borderRadius: 12,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+    },
+    pillOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+    pillText: { fontWeight: "700", fontSize: 12, color: colors.ink },
+    pillTextOn: { color: colors.onBrand },
+    rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginVertical: 10 },
+    studentRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8 },
+    check: {
+      width: 22,
+      height: 22,
+      borderRadius: 6,
+      borderWidth: 1.5,
+      borderColor: colors.line,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    checkOn: { backgroundColor: colors.brandDeep, borderColor: colors.brandDeep },
+    checkMark: { color: colors.onBrand, fontWeight: "800", fontSize: 12 },
+    studentName: { fontSize: 14, color: colors.ink, fontWeight: "600" },
+    fileName: { fontSize: 12, color: colors.muted, marginTop: 4 },
+    err: { color: colors.rose, marginVertical: 8 },
+    linkBtn: {
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      borderRadius: 10,
+      backgroundColor: colors.brandSoft,
+      maxWidth: 110,
+    },
+    linkBtnText: { fontSize: 11, fontWeight: "700", color: colors.brandDeep },
+  });
+}

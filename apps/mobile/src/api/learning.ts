@@ -121,8 +121,10 @@ export const learningApi = {
     mimeType?: string,
     asMaterial = false,
   ) => {
+    const { prepareUploadFile, appendUploadFile } = await import("./upload");
+    const file = await prepareUploadFile(uri, name, mimeType || "application/octet-stream");
     const form = new FormData();
-    form.append("file", { uri, name, type: mimeType || "application/octet-stream" } as unknown as Blob);
+    appendUploadFile(form, "file", file);
     const qs = asMaterial ? "?as_material=true" : "";
     return api<{ file_name: string; file_url: string; size: number }>(
       `/modules/learning/homework/${id}/upload${qs}`,

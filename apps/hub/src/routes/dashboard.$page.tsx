@@ -55,6 +55,8 @@ import { ParentQuran } from "@/components/dash/ParentQuran";
 import { StudentQuran, type QuranTab } from "@/components/dash/StudentQuran";
 
 const QURAN_TABS = new Set(["overview", "today", "plan", "progress", "homework"]);
+import { SelfStudyAdmin } from "@/components/dash/SelfStudyAdmin";
+import { ParentSelfStudy } from "@/components/dash/ParentSelfStudy";
 
 export const Route = createFileRoute("/dashboard/$page")({
   validateSearch: (
@@ -110,6 +112,19 @@ function PageView() {
       page === "quranMonitor"
     ) {
       return <QuranPlatform page={page} />;
+    }
+    if (
+      page === "quranOverview" ||
+      page === "quranLibrary" ||
+      page === "quranReciters" ||
+      page === "quranMemorisation" ||
+      page === "quranSettings" ||
+      page === "quranMonitor"
+    ) {
+      return <QuranPlatform page={page} />;
+    }
+    if (page.startsWith("ss")) {
+      return <SelfStudyAdmin page={page} />;
     }
     if (page === "cashouts") return <AdminCashouts />;
     if (page === "bookingPayments") return <AdminBookingPayments />;
@@ -241,6 +256,7 @@ function PageView() {
     if (page === "payments") return <ParentFees />;
     if (page === "live") return <ParentLiveClasses />;
     if (page === "updates") return <ParentUpdates />;
+    if (page === "selfStudy") return <ParentSelfStudy />;
     if (page === "children" || page === "attendance") return <ParentLive page={page} />;
     if (
       page === "quranParent" ||

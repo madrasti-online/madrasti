@@ -1,0 +1,31 @@
+{
+  "batch": 4,
+  "status": "content_draft_for_review",
+  "activity_count": 50,
+  "question_count": 250,
+  "kind_counts": {
+    "multiple_choice": 237,
+    "tracing": 4,
+    "teacher_review": 6,
+    "sentence_order": 3
+  },
+  "mapping_matrix_count": 250,
+  "unsupported": [],
+  "recording_job_count": 117,
+  "image_job_count": 41,
+  "publication_allowed_any": false,
+  "batch_file": "C:\\Madrasti\\content\\madrasti-curriculum-pilot\\batches\\batch-004.json",
+  "id_check": {
+    "count": 50,
+    "unexpected": [],
+    "missing": [],
+    "ok": true
+  },
+  "offline_validation": {
+    "blocked_lessons": 0,
+    "blocked_sample": [],
+    "critical_high_issues": 0,
+    "critical_high_sample": []
+  },
+  "ok": true
+}

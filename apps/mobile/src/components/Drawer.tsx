@@ -3,7 +3,7 @@ import React from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { colors } from "../theme/colors";
+import { useTheme } from "../theme/ThemeContext";
 
 export function Drawer({
   open,
@@ -19,17 +19,26 @@ export function Drawer({
   children: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} />
-      <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 20) }]}>
-        <View style={styles.handle} />
+      <View
+        style={[
+          styles.sheet,
+          { backgroundColor: colors.bg, paddingBottom: Math.max(insets.bottom, 20) },
+        ]}
+      >
+        <View style={[styles.handle, { backgroundColor: colors.line }]} />
         <View style={styles.head}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>{title}</Text>
-            {subtitle ? <Text style={styles.sub}>{subtitle}</Text> : null}
+            <Text style={[styles.title, { color: colors.ink }]}>{title}</Text>
+            {subtitle ? <Text style={[styles.sub, { color: colors.muted }]}>{subtitle}</Text> : null}
           </View>
-          <Pressable onPress={onClose} style={styles.close}>
+          <Pressable
+            onPress={onClose}
+            style={[styles.close, { borderColor: colors.line, backgroundColor: colors.panel }]}
+          >
             <X size={18} color={colors.ink} />
           </Pressable>
         </View>
@@ -47,7 +56,6 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     maxHeight: "86%",
-    backgroundColor: colors.bg,
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
   },
@@ -55,7 +63,6 @@ const styles = StyleSheet.create({
     width: 42,
     height: 5,
     borderRadius: 9,
-    backgroundColor: colors.line,
     alignSelf: "center",
     marginTop: 9,
   },
@@ -67,15 +74,13 @@ const styles = StyleSheet.create({
     gap: 12,
     alignItems: "flex-start",
   },
-  title: { fontFamily: "BricolageGrotesque_700Bold", fontSize: 18, color: colors.ink },
-  sub: { color: colors.muted, fontSize: 12, marginTop: 3 },
+  title: { fontFamily: "BricolageGrotesque_700Bold", fontSize: 18 },
+  sub: { fontSize: 12, marginTop: 3 },
   close: {
     width: 40,
     height: 40,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.panel,
     alignItems: "center",
     justifyContent: "center",
   },

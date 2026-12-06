@@ -5,7 +5,7 @@ import type { TeacherKind } from "../api/auth";
 import { userMessageFromError } from "../api/client";
 import { opsApi, type ParentMeeting } from "../api/ops";
 import { useI18n } from "../i18n";
-import { colors } from "../theme/colors";
+import { useTheme } from "../theme/ThemeContext";
 import { Button, Card, Chip, Empty, Eyebrow, Field, ListItem, Title } from "./ui";
 
 type Slot = { dow: number; start: string; end: string };
@@ -27,6 +27,8 @@ const DOW = [
  */
 export function AvailabilityEditor({ teacherKind }: { teacherKind?: TeacherKind | null }) {
   const { t } = useI18n();
+  const { colors } = useTheme();
+  const styles = makeStyles(colors);
   const isPrivate = teacherKind === "private";
   const [slots, setSlots] = useState<Slot[]>([]);
   const [timezone, setTimezone] = useState("Europe/London");
@@ -288,24 +290,26 @@ export function AvailabilityEditor({ teacherKind }: { teacherKind?: TeacherKind 
   );
 }
 
-const styles = StyleSheet.create({
-  lead: { color: colors.muted, marginTop: 6, marginBottom: 4, lineHeight: 20 },
-  err: { color: colors.rose, marginTop: 10, fontWeight: "600" },
-  ok: { color: colors.good, marginTop: 10, fontWeight: "600" },
-  section: { fontWeight: "800", color: colors.ink, fontSize: 15, marginBottom: 10 },
-  label: { fontWeight: "700", color: colors.ink, marginBottom: 8, marginTop: 4 },
-  dowRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 },
-  dowChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.bg,
-  },
-  dowChipOn: { backgroundColor: colors.brandSoft, borderColor: colors.brand },
-  dowText: { fontWeight: "700", color: colors.muted, fontSize: 12 },
-  dowTextOn: { color: colors.brandDeep },
-  slotRow: { marginBottom: 4 },
-  slotDow: { fontWeight: "800", color: colors.ink, marginBottom: 4 },
-});
+function makeStyles(colors: ReturnType<typeof useTheme>["colors"]) {
+  return StyleSheet.create({
+    lead: { color: colors.muted, marginTop: 6, marginBottom: 4, lineHeight: 20 },
+    err: { color: colors.rose, marginTop: 10, fontWeight: "600" },
+    ok: { color: colors.good, marginTop: 10, fontWeight: "600" },
+    section: { fontWeight: "800", color: colors.ink, fontSize: 15, marginBottom: 10 },
+    label: { fontWeight: "700", color: colors.ink, marginBottom: 8, marginTop: 4 },
+    dowRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 },
+    dowChip: {
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.line,
+      backgroundColor: colors.bg,
+    },
+    dowChipOn: { backgroundColor: colors.brandSoft, borderColor: colors.brand },
+    dowText: { fontWeight: "700", color: colors.muted, fontSize: 12 },
+    dowTextOn: { color: colors.brandDeep },
+    slotRow: { marginBottom: 4 },
+    slotDow: { fontWeight: "800", color: colors.ink, marginBottom: 4 },
+  });
+}

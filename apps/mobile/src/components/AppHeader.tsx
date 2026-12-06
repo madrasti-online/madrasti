@@ -3,9 +3,11 @@ import React from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import type { TeacherKind } from "../api/auth";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../i18n";
-import { colors, type AppRole } from "../theme/colors";
+import { type AppRole } from "../theme/colors";
+import { useTheme } from "../theme/ThemeContext";
 
 const roleLabelKey: Record<AppRole, string> = {
   parent: "role.parent",
@@ -13,48 +15,69 @@ const roleLabelKey: Record<AppRole, string> = {
   student: "role.student",
 };
 
-const workspaceKey: Record<AppRole, string> = {
-  parent: "app.family_workspace",
-  teacher: "app.teaching_workspace",
-  student: "app.learning_workspace",
-};
-
 export function AppHeader({
   onOpenNotifications,
+  onOpenProfile,
   unreadCount = 0,
+  teacherKind,
 }: {
   onOpenNotifications: () => void;
+  onOpenProfile?: () => void;
   unreadCount?: number;
+  teacherKind?: TeacherKind | null;
 }) {
   const insets = useSafeAreaInsets();
   const { role, user } = useAuth();
   const { t } = useI18n();
-  const initial = (user?.full_name || t(roleLabelKey[role])).trim().charAt(0).toUpperCase() || "?";
+  const { colors, resolved } = useTheme();
+  const isPrivateTutor = role === "teacher" && teacherKind === "private";
+  const pillLabel = isPrivateTutor ? "Tutor" : t(roleLabelKey[role]);
+  const initial = (user?.full_name || pillLabel).trim().charAt(0).toUpperCase() || "?";
   const badgeLabel = unreadCount > 99 ? "99+" : String(unreadCount);
+  const avatarUri = user?.avatar_url
+    ? `${user.avatar_url}${user.avatar_url.includes("?") ? "&" : "?"}v=${encodeURIComponent(user.avatar_url)}`
+    : null;
+  const logoSource =
+    resolved === "dark"
+      ? require("../../assets/madrasti-logo-white.png")
+      : require("../../assets/madrasti-logo.png");
 
   return (
-    <View style={[styles.wrap, { paddingTop: Math.max(insets.top, 10) }]}>
+    <View style={[styles.wrap, { paddingTop: Math.max(insets.top, 8), backgroundColor: colors.bg }]}>
       <View style={styles.brand}>
-        <Image source={require("../../assets/madrasti-logo.png")} style={styles.logo} resizeMode="contain" />
-        <View style={styles.brandText}>
-          <Text style={styles.sub}>{t(workspaceKey[role])}</Text>
-        </View>
+        <Image source={logoSource} style={styles.logo} resizeMode="contain" />
       </View>
-      <View style={styles.pill}>
-        {user?.avatar_url ? (
-          <Image source={{ uri: user.avatar_url }} style={styles.dotImg} />
+      <Pressable
+        onPress={onOpenProfile}
+        style={[styles.pill, { borderColor: colors.line, backgroundColor: colors.panel }]}
+        accessibilityRole="button"
+        accessibilityLabel={t("more.profile")}
+      >
+        {avatarUri ? (
+          <Image source={{ uri: avatarUri }} style={[styles.dotImg, { backgroundColor: colors.brandSoft }]} />
         ) : (
-          <View style={styles.dot}>
-            <Text style={styles.dotText}>{initial}</Text>
+          <View style={[styles.dot, { backgroundColor: isPrivateTutor ? colors.plum : colors.brandDeep }]}>
+            <Text style={[styles.dotText, { color: colors.onBrand }]}>{isPrivateTutor ? "F" : initial}</Text>
           </View>
         )}
-        <Text style={styles.pillLabel}>{t(roleLabelKey[role])}</Text>
-      </View>
-      <Pressable onPress={onOpenNotifications} style={styles.iconBtn} accessibilityLabel={t("notifications.title")}>
+        <Text style={[styles.pillLabel, { color: colors.ink }]}>{pillLabel}</Text>
+      </Pressable>
+      <Pressable
+        onPress={onOpenNotifications}
+        style={[styles.iconBtn, { borderColor: colors.line, backgroundColor: colors.panel }]}
+        accessibilityLabel={t("notifications.title")}
+      >
         <Bell size={18} color={colors.ink} strokeWidth={1.9} />
+        <View
+          style={[
+            styles.dotBadge,
+            { backgroundColor: colors.rose, borderColor: colors.panel },
+            unreadCount <= 0 && styles.dotBadgeEmpty,
+          ]}
+        />
         {unreadCount > 0 ? (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>{badgeLabel}</Text>
+          <View style={[styles.badge, { backgroundColor: colors.select, borderColor: colors.panel }]}>
+            <Text style={[styles.badgeText, { color: colors.onSelect }]}>{badgeLabel}</Text>
           </View>
         ) : null}
       </Pressable>
@@ -69,18 +92,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: colors.bg,
   },
-  brand: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, minWidth: 0 },
-  logo: { height: 36, width: 72 },
-  brandText: { borderLeftWidth: 1, borderLeftColor: colors.line, paddingLeft: 10 },
-  sub: { fontSize: 10, color: colors.muted, fontWeight: "600" },
+  brand: { flex: 1, flexDirection: "row", alignItems: "center", minWidth: 0 },
+  logo: { height: 34, width: 72 },
   pill: {
     height: 40,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.panel,
     paddingLeft: 5,
     paddingRight: 10,
     flexDirection: "row",
@@ -91,23 +109,31 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 10,
-    backgroundColor: colors.brandDeep,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
   },
-  dotImg: { width: 30, height: 30, borderRadius: 10, backgroundColor: colors.brandSoft },
-  dotText: { color: colors.onBrand, fontSize: 11, fontWeight: "800" },
-  pillLabel: { fontSize: 12, fontWeight: "700", color: colors.ink },
+  dotImg: { width: 30, height: 30, borderRadius: 10 },
+  dotText: { fontSize: 11, fontWeight: "800" },
+  pillLabel: { fontSize: 12, fontWeight: "700" },
   iconBtn: {
     width: 40,
     height: 40,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.panel,
     alignItems: "center",
     justifyContent: "center",
   },
+  dotBadge: {
+    position: "absolute",
+    top: 9,
+    right: 10,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    borderWidth: 2,
+  },
+  dotBadgeEmpty: { opacity: 0.35 },
   badge: {
     position: "absolute",
     top: 2,
@@ -116,11 +142,9 @@ const styles = StyleSheet.create({
     height: 16,
     paddingHorizontal: 4,
     borderRadius: 8,
-    backgroundColor: colors.saffron,
     borderWidth: 1.5,
-    borderColor: colors.panel,
     alignItems: "center",
     justifyContent: "center",
   },
-  badgeText: { color: colors.ink, fontSize: 9, fontWeight: "800" },
+  badgeText: { fontSize: 9, fontWeight: "800" },
 });

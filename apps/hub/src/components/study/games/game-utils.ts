@@ -162,6 +162,14 @@ export function normalizeChoices(payload: Record<string, unknown> | null | undef
       if (typeof q.answer === "number" && opts[q.answer]) {
         opts[q.answer].correct = true;
       }
+      const correctIds = new Set(
+        ((q.correct_option_ids as string[] | undefined) || []).map((x) => String(x)),
+      );
+      if (correctIds.size) {
+        opts.forEach((o) => {
+          if (correctIds.has(o.id)) o.correct = true;
+        });
+      }
       if (typeof q.answer === "string") {
         const a = String(q.answer);
         opts.forEach((o) => {
@@ -183,17 +191,34 @@ export function normalizeFillBlanks(payload: Record<string, unknown> | null | un
     (payload?.items as Array<Record<string, unknown>> | undefined) ||
     (payload?.questions as Array<Record<string, unknown>> | undefined) ||
     [];
-  return items
+  const mapped = items
     .map((it, i) => {
-      const blanks = (it.blanks || it.answers || []) as string[];
-      const text = String(it.text || it.sentence || it.question || "").trim();
+      const accepted = (it.accepted_answers as string[] | undefined) || [];
+      const blanks = ((it.blanks || it.answers || accepted) as string[]).map((b) => String(b).trim()).filter(Boolean);
+      let text = String(it.text || it.sentence || it.question || it.prompt || "").trim();
+      // Prompt-only curriculum items (e.g. «اسم المفعول من كتب») → show big prompt + blank
+      if (text && blanks.length && !text.includes("___") && !blanks.some((b) => text.includes(b))) {
+        text = `${text} ___`;
+      }
       return {
         id: String(it.id || i),
         text,
-        blanks: blanks.map((b) => String(b).trim()).filter(Boolean),
+        blanks,
       };
     })
     .filter((it) => it.text && it.blanks.length);
+
+  if (mapped.length) return mapped;
+
+  // Top-level fill_blank: { prompt, accepted_answers }
+  const prompt = String(payload?.prompt || payload?.question || "").trim();
+  const accepted = ((payload?.accepted_answers || payload?.answers || []) as string[])
+    .map((b) => String(b).trim())
+    .filter(Boolean);
+  if (prompt && accepted.length) {
+    return [{ id: "0", text: prompt.includes("___") ? prompt : `${prompt} ___`, blanks: accepted }];
+  }
+  return [];
 }
 
 export function normalizeDragDrop(payload: Record<string, unknown> | null | undefined) {
@@ -208,6 +233,123 @@ export function normalizeDragDrop(payload: Record<string, unknown> | null | unde
       answer: String(z.answer || z.word || z.correct || "").trim(),
     }))
     .filter((z) => z.label && z.answer);
+}
+
+const DEFAULT_PARSE_ROLES = ["مبتدأ", "خبر", "فاعل", "مفعول به", "جار ومجرور", "نعت", "حال", "مضاف إليه"];
+const DEFAULT_PARSE_CASES = ["مرفوع", "منصوب", "مجرور", "مجزوم"];
+const DEFAULT_PARSE_MARKS = [
+  "الضمة الظاهرة",
+  "الضمة المقدرة",
+  "الفتحة الظاهرة",
+  "الكسرة الظاهرة",
+  "الواو",
+  "الألف",
+  "الياء",
+  "ثبوت النون",
+];
+
+/** Batch parsing is often one target_word + answer_fields; player expects items[]. */
+export function normalizeParsing(payload: Record<string, unknown> | null | undefined): {
+  sentence: string;
+  prompt?: string;
+  items: { word: string; role: string; case: string; mark: string }[];
+  roleChoices: string[];
+  caseChoices: string[];
+  markChoices: string[];
+} | null {
+  if (!payload) return null;
+  const sentence = String(payload.sentence || "").trim();
+  const prompt = String(payload.prompt || payload.instruction || "").trim() || undefined;
+  const fields = (payload.answer_fields as Record<string, unknown> | undefined) || {};
+  const rawItems = (payload.items as unknown[]) || [];
+
+  let items = rawItems
+    .map((it) => {
+      if (!it || typeof it !== "object") return null;
+      const o = it as Record<string, unknown>;
+      const word = String(o.word || o.target_word || o.text || "").trim();
+      const role = String(o.role || o.function || "").trim();
+      const caze = String(o.case || o.i3rab_case || "").trim();
+      const mark = String(o.mark || o.sign || o.ending || "").trim();
+      if (!word || !role) return null;
+      return { word, role, case: caze, mark };
+    })
+    .filter(Boolean) as { word: string; role: string; case: string; mark: string }[];
+
+  if (!items.length) {
+    const word = String(payload.target_word || payload.word || "").trim();
+    const role = String(payload.role || fields.role || "").trim();
+    const caze = String(payload.case || fields.case || "").trim();
+    const mark = String(payload.mark || fields.mark || "").trim();
+    if (word && role) {
+      items = [{ word, role, case: caze, mark }];
+    }
+  }
+  if (!items.length) return null;
+
+  const uniq = (xs: string[]) => Array.from(new Set(xs.filter(Boolean)));
+  const roleChoices = uniq([...items.map((i) => i.role), ...DEFAULT_PARSE_ROLES]);
+  const caseChoices = uniq([...items.map((i) => i.case), ...DEFAULT_PARSE_CASES]);
+  const markChoices = uniq([...items.map((i) => i.mark), ...DEFAULT_PARSE_MARKS]);
+
+  return { sentence, prompt, items, roleChoices, caseChoices, markChoices };
+}
+
+/** Batch classify uses nested groups[{label,items[]}]; player uses flat groups[] + items[{text,answer}]. */
+export function normalizeClassify(payload: Record<string, unknown> | null | undefined): {
+  groups: string[];
+  items: { id: string; text: string; answer: string }[];
+  prompt?: string;
+} | null {
+  if (!payload) return null;
+  const prompt = String(payload.prompt || payload.instruction || "").trim() || undefined;
+  const rawGroups = (payload.groups as unknown[]) || (payload.categories as unknown[]) || [];
+  const flatItems = (payload.items as unknown[]) || [];
+
+  // Nested: [{ label: "اسم", items: ["شجرة", ...] }, ...]
+  const nested =
+    rawGroups.length > 0 &&
+    rawGroups.every((g) => g && typeof g === "object" && !Array.isArray(g));
+
+  if (nested) {
+    const groups: string[] = [];
+    const items: { id: string; text: string; answer: string }[] = [];
+    let n = 0;
+    for (const g of rawGroups) {
+      const o = g as Record<string, unknown>;
+      const label = String(o.label || o.name || o.title || "").trim();
+      if (!label) continue;
+      groups.push(label);
+      const members = (o.items as unknown[]) || (o.words as unknown[]) || [];
+      for (const m of members) {
+        const text =
+          typeof m === "string"
+            ? m.trim()
+            : String((m as Record<string, unknown>)?.text || (m as Record<string, unknown>)?.word || "").trim();
+        if (!text) continue;
+        n += 1;
+        items.push({ id: `c${n}`, text, answer: label });
+      }
+    }
+    if (groups.length && items.length) return { groups, items, prompt };
+  }
+
+  const groups = rawGroups
+    .map((g) => (typeof g === "string" ? g.trim() : String((g as { label?: string })?.label || "").trim()))
+    .filter(Boolean);
+  const items = flatItems
+    .map((it, i) => {
+      if (typeof it === "string") return { id: String(i), text: it.trim(), answer: "" };
+      const o = (it || {}) as Record<string, unknown>;
+      return {
+        id: String(o.id || i),
+        text: String(o.text || o.word || o.label || "").trim(),
+        answer: String(o.answer || o.group || o.category || "").trim(),
+      };
+    })
+    .filter((it) => it.text && it.answer);
+  if (groups.length && items.length) return { groups, items, prompt };
+  return null;
 }
 
 export function buildStorySequence(pages: LessonPage[], images: LessonImage[], cover?: string) {
@@ -269,14 +411,46 @@ export function buildLetterOrderFromStory(pages: LessonPage[]) {
   return { word, letters: splitLetters(word) };
 }
 
+function tokenText(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  if (value && typeof value === "object") {
+    const o = value as Record<string, unknown>;
+    return String(o.text ?? o.label ?? o.letter ?? o.word ?? "").trim();
+  }
+  return "";
+}
+
 export function normalizeLetterOrder(payload: Record<string, unknown> | null | undefined) {
   const word = String(payload?.word || "").trim();
-  const letters = (payload?.letters as string[] | undefined) || (payload?.tokens as string[] | undefined) || [];
-  const answer = (payload?.answer as string[] | undefined) || [];
+  const raw =
+    (payload?.letters as unknown[] | undefined) ||
+    (payload?.tokens as unknown[] | undefined) ||
+    [];
+  const tokenItems = raw.map((t, i) => {
+    if (typeof t === "string") return { id: `t${i + 1}`, text: t.trim() };
+    if (t && typeof t === "object") {
+      const o = t as Record<string, unknown>;
+      return {
+        id: String(o.id ?? `t${i + 1}`),
+        text: tokenText(t),
+      };
+    }
+    return { id: `t${i + 1}`, text: "" };
+  }).filter((t) => t.text);
+  const byId = Object.fromEntries(tokenItems.map((t) => [t.id, t.text]));
+  const correctIds = ((payload?.correct_token_ids as unknown[]) || []).map(String);
+  const answerFromIds = correctIds.map((id) => byId[id]).filter(Boolean);
+  const answerFromPayload = ((payload?.answer as unknown[]) || []).map(tokenText).filter(Boolean);
+  const letters = tokenItems.map((t) => t.text);
+  const answer = answerFromIds.length
+    ? answerFromIds
+    : answerFromPayload.length
+      ? answerFromPayload
+      : letters;
   const target = answer.length ? answer.join("") : word;
   if (!target && !letters.length) return null;
   return {
     word: target || word,
-    letters: letters.length ? letters.map(String) : splitLetters(target || word),
+    letters: letters.length ? letters : splitLetters(target || word),
   };
 }

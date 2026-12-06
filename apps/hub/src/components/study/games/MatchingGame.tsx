@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Layers } from "lucide-react";
 import { toast } from "sonner";
+import { mediaUrl } from "@/lib/api";
 import { FeedbackBanner, KidGameCard, useAutoClearFeedback, useKidSound } from "./KidGameChrome";
 import { saveGameAttempt, shuffle } from "./game-utils";
 
@@ -88,7 +89,7 @@ export function MatchingGame({
               disabled={matched.includes(r.id) || done || !selectedLeft}
               onClick={() => void onPickRight(r.id)}
             >
-              {r.image ? <img src={r.image} alt="" /> : null}
+              {r.image ? <img src={mediaUrl(r.image) || r.image} alt="" /> : null}
               <span>{r.label}</span>
             </button>
           ))}

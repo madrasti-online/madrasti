@@ -98,13 +98,16 @@ export function FillBlanksGame({
 
   return (
     <KidGameCard title={title || "أكمل الفراغ"} eyebrow="سحب الكلمات" icon={<PencilLine />}>
-      <div className="kid-blanks-sentence">
+      <div className="kid-select-hint is-pick-word" role="status">
+        اقرأ السؤال ثم اضغط الكلمة المناسبة للفراغ
+      </div>
+      <div className="kid-blanks-sentence" dir="rtl">
         {parts.map((p, i) =>
           p.type === "text" ? (
             <span key={i}>{p.value}</span>
           ) : (
             <span key={i} className={`kid-blank-slot ${slots[p.blankIndex!] ? "filled" : ""}`}>
-              {slots[p.blankIndex!] || "…"}
+              {slots[p.blankIndex!] || "؟؟؟"}
               {!done && pool[0] ? (
                 <button type="button" className="kid-blank-fill" onClick={() => place(p.blankIndex!, pool[0].id)}>
                   ضع كلمة
@@ -114,7 +117,8 @@ export function FillBlanksGame({
           ),
         )}
       </div>
-      <div className="kid-word-bank">
+      <div className="kid-pick-label">الكلمات — اضغط للاختيار</div>
+      <div className="kid-word-bank kid-word-picks">
         {pool.map((w) => (
           <button
             key={w.id}

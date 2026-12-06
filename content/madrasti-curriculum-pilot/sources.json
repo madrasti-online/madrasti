@@ -1,0 +1,63 @@
+[
+  {
+    "id": "PS2019",
+    "title_ar": "الوثيقة الوطنية لمنهاج اللغة العربية 1–12، فلسطين",
+    "edition": "2019/2020",
+    "url": "https://elearnps.blob.core.windows.net/public/ElearnPs/PalCircDocs/%D9%88%D8%AB%D9%8A%D9%82%D8%A9%20%D8%A7%D9%84%D9%84%D8%BA%D8%A9%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9%20%D9%A1-%D9%A1%D9%A2.pdf",
+    "total_pdf_pages": 170,
+    "reviewed_pages": [
+      1,
+      2,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      58,
+      64,
+      73,
+      103,
+      135
+    ],
+    "review_scope": "selected pages, not exhaustive"
+  },
+  {
+    "id": "LB2026",
+    "title_ar": "المحتوى والأهداف التعليمية والكفايات لمادة اللغة العربية وآدابها، لبنان",
+    "edition": "2026/2027",
+    "url": "https://www.crdp.org/sites/default/files/inline-files/01-Arabic_2026_2027.pdf",
+    "total_pdf_pages": 41,
+    "reviewed_pages": [
+      1,
+      2,
+      3,
+      7,
+      8,
+      9,
+      10,
+      13,
+      19,
+      21,
+      22,
+      28,
+      29,
+      31,
+      36
+    ],
+    "review_scope": "selected pages, not exhaustive"
+  },
+  {
+    "id": "LBWEB",
+    "title_ar": "منهج اللغة العربية وآدابها، المركز التربوي اللبناني",
+    "url": "https://www.crdp.org/en_test_crd/curriculum-content_details/curriculum-arabic-language-and-literature/arabic",
+    "review_scope": "المقدمة والأهداف العامة"
+  }
+]

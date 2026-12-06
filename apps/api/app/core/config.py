@@ -59,6 +59,22 @@ class Settings(BaseSettings):
     frappe_api_key: str | None = None
     frappe_api_secret: str | None = None
 
+    # Quran Foundation (reuse — credentials prefer admin UI / encrypted platform_settings)
+    quran_qf_credentials_key: str | None = None
+    quran_qf_environment: str = "production"  # production | prelive
+    quran_qf_client_id: str | None = None
+    quran_qf_client_secret: str | None = None
+
+    # Self Study — disabled by default; unfinished surfaces stay flagged off
+    self_study_module_enabled: bool = False
+    self_study_public_assessment_enabled: bool = False
+    self_study_paid_checkout_enabled: bool = False
+    self_study_quran_enabled: bool = False
+    self_study_mobile_iap_enabled: bool = False
+    self_study_test_account_emails: str = ""  # comma-separated; empty = any auth user when module on
+    self_study_assessment_session_ttl_hours: int = 48
+    self_study_assessment_rate_limit_per_hour: int = 20
+
     # Interactive Learning (/study) — disabled by default; allowlist only
     study_module_enabled: bool = False
     study_paid_generation_enabled: bool = False
@@ -73,6 +89,13 @@ class Settings(BaseSettings):
     study_recraft_base_url: str = "https://external.api.recraft.ai/v1"
     study_recraft_model: str = "recraftv4_1"
     study_recraft_timeout_seconds: int = 120
+    # xAI Grok image generation (preferred over Recraft for Run 01+ illustrations)
+    study_xai_api_key: str | None = None  # or fall back to XAI_API_KEY via providers
+    study_xai_base_url: str = "https://api.x.ai/v1"
+    study_xai_image_model: str = "grok-imagine-image-2.0"
+    study_xai_timeout_seconds: int = 120
+    study_xai_image_quality: str = "low"  # low | medium | auto
+    study_image_provider: str = "grok"  # grok | recraft
     # Deepgram STT — Nova-3 supports Arabic (`ar`). TTS has no Arabic voice catalog → keep manual uploads.
     study_deepgram_api_key: str | None = None
     study_deepgram_base_url: str = "https://api.deepgram.com"

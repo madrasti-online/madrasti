@@ -247,10 +247,18 @@ export function ReadRecordGame({
         <div className="kid-actions flex flex-wrap justify-center gap-2">
           <button type="button" className="kid-btn" onClick={() => void playReference()} disabled={busy}>
             <Volume2 className="inline-block ms-1" size={16} />
-            استمع
+            استمع إلى القراءة الصحيحة
           </button>
-          <button type="button" className="kid-btn ghost" onClick={() => void playReference()} disabled={busy}>
-            استمع مرة أخرى
+          <button
+            type="button"
+            className="kid-btn ghost"
+            onClick={() => {
+              setPhase("listen");
+              setMessage("اقرأ بنفسك ثم سجّل صوتك.");
+            }}
+            disabled={busy || phase === "done"}
+          >
+            اقرأ بنفسك
           </button>
           {!recording ? (
             <button

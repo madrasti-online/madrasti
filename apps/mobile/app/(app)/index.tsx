@@ -47,6 +47,10 @@ import { LiveClassroomPanel } from "../../src/components/LiveClassroomPanel";
 import { MoreMenu } from "../../src/components/MoreMenu";
 import { AvailabilityEditor } from "../../src/components/AvailabilityEditor";
 import { ProfilePanel } from "../../src/components/ProfilePanel";
+import { TutorCalendar } from "../../src/components/TutorCalendar";
+import { TutorClassesPanel } from "../../src/components/TutorClassesPanel";
+import { TutorCreateClassDrawer } from "../../src/components/TutorCreateClassDrawer";
+import { TutorSessionCards } from "../../src/components/TutorSessionCards";
 import { TeacherTasksPanel } from "../../src/components/TeacherTasksPanel";
 import {
   Avatar,
@@ -59,11 +63,14 @@ import {
   Hero,
   Kpi,
   ListItem,
+  QuickTile,
   Screen,
+  SectionHead,
   Title,
 } from "../../src/components/ui";
 import { useI18n } from "../../src/i18n";
-import { colors } from "../../src/theme/colors";
+import { colors as palette } from "../../src/theme/colors";
+import { useTheme } from "../../src/theme/ThemeContext";
 
 function initials(name: string) {
   return name
@@ -83,6 +90,7 @@ export default function AppHome() {
 
 function AppHomeSession() {
   const { user, role, setRole, availableRoles, teacherKind, logout, refreshUser } = useAuth();
+  const { colors } = useTheme();
   const { t, locale, setLocale } = useI18n();
   /** Only explicit private tutors get freelancer screens — never call tutor APIs for school teachers. */
   const isPrivateTutor = role === "teacher" && teacherKind === "private";
@@ -118,6 +126,7 @@ function AppHomeSession() {
   const [roster, setRoster] = useState<{ student_id: number; full_name: string }[]>([]);
   const [marks, setMarks] = useState<Record<number, "present" | "absent" | "late">>({});
   const [savingLog, setSavingLog] = useState(false);
+  const [tutorCreateOpen, setTutorCreateOpen] = useState(false);
 
   const selectedChild = useMemo(
     () => children.find((c) => c.id === childId) || children[0] || null,
@@ -298,7 +307,12 @@ function AppHomeSession() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <AppHeader unreadCount={unreadCount} onOpenNotifications={() => setDrawer("notifications")} />
+      <AppHeader
+        unreadCount={unreadCount}
+        teacherKind={isPrivateTutor ? "private" : teacherKind}
+        onOpenNotifications={() => setDrawer("notifications")}
+        onOpenProfile={() => setTab("account")}
+      />
 
       <ScrollView
         contentContainerStyle={{ paddingBottom: 120 }}
@@ -315,8 +329,8 @@ function AppHomeSession() {
 
           {tab === "home" && role === "parent" && (
             <View>
-              <Eyebrow>{t("home.greeting")}</Eyebrow>
-              <Title>{user?.full_name?.split(" ")[0] || t("role.parent")}</Title>
+              <Eyebrow>Family dashboard</Eyebrow>
+              <Title>{`Welcome, ${user?.full_name?.split(" ")[0] || t("role.parent")}`}</Title>
 
               {!children.length ? (
                 <Card style={{ marginTop: 14 }}>
@@ -331,12 +345,16 @@ function AppHomeSession() {
                   <Pressable
                     key={c.id}
                     onPress={() => setChildId(c.id)}
-                    style={[styles.childCard, selectedChild?.id === c.id && styles.childCardOn]}
+                    style={[
+                      styles.childCard,
+                      { borderColor: colors.line, backgroundColor: colors.panel },
+                      selectedChild?.id === c.id && { borderColor: colors.brand, borderWidth: 2 },
+                    ]}
                   >
                     <Avatar initials={initials(c.full_name)} tone={c.id % 2 ? "violet" : "brand"} />
                     <View>
-                      <Text style={styles.childName}>{c.full_name.split(" ")[0]}</Text>
-                      <Text style={styles.childSub}>{c.class_name || c.school_name}</Text>
+                      <Text style={[styles.childName, { color: colors.ink }]}>{c.full_name.split(" ")[0]}</Text>
+                      <Text style={[styles.childSub, { color: colors.muted }]}>{c.class_name || c.school_name}</Text>
                     </View>
                   </Pressable>
                 ))}
@@ -448,7 +466,7 @@ function AppHomeSession() {
               </View>
 
               <View style={{ marginTop: 22 }}>
-                <Text style={styles.section}>{t("home.today")}</Text>
+                <SectionHead title={t("home.today")} actionLabel="Children" onAction={() => setTab("children")} />
                 <Card>
                   {homework.slice(0, 3).map((h) => (
                     <ListItem
@@ -462,8 +480,35 @@ function AppHomeSession() {
                 </Card>
               </View>
 
+              <View style={styles.quickGrid}>
+                <QuickTile
+                  title="Progress"
+                  subtitle={selectedChild?.class_name || "Child progress"}
+                  Icon={ChartColumn}
+                  onPress={() => setTab("children")}
+                />
+                <QuickTile
+                  title="Message"
+                  subtitle="Teacher or school office"
+                  Icon={MessageCircle}
+                  onPress={() => setTab("messages")}
+                />
+                <QuickTile
+                  title="Certificates"
+                  subtitle="Documents and files"
+                  Icon={FileText}
+                  onPress={() => setTab("more")}
+                />
+                <QuickTile
+                  title="Payments"
+                  subtitle={unpaid[0] ? unpaid[0].amount_label || `£${unpaid[0].amount_gbp}` : "Invoices"}
+                  Icon={CreditCard}
+                  onPress={() => setTab("payments")}
+                />
+              </View>
+
               <View style={{ marginTop: 22 }}>
-                <Text style={styles.section}>{t("nav.announcements")}</Text>
+                <SectionHead title={t("nav.announcements")} />
                 <Card>
                   {announcements.slice(0, 4).map((a) => (
                     <ListItem key={a.id} title={a.title} subtitle={a.body.slice(0, 90)} />
@@ -476,66 +521,79 @@ function AppHomeSession() {
 
           {tab === "home" && isPrivateTutor && (
             <View>
-              <Eyebrow>{t("home.greeting")}</Eyebrow>
-              <Title>{user?.full_name?.split(" ")[0] || t("profile.kind_private")}</Title>
+              <View style={styles.greetingRow}>
+                <View style={{ flex: 1 }}>
+                  <Eyebrow>Freelance tutor</Eyebrow>
+                  <Title>{`Welcome, ${user?.full_name || t("profile.kind_private")}`}</Title>
+                </View>
+                <Button label="+ Class" onPress={() => setTutorCreateOpen(true)} />
+              </View>
               <View style={{ marginTop: 16 }}>
                 <Hero
                   role="teacher"
-                  eyebrow={t("profile.kind_private")}
-                  title={t("freelancer.profit_title")}
-                  subtitle={`${tutorProfit?.currency || "GBP"} ${tutorProfit?.estimated_total?.toFixed?.(2) ?? "0.00"}`}
+                  privateTutor
+                  eyebrow="Expected this week"
+                  title={`${tutorProfit?.currency || "GBP"} ${Number(tutorProfit?.estimated_total ?? 0).toFixed(2)}`}
+                  subtitle={`${tutorClassCount} classes · ${tutorStudentCount} students booked`}
+                >
+                  <View style={styles.heroActions}>
+                    <Button label="View profit" variant="onHero" onPress={() => setTab("progress")} />
+                    <Button label={t("nav.calendar")} variant="ghostHero" onPress={() => setTab("availability")} />
+                  </View>
+                </Hero>
+              </View>
+              <View style={styles.quickGrid}>
+                <QuickTile
+                  title={t("freelancer.my_classes")}
+                  subtitle={`${tutorClassCount} active`}
+                  Icon={BookOpen}
+                  onPress={() => setTab("classes")}
+                />
+                <QuickTile
+                  title={t("nav.market")}
+                  subtitle={`${tutorSubjectCount || 0} listed`}
+                  Icon={Wallet}
+                  onPress={() => setTab("market")}
                 />
               </View>
-              <View style={styles.kpiGrid}>
-                <View style={styles.kpiCell}>
-                  <Kpi label={t("nav.classes")} value={String(tutorClassCount)} Icon={BookOpen} />
-                </View>
-                <View style={styles.kpiCell}>
-                  <Kpi label={t("home.students")} value={String(tutorStudentCount)} tone="sky" Icon={Users} />
-                </View>
-                <View style={styles.kpiCell}>
-                  <Kpi label={t("profile.subjects")} value={String(tutorSubjectCount)} tone="saffron" Icon={FileText} />
-                </View>
-                <View style={styles.kpiCell}>
-                  <Kpi
-                    label={t("more.profit")}
-                    value={`${tutorProfit?.currency || "GBP"} ${tutorProfit?.estimated_total?.toFixed?.(0) ?? "0"}`}
-                    tone="saffron"
-                    Icon={Wallet}
-                  />
-                </View>
-              </View>
-              <View style={{ marginTop: 16, gap: 10 }}>
-                <Button label={t("nav.classes")} onPress={() => setTab("classes")} />
-                <Button label={t("more.profit")} variant="soft" onPress={() => setTab("progress")} />
-                <Button label={t("more.request_payout")} variant="secondary" onPress={() => setTab("progress")} />
-              </View>
               <View style={{ marginTop: 22 }}>
-                <Text style={styles.section}>{t("nav.messages")}</Text>
-                <Card>
-                  {messages.slice(0, 3).map((m) => (
-                    <ListItem key={m.id} title={m.subject || m.body.slice(0, 40)} subtitle={m.body.slice(0, 80)} />
-                  ))}
-                  {!messages.length ? <Empty text={t("common.empty")} /> : null}
-                </Card>
+                <TutorSessionCards todayOnly refreshKey={liveRefreshKey} />
               </View>
+              <TutorCreateClassDrawer
+                open={tutorCreateOpen}
+                onClose={() => setTutorCreateOpen(false)}
+                onCreated={() => {
+                  setLiveRefreshKey((k) => k + 1);
+                  void load();
+                }}
+              />
             </View>
           )}
 
           {tab === "home" && isSchoolTeacher && (
             <View>
-              <Eyebrow>{t("home.greeting")}</Eyebrow>
-              <Title>{user?.full_name?.split(" ")[0] || t("role.teacher")}</Title>
+              <Eyebrow>Teacher workspace</Eyebrow>
+              <Title>{`Welcome, ${user?.full_name?.split(" ")[0] || t("role.teacher")}`}</Title>
               <View style={{ marginTop: 16 }}>
-                <Hero role="teacher" eyebrow={t("app.teaching_workspace")} title={`${classes.length} classes`} subtitle={`${homework.length} homework items`} />
+                <Hero
+                  role="teacher"
+                  eyebrow="Next class"
+                  title={classes[0]?.name || `${classes.length} classes`}
+                  subtitle={`${classes[0]?.student_count ?? 0} students · ${classes[0]?.room || "—"}`}
+                >
+                  <View style={styles.heroActions}>
+                    <Button label="Take attendance" variant="onHero" onPress={() => setTab("attendance")} />
+                    <Button label="Open class" variant="ghostHero" onPress={() => setTab("classes")} />
+                  </View>
+                </Hero>
               </View>
               <View style={styles.kpiRow}>
                 <Kpi label="Classes" value={String(classes.length)} Icon={BookOpen} />
-                <Kpi label="Homework" value={String(homework.length)} tone="saffron" Icon={FileText} />
+                <Kpi label="To review" value={String(homework.length)} tone="saffron" Icon={FileText} />
                 <Kpi label="Messages" value={String(messages.length)} tone="sky" Icon={MessageCircle} />
               </View>
               <View style={{ marginTop: 22 }}>
-                <Text style={styles.section}>{t("nav.classes")}</Text>
+                <SectionHead title="Today" actionLabel="Full schedule" onAction={() => setTab("classes")} />
                 <Card>
                   {classes.slice(0, 5).map((c) => (
                     <ListItem key={c.id} title={c.name} subtitle={`${c.student_count} students · ${c.room || "—"}`} right={<Chip>{c.status}</Chip>} />
@@ -543,37 +601,49 @@ function AppHomeSession() {
                   {!classes.length ? <Empty text={t("common.empty")} /> : null}
                 </Card>
               </View>
-              <View style={{ marginTop: 22 }}>
-                <Text style={styles.section}>{t("nav.announcements")}</Text>
-                <Card>
-                  {announcements.slice(0, 3).map((a) => (
-                    <ListItem key={a.id} title={a.title} subtitle={a.body.slice(0, 80)} />
-                  ))}
-                  {!announcements.length ? <Empty text={t("common.empty")} /> : null}
-                </Card>
+              <View style={styles.quickGrid}>
+                <QuickTile title="Attendance" subtitle="Log today's class" Icon={CheckSquare} onPress={() => setTab("attendance")} />
+                <QuickTile title="Assign" subtitle="Create homework" Icon={FileText} onPress={() => setTab("homework")} />
+                <QuickTile title="Review" subtitle={`${homework.length} tasks`} Icon={BookOpen} onPress={() => setTab("homework")} />
+                <QuickTile title="Message" subtitle="Class conversations" Icon={MessageCircle} onPress={() => setTab("messages")} />
               </View>
             </View>
           )}
 
           {tab === "home" && role === "student" && (
             <View>
-              <Eyebrow>{t("home.greeting")}</Eyebrow>
-              <Title>{user?.full_name?.split(" ")[0] || t("role.student")}</Title>
+              <Eyebrow>Student</Eyebrow>
+              <Title>{`Hi ${user?.full_name?.split(" ")[0] || t("role.student")}`}</Title>
               <View style={{ marginTop: 16 }}>
-                <Hero role="student" eyebrow={t("app.learning_workspace")} title={t("nav.homework")} subtitle={`${homework.length} assigned`} />
+                <Hero
+                  role="student"
+                  eyebrow="Next lesson"
+                  title={classes[0]?.name || t("nav.classes")}
+                  subtitle={`${homework.length} homework assigned`}
+                >
+                  <View style={styles.heroActions}>
+                    <Button label="Calendar" variant="onHero" onPress={() => setTab("more")} />
+                  </View>
+                </Hero>
               </View>
               <View style={styles.kpiRow}>
-                <Kpi label="Homework" value={String(homework.length)} Icon={FileText} />
-                <Kpi label="Progress" value={String(progress.length)} tone="saffron" Icon={ChartColumn} />
-                <Kpi label="Classes" value={String(classes.length)} tone="sky" Icon={BookOpen} />
+                <Kpi label="Classes" value={String(classes.length)} Icon={BookOpen} />
+                <Kpi label="Homework" value={String(homework.length)} tone="saffron" Icon={FileText} />
+                <Kpi
+                  label="Progress"
+                  value={progress[0]?.percent != null ? `${progress[0].percent}%` : String(progress.length)}
+                  tone="sky"
+                  Icon={ChartColumn}
+                />
               </View>
               <View style={{ marginTop: 22 }}>
+                <SectionHead title="What to do next" actionLabel="All" onAction={() => setTab("homework")} />
                 <Card>
                   {homework.slice(0, 4).map((h) => (
                     <ListItem
                       key={h.id}
                       title={h.title}
-                      subtitle={h.class_name || ""}
+                      subtitle={[h.class_name, h.due_on].filter(Boolean).join(" · ")}
                       right={
                         <Chip tone={h.my_submission?.status === "returned" ? "good" : "amber"}>
                           {h.my_submission?.status || "Open"}
@@ -583,6 +653,12 @@ function AppHomeSession() {
                   ))}
                   {!homework.length ? <Empty text={t("common.empty")} /> : null}
                 </Card>
+              </View>
+              <View style={styles.quickGrid}>
+                <QuickTile title="Homework" subtitle={`${homework.length} open`} Icon={FileText} onPress={() => setTab("homework")} />
+                <QuickTile title="Classes" subtitle={`${classes.length} enrolled`} Icon={BookOpen} onPress={() => setTab("classes")} />
+                <QuickTile title="Progress" subtitle="Results and scores" Icon={ChartColumn} onPress={() => setTab("progress")} />
+                <QuickTile title="Messages" subtitle="School and class" Icon={MessageCircle} onPress={() => setTab("messages")} />
               </View>
             </View>
           )}
@@ -632,7 +708,10 @@ function AppHomeSession() {
             <View>
               <Eyebrow>{t("nav.messages")}</Eyebrow>
               <Title>{t("nav.messages")}</Title>
-              <Card style={{ marginTop: 14 }}>
+              <View style={{ marginTop: 14 }}>
+                <SectionHead title="Inbox" />
+              </View>
+              <Card>
                 {messages.map((m) => (
                   <ListItem key={m.id} title={m.subject || "Message"} subtitle={m.body.slice(0, 80)} />
                 ))}
@@ -661,7 +740,10 @@ function AppHomeSession() {
             <View>
               <Eyebrow>{t("nav.payments")}</Eyebrow>
               <Title>{t("nav.payments")}</Title>
-              <Card style={{ marginTop: 14 }}>
+              <View style={{ marginTop: 14 }}>
+                <SectionHead title="Invoices" />
+              </View>
+              <Card>
                 {invoices.map((inv) => (
                   <ListItem
                     key={inv.id}
@@ -679,13 +761,9 @@ function AppHomeSession() {
             <MoreMenu
               role={role}
               teacherKind={isPrivateTutor ? "private" : teacherKind}
-              childrenList={role === "parent" ? children : undefined}
               onTab={setTab}
-              onChildAction={(id, next) => {
-                setChildId(id);
-                setTab(next);
-              }}
-              onConnect={() => router.push(CONNECT_SCHOOL)}
+              displayName={user?.full_name || ""}
+              onOpenNotifications={() => setDrawer("notifications")}
               onLanguage={() => setLocale(locale === "ar" ? "en" : "ar")}
               onLogout={() => void logout()}
             />
@@ -704,9 +782,10 @@ function AppHomeSession() {
             />
           )}
 
-          {tab === "availability" && (
-            <AvailabilityEditor teacherKind={isPrivateTutor ? "private" : teacherKind} />
-          )}
+          {tab === "availability" && isPrivateTutor ? <TutorCalendar refreshKey={liveRefreshKey} /> : null}
+          {tab === "availability" && !isPrivateTutor ? (
+            <AvailabilityEditor teacherKind={teacherKind} />
+          ) : null}
 
           {tab === "announcements" && (
             <View>
@@ -740,10 +819,23 @@ function AppHomeSession() {
             </View>
           )}
 
-          {tab === "classes" && isPrivateTutor ? (
+          {tab === "classes" && isPrivateTutor ? <TutorClassesPanel /> : null}
+
+          {tab === "market" && isPrivateTutor ? <FreelancerClassesPanel mode="classes" /> : null}
+
+          {tab === "classes" && role === "student" ? (
             <View style={{ gap: 18 }}>
-              <LiveClassroomPanel mode="tutor" refreshKey={liveRefreshKey} embedded />
-              <FreelancerClassesPanel mode="classes" />
+              <LiveClassroomPanel mode="student" refreshKey={liveRefreshKey} embedded />
+              <View>
+                <Eyebrow>{t("nav.classes")}</Eyebrow>
+                <Title>{t("nav.classes")}</Title>
+                <Card style={{ marginTop: 14 }}>
+                  {classes.map((c) => (
+                    <ListItem key={c.id} title={c.name} subtitle={`${c.student_count} students`} right={<Chip>{c.status}</Chip>} />
+                  ))}
+                  {!classes.length ? <Empty text={t("common.empty")} /> : null}
+                </Card>
+              </View>
             </View>
           ) : null}
 
@@ -882,7 +974,10 @@ function AppHomeSession() {
             <View>
               <Eyebrow>{t("nav.progress")}</Eyebrow>
               <Title>{t("nav.progress")}</Title>
-              <Card style={{ marginTop: 14 }}>
+              <View style={{ marginTop: 14 }}>
+                <SectionHead title="Results" />
+              </View>
+              <Card>
                 {progress.map((p) => (
                   <ListItem
                     key={p.id}
@@ -929,40 +1024,43 @@ function AppHomeSession() {
 }
 
 const styles = StyleSheet.create({
-  err: { color: colors.rose, marginBottom: 10, fontSize: 13 },
+  err: { color: palette.rose, marginBottom: 10, fontSize: 13 },
   kpiRow: { flexDirection: "row", gap: 10, marginTop: 14 },
   kpiGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 14 },
   kpiCell: { width: "48%", flexGrow: 1 },
-  section: { fontFamily: "BricolageGrotesque_700Bold", fontSize: 18, color: colors.ink, marginBottom: 10 },
-  bookingBlock: { paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  section: { fontFamily: "BricolageGrotesque_700Bold", fontSize: 18, color: palette.ink, marginBottom: 10 },
+  bookingBlock: { paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.line },
   bookingActions: { flexDirection: "row", gap: 8, paddingHorizontal: 8, paddingBottom: 8 },
   childCard: {
     minWidth: 150,
     padding: 10,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.panel,
+    borderColor: palette.line,
+    backgroundColor: palette.panel,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
   },
-  childCardOn: { borderColor: colors.brand, borderWidth: 2 },
-  childName: { fontSize: 13, fontWeight: "700", color: colors.ink },
-  childSub: { fontSize: 10, color: colors.muted, marginTop: 2 },
+  childCardOn: { borderColor: palette.select, borderWidth: 2 },
+  childName: { fontSize: 13, fontWeight: "700", color: palette.ink },
+  childSub: { fontSize: 10, color: palette.muted, marginTop: 2 },
+  greetingRow: { flexDirection: "row", alignItems: "flex-end", gap: 10 },
+  heroActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
+  quickGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 16 },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-  cardTitle: { fontSize: 14, fontWeight: "700", color: colors.ink },
+  cardTitle: { fontSize: 14, fontWeight: "700", color: palette.ink },
   lang: {
     borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.panel,
+    borderColor: palette.line,
+    backgroundColor: palette.panel,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  langOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  langText: { fontWeight: "700", fontSize: 12, color: colors.ink },
-  langTextOn: { color: colors.onBrand },
-  hwBlock: { borderBottomWidth: 1, borderBottomColor: colors.line, paddingBottom: 10, marginBottom: 6 },
+  langOn: { backgroundColor: palette.select, borderColor: palette.select },
+  langText: { fontWeight: "700", fontSize: 12, color: palette.ink },
+  langTextOn: { color: palette.onSelect },
+  hwBlock: { borderBottomWidth: 1, borderBottomColor: palette.line, paddingBottom: 10, marginBottom: 6 },
   hwActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 4 },
 });

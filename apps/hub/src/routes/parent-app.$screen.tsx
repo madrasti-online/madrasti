@@ -219,10 +219,28 @@ const screens: Record<S, () => ReactNode> = {
   ),
   homework: () => (
     <>
-      <Header title="Homework" sub="Assignments and submissions." back="more" />
+      <Header title="Homework" sub="Assignments and Interactive Learning." back="more" />
       <Body>
-        <Card><Pill tone="warn">Due Friday</Pill><div className="mt-3 font-bold">Arabic reading · pages 24–28</div><p className="text-sm text-muted-foreground">Read aloud and complete vocabulary sheet.</p><button className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-3.5 font-bold text-primary-foreground"><Upload className="h-5 w-5" />Upload homework</button></Card>
-        <Card><Pill>Completed</Pill><div className="mt-3 font-bold">Quran · Al-Mulk 1–18</div><p className="text-sm text-muted-foreground">Teacher checked · Great work</p></Card>
+        <Card>
+          <Pill tone="warn">Interactive Learning</Pill>
+          <div className="mt-3 font-bold">الواجبات التفاعلية</div>
+          <p className="text-sm text-muted-foreground">افتح واجب ابنك/ابنتك وابدأ الدرس من هنا.</p>
+          <a
+            href="/study/homework"
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-3.5 font-bold text-primary-foreground"
+          >
+            فتح الواجبات التفاعلية
+          </a>
+        </Card>
+        <Card>
+          <Pill>Other homework</Pill>
+          <div className="mt-3 font-bold">Arabic reading · pages 24–28</div>
+          <p className="text-sm text-muted-foreground">Read aloud and complete vocabulary sheet.</p>
+          <button type="button" className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-secondary py-3.5 font-bold">
+            <Upload className="h-5 w-5" />
+            Upload homework
+          </button>
+        </Card>
       </Body>
     </>
   ),

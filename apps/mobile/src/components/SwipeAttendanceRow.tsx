@@ -5,7 +5,7 @@ import Swipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
 
-import { colors } from "../theme/colors";
+import { useTheme } from "../theme/ThemeContext";
 import { Avatar } from "./ui";
 
 type Props = {
@@ -27,6 +27,8 @@ function initials(name: string) {
 /** Swipe right → present (green). Swipe left → absent (red). */
 export function SwipeAttendanceRow({ name, status, onPresent, onAbsent }: Props) {
   const ref = useRef<SwipeableMethods>(null);
+  const { colors } = useTheme();
+  const styles = makeStyles(colors);
 
   const left = () => (
     <View style={[styles.action, styles.present]}>
@@ -70,37 +72,39 @@ export function SwipeAttendanceRow({ name, status, onPresent, onAbsent }: Props)
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    backgroundColor: colors.panel,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-  },
-  rowPresent: { backgroundColor: colors.goodSoft },
-  rowAbsent: { backgroundColor: colors.roseSoft },
-  name: { fontSize: 14, fontWeight: "700", color: colors.ink },
-  hint: { fontSize: 10, color: colors.muted, marginTop: 2 },
-  action: { justifyContent: "center", width: 96, paddingHorizontal: 12 },
-  present: { backgroundColor: colors.good },
-  absent: { backgroundColor: colors.rose, alignItems: "flex-end" },
-  actionText: { color: "#fff", fontWeight: "800", fontSize: 12 },
-  chip: {
-    width: 34,
-    height: 34,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.line,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.bg,
-  },
-  chipOnGood: { backgroundColor: colors.good, borderColor: colors.good },
-  chipOnBad: { backgroundColor: colors.rose, borderColor: colors.rose },
-  chipText: { fontWeight: "800", color: colors.ink },
-  chipTextOn: { color: "#fff" },
-});
+function makeStyles(colors: ReturnType<typeof useTheme>["colors"]) {
+  return StyleSheet.create({
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      paddingVertical: 12,
+      paddingHorizontal: 12,
+      backgroundColor: colors.panel,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line,
+    },
+    rowPresent: { backgroundColor: colors.goodSoft },
+    rowAbsent: { backgroundColor: colors.roseSoft },
+    name: { fontSize: 14, fontWeight: "700", color: colors.ink },
+    hint: { fontSize: 10, color: colors.muted, marginTop: 2 },
+    action: { justifyContent: "center", width: 96, paddingHorizontal: 12 },
+    present: { backgroundColor: colors.good },
+    absent: { backgroundColor: colors.rose, alignItems: "flex-end" },
+    actionText: { color: "#fff", fontWeight: "800", fontSize: 12 },
+    chip: {
+      width: 34,
+      height: 34,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.line,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.bg,
+    },
+    chipOnGood: { backgroundColor: colors.good, borderColor: colors.good },
+    chipOnBad: { backgroundColor: colors.rose, borderColor: colors.rose },
+    chipText: { fontWeight: "800", color: colors.ink },
+    chipTextOn: { color: "#fff" },
+  });
+}

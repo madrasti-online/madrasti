@@ -1,0 +1,4855 @@
+{
+  "totals": {
+    "study_lessons": 250,
+    "mad_ar_lessons": 250,
+    "activities": 1261,
+    "curriculum_entries": 1,
+    "by_status": {
+      "approved": 1,
+      "draft": 100,
+      "review": 149
+    },
+    "published_count": 0,
+    "mad_with_audio_flag": 250,
+    "mad_with_prereq_meta": 7
+  },
+  "mad_ar_distribution": {
+    "by_category_id": {
+      "letters": 24,
+      "grammar": 22,
+      "morphology": 20,
+      "spelling": 20,
+      "reading": 20,
+      "stories": 19,
+      "vocabulary": 18,
+      "syntax": 18,
+      "writing": 18,
+      "rhetoric": 18,
+      "literature": 17,
+      "listening": 19,
+      "assessment": 17
+    },
+    "by_age_band": {
+      "4-6": 82,
+      "7-9": 64,
+      "10-12": 43,
+      "13-16": 61
+    },
+    "by_difficulty": {
+      "easy": 75,
+      "medium": 155,
+      "hard": 20
+    },
+    "by_level_id": {
+      "L1": 41,
+      "L2": 41,
+      "L3": 64,
+      "L4": 43,
+      "L5": 39,
+      "L6": 22
+    },
+    "unique_primary_skill_ids": 232
+  },
+  "published_sample": [],
+  "lessons": [
+    {
+      "lesson_id": 17,
+      "external_id": "MAD-AR-0001",
+      "title": "حرف الباء: الشكل والصوت",
+      "status": "approved",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-85aa433bffd3",
+      "objectives_ar": [
+        "يميّز الباء من حروف متشابهة ويحدد موضعها في كلمات مألوفة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 18,
+      "external_id": "MAD-AR-0002",
+      "title": "التاء والثاء: عدد النقاط",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-f96935355110",
+      "objectives_ar": [
+        "يفرّق بين التاء والثاء بصرياً وفي بداية الكلمات."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 19,
+      "external_id": "MAD-AR-0003",
+      "title": "أشكال الجيم والحاء والخاء",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-f96935355110",
+      "objectives_ar": [
+        "يميّز الحروف الثلاثة اعتماداً على موضع النقطة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 20,
+      "external_id": "MAD-AR-0004",
+      "title": "الحركات القصيرة",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-f0a1c6dc4b0d",
+      "objectives_ar": [
+        "يميّز الفتحة والضمة والكسرة ويربطها بالشكل المكتوب."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 21,
+      "external_id": "MAD-AR-0005",
+      "title": "المد بالألف والواو والياء",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-934bb75770ac",
+      "objectives_ar": [
+        "يميّز المد الطويل من الحركة القصيرة في أمثلة مكتوبة ومسموعة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 22,
+      "external_id": "MAD-AR-0006",
+      "title": "السكون والشدة",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "medium",
+      "estimated_minutes": 5,
+      "category_id": "letters",
+      "level_id": "L2",
+      "primary_skill_id": "SK-LETTERS-df1918caa3c9",
+      "objectives_ar": [
+        "يميز السكون والشدة ويختار الشكل الصحيح في الكلمات المعطاة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 23,
+      "external_id": "MAD-AR-0007",
+      "title": "تركيب كلمات من الحروف",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-9bacbbe80752",
+      "objectives_ar": [
+        "يرتب الحروف لتكوين خمس كلمات مألوفة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 24,
+      "external_id": "MAD-AR-0008",
+      "title": "اتصال الحروف في الكلمة",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "medium",
+      "estimated_minutes": 5,
+      "category_id": "letters",
+      "level_id": "L2",
+      "primary_skill_id": "SK-LETTERS-a8cc3dbb0165",
+      "objectives_ar": [
+        "يتعرف على صور الحرف المتصل والمنفصل في كلمات صحيحة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 25,
+      "external_id": "MAD-AR-0009",
+      "title": "الاسم والفعل والحرف في السياق",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L3",
+      "primary_skill_id": "SK-GRAMMAR-c656b9db1994",
+      "objectives_ar": [
+        "يصنّف كلمات في سياق واضح إلى اسم وفعل وحرف."
+      ],
+      "prerequisite_skills_ar": [
+        "قراءة كلمات وجمل بسيطة"
+      ],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 26,
+      "external_id": "MAD-AR-0010",
+      "title": "المفرد والمثنى والجمع",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L3",
+      "primary_skill_id": "SK-GRAMMAR-6485b895444f",
+      "objectives_ar": [
+        "يميّز دلالة العدد في الاسم ويحول بين الصيغ في سياق الرفع."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 27,
+      "external_id": "MAD-AR-0011",
+      "title": "الضمائر وأسماء الإشارة",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L3",
+      "primary_skill_id": "SK-GRAMMAR-560642ac903f",
+      "objectives_ar": [
+        "يوظف الضمير واسم الإشارة المناسبين في جمل محددة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 28,
+      "external_id": "MAD-AR-0012",
+      "title": "المبتدأ والخبر وعلامة الرفع",
+      "status": "review",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L4",
+      "primary_skill_id": "SK-GRAMMAR-05f89e3c1f82",
+      "objectives_ar": [
+        "يحدد المبتدأ والخبر المفردين ويعربهما في جمل اسمية بسيطة."
+      ],
+      "prerequisite_skills_ar": [
+        "أقسام الكلام",
+        "علامة الرفع الأصلية"
+      ],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 29,
+      "external_id": "MAD-AR-0013",
+      "title": "الفاعل والمفعول به",
+      "status": "review",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L4",
+      "primary_skill_id": "SK-GRAMMAR-d0f7592d43b9",
+      "objectives_ar": [
+        "يميز من قام بالفعل وما وقع عليه ويحدد علامة الإعراب في الاسم المفرد."
+      ],
+      "prerequisite_skills_ar": [
+        "الفعل والاسم",
+        "الرفع والنصب"
+      ],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 30,
+      "external_id": "MAD-AR-0014",
+      "title": "نصب المضارع وجزمه",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L5",
+      "primary_skill_id": "SK-GRAMMAR-4ffa8e1ac2af",
+      "objectives_ar": [
+        "يميّز أثر أدوات النصب والجزم في المضارع الصحيح الآخر."
+      ],
+      "prerequisite_skills_ar": [
+        "الفعل المضارع",
+        "علامات الإعراب"
+      ],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 31,
+      "external_id": "MAD-AR-0015",
+      "title": "أزمنة الفعل",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "morphology",
+      "level_id": "L3",
+      "primary_skill_id": "SK-MORPHOLOGY-9f9812117fda",
+      "objectives_ar": [
+        "يميز الماضي والمضارع والأمر من الصيغة والسياق."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 32,
+      "external_id": "MAD-AR-0016",
+      "title": "تصريف الماضي مع الضمائر",
+      "status": "review",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "morphology",
+      "level_id": "L4",
+      "primary_skill_id": "SK-MORPHOLOGY-5eba3d2dbff2",
+      "objectives_ar": [
+        "يصرف الفعل الماضي الصحيح «كتب» مع ضمائر محددة."
+      ],
+      "prerequisite_skills_ar": [
+        "الضمائر"
+      ],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 33,
+      "external_id": "MAD-AR-0017",
+      "title": "اسم الفاعل واسم المفعول من الثلاثي",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "morphology",
+      "level_id": "L5",
+      "primary_skill_id": "SK-MORPHOLOGY-8c96a78a134a",
+      "objectives_ar": [
+        "يصوغ اسم الفاعل والمفعول من أفعال ثلاثية صحيحة ويحدد الدلالة."
+      ],
+      "prerequisite_skills_ar": [
+        "الفعل الثلاثي"
+      ],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 34,
+      "external_id": "MAD-AR-0018",
+      "title": "المجرد والمزيد",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "morphology",
+      "level_id": "L5",
+      "primary_skill_id": "SK-MORPHOLOGY-f3c4beb32d85",
+      "objectives_ar": [
+        "يميز الفعل الثلاثي المجرد من المزيد ويحدد حروف الجذر في أمثلة واضحة."
+      ],
+      "prerequisite_skills_ar": [
+        "الجذر الثلاثي"
+      ],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 35,
+      "external_id": "MAD-AR-0019",
+      "title": "التاء المربوطة والمفتوحة والهاء",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "spelling",
+      "level_id": "L3",
+      "primary_skill_id": "SK-SPELLING-1847a5e3443c",
+      "objectives_ar": [
+        "يختار الرسم النهائي الصحيح للكلمات في سياق يحدد المعنى."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 36,
+      "external_id": "MAD-AR-0020",
+      "title": "اللام الشمسية والقمرية",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "spelling",
+      "level_id": "L3",
+      "primary_skill_id": "SK-SPELLING-b37fc09d76d5",
+      "objectives_ar": [
+        "يصنف كلمات معرفة بأل حسب الحرف اللاحق ويضبط أمثلة مألوفة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 37,
+      "external_id": "MAD-AR-0021",
+      "title": "همزتا الوصل والقطع",
+      "status": "review",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "spelling",
+      "level_id": "L4",
+      "primary_skill_id": "SK-SPELLING-95802f56db2d",
+      "objectives_ar": [
+        "يميز رسم همزتي الوصل والقطع في أمثلة محفوظة وأفعال شائعة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 38,
+      "external_id": "MAD-AR-0022",
+      "title": "علامات الترقيم في الحوار",
+      "status": "review",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "spelling",
+      "level_id": "L4",
+      "primary_skill_id": "SK-SPELLING-43fb89a3a6dc",
+      "objectives_ar": [
+        "يختار علامة الترقيم المناسبة للسؤال والتعجب والوقف والحوار."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 39,
+      "external_id": "MAD-AR-0023",
+      "title": "في المكتبة: المعلومات الصريحة",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "medium",
+      "estimated_minutes": 5,
+      "category_id": "reading",
+      "level_id": "L2",
+      "primary_skill_id": "SK-READING-61eb8489b24e",
+      "objectives_ar": [
+        "يسترجع المكان والشخصيات والتفاصيل المباشرة من نص قصير."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 40,
+      "external_id": "MAD-AR-0024",
+      "title": "نبات الشرفة: السبب والنتيجة",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "reading",
+      "level_id": "L3",
+      "primary_skill_id": "SK-READING-1e7bd5d694d0",
+      "objectives_ar": [
+        "يستخرج سبباً ونتيجة ويفسر قرار الشخصية بدليل من النص."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 41,
+      "external_id": "MAD-AR-0025",
+      "title": "ركن تبادل الكتب: الفكرة والحجة",
+      "status": "review",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "reading",
+      "level_id": "L4",
+      "primary_skill_id": "SK-READING-9112d3967d68",
+      "objectives_ar": [
+        "يحدد الفكرة الرئيسة ويميز الحجج والمقترحات في نص قصير."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 42,
+      "external_id": "MAD-AR-0026",
+      "title": "الوصول الرقمي إلى المعرفة: قراءة نقدية",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "hard",
+      "estimated_minutes": 10,
+      "category_id": "reading",
+      "level_id": "L6",
+      "primary_skill_id": "SK-READING-6115e65c5293",
+      "objectives_ar": [
+        "يميز الادعاء عن الدليل ويقترح مؤشراً قابلاً للقياس لتقييم مبادرة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 43,
+      "external_id": "MAD-AR-0027",
+      "title": "رحلة إلى الحديقة",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "medium",
+      "estimated_minutes": 5,
+      "category_id": "stories",
+      "level_id": "L2",
+      "primary_skill_id": "SK-STORIES-39bf61431992",
+      "objectives_ar": [
+        "يرتب أحداث القصة ويحدد الشخصية والمكان وسلوكاً إيجابياً."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 44,
+      "external_id": "MAD-AR-0028",
+      "title": "الدفتر المنسي",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "stories",
+      "level_id": "L3",
+      "primary_skill_id": "SK-STORIES-bb3690c0989f",
+      "objectives_ar": [
+        "يحدد المشكلة والحل ويستنتج قيمة الصدق والاستعداد."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 45,
+      "external_id": "MAD-AR-0029",
+      "title": "الجسر الورقي",
+      "status": "review",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "stories",
+      "level_id": "L4",
+      "primary_skill_id": "SK-STORIES-b5b0b51680b9",
+      "objectives_ar": [
+        "يحلل عناصر السرد وتحول موقف الشخصية من المشكلة إلى الحل."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 46,
+      "external_id": "MAD-AR-0030",
+      "title": "حيّ الذكريات",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "hard",
+      "estimated_minutes": 10,
+      "category_id": "stories",
+      "level_id": "L6",
+      "primary_skill_id": "SK-STORIES-2c9a9cda1529",
+      "objectives_ar": [
+        "يحدد الراوي ويحاور دلالة المكان والتحول النفسي بالاستناد إلى قرائن."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 47,
+      "external_id": "MAD-AR-0031",
+      "title": "أشياء في المدرسة",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "vocabulary",
+      "level_id": "L1",
+      "primary_skill_id": "SK-VOCABULARY-1af81e319aad",
+      "objectives_ar": [
+        "يربط خمس كلمات بأشياء صفية مألوفة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 48,
+      "external_id": "MAD-AR-0032",
+      "title": "المرادفات والأضداد في السياق",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "vocabulary",
+      "level_id": "L3",
+      "primary_skill_id": "SK-VOCABULARY-6d42617ccc65",
+      "objectives_ar": [
+        "يميز معنى المفردة بحسب السياق ويختار مرادفاً أو ضداً ملائماً."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 49,
+      "external_id": "MAD-AR-0033",
+      "title": "المعنى بحسب السياق",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "vocabulary",
+      "level_id": "L5",
+      "primary_skill_id": "SK-VOCABULARY-d38804a97707",
+      "objectives_ar": [
+        "يستنتج معنى لفظ متعدد الدلالة من قرائن الجملة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 50,
+      "external_id": "MAD-AR-0034",
+      "title": "بناء جملة من كلمات",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "syntax",
+      "level_id": "L2",
+      "primary_skill_id": "SK-SYNTAX-bc3c4bfb10ea",
+      "objectives_ar": [
+        "يرتب كلمات محددة ليكوّن جملاً تامة وفق البداية المعطاة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 51,
+      "external_id": "MAD-AR-0035",
+      "title": "أدوات الاستفهام",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "syntax",
+      "level_id": "L3",
+      "primary_skill_id": "SK-SYNTAX-0c4463df4818",
+      "objectives_ar": [
+        "يختار أداة الاستفهام بحسب المعلومة المطلوبة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 52,
+      "external_id": "MAD-AR-0036",
+      "title": "الروابط بين الجمل",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "syntax",
+      "level_id": "L5",
+      "primary_skill_id": "SK-SYNTAX-739de2774622",
+      "objectives_ar": [
+        "يوظف أدوات الربط المناسبة لإظهار السبب والنتيجة والاستدراك والتتابع."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 53,
+      "external_id": "MAD-AR-0037",
+      "title": "أصف ما أراه",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "medium",
+      "estimated_minutes": 5,
+      "category_id": "writing",
+      "level_id": "L2",
+      "primary_skill_id": "SK-WRITING-d4543759fc29",
+      "objectives_ar": [
+        "يكتب جملة مفيدة تصف عنصراً وفعلاً أو صفة من مشهد واضح."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 54,
+      "external_id": "MAD-AR-0038",
+      "title": "رسالة طلب إلى المكتبة",
+      "status": "review",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "writing",
+      "level_id": "L4",
+      "primary_skill_id": "SK-WRITING-adbe95f9a0d5",
+      "objectives_ar": [
+        "ينظم رسالة طلب قصيرة تحتوي التحية والموضوع والطلب والخاتمة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 55,
+      "external_id": "MAD-AR-0039",
+      "title": "فقرة حجاجية عن التعلم الرقمي",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "hard",
+      "estimated_minutes": 10,
+      "category_id": "writing",
+      "level_id": "L6",
+      "primary_skill_id": "SK-WRITING-f79361d97b09",
+      "objectives_ar": [
+        "يبني حجة واضحة ويدعمها بمثال ويناقش اعتراضاً دون اختلاق بيانات."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 56,
+      "external_id": "MAD-AR-0040",
+      "title": "التشبيه وأركانه",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "rhetoric",
+      "level_id": "L5",
+      "primary_skill_id": "SK-RHETORIC-2cf7d73d7e07",
+      "objectives_ar": [
+        "يحدد المشبه والمشبه به والأداة ووجه الشبه حين يكون مصرحاً به."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 57,
+      "external_id": "MAD-AR-0041",
+      "title": "الحقيقة والمجاز والاستعارة",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "hard",
+      "estimated_minutes": 10,
+      "category_id": "rhetoric",
+      "level_id": "L6",
+      "primary_skill_id": "SK-RHETORIC-a68a82fce5e5",
+      "objectives_ar": [
+        "يفرق بين التعبير الحقيقي والاستعارة التصريحية أو المكنية في أمثلة واضحة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 58,
+      "external_id": "MAD-AR-0042",
+      "title": "الخبر والإنشاء",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "rhetoric",
+      "level_id": "L6",
+      "primary_skill_id": "SK-RHETORIC-8c52af843297",
+      "objectives_ar": [
+        "يميز الخبر والإنشاء ويبين نوع الإنشاء وغرضه المباشر."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 59,
+      "external_id": "MAD-AR-0043",
+      "title": "أثر المكان في النص الأدبي",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "hard",
+      "estimated_minutes": 10,
+      "category_id": "literature",
+      "level_id": "L6",
+      "primary_skill_id": "SK-LITERATURE-6ae95e66ad17",
+      "objectives_ar": [
+        "يقارن تمثيل المكان في مقطعين أصليين ويفسر الدلالة الوجدانية."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 60,
+      "external_id": "MAD-AR-0044",
+      "title": "الفنون الأدبية: السرد والوصف والحوار",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "literature",
+      "level_id": "L6",
+      "primary_skill_id": "SK-LITERATURE-fd67bbce43fe",
+      "objectives_ar": [
+        "يميز مؤشرات السرد والوصف والحوار في مقاطع أصلية قصيرة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 61,
+      "external_id": "MAD-AR-0045",
+      "title": "أستمع إلى تفاصيل زيارة السوق",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "medium",
+      "estimated_minutes": 5,
+      "category_id": "listening",
+      "level_id": "L2",
+      "primary_skill_id": "SK-LISTENING-ae3df6194fcd",
+      "objectives_ar": [
+        "يستخرج خمس معلومات صريحة من تسجيل فصيح دون عرض النص قبل الإجابة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 62,
+      "external_id": "MAD-AR-0046",
+      "title": "أسمع الحركة وأختارها",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "listening",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LISTENING-0d44eb878ca3",
+      "objectives_ar": [
+        "يميز الحركة القصيرة المسموعة للحرف في خمس محاولات."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 63,
+      "external_id": "MAD-AR-0047",
+      "title": "إملاء صوتي: التاء وأل التعريف",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "listening",
+      "level_id": "L3",
+      "primary_skill_id": "SK-LISTENING-fc5edd95a1cd",
+      "objectives_ar": [
+        "يكتب خمس كلمات مسموعة مع الحفاظ على الحروف والهمزات المطلوبة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 64,
+      "external_id": "MAD-AR-0048",
+      "title": "أقرأ وأسجل: جمل قصيرة",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "listening",
+      "level_id": "L3",
+      "primary_skill_id": "SK-LISTENING-a774d8d4c9d5",
+      "objectives_ar": [
+        "يقرأ جملاً بالفصحى ويسجل محاولاته ليقيّم المعلم وضوح الكلمات والحركات."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 65,
+      "external_id": "MAD-AR-0049",
+      "title": "مراجعة الحروف والكلمات والجمل",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "medium",
+      "estimated_minutes": 5,
+      "category_id": "assessment",
+      "level_id": "L2",
+      "primary_skill_id": "SK-ASSESSMENT-e263e72cbb94",
+      "objectives_ar": [
+        "يطبق مهارات تمييز الحروف والحركات وترتيب كلمات واختيار مفردات في خمسة بنود."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 66,
+      "external_id": "MAD-AR-0050",
+      "title": "مراجعة القواعد والإملاء",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "assessment",
+      "level_id": "L5",
+      "primary_skill_id": "SK-ASSESSMENT-6eccd3925f9f",
+      "objectives_ar": [
+        "يطبق تمييز الجملة والإعراب والتصريف والهمزة في خمسة بنود."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 67,
+      "external_id": "MAD-AR-0051",
+      "title": "الألف: التدريب على الكتابة والموضع",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-044efbbcbd93",
+      "objectives_ar": [
+        "يرسم حرف الألف (ا) ويحدده في مواضع مناسبة للكلمة، مع سماع نموذج اسمه وصوته حين ينطبق ذلك."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 68,
+      "external_id": "MAD-AR-0052",
+      "title": "أقسام الكلام في جمل قصيرة — تحديد الوظيفة",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L2",
+      "primary_skill_id": "SK-GRAMMAR-b201d9e90902",
+      "objectives_ar": [
+        "يحدد المفهوم أو الوظيفة النحوية في جمل ذات سياق واضح في موضوع أقسام الكلام في جمل قصيرة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 69,
+      "external_id": "MAD-AR-0053",
+      "title": "الفعل الماضي الصحيح — تمييز الصيغة",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "morphology",
+      "level_id": "L3",
+      "primary_skill_id": "SK-MORPHOLOGY-cb0c18ea67fa",
+      "objectives_ar": [
+        "يميز الصيغة الصرفية المستهدفة في أمثلة واضحة في موضوع الفعل الماضي الصحيح."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 70,
+      "external_id": "MAD-AR-0054",
+      "title": "التاء المربوطة في الأسماء — اختيار الرسم الصحيح",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "spelling",
+      "level_id": "L2",
+      "primary_skill_id": "SK-SPELLING-8388808bf1e5",
+      "objectives_ar": [
+        "يميز الرسم الإملائي الصحيح بين بدائل في موضوع التاء المربوطة في الأسماء."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 71,
+      "external_id": "MAD-AR-0055",
+      "title": "قراءة بطاقة تعريف — فهم مباشر",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "reading",
+      "level_id": "L2",
+      "primary_skill_id": "SK-READING-35a4612db242",
+      "objectives_ar": [
+        "يستخرج معلومات صريحة من نص أصلي مناسب للمستوى في موضوع قراءة بطاقة تعريف."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 72,
+      "external_id": "MAD-AR-0056",
+      "title": "قصة مصورة: صندوق الألوان — قصة وفهم",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "stories",
+      "level_id": "L1",
+      "primary_skill_id": "SK-STORIES-713a2bf185cf",
+      "objectives_ar": [
+        "يقرأ قصة أصلية ويجيب عن أسئلة الشخصيات والمكان والأحداث في موضوع قصة مصورة: صندوق الألوان."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 73,
+      "external_id": "MAD-AR-0057",
+      "title": "أفراد الأسرة — تمييز المعنى",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "vocabulary",
+      "level_id": "L1",
+      "primary_skill_id": "SK-VOCABULARY-31c5010ea299",
+      "objectives_ar": [
+        "يحدد معنى المفردة في سياق مناسب في موضوع أفراد الأسرة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 74,
+      "external_id": "MAD-AR-0058",
+      "title": "تكوين عبارة بسيطة — اختيار التركيب",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "syntax",
+      "level_id": "L1",
+      "primary_skill_id": "SK-SYNTAX-b0a9ce8ce91c",
+      "objectives_ar": [
+        "يميز التركيب الملائم للمعنى المحدد في موضوع تكوين عبارة بسيطة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 75,
+      "external_id": "MAD-AR-0059",
+      "title": "جملة تعريف بالنفس — تخطيط وتنظيم",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "writing",
+      "level_id": "L2",
+      "primary_skill_id": "SK-WRITING-bb468278412c",
+      "objectives_ar": [
+        "ينظم الأفكار أو العناصر اللازمة للنمط الكتابي في موضوع جملة تعريف بالنفس."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 76,
+      "external_id": "MAD-AR-0060",
+      "title": "الحقيقة والمجاز — اكتشاف الأسلوب",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "rhetoric",
+      "level_id": "L5",
+      "primary_skill_id": "SK-RHETORIC-a68a82fce5e5",
+      "objectives_ar": [
+        "يميز الصورة أو الأسلوب البلاغي في مثال واضح في موضوع الحقيقة والمجاز."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 77,
+      "external_id": "MAD-AR-0061",
+      "title": "النثر والشعر — تمييز السمات",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "literature",
+      "level_id": "L5",
+      "primary_skill_id": "SK-LITERATURE-e2038297e912",
+      "objectives_ar": [
+        "يحدد سمة أدبية أو عروضية مستهدفة في مثال موثق أو أصلي في موضوع النثر والشعر."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 78,
+      "external_id": "MAD-AR-0062",
+      "title": "تمييز أسماء الحروف المسموعة — استماع وفهم",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "listening",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LISTENING-d2fb4273008f",
+      "objectives_ar": [
+        "يستخرج أو يميز العنصر المسموع من تسجيل بشري معتمد في موضوع تمييز أسماء الحروف المسموعة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 79,
+      "external_id": "MAD-AR-0063",
+      "title": "تقييم أشكال الحروف — تقييم مركب",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "assessment",
+      "level_id": "L1",
+      "primary_skill_id": "SK-ASSESSMENT-86f13bc30cb5",
+      "objectives_ar": [
+        "يطبق مجموعة المهارات الموثقة في بنود جديدة دون عرض الحلول قبل التسليم في موضوع تقييم أشكال الحروف."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 80,
+      "external_id": "MAD-AR-0064",
+      "title": "الباء: التدريب على الكتابة والموضع",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-044efbbcbd93",
+      "objectives_ar": [
+        "يرسم حرف الباء (ب) ويحدده في مواضع مناسبة للكلمة، مع سماع نموذج اسمه وصوته حين ينطبق ذلك."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 81,
+      "external_id": "MAD-AR-0065",
+      "title": "المذكر والمؤنث في الأسماء — تحديد الوظيفة",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L2",
+      "primary_skill_id": "SK-GRAMMAR-5647d307a172",
+      "objectives_ar": [
+        "يحدد المفهوم أو الوظيفة النحوية في جمل ذات سياق واضح في موضوع المذكر والمؤنث في الأسماء."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 82,
+      "external_id": "MAD-AR-0066",
+      "title": "الفعل المضارع الصحيح — تمييز الصيغة",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "morphology",
+      "level_id": "L3",
+      "primary_skill_id": "SK-MORPHOLOGY-638030704e34",
+      "objectives_ar": [
+        "يميز الصيغة الصرفية المستهدفة في أمثلة واضحة في موضوع الفعل المضارع الصحيح."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 83,
+      "external_id": "MAD-AR-0067",
+      "title": "التاء المفتوحة في الأسماء والأفعال — اختيار الرسم الصحيح",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "spelling",
+      "level_id": "L2",
+      "primary_skill_id": "SK-SPELLING-86e2f50da359",
+      "objectives_ar": [
+        "يميز الرسم الإملائي الصحيح بين بدائل في موضوع التاء المفتوحة في الأسماء والأفعال."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 84,
+      "external_id": "MAD-AR-0068",
+      "title": "قراءة جمل عن الأسرة — فهم مباشر",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "reading",
+      "level_id": "L2",
+      "primary_skill_id": "SK-READING-a1b07da176d0",
+      "objectives_ar": [
+        "يستخرج معلومات صريحة من نص أصلي مناسب للمستوى في موضوع قراءة جمل عن الأسرة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 85,
+      "external_id": "MAD-AR-0069",
+      "title": "قصة مصورة: القطة والكرة — قصة وفهم",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "stories",
+      "level_id": "L1",
+      "primary_skill_id": "SK-STORIES-4080f9ca7cd9",
+      "objectives_ar": [
+        "يقرأ قصة أصلية ويجيب عن أسئلة الشخصيات والمكان والأحداث في موضوع قصة مصورة: القطة والكرة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 86,
+      "external_id": "MAD-AR-0070",
+      "title": "أجزاء الجسم — تمييز المعنى",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "vocabulary",
+      "level_id": "L1",
+      "primary_skill_id": "SK-VOCABULARY-5a606626e2cd",
+      "objectives_ar": [
+        "يحدد معنى المفردة في سياق مناسب في موضوع أجزاء الجسم."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 87,
+      "external_id": "MAD-AR-0071",
+      "title": "المطابقة بين الاسم والصفة — اختيار التركيب",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "syntax",
+      "level_id": "L2",
+      "primary_skill_id": "SK-SYNTAX-26d42436909d",
+      "objectives_ar": [
+        "يميز التركيب الملائم للمعنى المحدد في موضوع المطابقة بين الاسم والصفة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 88,
+      "external_id": "MAD-AR-0072",
+      "title": "وصف شيء مألوف — تخطيط وتنظيم",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "writing",
+      "level_id": "L2",
+      "primary_skill_id": "SK-WRITING-47c2596036b6",
+      "objectives_ar": [
+        "ينظم الأفكار أو العناصر اللازمة للنمط الكتابي في موضوع وصف شيء مألوف."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 89,
+      "external_id": "MAD-AR-0073",
+      "title": "التشبيه التام — اكتشاف الأسلوب",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "rhetoric",
+      "level_id": "L5",
+      "primary_skill_id": "SK-RHETORIC-702ece58ced8",
+      "objectives_ar": [
+        "يميز الصورة أو الأسلوب البلاغي في مثال واضح في موضوع التشبيه التام."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 90,
+      "external_id": "MAD-AR-0074",
+      "title": "السرد والوصف والحوار في الأدب — تمييز السمات",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "literature",
+      "level_id": "L5",
+      "primary_skill_id": "SK-LITERATURE-ae2b2d0c3d74",
+      "objectives_ar": [
+        "يحدد سمة أدبية أو عروضية مستهدفة في مثال موثق أو أصلي في موضوع السرد والوصف والحوار في الأدب."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 91,
+      "external_id": "MAD-AR-0075",
+      "title": "تمييز الحروف المتقاربة سمعياً — استماع وفهم",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "listening",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LISTENING-7ff4186be178",
+      "objectives_ar": [
+        "يستخرج أو يميز العنصر المسموع من تسجيل بشري معتمد في موضوع تمييز الحروف المتقاربة سمعياً."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 92,
+      "external_id": "MAD-AR-0076",
+      "title": "تقييم الحركات والمقاطع — تقييم مركب",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "assessment",
+      "level_id": "L1",
+      "primary_skill_id": "SK-ASSESSMENT-56565a391de1",
+      "objectives_ar": [
+        "يطبق مجموعة المهارات الموثقة في بنود جديدة دون عرض الحلول قبل التسليم في موضوع تقييم الحركات والمقاطع."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 93,
+      "external_id": "MAD-AR-0077",
+      "title": "التاء: التدريب على الكتابة والموضع",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-044efbbcbd93",
+      "objectives_ar": [
+        "يرسم حرف التاء (ت) ويحدده في مواضع مناسبة للكلمة، مع سماع نموذج اسمه وصوته حين ينطبق ذلك."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 94,
+      "external_id": "MAD-AR-0078",
+      "title": "المفرد والمثنى في السياق — تحديد الوظيفة",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L3",
+      "primary_skill_id": "SK-GRAMMAR-8e37daee0b58",
+      "objectives_ar": [
+        "يحدد المفهوم أو الوظيفة النحوية في جمل ذات سياق واضح في موضوع المفرد والمثنى في السياق."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 95,
+      "external_id": "MAD-AR-0079",
+      "title": "فعل الأمر — تمييز الصيغة",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "morphology",
+      "level_id": "L3",
+      "primary_skill_id": "SK-MORPHOLOGY-45aeb1a0d26b",
+      "objectives_ar": [
+        "يميز الصيغة الصرفية المستهدفة في أمثلة واضحة في موضوع فعل الأمر."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 96,
+      "external_id": "MAD-AR-0080",
+      "title": "الهاء والتاء في آخر الكلمة — اختيار الرسم الصحيح",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "spelling",
+      "level_id": "L3",
+      "primary_skill_id": "SK-SPELLING-9b94a149d74b",
+      "objectives_ar": [
+        "يميز الرسم الإملائي الصحيح بين بدائل في موضوع الهاء والتاء في آخر الكلمة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 97,
+      "external_id": "MAD-AR-0081",
+      "title": "قراءة تعليمات لعبة — فهم مباشر",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "reading",
+      "level_id": "L2",
+      "primary_skill_id": "SK-READING-1c082595efaf",
+      "objectives_ar": [
+        "يستخرج معلومات صريحة من نص أصلي مناسب للمستوى في موضوع قراءة تعليمات لعبة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 98,
+      "external_id": "MAD-AR-0082",
+      "title": "قصة: يوم في المدرسة — قصة وفهم",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "stories",
+      "level_id": "L2",
+      "primary_skill_id": "SK-STORIES-3981ad4d95e5",
+      "objectives_ar": [
+        "يقرأ قصة أصلية ويجيب عن أسئلة الشخصيات والمكان والأحداث في موضوع قصة: يوم في المدرسة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 99,
+      "external_id": "MAD-AR-0083",
+      "title": "الألوان والأشكال — تمييز المعنى",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "vocabulary",
+      "level_id": "L1",
+      "primary_skill_id": "SK-VOCABULARY-dcf3d9205c88",
+      "objectives_ar": [
+        "يحدد معنى المفردة في سياق مناسب في موضوع الألوان والأشكال."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 100,
+      "external_id": "MAD-AR-0084",
+      "title": "الإشارة إلى الأشياء — اختيار التركيب",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "syntax",
+      "level_id": "L2",
+      "primary_skill_id": "SK-SYNTAX-b68378e17c97",
+      "objectives_ar": [
+        "يميز التركيب الملائم للمعنى المحدد في موضوع الإشارة إلى الأشياء."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 101,
+      "external_id": "MAD-AR-0085",
+      "title": "بطاقة تهنئة — تخطيط وتنظيم",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "writing",
+      "level_id": "L2",
+      "primary_skill_id": "SK-WRITING-53f949f6b80e",
+      "objectives_ar": [
+        "ينظم الأفكار أو العناصر اللازمة للنمط الكتابي في موضوع بطاقة تهنئة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 102,
+      "external_id": "MAD-AR-0086",
+      "title": "التشبيه البليغ — اكتشاف الأسلوب",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "rhetoric",
+      "level_id": "L5",
+      "primary_skill_id": "SK-RHETORIC-b4cada5d6d6f",
+      "objectives_ar": [
+        "يميز الصورة أو الأسلوب البلاغي في مثال واضح في موضوع التشبيه البليغ."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 103,
+      "external_id": "MAD-AR-0087",
+      "title": "الغرض الشعري — تمييز السمات",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "literature",
+      "level_id": "L5",
+      "primary_skill_id": "SK-LITERATURE-7ae54bc13934",
+      "objectives_ar": [
+        "يحدد سمة أدبية أو عروضية مستهدفة في مثال موثق أو أصلي في موضوع الغرض الشعري."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 104,
+      "external_id": "MAD-AR-0088",
+      "title": "الحركات القصيرة المسموعة — استماع وفهم",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "listening",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LISTENING-d34759bbbf34",
+      "objectives_ar": [
+        "يستخرج أو يميز العنصر المسموع من تسجيل بشري معتمد في موضوع الحركات القصيرة المسموعة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 105,
+      "external_id": "MAD-AR-0089",
+      "title": "تقييم المفردات الأساسية — تقييم مركب",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "assessment",
+      "level_id": "L1",
+      "primary_skill_id": "SK-ASSESSMENT-6133552cf32b",
+      "objectives_ar": [
+        "يطبق مجموعة المهارات الموثقة في بنود جديدة دون عرض الحلول قبل التسليم في موضوع تقييم المفردات الأساسية."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 106,
+      "external_id": "MAD-AR-0090",
+      "title": "الثاء: التدريب على الكتابة والموضع",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-044efbbcbd93",
+      "objectives_ar": [
+        "يرسم حرف الثاء (ث) ويحدده في مواضع مناسبة للكلمة، مع سماع نموذج اسمه وصوته حين ينطبق ذلك."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 107,
+      "external_id": "MAD-AR-0091",
+      "title": "جمع المذكر السالم — تحديد الوظيفة",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L3",
+      "primary_skill_id": "SK-GRAMMAR-f63683595ebb",
+      "objectives_ar": [
+        "يحدد المفهوم أو الوظيفة النحوية في جمل ذات سياق واضح في موضوع جمع المذكر السالم."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 108,
+      "external_id": "MAD-AR-0092",
+      "title": "التصريف مع ضمائر المتكلم — تمييز الصيغة",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "morphology",
+      "level_id": "L3",
+      "primary_skill_id": "SK-MORPHOLOGY-f591effbc541",
+      "objectives_ar": [
+        "يميز الصيغة الصرفية المستهدفة في أمثلة واضحة في موضوع التصريف مع ضمائر المتكلم."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 109,
+      "external_id": "MAD-AR-0093",
+      "title": "اللام الشمسية والقمرية — اختيار الرسم الصحيح",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "spelling",
+      "level_id": "L3",
+      "primary_skill_id": "SK-SPELLING-0340dbde16f9",
+      "objectives_ar": [
+        "يميز الرسم الإملائي الصحيح بين بدائل في موضوع اللام الشمسية والقمرية."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 110,
+      "external_id": "MAD-AR-0094",
+      "title": "قراءة إعلان مدرسي بسيط — فهم مباشر",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "reading",
+      "level_id": "L2",
+      "primary_skill_id": "SK-READING-988fb2a1b168",
+      "objectives_ar": [
+        "يستخرج معلومات صريحة من نص أصلي مناسب للمستوى في موضوع قراءة إعلان مدرسي بسيط."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 111,
+      "external_id": "MAD-AR-0095",
+      "title": "قصة: زيارة الجدة — قصة وفهم",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "stories",
+      "level_id": "L2",
+      "primary_skill_id": "SK-STORIES-d04a65e17856",
+      "objectives_ar": [
+        "يقرأ قصة أصلية ويجيب عن أسئلة الشخصيات والمكان والأحداث في موضوع قصة: زيارة الجدة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 112,
+      "external_id": "MAD-AR-0096",
+      "title": "الأعداد في مواقف يومية — تمييز المعنى",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "vocabulary",
+      "level_id": "L1",
+      "primary_skill_id": "SK-VOCABULARY-c53d20d834cf",
+      "objectives_ar": [
+        "يحدد معنى المفردة في سياق مناسب في موضوع الأعداد في مواقف يومية."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 113,
+      "external_id": "MAD-AR-0097",
+      "title": "ترتيب الكلمات مع بداية محددة — اختيار التركيب",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "syntax",
+      "level_id": "L2",
+      "primary_skill_id": "SK-SYNTAX-2a104e9d01fe",
+      "objectives_ar": [
+        "يميز التركيب الملائم للمعنى المحدد في موضوع ترتيب الكلمات مع بداية محددة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 114,
+      "external_id": "MAD-AR-0098",
+      "title": "فقرة عن يوم دراسي — تخطيط وتنظيم",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "writing",
+      "level_id": "L3",
+      "primary_skill_id": "SK-WRITING-2e5bee42884e",
+      "objectives_ar": [
+        "ينظم الأفكار أو العناصر اللازمة للنمط الكتابي في موضوع فقرة عن يوم دراسي."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 115,
+      "external_id": "MAD-AR-0099",
+      "title": "التشبيه التمثيلي — اكتشاف الأسلوب",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "rhetoric",
+      "level_id": "L5",
+      "primary_skill_id": "SK-RHETORIC-ab4e4310de45",
+      "objectives_ar": [
+        "يميز الصورة أو الأسلوب البلاغي في مثال واضح في موضوع التشبيه التمثيلي."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 116,
+      "external_id": "MAD-AR-0100",
+      "title": "القصيدة العمودية وبنية البيت — تمييز السمات",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "literature",
+      "level_id": "L5",
+      "primary_skill_id": "SK-LITERATURE-128f97fb0f39",
+      "objectives_ar": [
+        "يحدد سمة أدبية أو عروضية مستهدفة في مثال موثق أو أصلي في موضوع القصيدة العمودية وبنية البيت."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 117,
+      "external_id": "MAD-AR-0101",
+      "title": "المدود المسموعة — استماع وفهم",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "listening",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LISTENING-35acbc9186e7",
+      "objectives_ar": [
+        "يستخرج أو يميز العنصر المسموع من تسجيل بشري معتمد في موضوع المدود المسموعة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 118,
+      "external_id": "MAD-AR-0102",
+      "title": "تقييم القراءة المبكرة — تقييم مركب",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "assessment",
+      "level_id": "L2",
+      "primary_skill_id": "SK-ASSESSMENT-035fc2c0952d",
+      "objectives_ar": [
+        "يطبق مجموعة المهارات الموثقة في بنود جديدة دون عرض الحلول قبل التسليم في موضوع تقييم القراءة المبكرة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 119,
+      "external_id": "MAD-AR-0103",
+      "title": "الجيم: التدريب على الكتابة والموضع",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-044efbbcbd93",
+      "objectives_ar": [
+        "يرسم حرف الجيم (ج) ويحدده في مواضع مناسبة للكلمة، مع سماع نموذج اسمه وصوته حين ينطبق ذلك."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 120,
+      "external_id": "MAD-AR-0104",
+      "title": "جمع المؤنث السالم — تحديد الوظيفة",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L3",
+      "primary_skill_id": "SK-GRAMMAR-1218f4cc2745",
+      "objectives_ar": [
+        "يحدد المفهوم أو الوظيفة النحوية في جمل ذات سياق واضح في موضوع جمع المؤنث السالم."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 121,
+      "external_id": "MAD-AR-0105",
+      "title": "التصريف مع ضمائر المخاطب — تمييز الصيغة",
+      "status": "review",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "morphology",
+      "level_id": "L4",
+      "primary_skill_id": "SK-MORPHOLOGY-676311d0bb12",
+      "objectives_ar": [
+        "يميز الصيغة الصرفية المستهدفة في أمثلة واضحة في موضوع التصريف مع ضمائر المخاطب."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 122,
+      "external_id": "MAD-AR-0106",
+      "title": "الشدة والتنوين — اختيار الرسم الصحيح",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "spelling",
+      "level_id": "L3",
+      "primary_skill_id": "SK-SPELLING-9262b761f86d",
+      "objectives_ar": [
+        "يميز الرسم الإملائي الصحيح بين بدائل في موضوع الشدة والتنوين."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 123,
+      "external_id": "MAD-AR-0107",
+      "title": "قراءة نص وصفي عن الطبيعة — فهم مباشر",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "reading",
+      "level_id": "L3",
+      "primary_skill_id": "SK-READING-9909a2a70795",
+      "objectives_ar": [
+        "يستخرج معلومات صريحة من نص أصلي مناسب للمستوى في موضوع قراءة نص وصفي عن الطبيعة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 124,
+      "external_id": "MAD-AR-0108",
+      "title": "قصة: صديق جديد — قصة وفهم",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "stories",
+      "level_id": "L2",
+      "primary_skill_id": "SK-STORIES-aa9a5b23c957",
+      "objectives_ar": [
+        "يقرأ قصة أصلية ويجيب عن أسئلة الشخصيات والمكان والأحداث في موضوع قصة: صديق جديد."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 125,
+      "external_id": "MAD-AR-0109",
+      "title": "الحيوانات — تمييز المعنى",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "vocabulary",
+      "level_id": "L1",
+      "primary_skill_id": "SK-VOCABULARY-8058d2613d4c",
+      "objectives_ar": [
+        "يحدد معنى المفردة في سياق مناسب في موضوع الحيوانات."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 126,
+      "external_id": "MAD-AR-0110",
+      "title": "جملة إثبات وجملة نفي — اختيار التركيب",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "syntax",
+      "level_id": "L2",
+      "primary_skill_id": "SK-SYNTAX-662c0fad955a",
+      "objectives_ar": [
+        "يميز التركيب الملائم للمعنى المحدد في موضوع جملة إثبات وجملة نفي."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 127,
+      "external_id": "MAD-AR-0111",
+      "title": "كتابة وصف مكان — تخطيط وتنظيم",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "writing",
+      "level_id": "L3",
+      "primary_skill_id": "SK-WRITING-b7b2cacadf2f",
+      "objectives_ar": [
+        "ينظم الأفكار أو العناصر اللازمة للنمط الكتابي في موضوع كتابة وصف مكان."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 128,
+      "external_id": "MAD-AR-0112",
+      "title": "الاستعارة التصريحية — اكتشاف الأسلوب",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "rhetoric",
+      "level_id": "L5",
+      "primary_skill_id": "SK-RHETORIC-2f9f08deba4f",
+      "objectives_ar": [
+        "يميز الصورة أو الأسلوب البلاغي في مثال واضح في موضوع الاستعارة التصريحية."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 129,
+      "external_id": "MAD-AR-0113",
+      "title": "الأدب العربي القديم: خصائص مختارة — تمييز السمات",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "hard",
+      "estimated_minutes": 10,
+      "category_id": "literature",
+      "level_id": "L6",
+      "primary_skill_id": "SK-LITERATURE-b2ccc6bef727",
+      "objectives_ar": [
+        "يحدد سمة أدبية أو عروضية مستهدفة في مثال موثق أو أصلي في موضوع الأدب العربي القديم: خصائص مختارة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 130,
+      "external_id": "MAD-AR-0114",
+      "title": "ربط المفردة المسموعة بالصورة — استماع وفهم",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "listening",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LISTENING-e3ea27e43ad2",
+      "objectives_ar": [
+        "يستخرج أو يميز العنصر المسموع من تسجيل بشري معتمد في موضوع ربط المفردة المسموعة بالصورة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 131,
+      "external_id": "MAD-AR-0115",
+      "title": "تقييم تكوين الجملة — تقييم مركب",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "assessment",
+      "level_id": "L2",
+      "primary_skill_id": "SK-ASSESSMENT-1a0df3041089",
+      "objectives_ar": [
+        "يطبق مجموعة المهارات الموثقة في بنود جديدة دون عرض الحلول قبل التسليم في موضوع تقييم تكوين الجملة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 132,
+      "external_id": "MAD-AR-0116",
+      "title": "الحاء: التدريب على الكتابة والموضع",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-044efbbcbd93",
+      "objectives_ar": [
+        "يرسم حرف الحاء (ح) ويحدده في مواضع مناسبة للكلمة، مع سماع نموذج اسمه وصوته حين ينطبق ذلك."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 133,
+      "external_id": "MAD-AR-0117",
+      "title": "جمع التكسير — تحديد الوظيفة",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L3",
+      "primary_skill_id": "SK-GRAMMAR-c8b3e9ff6c9c",
+      "objectives_ar": [
+        "يحدد المفهوم أو الوظيفة النحوية في جمل ذات سياق واضح في موضوع جمع التكسير."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 134,
+      "external_id": "MAD-AR-0118",
+      "title": "التصريف مع ضمائر الغائب — تمييز الصيغة",
+      "status": "review",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "morphology",
+      "level_id": "L4",
+      "primary_skill_id": "SK-MORPHOLOGY-bcc611de4dbf",
+      "objectives_ar": [
+        "يميز الصيغة الصرفية المستهدفة في أمثلة واضحة في موضوع التصريف مع ضمائر الغائب."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 135,
+      "external_id": "MAD-AR-0119",
+      "title": "النون والتنوين — اختيار الرسم الصحيح",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "spelling",
+      "level_id": "L3",
+      "primary_skill_id": "SK-SPELLING-f51e20fc964e",
+      "objectives_ar": [
+        "يميز الرسم الإملائي الصحيح بين بدائل في موضوع النون والتنوين."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 136,
+      "external_id": "MAD-AR-0120",
+      "title": "قراءة نص معلوماتي عن النبات — فهم مباشر",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "reading",
+      "level_id": "L3",
+      "primary_skill_id": "SK-READING-1ee62cc4627f",
+      "objectives_ar": [
+        "يستخرج معلومات صريحة من نص أصلي مناسب للمستوى في موضوع قراءة نص معلوماتي عن النبات."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 137,
+      "external_id": "MAD-AR-0121",
+      "title": "قصة: الطائر الصغير — قصة وفهم",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "stories",
+      "level_id": "L2",
+      "primary_skill_id": "SK-STORIES-3f8fae2d0f4f",
+      "objectives_ar": [
+        "يقرأ قصة أصلية ويجيب عن أسئلة الشخصيات والمكان والأحداث في موضوع قصة: الطائر الصغير."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 138,
+      "external_id": "MAD-AR-0122",
+      "title": "الفواكه والخضار — تمييز المعنى",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "vocabulary",
+      "level_id": "L1",
+      "primary_skill_id": "SK-VOCABULARY-29d2102c4c76",
+      "objectives_ar": [
+        "يحدد معنى المفردة في سياق مناسب في موضوع الفواكه والخضار."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 139,
+      "external_id": "MAD-AR-0123",
+      "title": "السؤال والجواب — اختيار التركيب",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "syntax",
+      "level_id": "L3",
+      "primary_skill_id": "SK-SYNTAX-264218277a10",
+      "objectives_ar": [
+        "يميز التركيب الملائم للمعنى المحدد في موضوع السؤال والجواب."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 140,
+      "external_id": "MAD-AR-0124",
+      "title": "سرد حدث بالتسلسل — تخطيط وتنظيم",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "writing",
+      "level_id": "L3",
+      "primary_skill_id": "SK-WRITING-3e624916998b",
+      "objectives_ar": [
+        "ينظم الأفكار أو العناصر اللازمة للنمط الكتابي في موضوع سرد حدث بالتسلسل."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 141,
+      "external_id": "MAD-AR-0125",
+      "title": "الاستعارة المكنية — اكتشاف الأسلوب",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "rhetoric",
+      "level_id": "L5",
+      "primary_skill_id": "SK-RHETORIC-b78485148630",
+      "objectives_ar": [
+        "يميز الصورة أو الأسلوب البلاغي في مثال واضح في موضوع الاستعارة المكنية."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 142,
+      "external_id": "MAD-AR-0126",
+      "title": "الأدب الأندلسي: موضوعات مختارة — تمييز السمات",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "hard",
+      "estimated_minutes": 10,
+      "category_id": "literature",
+      "level_id": "L6",
+      "primary_skill_id": "SK-LITERATURE-40844530f734",
+      "objectives_ar": [
+        "يحدد سمة أدبية أو عروضية مستهدفة في مثال موثق أو أصلي في موضوع الأدب الأندلسي: موضوعات مختارة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 143,
+      "external_id": "MAD-AR-0127",
+      "title": "الاستماع إلى تعليمات بسيطة — استماع وفهم",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "listening",
+      "level_id": "L2",
+      "primary_skill_id": "SK-LISTENING-9aeaa2806df4",
+      "objectives_ar": [
+        "يستخرج أو يميز العنصر المسموع من تسجيل بشري معتمد في موضوع الاستماع إلى تعليمات بسيطة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 144,
+      "external_id": "MAD-AR-0128",
+      "title": "تقييم الاستماع الأساسي — تقييم مركب",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "assessment",
+      "level_id": "L2",
+      "primary_skill_id": "SK-ASSESSMENT-d6f10837f40f",
+      "objectives_ar": [
+        "يطبق مجموعة المهارات الموثقة في بنود جديدة دون عرض الحلول قبل التسليم في موضوع تقييم الاستماع الأساسي."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 145,
+      "external_id": "MAD-AR-0129",
+      "title": "الخاء: التدريب على الكتابة والموضع",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-044efbbcbd93",
+      "objectives_ar": [
+        "يرسم حرف الخاء (خ) ويحدده في مواضع مناسبة للكلمة، مع سماع نموذج اسمه وصوته حين ينطبق ذلك."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 146,
+      "external_id": "MAD-AR-0130",
+      "title": "النكرة والمعرفة — تحديد الوظيفة",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L3",
+      "primary_skill_id": "SK-GRAMMAR-ab9812c0f744",
+      "objectives_ar": [
+        "يحدد المفهوم أو الوظيفة النحوية في جمل ذات سياق واضح في موضوع النكرة والمعرفة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 147,
+      "external_id": "MAD-AR-0131",
+      "title": "الجذر والاشتقاق — تمييز الصيغة",
+      "status": "review",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "morphology",
+      "level_id": "L4",
+      "primary_skill_id": "SK-MORPHOLOGY-d281483d717f",
+      "objectives_ar": [
+        "يميز الصيغة الصرفية المستهدفة في أمثلة واضحة في موضوع الجذر والاشتقاق."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 148,
+      "external_id": "MAD-AR-0132",
+      "title": "النقطة والفاصلة — اختيار الرسم الصحيح",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "spelling",
+      "level_id": "L3",
+      "primary_skill_id": "SK-SPELLING-dd08194c850d",
+      "objectives_ar": [
+        "يميز الرسم الإملائي الصحيح بين بدائل في موضوع النقطة والفاصلة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 149,
+      "external_id": "MAD-AR-0133",
+      "title": "قراءة جدول مواعيد — فهم مباشر",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "reading",
+      "level_id": "L3",
+      "primary_skill_id": "SK-READING-8fcf40b91c60",
+      "objectives_ar": [
+        "يستخرج معلومات صريحة من نص أصلي مناسب للمستوى في موضوع قراءة جدول مواعيد."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 150,
+      "external_id": "MAD-AR-0134",
+      "title": "قصة: بذرة في النافذة — قصة وفهم",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "stories",
+      "level_id": "L3",
+      "primary_skill_id": "SK-STORIES-b4010e8f99ce",
+      "objectives_ar": [
+        "يقرأ قصة أصلية ويجيب عن أسئلة الشخصيات والمكان والأحداث في موضوع قصة: بذرة في النافذة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 151,
+      "external_id": "MAD-AR-0135",
+      "title": "أدوات البيت — تمييز المعنى",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "vocabulary",
+      "level_id": "L2",
+      "primary_skill_id": "SK-VOCABULARY-90e8851a3813",
+      "objectives_ar": [
+        "يحدد معنى المفردة في سياق مناسب في موضوع أدوات البيت."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 152,
+      "external_id": "MAD-AR-0136",
+      "title": "أدوات الاستفهام — اختيار التركيب",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "syntax",
+      "level_id": "L3",
+      "primary_skill_id": "SK-SYNTAX-bfc16c2ae768",
+      "objectives_ar": [
+        "يميز التركيب الملائم للمعنى المحدد في موضوع أدوات الاستفهام."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 153,
+      "external_id": "MAD-AR-0137",
+      "title": "كتابة حوار قصير — تخطيط وتنظيم",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "writing",
+      "level_id": "L3",
+      "primary_skill_id": "SK-WRITING-0a183514e9e0",
+      "objectives_ar": [
+        "ينظم الأفكار أو العناصر اللازمة للنمط الكتابي في موضوع كتابة حوار قصير."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 154,
+      "external_id": "MAD-AR-0138",
+      "title": "الكناية — اكتشاف الأسلوب",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "rhetoric",
+      "level_id": "L5",
+      "primary_skill_id": "SK-RHETORIC-4093472c800d",
+      "objectives_ar": [
+        "يميز الصورة أو الأسلوب البلاغي في مثال واضح في موضوع الكناية."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 155,
+      "external_id": "MAD-AR-0139",
+      "title": "أدب النهضة والإصلاح — تمييز السمات",
+      "status": "review",
+      "age_band": "13-16",
+      "difficulty": "hard",
+      "estimated_minutes": 10,
+      "category_id": "literature",
+      "level_id": "L6",
+      "primary_skill_id": "SK-LITERATURE-4c8c98239797",
+      "objectives_ar": [
+        "يحدد سمة أدبية أو عروضية مستهدفة في مثال موثق أو أصلي في موضوع أدب النهضة والإصلاح."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 156,
+      "external_id": "MAD-AR-0140",
+      "title": "استماع إلى وصف شخص — استماع وفهم",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "listening",
+      "level_id": "L2",
+      "primary_skill_id": "SK-LISTENING-7cc73a92db28",
+      "objectives_ar": [
+        "يستخرج أو يميز العنصر المسموع من تسجيل بشري معتمد في موضوع استماع إلى وصف شخص."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 157,
+      "external_id": "MAD-AR-0141",
+      "title": "تقييم الإملاء الأساسي — تقييم مركب",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "assessment",
+      "level_id": "L3",
+      "primary_skill_id": "SK-ASSESSMENT-ef36ec125c19",
+      "objectives_ar": [
+        "يطبق مجموعة المهارات الموثقة في بنود جديدة دون عرض الحلول قبل التسليم في موضوع تقييم الإملاء الأساسي."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 158,
+      "external_id": "MAD-AR-0142",
+      "title": "الدال: التدريب على الكتابة والموضع",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-044efbbcbd93",
+      "objectives_ar": [
+        "يرسم حرف الدال (د) ويحدده في مواضع مناسبة للكلمة، مع سماع نموذج اسمه وصوته حين ينطبق ذلك."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 159,
+      "external_id": "MAD-AR-0143",
+      "title": "ضمائر المتكلم — تحديد الوظيفة",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L3",
+      "primary_skill_id": "SK-GRAMMAR-f74caa032564",
+      "objectives_ar": [
+        "يحدد المفهوم أو الوظيفة النحوية في جمل ذات سياق واضح في موضوع ضمائر المتكلم."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 160,
+      "external_id": "MAD-AR-0144",
+      "title": "الميزان الصرفي — تمييز الصيغة",
+      "status": "review",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "morphology",
+      "level_id": "L4",
+      "primary_skill_id": "SK-MORPHOLOGY-b5d22868b3d8",
+      "objectives_ar": [
+        "يميز الصيغة الصرفية المستهدفة في أمثلة واضحة في موضوع الميزان الصرفي."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 161,
+      "external_id": "MAD-AR-0145",
+      "title": "علامة الاستفهام والتعجب — اختيار الرسم الصحيح",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "spelling",
+      "level_id": "L3",
+      "primary_skill_id": "SK-SPELLING-8fbbea6fc1e8",
+      "objectives_ar": [
+        "يميز الرسم الإملائي الصحيح بين بدائل في موضوع علامة الاستفهام والتعجب."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 162,
+      "external_id": "MAD-AR-0146",
+      "title": "قراءة نص عن الصحة — فهم مباشر",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "reading",
+      "level_id": "L3",
+      "primary_skill_id": "SK-READING-c5ae4dae5a07",
+      "objectives_ar": [
+        "يستخرج معلومات صريحة من نص أصلي مناسب للمستوى في موضوع قراءة نص عن الصحة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 163,
+      "external_id": "MAD-AR-0147",
+      "title": "قصة: رحلة بالحافلة — قصة وفهم",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "stories",
+      "level_id": "L3",
+      "primary_skill_id": "SK-STORIES-57ed7d4eabe7",
+      "objectives_ar": [
+        "يقرأ قصة أصلية ويجيب عن أسئلة الشخصيات والمكان والأحداث في موضوع قصة: رحلة بالحافلة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 164,
+      "external_id": "MAD-AR-0148",
+      "title": "الملابس والفصول — تمييز المعنى",
+      "status": "review",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "vocabulary",
+      "level_id": "L2",
+      "primary_skill_id": "SK-VOCABULARY-41b676a8cda6",
+      "objectives_ar": [
+        "يحدد معنى المفردة في سياق مناسب في موضوع الملابس والفصول."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 165,
+      "external_id": "MAD-AR-0149",
+      "title": "الربط بالواو والفاء وثم — اختيار التركيب",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "syntax",
+      "level_id": "L3",
+      "primary_skill_id": "SK-SYNTAX-9e22d977c9d1",
+      "objectives_ar": [
+        "يميز التركيب الملائم للمعنى المحدد في موضوع الربط بالواو والفاء وثم."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 166,
+      "external_id": "MAD-AR-0150",
+      "title": "إكمال نهاية قصة — تخطيط وتنظيم",
+      "status": "review",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "writing",
+      "level_id": "L3",
+      "primary_skill_id": "SK-WRITING-89820235ead3",
+      "objectives_ar": [
+        "ينظم الأفكار أو العناصر اللازمة للنمط الكتابي في موضوع إكمال نهاية قصة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 169,
+      "external_id": "MAD-AR-0151",
+      "title": "الطباق — اكتشاف الأسلوب",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "rhetoric",
+      "level_id": "L5",
+      "primary_skill_id": "SK-RHETORIC-e0d99b033ae0",
+      "objectives_ar": [
+        "يحدد لفظي الطباق ويبين أثر التضاد في المعنى."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 170,
+      "external_id": "MAD-AR-0152",
+      "title": "الأدب المهجري والحنين — تمييز السمات",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "hard",
+      "estimated_minutes": 15,
+      "category_id": "literature",
+      "level_id": "L6",
+      "primary_skill_id": "SK-LITERATURE-e2f092a94506",
+      "objectives_ar": [
+        "يستدل على الحنين في مقطع أدبي أصلي ويميز بين السمة الأدبية ونسبة النص إلى مدرسة أدبية."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 171,
+      "external_id": "MAD-AR-0153",
+      "title": "استماع إلى قصة قصيرة — استماع وفهم",
+      "status": "draft",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "listening",
+      "level_id": "L2",
+      "primary_skill_id": "SK-LISTENING-6322aaaa0566",
+      "objectives_ar": [
+        "يستخرج خمس معلومات من قصة مسموعة دون قراءة نصها قبل الإجابة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 172,
+      "external_id": "MAD-AR-0154",
+      "title": "تقييم أقسام الكلام — تقييم مركب",
+      "status": "draft",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "assessment",
+      "level_id": "L3",
+      "primary_skill_id": "SK-ASSESSMENT-e26d108398bb",
+      "objectives_ar": [
+        "يميز الاسم والفعل والحرف في كلمات وجمل جديدة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 173,
+      "external_id": "MAD-AR-0155",
+      "title": "الذال: التدريب على الكتابة والموضع",
+      "status": "draft",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-044efbbcbd93",
+      "objectives_ar": [
+        "يرسم حرف الذال (ذ) ويحدده في مواضع مناسبة للكلمة، مع سماع نموذج اسمه وصوته حين ينطبق ذلك."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 174,
+      "external_id": "MAD-AR-0156",
+      "title": "ضمائر المخاطب — تحديد الوظيفة",
+      "status": "draft",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L3",
+      "primary_skill_id": "SK-GRAMMAR-2d6c1ff8897a",
+      "objectives_ar": [
+        "يحدد المفهوم أو الوظيفة النحوية في جمل ذات سياق واضح في موضوع ضمائر المخاطب."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 175,
+      "external_id": "MAD-AR-0157",
+      "title": "الفعل الصحيح السالم — تمييز الصيغة",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "morphology",
+      "level_id": "L4",
+      "primary_skill_id": "SK-MORPHOLOGY-61d6a3de32a4",
+      "objectives_ar": [
+        "يميز الصيغة الصرفية المستهدفة في أمثلة واضحة في موضوع الفعل الصحيح السالم."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 176,
+      "external_id": "MAD-AR-0158",
+      "title": "نسخ جمل بخط واضح — اختيار الرسم الصحيح",
+      "status": "draft",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "spelling",
+      "level_id": "L3",
+      "primary_skill_id": "SK-SPELLING-bf9d9aa2f9cb",
+      "objectives_ar": [
+        "ينسخ جملة مع المحافظة على الرسم والنقاط والمسافات والترقيم."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 177,
+      "external_id": "MAD-AR-0159",
+      "title": "المعلومة الصريحة والضمنية — فهم مباشر",
+      "status": "draft",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "reading",
+      "level_id": "L3",
+      "primary_skill_id": "SK-READING-d799a748f6fb",
+      "objectives_ar": [
+        "يميز المعلومات الصريحة والاستنتاج المدعوم بقرينة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 178,
+      "external_id": "MAD-AR-0160",
+      "title": "قصة: الكتاب الضائع — قصة وفهم",
+      "status": "draft",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 15,
+      "category_id": "stories",
+      "level_id": "L3",
+      "primary_skill_id": "SK-STORIES-d0a0bbd0b667",
+      "objectives_ar": [
+        "يقرأ قصة أصلية ويجيب عن أسئلة الشخصيات والمكان والأحداث في موضوع قصة: الكتاب الضائع."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 179,
+      "external_id": "MAD-AR-0161",
+      "title": "الأماكن والاتجاهات — تمييز المعنى",
+      "status": "draft",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "vocabulary",
+      "level_id": "L2",
+      "primary_skill_id": "SK-VOCABULARY-5718593d9eec",
+      "objectives_ar": [
+        "يحدد معنى المفردة في سياق مناسب في موضوع الأماكن والاتجاهات."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 180,
+      "external_id": "MAD-AR-0162",
+      "title": "توسيع الجملة بإضافة وصف — اختيار التركيب",
+      "status": "draft",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "syntax",
+      "level_id": "L3",
+      "primary_skill_id": "SK-SYNTAX-a0db40c15ccc",
+      "objectives_ar": [
+        "يختار نعتًا مناسبًا يوسع الجملة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 181,
+      "external_id": "MAD-AR-0163",
+      "title": "رسالة شخصية — تخطيط وتنظيم",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 15,
+      "category_id": "writing",
+      "level_id": "L4",
+      "primary_skill_id": "SK-WRITING-d9555bc0c1dc",
+      "objectives_ar": [
+        "يخطط لرسالة شخصية ويكتب نموذجًا مستوفيًا عناصرها."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 182,
+      "external_id": "MAD-AR-0164",
+      "title": "المقابلة — اكتشاف الأسلوب",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "rhetoric",
+      "level_id": "L5",
+      "primary_skill_id": "SK-RHETORIC-3cf2ff13412b",
+      "objectives_ar": [
+        "يميز المقابلة عن الطباق ويحدد المعاني المتقابلة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 183,
+      "external_id": "MAD-AR-0165",
+      "title": "الرومانسية والرمزية — تمييز السمات",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "hard",
+      "estimated_minutes": 15,
+      "category_id": "literature",
+      "level_id": "L6",
+      "primary_skill_id": "SK-LITERATURE-7300bd70644e",
+      "objectives_ar": [
+        "يقارن سمات الرومانسية والرمزية في مقطعين أصليين."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 184,
+      "external_id": "MAD-AR-0166",
+      "title": "إعادة سرد قصة قصيرة شفهياً — استماع وفهم",
+      "status": "draft",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "listening",
+      "level_id": "L2",
+      "primary_skill_id": "SK-LISTENING-d0d2f6020940",
+      "objectives_ar": [
+        "يفهم قصة مسموعة ويعيد سرد أحداثها شفهيًا بترتيب منطقي."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 185,
+      "external_id": "MAD-AR-0167",
+      "title": "تقييم فهم المقروء — تقييم مركب",
+      "status": "draft",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "assessment",
+      "level_id": "L3",
+      "primary_skill_id": "SK-ASSESSMENT-3fe3b5d8caa2",
+      "objectives_ar": [
+        "يستخرج تفاصيل النص ويستنتج قيمته العامة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 186,
+      "external_id": "MAD-AR-0168",
+      "title": "الراء: التدريب على الكتابة والموضع",
+      "status": "draft",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-044efbbcbd93",
+      "objectives_ar": [
+        "يرسم حرف الراء (ر) ويحدده في مواضع مناسبة للكلمة، مع سماع نموذج اسمه وصوته حين ينطبق ذلك."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 187,
+      "external_id": "MAD-AR-0169",
+      "title": "ضمائر الغائب — تحديد الوظيفة",
+      "status": "draft",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L3",
+      "primary_skill_id": "SK-GRAMMAR-d5f2b18bf102",
+      "objectives_ar": [
+        "يحدد المفهوم أو الوظيفة النحوية في جمل ذات سياق واضح في موضوع ضمائر الغائب."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 188,
+      "external_id": "MAD-AR-0170",
+      "title": "الفعل المهموز — تمييز الصيغة",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "morphology",
+      "level_id": "L5",
+      "primary_skill_id": "SK-MORPHOLOGY-572a76ac2d29",
+      "objectives_ar": [
+        "يميز الصيغة الصرفية المستهدفة في أمثلة واضحة في موضوع الفعل المهموز."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 189,
+      "external_id": "MAD-AR-0171",
+      "title": "همزة الوصل — اختيار الرسم الصحيح",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "spelling",
+      "level_id": "L4",
+      "primary_skill_id": "SK-SPELLING-0c3b360e9136",
+      "objectives_ar": [
+        "يميز الرسم الإملائي الصحيح بين بدائل في موضوع همزة الوصل."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 190,
+      "external_id": "MAD-AR-0172",
+      "title": "الفكرة الرئيسة والأفكار الفرعية — فهم مباشر",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "reading",
+      "level_id": "L4",
+      "primary_skill_id": "SK-READING-49500a00e5ec",
+      "objectives_ar": [
+        "يميز الفكرة الرئيسة والأفكار الفرعية في نص قصير."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 191,
+      "external_id": "MAD-AR-0173",
+      "title": "قصة: الماء مسؤولية — قصة وفهم",
+      "status": "draft",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 15,
+      "category_id": "stories",
+      "level_id": "L3",
+      "primary_skill_id": "SK-STORIES-e84b471229c1",
+      "objectives_ar": [
+        "يقرأ قصة أصلية ويجيب عن أسئلة الشخصيات والمكان والأحداث في موضوع قصة: الماء مسؤولية."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 192,
+      "external_id": "MAD-AR-0174",
+      "title": "المواصلات — تمييز المعنى",
+      "status": "draft",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "vocabulary",
+      "level_id": "L2",
+      "primary_skill_id": "SK-VOCABULARY-45a172af0d59",
+      "objectives_ar": [
+        "يحدد معنى المفردة في سياق مناسب في موضوع المواصلات."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 193,
+      "external_id": "MAD-AR-0175",
+      "title": "الجملة الاسمية والجملة الفعلية — اختيار التركيب",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "syntax",
+      "level_id": "L4",
+      "primary_skill_id": "SK-SYNTAX-d24d8be84908",
+      "objectives_ar": [
+        "يميز التركيب الملائم للمعنى المحدد في موضوع الجملة الاسمية والجملة الفعلية."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 194,
+      "external_id": "MAD-AR-0176",
+      "title": "رسالة رسمية — تخطيط وتنظيم",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 15,
+      "category_id": "writing",
+      "level_id": "L4",
+      "primary_skill_id": "SK-WRITING-9b5e091614c3",
+      "objectives_ar": [
+        "يحدد عناصر الرسالة الرسمية ويكتب طلبًا مهذبًا."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 195,
+      "external_id": "MAD-AR-0177",
+      "title": "الجناس — اكتشاف الأسلوب",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "rhetoric",
+      "level_id": "L5",
+      "primary_skill_id": "SK-RHETORIC-d465deafd236",
+      "objectives_ar": [
+        "يميز الصورة أو الأسلوب البلاغي في مثال واضح في موضوع الجناس."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 196,
+      "external_id": "MAD-AR-0178",
+      "title": "الشعر الحديث والمعاصر — تمييز السمات",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "hard",
+      "estimated_minutes": 15,
+      "category_id": "literature",
+      "level_id": "L6",
+      "primary_skill_id": "SK-LITERATURE-abbf6cd22cd6",
+      "objectives_ar": [
+        "يميز بعض سمات الشعر الحديث دون استنتاج الوزن من الشكل وحده."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 197,
+      "external_id": "MAD-AR-0179",
+      "title": "التعريف بالنفس شفهياً — استماع وفهم",
+      "status": "draft",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "listening",
+      "level_id": "L2",
+      "primary_skill_id": "SK-LISTENING-25d78662e124",
+      "objectives_ar": [
+        "يفهم تعريفًا مسموعًا بالنفس ويقدم تعريفًا شفهيًا بسيطًا."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 198,
+      "external_id": "MAD-AR-0180",
+      "title": "تقييم الإعراب الأساسي — تقييم مركب",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "assessment",
+      "level_id": "L4",
+      "primary_skill_id": "SK-ASSESSMENT-cc11178229cb",
+      "objectives_ar": [
+        "يحدد الوظائف الإعرابية الأساسية في أمثلة جديدة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 199,
+      "external_id": "MAD-AR-0181",
+      "title": "الزاي: التدريب على الكتابة والموضع",
+      "status": "draft",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-044efbbcbd93",
+      "objectives_ar": [
+        "يرسم حرف الزاي (ز) ويحدده في مواضع مناسبة للكلمة، مع سماع نموذج اسمه وصوته حين ينطبق ذلك."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 200,
+      "external_id": "MAD-AR-0182",
+      "title": "أسماء الإشارة — تحديد الوظيفة",
+      "status": "draft",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L3",
+      "primary_skill_id": "SK-GRAMMAR-19b9f8ecff67",
+      "objectives_ar": [
+        "يحدد المفهوم أو الوظيفة النحوية في جمل ذات سياق واضح في موضوع أسماء الإشارة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 201,
+      "external_id": "MAD-AR-0183",
+      "title": "الفعل المضعف — تمييز الصيغة",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "morphology",
+      "level_id": "L5",
+      "primary_skill_id": "SK-MORPHOLOGY-7966dc0bd21a",
+      "objectives_ar": [
+        "يميز الصيغة الصرفية المستهدفة في أمثلة واضحة في موضوع الفعل المضعف."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 202,
+      "external_id": "MAD-AR-0184",
+      "title": "همزة القطع — اختيار الرسم الصحيح",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "spelling",
+      "level_id": "L4",
+      "primary_skill_id": "SK-SPELLING-146623884aef",
+      "objectives_ar": [
+        "يميز الرسم الإملائي الصحيح بين بدائل في موضوع همزة القطع."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 203,
+      "external_id": "MAD-AR-0185",
+      "title": "السبب والنتيجة في نص علمي مبسط — فهم مباشر",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "reading",
+      "level_id": "L4",
+      "primary_skill_id": "SK-READING-543989787d9b",
+      "objectives_ar": [
+        "يستخرج السبب والنتيجة من نص علمي مبسط."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 204,
+      "external_id": "MAD-AR-0186",
+      "title": "قصة: فريق الحي — قصة وفهم",
+      "status": "draft",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 15,
+      "category_id": "stories",
+      "level_id": "L3",
+      "primary_skill_id": "SK-STORIES-99abefb4ba6a",
+      "objectives_ar": [
+        "يقرأ قصة أصلية ويجيب عن أسئلة الشخصيات والمكان والأحداث في موضوع قصة: فريق الحي."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 205,
+      "external_id": "MAD-AR-0187",
+      "title": "الزمن وأيام الأسبوع — تمييز المعنى",
+      "status": "draft",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "vocabulary",
+      "level_id": "L2",
+      "primary_skill_id": "SK-VOCABULARY-6bd4efc40efd",
+      "objectives_ar": [
+        "يحدد معنى المفردة في سياق مناسب في موضوع الزمن وأيام الأسبوع."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 206,
+      "external_id": "MAD-AR-0188",
+      "title": "الربط السببي — اختيار التركيب",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "syntax",
+      "level_id": "L4",
+      "primary_skill_id": "SK-SYNTAX-98f0605598b3",
+      "objectives_ar": [
+        "يميز التركيب الملائم للمعنى المحدد في موضوع الربط السببي."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 207,
+      "external_id": "MAD-AR-0189",
+      "title": "إرشادات مكتوبة — تخطيط وتنظيم",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 15,
+      "category_id": "writing",
+      "level_id": "L4",
+      "primary_skill_id": "SK-WRITING-389028995a9c",
+      "objectives_ar": [
+        "يرتب الإرشادات ويكتب خطوات واضحة قابلة للتنفيذ."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 208,
+      "external_id": "MAD-AR-0190",
+      "title": "السجع — اكتشاف الأسلوب",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "rhetoric",
+      "level_id": "L5",
+      "primary_skill_id": "SK-RHETORIC-6af101c88a6f",
+      "objectives_ar": [
+        "يميز الصورة أو الأسلوب البلاغي في مثال واضح في موضوع السجع."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 209,
+      "external_id": "MAD-AR-0191",
+      "title": "فنون المقالة الأدبية — تمييز السمات",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "hard",
+      "estimated_minutes": 15,
+      "category_id": "literature",
+      "level_id": "L6",
+      "primary_skill_id": "SK-LITERATURE-5f67de363541",
+      "objectives_ar": [
+        "يحدد سمة أدبية أو عروضية مستهدفة في مثال موثق أو أصلي في موضوع فنون المقالة الأدبية."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 210,
+      "external_id": "MAD-AR-0192",
+      "title": "تمييز الشدة والسكون سمعياً — استماع وفهم",
+      "status": "draft",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "listening",
+      "level_id": "L3",
+      "primary_skill_id": "SK-LISTENING-0964ffc62881",
+      "objectives_ar": [
+        "يميز الكلمات التي تتضمن شدة أو سكونًا من تسجيلات بشرية منفصلة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 211,
+      "external_id": "MAD-AR-0193",
+      "title": "تقييم الصرف — تقييم مركب",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "assessment",
+      "level_id": "L4",
+      "primary_skill_id": "SK-ASSESSMENT-6685571bcc55",
+      "objectives_ar": [
+        "يميز الجذر والمجرد والمزيد والصحيح والمعتل."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 212,
+      "external_id": "MAD-AR-0194",
+      "title": "السين: التدريب على الكتابة والموضع",
+      "status": "draft",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 5,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-044efbbcbd93",
+      "objectives_ar": [
+        "يرسم حرف السين (س) ويحدده في مواضع مناسبة للكلمة، مع سماع نموذج اسمه وصوته حين ينطبق ذلك."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 213,
+      "external_id": "MAD-AR-0195",
+      "title": "الأسماء الموصولة — تحديد الوظيفة",
+      "status": "draft",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L3",
+      "primary_skill_id": "SK-GRAMMAR-858bcd673989",
+      "objectives_ar": [
+        "يحدد المفهوم أو الوظيفة النحوية في جمل ذات سياق واضح في موضوع الأسماء الموصولة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 214,
+      "external_id": "MAD-AR-0196",
+      "title": "الفعل المعتل المثال — تمييز الصيغة",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "morphology",
+      "level_id": "L5",
+      "primary_skill_id": "SK-MORPHOLOGY-646f27dda0af",
+      "objectives_ar": [
+        "يميز الصيغة الصرفية المستهدفة في أمثلة واضحة في موضوع الفعل المعتل المثال."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 215,
+      "external_id": "MAD-AR-0197",
+      "title": "الهمزة المتوسطة على الألف — اختيار الرسم الصحيح",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "spelling",
+      "level_id": "L4",
+      "primary_skill_id": "SK-SPELLING-3ff88889a915",
+      "objectives_ar": [
+        "يميز الرسم الإملائي الصحيح بين بدائل في موضوع الهمزة المتوسطة على الألف."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 216,
+      "external_id": "MAD-AR-0198",
+      "title": "استنتاج معاني الكلمات من النص — فهم مباشر",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "reading",
+      "level_id": "L4",
+      "primary_skill_id": "SK-READING-ed185fcaeb2e",
+      "objectives_ar": [
+        "يستنتج معاني مفردات من قرائن السياق."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 217,
+      "external_id": "MAD-AR-0199",
+      "title": "حكاية خيالية: مفتاح الغيمة — قصة وفهم",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 15,
+      "category_id": "stories",
+      "level_id": "L4",
+      "primary_skill_id": "SK-STORIES-ba2a4506d73a",
+      "objectives_ar": [
+        "يفهم تسلسل الحكاية ويميز عناصر الخيال فيها."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 218,
+      "external_id": "MAD-AR-0200",
+      "title": "المهن — تمييز المعنى",
+      "status": "draft",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "vocabulary",
+      "level_id": "L2",
+      "primary_skill_id": "SK-VOCABULARY-6e57e018e1dc",
+      "objectives_ar": [
+        "يحدد معنى المفردة في سياق مناسب في موضوع المهن."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 219,
+      "external_id": "MAD-AR-0201",
+      "title": "ترتيب الجمل في فقرة — اختيار التركيب",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "syntax",
+      "level_id": "L4",
+      "primary_skill_id": "SK-SYNTAX-0ad80c2a5022",
+      "objectives_ar": [
+        "يرتب الجمل وفق تسلسل زمني أو منطقي."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 220,
+      "external_id": "MAD-AR-0202",
+      "title": "تلخيص فقرة — تخطيط وتنظيم",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 15,
+      "category_id": "writing",
+      "level_id": "L4",
+      "primary_skill_id": "SK-WRITING-3b714d150646",
+      "objectives_ar": [
+        "يلخص فقرة دون حذف فكرتها الرئيسة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 221,
+      "external_id": "MAD-AR-0203",
+      "title": "الخبر وأغراضه — اكتشاف الأسلوب",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "hard",
+      "estimated_minutes": 10,
+      "category_id": "rhetoric",
+      "level_id": "L6",
+      "primary_skill_id": "SK-RHETORIC-269dcb58a61c",
+      "objectives_ar": [
+        "يميز الخبر ويستدل على غرضه من السياق."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 222,
+      "external_id": "MAD-AR-0204",
+      "title": "التقطيع العروضي: مقاطع قصيرة وطويلة — تمييز السمات",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "hard",
+      "estimated_minutes": 10,
+      "category_id": "literature",
+      "level_id": "L6",
+      "primary_skill_id": "SK-LITERATURE-80d3cb894cbb",
+      "objectives_ar": [
+        "يميز المقاطع القصيرة والطويلة في أمثلة عروضية بسيطة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 223,
+      "external_id": "MAD-AR-0205",
+      "title": "الإملاء الصوتي للكلمات — استماع وفهم",
+      "status": "draft",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "listening",
+      "level_id": "L3",
+      "primary_skill_id": "SK-LISTENING-73f052a75f63",
+      "objectives_ar": [
+        "يكتب كلمات مسموعة كتابة إملائية صحيحة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 224,
+      "external_id": "MAD-AR-0206",
+      "title": "تقييم التعبير — تقييم مركب",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 15,
+      "category_id": "assessment",
+      "level_id": "L4",
+      "primary_skill_id": "SK-ASSESSMENT-786c21b0e6c9",
+      "objectives_ar": [
+        "يقيم فقرة وفق معايير الفكرة والترابط واللغة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 225,
+      "external_id": "MAD-AR-0207",
+      "title": "الشين: التدريب على الكتابة والموضع",
+      "status": "draft",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-044efbbcbd93",
+      "objectives_ar": [
+        "يتعرف الشين ويكتبها في مواضعها."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 226,
+      "external_id": "MAD-AR-0208",
+      "title": "حروف الجر — تحديد الوظيفة",
+      "status": "draft",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L3",
+      "primary_skill_id": "SK-GRAMMAR-f16e8d6baa26",
+      "objectives_ar": [
+        "يحدد حرف الجر والاسم المجرور بعده."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 227,
+      "external_id": "MAD-AR-0209",
+      "title": "الفعل الأجوف — تمييز الصيغة",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "morphology",
+      "level_id": "L5",
+      "primary_skill_id": "SK-MORPHOLOGY-f1ed5bc3fc67",
+      "objectives_ar": [
+        "يميز الفعل الأجوف ويحدد حرف علته الأصلي."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 228,
+      "external_id": "MAD-AR-0210",
+      "title": "الهمزة المتوسطة على الواو — اختيار الرسم الصحيح",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "spelling",
+      "level_id": "L4",
+      "primary_skill_id": "SK-SPELLING-69a29587efdf",
+      "objectives_ar": [
+        "يختار رسم الهمزة المتوسطة على الواو وفق القاعدة الأساسية."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 229,
+      "external_id": "MAD-AR-0211",
+      "title": "تمييز الحقيقة والرأي — فهم مباشر",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "reading",
+      "level_id": "L4",
+      "primary_skill_id": "SK-READING-ea6f3b55a738",
+      "objectives_ar": [
+        "يميز الحقيقة القابلة للتحقق من الرأي الشخصي."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 230,
+      "external_id": "MAD-AR-0212",
+      "title": "قصة واقعية: معرض العلوم — قصة وفهم",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 15,
+      "category_id": "stories",
+      "level_id": "L4",
+      "primary_skill_id": "SK-STORIES-5cb7dc1e9b25",
+      "objectives_ar": [
+        "يفهم تسلسل أحداث قصة واقعية ويستنتج أثر التعاون."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 231,
+      "external_id": "MAD-AR-0213",
+      "title": "البيئة والطبيعة — تمييز المعنى",
+      "status": "draft",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "vocabulary",
+      "level_id": "L3",
+      "primary_skill_id": "SK-VOCABULARY-8764ea26cc33",
+      "objectives_ar": [
+        "يوظف مفردات البيئة في سياقات مناسبة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 232,
+      "external_id": "MAD-AR-0214",
+      "title": "النهي والأمر — اختيار التركيب",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "syntax",
+      "level_id": "L4",
+      "primary_skill_id": "SK-SYNTAX-16073c2a59e6",
+      "objectives_ar": [
+        "يميز الأمر والنهي ويصوغ كلًا منهما."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 233,
+      "external_id": "MAD-AR-0215",
+      "title": "كتابة تقرير نشاط — تخطيط وتنظيم",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 15,
+      "category_id": "writing",
+      "level_id": "L4",
+      "primary_skill_id": "SK-WRITING-0ec292e156a5",
+      "objectives_ar": [
+        "ينظم تقرير نشاط يتضمن وقائع ونتائج."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 234,
+      "external_id": "MAD-AR-0216",
+      "title": "الإنشاء الطلبي — اكتشاف الأسلوب",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "hard",
+      "estimated_minutes": 10,
+      "category_id": "rhetoric",
+      "level_id": "L6",
+      "primary_skill_id": "SK-RHETORIC-cf067de0c824",
+      "objectives_ar": [
+        "يميز صور الإنشاء الطلبي الخمس."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 235,
+      "external_id": "MAD-AR-0217",
+      "title": "التفعيلة والوزن في بيت موثق — تمييز السمات",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "hard",
+      "estimated_minutes": 10,
+      "category_id": "literature",
+      "level_id": "L6",
+      "primary_skill_id": "SK-LITERATURE-c3f1f1105e4a",
+      "objectives_ar": [
+        "يتعرف تفعيلتي الطويل ويميز الصدر والعجز في بيت موثق."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 236,
+      "external_id": "MAD-AR-0218",
+      "title": "الإملاء الصوتي للجمل — استماع وفهم",
+      "status": "draft",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "listening",
+      "level_id": "L3",
+      "primary_skill_id": "SK-LISTENING-5574de898e56",
+      "objectives_ar": [
+        "يكتب جملًا مسموعة مع مراعاة الفصل بين الكلمات."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 237,
+      "external_id": "MAD-AR-0219",
+      "title": "تقييم القواعد المتوسطة — تقييم مركب",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 15,
+      "category_id": "assessment",
+      "level_id": "L5",
+      "primary_skill_id": "SK-ASSESSMENT-766ab3702811",
+      "objectives_ar": [
+        "يطبق قواعد الجملة الاسمية والفعلية والجر في أمثلة جديدة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 238,
+      "external_id": "MAD-AR-0220",
+      "title": "الصاد: التدريب على الكتابة والموضع",
+      "status": "draft",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-044efbbcbd93",
+      "objectives_ar": [
+        "يميز الصاد عن الضاد ويكتبها في مواضعها."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 239,
+      "external_id": "MAD-AR-0221",
+      "title": "الجملة الاسمية وأركانها — تحديد الوظيفة",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L4",
+      "primary_skill_id": "SK-GRAMMAR-56c4fdef3ddd",
+      "objectives_ar": [
+        "يحدد المبتدأ والخبر في الجملة الاسمية البسيطة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 240,
+      "external_id": "MAD-AR-0222",
+      "title": "الفعل الناقص — تمييز الصيغة",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "morphology",
+      "level_id": "L5",
+      "primary_skill_id": "SK-MORPHOLOGY-e00b4cfd3b4a",
+      "objectives_ar": [
+        "يميز الفعل الناقص ويستدل على حرف العلة في آخر الجذر."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 241,
+      "external_id": "MAD-AR-0223",
+      "title": "الهمزة المتوسطة على الياء — اختيار الرسم الصحيح",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "spelling",
+      "level_id": "L4",
+      "primary_skill_id": "SK-SPELLING-3364c48fb667",
+      "objectives_ar": [
+        "يختار رسم الهمزة المتوسطة على النبرة في أمثلة قياسية."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 242,
+      "external_id": "MAD-AR-0224",
+      "title": "تحديد مرجع الضمير في النص — فهم مباشر",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "reading",
+      "level_id": "L4",
+      "primary_skill_id": "SK-READING-df39bd71f4d2",
+      "objectives_ar": [
+        "يعين مرجع الضمير من السياق."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 243,
+      "external_id": "MAD-AR-0225",
+      "title": "قصة: قرار في الفريق — قصة وفهم",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 15,
+      "category_id": "stories",
+      "level_id": "L4",
+      "primary_skill_id": "SK-STORIES-5a2e2527925b",
+      "objectives_ar": [
+        "يحلل موقف الشخصيات ويحدد أثر الحوار في القرار."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 244,
+      "external_id": "MAD-AR-0226",
+      "title": "الصحة والنظافة — تمييز المعنى",
+      "status": "draft",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "vocabulary",
+      "level_id": "L3",
+      "primary_skill_id": "SK-VOCABULARY-4e67add1e905",
+      "objectives_ar": [
+        "يفهم مفردات العادات الصحية ويستخدمها."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 245,
+      "external_id": "MAD-AR-0227",
+      "title": "أسلوب التعجب — اختيار التركيب",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "syntax",
+      "level_id": "L4",
+      "primary_skill_id": "SK-SYNTAX-8cf8f9809a86",
+      "objectives_ar": [
+        "يميز صيغتي التعجب القياسيتين في أمثلة مستوفية للشروط."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 246,
+      "external_id": "MAD-AR-0228",
+      "title": "مقال تفسيري — تخطيط وتنظيم",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 15,
+      "category_id": "writing",
+      "level_id": "L5",
+      "primary_skill_id": "SK-WRITING-35845516b5eb",
+      "objectives_ar": [
+        "يخطط لمقال تفسيري ويشرح فكرة بأسباب وأمثلة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 247,
+      "external_id": "MAD-AR-0229",
+      "title": "القصر — اكتشاف الأسلوب",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "hard",
+      "estimated_minutes": 10,
+      "category_id": "rhetoric",
+      "level_id": "L6",
+      "primary_skill_id": "SK-RHETORIC-7e3c62b9de60",
+      "objectives_ar": [
+        "يحدد المقصور والمقصور عليه في طرق القصر الأساسية."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 248,
+      "external_id": "MAD-AR-0230",
+      "title": "القافية والروي — تمييز السمات",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "hard",
+      "estimated_minutes": 10,
+      "category_id": "literature",
+      "level_id": "L6",
+      "primary_skill_id": "SK-LITERATURE-4ebe0b5fdfc5",
+      "objectives_ar": [
+        "يميز حرف الروي من مفهوم القافية في أمثلة مبسطة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 249,
+      "external_id": "MAD-AR-0231",
+      "title": "المحادثة في المدرسة — استماع وفهم",
+      "status": "draft",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "listening",
+      "level_id": "L3",
+      "primary_skill_id": "SK-LISTENING-71c615668f37",
+      "objectives_ar": [
+        "يفهم حوارًا مدرسيًا ويختار ردًا مناسبًا."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 250,
+      "external_id": "MAD-AR-0232",
+      "title": "تقييم فهم النص والتحليل — تقييم مركب",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 15,
+      "category_id": "assessment",
+      "level_id": "L5",
+      "primary_skill_id": "SK-ASSESSMENT-71b379fd4547",
+      "objectives_ar": [
+        "يستخلص الفكرة ويدعم الاستنتاج بدليل من النص."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 251,
+      "external_id": "MAD-AR-0233",
+      "title": "الضاد: التدريب على الكتابة والموضع",
+      "status": "draft",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-044efbbcbd93",
+      "objectives_ar": [
+        "يميز الضاد ويكتبها مع النقطة الصحيحة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 252,
+      "external_id": "MAD-AR-0234",
+      "title": "أنواع الخبر — تحديد الوظيفة",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L4",
+      "primary_skill_id": "SK-GRAMMAR-d8d16f194b4e",
+      "objectives_ar": [
+        "يميز الخبر المفرد والجملة وشبه الجملة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 253,
+      "external_id": "MAD-AR-0235",
+      "title": "الفعل اللفيف — تمييز الصيغة",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "morphology",
+      "level_id": "L5",
+      "primary_skill_id": "SK-MORPHOLOGY-f9fae9624ce5",
+      "objectives_ar": [
+        "يميز اللفيف المقرون والمفروق بحسب موضع حرفي العلة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 254,
+      "external_id": "MAD-AR-0236",
+      "title": "الهمزة المتوسطة على السطر — اختيار الرسم الصحيح",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "spelling",
+      "level_id": "L5",
+      "primary_skill_id": "SK-SPELLING-61d81085a49c",
+      "objectives_ar": [
+        "يطبق حالات رسم الهمزة المتوسطة على السطر في أمثلة محددة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 255,
+      "external_id": "MAD-AR-0237",
+      "title": "النص التفسيري — فهم مباشر",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "reading",
+      "level_id": "L5",
+      "primary_skill_id": "SK-READING-6bb40aea476f",
+      "objectives_ar": [
+        "يفهم النص التفسيري ويستخرج العلاقة السببية."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 256,
+      "external_id": "MAD-AR-0238",
+      "title": "قصة: رسالة لم تصل — قصة وفهم",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 15,
+      "category_id": "stories",
+      "level_id": "L4",
+      "primary_skill_id": "SK-STORIES-eaf66719fb28",
+      "objectives_ar": [
+        "يحدد سبب المشكلة وحلها ويستنتج من سياق القصة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 257,
+      "external_id": "MAD-AR-0239",
+      "title": "المشاعر والسلوك — تمييز المعنى",
+      "status": "draft",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "vocabulary",
+      "level_id": "L3",
+      "primary_skill_id": "SK-VOCABULARY-a07cef7b06c0",
+      "objectives_ar": [
+        "يميز مفردات المشاعر والسلوك ويقترح استجابة مهذبة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 258,
+      "external_id": "MAD-AR-0240",
+      "title": "أسلوب التمني والترجي — اختيار التركيب",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "syntax",
+      "level_id": "L5",
+      "primary_skill_id": "SK-SYNTAX-c5d03076ed26",
+      "objectives_ar": [
+        "يفرق بين التمني والترجي وفق إمكان حصول المطلوب في السياق."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 259,
+      "external_id": "MAD-AR-0241",
+      "title": "مقارنة موضوعين — تخطيط وتنظيم",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 15,
+      "category_id": "writing",
+      "level_id": "L5",
+      "primary_skill_id": "SK-WRITING-be7a43167f80",
+      "objectives_ar": [
+        "يكتب مقارنة منظمة وفق معايير مشتركة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 260,
+      "external_id": "MAD-AR-0242",
+      "title": "الإيجاز — اكتشاف الأسلوب",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "hard",
+      "estimated_minutes": 10,
+      "category_id": "rhetoric",
+      "level_id": "L6",
+      "primary_skill_id": "SK-RHETORIC-72612ffe9ede",
+      "objectives_ar": [
+        "يميز الإيجاز غير المخل ويطبق حذف الزائد."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 261,
+      "external_id": "MAD-AR-0243",
+      "title": "تحليل الصورة والإيقاع — تمييز السمات",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "hard",
+      "estimated_minutes": 10,
+      "category_id": "literature",
+      "level_id": "L6",
+      "primary_skill_id": "SK-LITERATURE-c08913ae7f03",
+      "objectives_ar": [
+        "يحلل صورة بلاغية ومظاهر إيقاع في نص قصير أصلي."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 262,
+      "external_id": "MAD-AR-0244",
+      "title": "القراءة الجهرية لجملة — استماع وفهم",
+      "status": "draft",
+      "age_band": "7-9",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "listening",
+      "level_id": "L3",
+      "primary_skill_id": "SK-LISTENING-5579fc32600b",
+      "objectives_ar": [
+        "يقرأ جملًا قصيرة جهرًا بوضوح ووقف مناسب."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 263,
+      "external_id": "MAD-AR-0245",
+      "title": "تقييم الإملاء المتقدم — تقييم مركب",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 15,
+      "category_id": "assessment",
+      "level_id": "L5",
+      "primary_skill_id": "SK-ASSESSMENT-5cbe3dcc94f4",
+      "objectives_ar": [
+        "يطبق قواعد الهمزة والألف اللينة والتاء المربوطة في تقييم متنوع."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 264,
+      "external_id": "MAD-AR-0246",
+      "title": "الطاء: التدريب على الكتابة والموضع",
+      "status": "draft",
+      "age_band": "4-6",
+      "difficulty": "easy",
+      "estimated_minutes": 10,
+      "category_id": "letters",
+      "level_id": "L1",
+      "primary_skill_id": "SK-LETTERS-044efbbcbd93",
+      "objectives_ar": [
+        "يميز الطاء عن الظاء ويكتبها في مواضعها."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 265,
+      "external_id": "MAD-AR-0247",
+      "title": "الجملة الفعلية وأركانها — تحديد الوظيفة",
+      "status": "draft",
+      "age_band": "10-12",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "grammar",
+      "level_id": "L4",
+      "primary_skill_id": "SK-GRAMMAR-e58b1b276e0e",
+      "objectives_ar": [
+        "يحدد الفعل والفاعل والمفعول به في الجملة الفعلية."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 266,
+      "external_id": "MAD-AR-0248",
+      "title": "المجرد والمزيد — تمييز الصيغة",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "morphology",
+      "level_id": "L5",
+      "primary_skill_id": "SK-MORPHOLOGY-f3c4beb32d85",
+      "objectives_ar": [
+        "يميز الفعل المجرد والمزيد بالرجوع إلى الجذر."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 267,
+      "external_id": "MAD-AR-0249",
+      "title": "الهمزة المتطرفة — اختيار الرسم الصحيح",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "spelling",
+      "level_id": "L5",
+      "primary_skill_id": "SK-SPELLING-5301fc7e7c34",
+      "objectives_ar": [
+        "يرسم الهمزة المتطرفة وفق حركة ما قبلها."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    },
+    {
+      "lesson_id": 268,
+      "external_id": "MAD-AR-0250",
+      "title": "النص الإرشادي — فهم مباشر",
+      "status": "draft",
+      "age_band": "13-16",
+      "difficulty": "medium",
+      "estimated_minutes": 10,
+      "category_id": "reading",
+      "level_id": "L5",
+      "primary_skill_id": "SK-READING-436c98728e7c",
+      "objectives_ar": [
+        "يحدد هدف النص الإرشادي ويتبع خطواته المرتبة."
+      ],
+      "prerequisite_skills_ar": [],
+      "linguistic_approved": false,
+      "educational_approved": false,
+      "has_audio_flag": true
+    }
+  ],
+  "activities_per_lesson_sample": {
+    "17": 5,
+    "18": 5,
+    "19": 5,
+    "20": 5,
+    "21": 5,
+    "22": 5,
+    "23": 5,
+    "24": 5,
+    "25": 5,
+    "26": 5,
+    "27": 5,
+    "28": 5,
+    "29": 5,
+    "30": 5,
+    "31": 5,
+    "32": 5,
+    "33": 5,
+    "34": 5,
+    "35": 5,
+    "36": 5,
+    "37": 5,
+    "38": 5,
+    "39": 5,
+    "40": 5,
+    "41": 5,
+    "42": 5,
+    "43": 5,
+    "44": 5,
+    "45": 5,
+    "46": 5
+  }
+}
