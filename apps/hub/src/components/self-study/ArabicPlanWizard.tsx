@@ -23,11 +23,14 @@ const GOALS: Array<{ id: string; icon: string; en: string; ar: string; subEn: st
   { id: "comprehensive", icon: "🌟", en: "A bit of everything", ar: "تعلّم شامل", subEn: "A balanced path across skills", subAr: "مسار متوازن في كل المهارات" },
 ];
 
-export const levelText = (v: unknown): string => {
-  if (typeof v === "string") return v;
+export const levelText = (v: unknown, isAr = false): string => {
+  const clean = (s: string) => s.replace(/^\s*(Provisional starting point|نقطة بداية مؤقتة)\s*[:：]\s*/i, "").trim();
+  if (typeof v === "string") return clean(v);
   if (v && typeof v === "object") {
     const o = v as Record<string, unknown>;
-    return String(o["label"] ?? o["level"] ?? o["id"] ?? "");
+    const pick = isAr ? [o["label_ar"], o["label_en"]] : [o["label_en"], o["label_ar"]];
+    const val = pick.find((x) => typeof x === "string" && x) ?? o["label"] ?? o["level"] ?? o["code"] ?? o["id"] ?? "";
+    return clean(String(val));
   }
   return "";
 };
@@ -188,7 +191,7 @@ export function ArabicPlanWizard({
         : w.title_en || w.title_ar || "";
 
   const shell = (children: ReactNode) => (
-    <div dir={isAr ? "rtl" : "ltr"} className="mx-auto max-w-3xl text-[15px] leading-relaxed text-[#2b2547]">
+    <div dir={isAr ? "rtl" : "ltr"} className="mx-auto w-full max-w-5xl text-[15px] leading-relaxed text-[#2b2547]">
       {children}
     </div>
   );
@@ -251,7 +254,7 @@ export function ArabicPlanWizard({
           {tr("This comes from your assessment.", "هذه النتيجة من التقييم الذي أجريته.")}
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <Tile label={tr("Your level", "مستواك")} value={levelText(placement.starting_level) || "—"} />
+          <Tile label={tr("Your level", "مستواك")} value={levelText(placement.starting_level, isAr) || "—"} />
           <Tile
             label={tr("Strengths", "نقاط قوتك")}
             value={placement.strengths.length ? placement.strengths.map((s) => skillLabel(s, isAr)).join("، ") : "—"}
@@ -443,7 +446,7 @@ export function ArabicPlanWizard({
         {preview ? (
           <div className="mt-4 space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
-              <Tile label={tr("Your level", "مستواك")} value={levelText(preview.starting_level) || "—"} />
+              <Tile label={tr("Your level", "مستواك")} value={levelText(preview.starting_level, isAr) || "—"} />
               <Tile
                 label={tr("Your goals", "أهدافك")}
                 value={preview.goals.map(goalName).join("، ")}

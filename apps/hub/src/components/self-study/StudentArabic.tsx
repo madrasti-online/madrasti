@@ -91,7 +91,7 @@ export function StudentArabic() {
   };
 
   const wrap = (children: ReactNode) => (
-    <div dir={isAr ? "rtl" : "ltr"} className="mx-auto max-w-4xl space-y-4 text-[15px] leading-relaxed text-[#2b2547]">
+    <div dir={isAr ? "rtl" : "ltr"} className="w-full space-y-4 text-[15px] leading-relaxed text-[#2b2547]">
       {children}
     </div>
   );
@@ -269,7 +269,7 @@ function Overview({
           <h2 className="text-2xl font-extrabold">{tr("Learn the Arabic language", "تعلّم اللغة العربية")}</h2>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
             <span className="rounded-full bg-white/80 px-3 py-0.5 font-bold" style={{ color: AR_DEEP }}>
-              {tr("Level", "المستوى")} {levelText(ov.placement.starting_level) || "—"}
+              {tr("Level", "المستوى")} {levelText(ov.placement.starting_level, isAr) || "—"}
             </span>
             <span
               className="rounded-full px-3 py-0.5 font-bold"
@@ -337,6 +337,8 @@ function Overview({
         </Card>
       ) : null}
 
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+      <div className="space-y-4 lg:col-span-2">
       {!paused && !waiting ? (
         <Card title={primary ? tr("Today's lesson", "درس اليوم") : tr("Your next lesson", "درسك القادم")}>
           {todayLoading ? (
@@ -441,7 +443,9 @@ function Overview({
           )}
         </Card>
       </div>
+      </div>
 
+      <div className="space-y-4">
       <Card title={tr("Coming up", "القادم")}>
         {ov.upcoming.length ? (
           <ul className="divide-y divide-[#eeeaf7] text-sm">
@@ -518,6 +522,8 @@ function Overview({
           </small>
         </Card>
       ) : null}
+      </div>
+      </div>
     </>
   );
 }
