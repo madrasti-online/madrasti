@@ -19,8 +19,21 @@ from app.core.deps import get_current_user
 from app.core.management_access import management_open, require_management
 from app.db.base import Base
 from app.db.session import get_db
-from app.models import AppNotification, Membership, MembershipRole, Organisation, StudentProfile, User
+from app.models import (
+    AcademicSemester,
+    AcademicYear,
+    AppNotification,
+    ClassGroup,
+    Enrollment,
+    FeeInvoice,
+    Membership,
+    MembershipRole,
+    Organisation,
+    StudentProfile,
+    User,
+)
 from app.modules.registry import ModuleSpec, register_module
+from app.services.currency import format_money, normalize_currency
 from app.services.email import send_email as dispatch_email
 
 MANAGE_ROLES = (MembershipRole.school_admin, MembershipRole.school_manager)
@@ -293,6 +306,144 @@ def register(router: APIRouter) -> None:
                         for k in by_org[o.id]
                     ],
                     "activities_open": n_act,
+                }
+            )
+        return out
+
+    # ---------------- Parent: invoices with full details ----------------
+    @router.get("/parent/invoices")
+    async def parent_invoices(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> list[dict]:
+        """Invoices billed to me, each with school, child, class, semester and payment details."""
+        email = (user.email or "").lower()
+        rows = (
+            await db.execute(
+                select(FeeInvoice, Organisation)
+                .join(Organisation, Organisation.id == FeeInvoice.organisation_id)
+                .where(func.lower(FeeInvoice.payer_email) == email)
+                .order_by(FeeInvoice.created_at.desc())
+            )
+        ).all()
+        sem_cache: dict[int, list[tuple[AcademicYear, AcademicSemester | None]]] = {}
+        out: list[dict] = []
+        for inv, org in rows:
+            if not await management_open(db, org):
+                continue
+            status = inv.status
+            if status == "Due" and inv.due_on and inv.due_on < date.today():
+                status = "Overdue"
+            cur = normalize_currency(getattr(inv, "currency", None) or "gbp")
+            gross = float(inv.amount_gbp or 0)
+            discount = float(getattr(inv, "discount_amount", 0) or 0)
+            refund = float(getattr(inv, "refund_amount", 0) or 0)
+            net = max(gross - discount, 0)
+            balance = 0.0 if status in ("Paid", "Cancelled", "Refunded") else net
+
+            # Child + class
+            student = None
+            klass = None
+            if inv.student_id:
+                student = await db.get(StudentProfile, inv.student_id)
+            if student is None and inv.student_name:
+                student = (
+                    await db.execute(
+                        select(StudentProfile).where(
+                            StudentProfile.organisation_id == org.id,
+                            func.lower(StudentProfile.full_name) == inv.student_name.strip().lower(),
+                        )
+                    )
+                ).scalars().first()
+            if student is not None:
+                klass = (
+                    await db.execute(
+                        select(ClassGroup)
+                        .join(Enrollment, Enrollment.class_group_id == ClassGroup.id)
+                        .where(Enrollment.student_id == student.id, Enrollment.status == "Active")
+                        .limit(1)
+                    )
+                ).scalars().first()
+
+            # Academic year / semester covering the invoice date
+            if org.id not in sem_cache:
+                years = (
+                    await db.execute(select(AcademicYear).where(AcademicYear.organisation_id == org.id))
+                ).scalars().all()
+                pairs: list[tuple[AcademicYear, AcademicSemester | None]] = []
+                for y in years:
+                    sems = (
+                        await db.execute(
+                            select(AcademicSemester)
+                            .where(AcademicSemester.academic_year_id == y.id)
+                            .order_by(AcademicSemester.sort_order)
+                        )
+                    ).scalars().all()
+                    if sems:
+                        pairs.extend((y, s) for s in sems)
+                    else:
+                        pairs.append((y, None))
+                sem_cache[org.id] = pairs
+            ref = inv.due_on or (inv.created_at.date() if inv.created_at else None)
+            year_label = semester_name = None
+            semester_range = None
+            if ref:
+                for y, s in sem_cache[org.id]:
+                    lo = (s.start_date if s else None) or y.start_date
+                    hi = (s.end_date if s else None) or y.end_date
+                    if lo and hi and lo <= ref <= hi:
+                        year_label = y.label
+                        if s is not None:
+                            semester_name = s.name
+                            if s.start_date and s.end_date:
+                                semester_range = [s.start_date.isoformat(), s.end_date.isoformat()]
+                        break
+            if year_label is None and klass is not None and klass.academic_year_id:
+                y = next((y for y, _s in sem_cache[org.id] if y.id == klass.academic_year_id), None)
+                year_label = y.label if y else None
+
+            out.append(
+                {
+                    "id": inv.id,
+                    "invoice_no": inv.invoice_no,
+                    "status": status,
+                    "description": inv.description,
+                    "notes": inv.notes,
+                    "family_name": inv.family_name,
+                    "payer_email": inv.payer_email,
+                    "currency": cur,
+                    "amount_label": format_money(net, cur),
+                    "gross_label": format_money(gross, cur),
+                    "discount_label": format_money(discount, cur) if discount else None,
+                    "refund_label": format_money(refund, cur) if refund else None,
+                    "balance_label": format_money(balance, cur),
+                    "due_on": inv.due_on.isoformat() if inv.due_on else None,
+                    "issued_on": inv.created_at.date().isoformat() if inv.created_at else None,
+                    "paid_at": inv.paid_at.isoformat() if inv.paid_at else None,
+                    "receipt_no": getattr(inv, "receipt_no", None),
+                    "payment_provider": inv.payment_provider,
+                    "payment_ref": inv.payment_ref if status == "Paid" else None,
+                    "school": {
+                        "id": org.id,
+                        "name": org.name,
+                        "name_ar": org.name_ar,
+                        "address": org.address,
+                        "city": org.city,
+                        "phone": org.phone,
+                        "email": org.email,
+                        "website": org.website,
+                        "logo_url": org.logo_url,
+                    },
+                    "student": {
+                        "id": student.id if student else None,
+                        "name": (student.full_name if student else None) or inv.student_name,
+                        "year_label": student.year_label if student else None,
+                        "class_name": klass.name if klass else None,
+                        "teacher_name": klass.teacher_name if klass else None,
+                    },
+                    "academic_year": year_label,
+                    "semester": semester_name,
+                    "semester_range": semester_range,
                 }
             )
         return out
