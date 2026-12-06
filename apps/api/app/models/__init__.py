@@ -36,6 +36,7 @@ from app.models.study import (
 from app.models.announcement import Announcement
 from app.models.classroom import LiveClassDemoRedemption, LiveClassJoin, LiveClassSession
 from app.models.email_template import EmailTemplate
+from app.models.email_override import EmailTemplateOverride
 from app.models.platform_setting import OAuthIdentity, PlatformSetting
 from app.models.entitlement import Entitlement, EntitlementStatus
 from app.models.fees import FeeInvoice
@@ -142,6 +143,7 @@ __all__ = [
     "ParentMeeting",
     "DevicePushToken",
     "EmailTemplate",
+    "EmailTemplateOverride",
     "AcademicYear",
     "AcademicSemester",
     "SchoolHoliday",

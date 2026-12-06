@@ -30,6 +30,7 @@ from app.models import (
 )
 from app.services.currency import format_money, normalize_currency
 from app.services.email import send_email as dispatch_email
+from app.services.email_catalog import send_template
 
 MANAGE_ROLES = (MembershipRole.school_admin, MembershipRole.school_manager)
 FEES_ROLES = (MembershipRole.school_admin, MembershipRole.school_manager, MembershipRole.accountant)
@@ -256,14 +257,13 @@ async def invite_parent(
             body="Open My children to see classes, attendance, invoices and messages.",
             kind="school_link",
         )
-        try_email(
+        send_template(
+            "parent_linked",
             email,
-            f"{org.name}: {kids} is now linked to your Madrasti account",
-            (
-                f"Hello {parent_name or existing.full_name or ''},\n\n"
-                f"{org.name} linked {kids} to your parent account.\n"
-                f"Sign in to see classes, timetable, grades, invoices and messages:\n{hub('/dashboard/children')}\n\n— Madrasti\n"
-            ),
+            name=parent_name or existing.full_name or "",
+            school_name=org.name,
+            children=kids,
+            url=hub("/dashboard/children"),
         )
         return {"email": email, "status": "linked"}
     pending = (
@@ -290,15 +290,17 @@ async def invite_parent(
         db.add(pending)
         await db.flush()
     url = hub(f"/invite/parent?code={pending.short_code}")
-    sent = try_email(
-        email,
-        f"Join {org.name} on Madrasti — {kids}",
-        (
-            f"Hello {parent_name or ''},\n\n"
-            f"{org.name} added {kids} as a student.\n"
-            f"Create your free parent account with this email ({email}) to see classes, timetable, grades, "
-            f"invoices and messages:\n{url}\n\nInvite code: {pending.short_code}\n\n— Madrasti\n"
-        ),
+    sent = bool(
+        send_template(
+            "parent_invite",
+            email,
+            name=parent_name or "",
+            email=email,
+            school_name=org.name,
+            children=", ".join(child_names),
+            invite_url=url,
+            invite_code=pending.short_code,
+        ).get("ok")
     )
     return {"email": email, "status": "invited", "invite_code": pending.short_code, "invite_url": url, "emailed": sent}
 

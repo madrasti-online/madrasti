@@ -35,6 +35,15 @@ async def lifespan(_app: FastAPI):
     async with AsyncSessionLocal() as session:
         await ensure_default_templates(session)
 
+    from app.services.email import refresh_email_runtime
+
+    try:
+        await refresh_email_runtime()
+    except Exception:  # noqa: BLE001
+        import logging
+
+        logging.getLogger("madrasti.email").exception("Could not load email settings at startup")
+
     yield
 
 
@@ -52,6 +61,29 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+_PRIVATE_UPLOAD_PREFIXES = (
+    "/uploads/tutor-applications/",
+    "/uploads/staff/",
+    "/uploads/students/",
+    "/uploads/homework/",
+)
+_PRIVATE_DOC_KINDS = ("id-", "dbs-", "cert-", "security-", "other-", "reg-", "charity-")
+
+
+@app.middleware("http")
+async def _private_upload_headers(request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    if path.startswith("/uploads/"):
+        name = path.rsplit("/", 1)[-1]
+        if path.startswith(_PRIVATE_UPLOAD_PREFIXES) or (
+            path.startswith(("/uploads/tutors/", "/uploads/schools/")) and name.startswith(_PRIVATE_DOC_KINDS)
+        ):
+            response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
+            response.headers["Cache-Control"] = "private, no-store"
+    return response
+
 
 app.include_router(api_router, prefix="/api/v1")
 app.mount("/uploads", StaticFiles(directory=str(_UPLOADS_DIR)), name="uploads")

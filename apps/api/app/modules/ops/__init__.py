@@ -58,7 +58,7 @@ from app.models import (
     TutorProfile,
     User,
 )
-from app.services.email import send_email as dispatch_email
+from app.services.email_catalog import send_template
 from app.services.push import send_expo_push
 
 
@@ -83,9 +83,23 @@ _STAFF_ROLES = (
 _DEFAULT_ASSISTANT_TASKS = ["attendance", "homework_check"]
 _JOIN_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 _MEDIA_KINDS = frozenset({"logo", "cover", "gallery"})
-_DOC_KINDS = frozenset({"reg", "charity", "other", "doc"})
-_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
-_DOC_EXTS = _IMAGE_EXTS | {".pdf", ".doc", ".docx"}
+_DOC_KINDS = frozenset({"reg", "charity", "other", "doc", "id", "dbs", "cert", "security"})
+_IMAGE_EXTS = {
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".webp",
+    ".gif",
+    ".heic",
+    ".heif",
+    ".bmp",
+    ".tif",
+    ".tiff",
+}
+_DOC_FILE_EXTS = {".pdf", ".doc", ".docx", ".odt", ".rtf", ".txt", ".xls", ".xlsx"}
+_DOC_EXTS = _IMAGE_EXTS | _DOC_FILE_EXTS
+_MAX_INCOMING_IMAGE = 25 * 1024 * 1024
+_MAX_INCOMING_DOC = 25 * 1024 * 1024
 _PACKAGE_ALIASES = {
     "starter": "Starter",
     "growth": "Growth",
@@ -125,6 +139,58 @@ def _package_options_list(raw: str | None) -> list[str]:
     except json.JSONDecodeError:
         return [x.strip() for x in raw.split(",") if x.strip()]
     return []
+
+
+def _shrink_upload_image(
+    content: bytes,
+    *,
+    filename: str | None = None,
+    mime: str | None = None,
+    role: str = "photo",
+) -> tuple[bytes, str]:
+    """Accept any decodable image and store a small JPEG. Raises HTTPException on failure."""
+    from app.modules.study.image_optimize import ingest_user_image
+
+    if not content:
+        raise HTTPException(status_code=400, detail="Empty file")
+    if len(content) > _MAX_INCOMING_IMAGE:
+        raise HTTPException(status_code=413, detail="Image too large (max 25MB before compression)")
+    try:
+        opt = ingest_user_image(content, role=role, source_mime=mime)  # type: ignore[arg-type]
+    except Exception:
+        raise HTTPException(
+            status_code=400,
+            detail="Could not read this image. Try another photo from your gallery.",
+        ) from None
+    return opt.data, opt.ext
+
+
+def _normalize_media_upload(
+    content: bytes,
+    *,
+    filename: str | None,
+    mime: str | None,
+    force_image: bool,
+    image_role: str = "photo",
+) -> tuple[bytes, str]:
+    """Images → resized JPEG; docs → stored as-is (PDF/Word/Excel/…)."""
+    from app.modules.study.image_optimize import looks_like_image
+
+    if not content:
+        raise HTTPException(status_code=400, detail="Empty file")
+    raw_name = filename or "upload.bin"
+    ext = Path(raw_name).suffix.lower()
+    as_image = force_image or looks_like_image(content, filename=raw_name, mime=mime)
+    if as_image and (force_image or ext in _IMAGE_EXTS or not ext or looks_like_image(content)):
+        return _shrink_upload_image(content, filename=raw_name, mime=mime, role=image_role)
+    if ext not in _DOC_FILE_EXTS:
+        raise HTTPException(
+            status_code=400,
+            detail="Only images or PDF/Word/Excel documents allowed",
+        )
+    if len(content) > _MAX_INCOMING_DOC:
+        raise HTTPException(status_code=413, detail="File too large (max 25MB)")
+    return content, ext or ".pdf"
 
 
 def _package_out(p: SubscriptionPackage) -> dict:
@@ -624,21 +690,15 @@ async def _notify_parent_booking(
 ) -> None:
     """Email + in-app notification whenever a booking involves a parent."""
     slot = requested_slot or "to be confirmed"
-    subject = f"Madrasti: confirm booking — {offering_title}"
-    body = (
-        f"Hello,\n\n"
-        f"A class booking needs your confirmation.\n\n"
-        f"Class: {offering_title}\n"
-        f"Student: {student_name}\n"
-        f"Slot: {slot}\n"
-        f"Booking ID: {booking_id}\n\n"
-        f"Open the Madrasti parent app to Confirm or Decline.\n"
+    send_template(
+        "booking_request",
+        parent_email,
+        class_name=offering_title,
+        student_name=student_name,
+        slot=slot,
+        booking_id=str(booking_id),
+        url=f"{settings.hub_public_url.rstrip('/')}/dashboard",
     )
-    try:
-        dispatch_email(to=parent_email, subject=subject, body=body)
-    except Exception:
-        # Booking must not fail if SMTP is down; logged by send_email.
-        pass
     if parent_user_id:
         db.add(
             AppNotification(
@@ -1509,18 +1569,14 @@ def register(router: APIRouter) -> None:
         if kind_l not in _MEDIA_KINDS and kind_l not in _DOC_KINDS:
             raise HTTPException(status_code=400, detail="kind must be logo, cover, gallery, or doc")
         raw_name = file.filename or ("upload.jpg" if kind_l in _MEDIA_KINDS else "document.pdf")
-        ext = Path(raw_name).suffix.lower() or (".jpg" if kind_l in _MEDIA_KINDS else ".pdf")
-        allowed = _IMAGE_EXTS if kind_l in _MEDIA_KINDS else _DOC_EXTS
-        if ext not in allowed:
-            raise HTTPException(
-                status_code=400,
-                detail="Only images allowed" if kind_l in _MEDIA_KINDS else "Only image/PDF/DOC allowed",
-            )
         content = await file.read()
-        if not content:
-            raise HTTPException(status_code=400, detail="Empty file")
-        if len(content) > 12 * 1024 * 1024:
-            raise HTTPException(status_code=400, detail="File too large (max 12MB)")
+        content, ext = _normalize_media_upload(
+            content,
+            filename=raw_name,
+            mime=file.content_type,
+            force_image=(kind_l in _MEDIA_KINDS),
+            image_role="thumb" if kind_l == "logo" else "photo",
+        )
         dest_dir = _UPLOAD_ROOT / "schools" / str(org.id)
         dest_dir.mkdir(parents=True, exist_ok=True)
         fname = f"{kind_l}-{uuid.uuid4().hex[:12]}{ext}"
@@ -1938,15 +1994,14 @@ def register(router: APIRouter) -> None:
         if not tp:
             raise HTTPException(status_code=404, detail="Tutor not found")
         raw_name = file.filename or "upload.bin"
-        ext = Path(raw_name).suffix.lower() or (".jpg" if kind_l == "photo" else ".pdf")
-        allowed = _IMAGE_EXTS | {".pdf"}
-        if ext not in allowed:
-            raise HTTPException(status_code=400, detail="Only images or PDF allowed")
         content = await file.read()
-        if not content:
-            raise HTTPException(status_code=400, detail="Empty file")
-        if len(content) > 10 * 1024 * 1024:
-            raise HTTPException(status_code=400, detail="File too large (max 10MB)")
+        content, ext = _normalize_media_upload(
+            content,
+            filename=raw_name,
+            mime=file.content_type,
+            force_image=(kind_l == "photo"),
+            image_role="avatar" if kind_l == "photo" else "photo",
+        )
         dest_dir = _UPLOAD_ROOT / "tutors" / str(tutor_id)
         dest_dir.mkdir(parents=True, exist_ok=True)
         fname = f"{kind_l}-{uuid.uuid4().hex[:12]}{ext}"
@@ -2662,22 +2717,18 @@ def register(router: APIRouter) -> None:
         base = settings.hub_public_url.rstrip("/")
         invite_url = f"{base}/invite/teacher?code={short}"
         qr_img = f"https://api.qrserver.com/v1/create-qr-code/?size=280x280&data={quote(invite_url, safe='')}"
-        role_label = role.value.replace("_", " ")
         if send_email:
-            dispatch_email(
-                to=email,
-                subject=f"Join {org.name} on Madrasti — {role_label}",
-                body=(
-                    f"Hello {staff_user.full_name or 'there'},\n\n"
-                    f"{org.name} invited you to join as {role_label} on Madrasti.\n\n"
-                    f"Scan this QR (or open the link) to link your staff account:\n"
-                    f"{invite_url}\n\n"
-                    f"QR image: {qr_img}\n"
-                    f"Invite code: {short}\n\n"
-                    f"Sign in with this email ({email}).\n\n"
-                    f"{message or ''}\n"
-                    f"— Madrasti\n"
-                ),
+            send_template(
+                "staff_invite",
+                email,
+                name=staff_user.full_name or "",
+                email=email,
+                school_name=org.name,
+                role=role.value,
+                invite_url=invite_url,
+                invite_code=short,
+                qr_url=qr_img,
+                message=message or "",
             )
         return {
             "ok": True,
@@ -3362,15 +3413,14 @@ def register(router: APIRouter) -> None:
         if mem is None:
             raise HTTPException(status_code=404, detail="Staff not found")
         raw_name = file.filename or "document.pdf"
-        ext = Path(raw_name).suffix.lower() or ".pdf"
-        allowed = _IMAGE_EXTS | {".pdf", ".doc", ".docx"}
-        if ext not in allowed:
-            raise HTTPException(status_code=400, detail="Unsupported file type")
         content = await file.read()
-        if not content:
-            raise HTTPException(status_code=400, detail="Empty file")
-        if len(content) > 12 * 1024 * 1024:
-            raise HTTPException(status_code=400, detail="File too large (max 12MB)")
+        content, ext = _normalize_media_upload(
+            content,
+            filename=raw_name,
+            mime=file.content_type,
+            force_image=False,
+            image_role="photo",
+        )
         dest_dir = _UPLOAD_ROOT / "staff" / str(org_id) / str(user_id)
         dest_dir.mkdir(parents=True, exist_ok=True)
         fname = f"{uuid.uuid4().hex[:12]}{ext}"
@@ -3411,12 +3461,10 @@ def register(router: APIRouter) -> None:
         if mem is None:
             raise HTTPException(status_code=404, detail="Staff not found")
         raw_name = file.filename or "photo.jpg"
-        ext = Path(raw_name).suffix.lower() or ".jpg"
-        if ext not in _IMAGE_EXTS:
-            raise HTTPException(status_code=400, detail="Only image uploads allowed")
         content = await file.read()
-        if not content:
-            raise HTTPException(status_code=400, detail="Empty file")
+        content, ext = _shrink_upload_image(
+            content, filename=raw_name, mime=file.content_type, role="avatar"
+        )
         dest_dir = _UPLOAD_ROOT / "staff" / str(org_id) / str(user_id)
         dest_dir.mkdir(parents=True, exist_ok=True)
         fname = f"photo-{uuid.uuid4().hex[:10]}{ext}"
@@ -3624,15 +3672,14 @@ def register(router: APIRouter) -> None:
         if kind_l == "cert":
             kind_l = "doc"
         raw_name = file.filename or "upload.bin"
-        ext = Path(raw_name).suffix.lower() or (".jpg" if kind_l == "photo" else ".pdf")
-        allowed = _IMAGE_EXTS | {".pdf"}
-        if ext not in allowed:
-            raise HTTPException(status_code=400, detail="Only images or PDF allowed")
         content = await file.read()
-        if not content:
-            raise HTTPException(status_code=400, detail="Empty file")
-        if len(content) > 10 * 1024 * 1024:
-            raise HTTPException(status_code=400, detail="File too large (max 10MB)")
+        content, ext = _normalize_media_upload(
+            content,
+            filename=raw_name,
+            mime=file.content_type,
+            force_image=(kind_l == "photo"),
+            image_role="avatar" if kind_l == "photo" else "photo",
+        )
         dest_dir = _UPLOAD_ROOT / "tutors" / str(tp.id)
         dest_dir.mkdir(parents=True, exist_ok=True)
         fname = f"{kind_l}-{uuid.uuid4().hex[:12]}{ext}"
@@ -4228,21 +4275,18 @@ def register(router: APIRouter) -> None:
             "cancelled": "Class cancelled",
             "general": "Class update",
         }.get(payload.kind, "Class update")
-        subject = f"Madrasti: {payload.title}"
         sent = 0
         for email, b in by_email.items():
-            body = (
-                f"Hello,\n\n"
-                f"{kind_label} from your tutor ({tp.display_name}).\n\n"
-                f"Class: {o.title}\n"
-                f"Student: {b.student_name}\n\n"
-                f"{payload.message}\n\n"
-                f"— Madrasti\n"
+            send_template(
+                "class_announcement",
+                email,
+                title=payload.title,
+                message=payload.message,
+                class_name=o.title,
+                student_name=b.student_name,
+                tutor_name=tp.display_name,
+                kind=kind_label,
             )
-            try:
-                dispatch_email(to=email, subject=subject, body=body)
-            except Exception:
-                pass
             parent = (
                 await db.execute(select(User).where(User.email == email))
             ).scalar_one_or_none()
@@ -4874,26 +4918,21 @@ def register(router: APIRouter) -> None:
 
     async def _notify_parent_meeting(db: AsyncSession, m: ParentMeeting, teacher_name: str) -> None:
         is_assess = (m.note or "").lower().startswith("assessment")
-        subject = (
-            "Madrasti: assessment meeting — please confirm"
-            if is_assess
-            else "Madrasti: parents’ evening — please confirm"
-        )
         when = m.starts_at.strftime("%d %b %Y %H:%M") if m.starts_at else "TBC"
         kind_label = "assessment meeting" if is_assess else "parents’ evening"
-        body = (
-            f"Hello,\n\n"
-            f"{teacher_name} invited you to an {kind_label}.\n\n"
-            f"Child: {m.child_name or '—'}\n"
-            f"When: {when} ({m.timezone})\n"
-            f"Format: {m.format}\n"
-            f"{('Join link (after you confirm): ' + m.online_url) if m.online_url else ''}\n\n"
-            f"Open Madrasti (parent app or dashboard → Live classes) to Confirm or Decline.\n"
+        send_template(
+            "meeting_invite",
+            m.parent_email,
+            teacher_name=teacher_name,
+            meeting_type=kind_label,
+            meeting_type_ar="لقاء تقييم" if is_assess else "لقاء أولياء الأمور",
+            child_name=m.child_name or "",
+            when=when,
+            timezone=m.timezone or "",
+            format=m.format or "",
+            has_join_link="yes" if m.online_url else "",
+            url=f"{settings.hub_public_url.rstrip('/')}/dashboard",
         )
-        try:
-            dispatch_email(to=m.parent_email, subject=subject, body=body)
-        except Exception:
-            pass
         if m.parent_user_id:
             db.add(
                 AppNotification(
@@ -4916,20 +4955,14 @@ def register(router: APIRouter) -> None:
         """Parent confirmed — email join link + notify tutor."""
         when = m.starts_at.strftime("%d %b %Y %H:%M") if m.starts_at else "TBC"
         if m.online_url:
-            try:
-                dispatch_email(
-                    to=m.parent_email,
-                    subject="Madrasti: meeting confirmed — join link",
-                    body=(
-                        f"Hello,\n\n"
-                        f"Your meeting for {m.child_name or 'your child'} is confirmed.\n\n"
-                        f"When: {when} ({m.timezone})\n"
-                        f"Join link: {m.online_url}\n\n"
-                        f"— Madrasti\n"
-                    ),
-                )
-            except Exception:
-                pass
+            send_template(
+                "meeting_confirmed",
+                m.parent_email,
+                child_name=m.child_name or "",
+                when=when,
+                timezone=m.timezone or "",
+                join_url=m.online_url,
+            )
             if m.parent_user_id:
                 db.add(
                     AppNotification(
@@ -5123,19 +5156,19 @@ def register(router: APIRouter) -> None:
     ) -> dict:
         """Upload profile photo for any role (parent / student / teacher / tutor)."""
         raw_name = file.filename or "avatar.jpg"
-        ext = Path(raw_name).suffix.lower() or ".jpg"
-        if ext not in _IMAGE_EXTS:
-            raise HTTPException(status_code=400, detail="Only image uploads allowed")
         content = await file.read()
-        if not content:
-            raise HTTPException(status_code=400, detail="Empty file")
-        if len(content) > 8 * 1024 * 1024:
-            raise HTTPException(status_code=400, detail="File too large (max 8MB)")
+        content, ext = _shrink_upload_image(
+            content, filename=raw_name, mime=file.content_type, role="avatar"
+        )
         dest_dir = _UPLOAD_ROOT / "avatars" / str(user.id)
         dest_dir.mkdir(parents=True, exist_ok=True)
         fname = f"avatar-{uuid.uuid4().hex[:12]}{ext}"
         (dest_dir / fname).write_bytes(content)
         url = f"{settings.api_public_url.rstrip('/')}/uploads/avatars/{user.id}/{fname}"
+        # Persist via UPDATE so avatar_url always lands even if the ORM model drifts.
+        from sqlalchemy import update as sql_update
+
+        await db.execute(sql_update(User).where(User.id == user.id).values(avatar_url=url))
         user.avatar_url = url
         # Keep public tutor photo in sync when present.
         tutor = (
@@ -5144,7 +5177,12 @@ def register(router: APIRouter) -> None:
         if tutor is not None:
             tutor.photo_url = url
         await db.commit()
-        return {"ok": True, "avatar_url": url, "photo_url": url}
+        await db.refresh(user)
+        return {
+            "ok": True,
+            "avatar_url": user.avatar_url or url,
+            "photo_url": user.avatar_url or url,
+        }
 
     @router.patch("/account")
     async def account_patch(
@@ -5252,26 +5290,21 @@ def register(router: APIRouter) -> None:
         school_label = org_name or (user.full_name or "Madrasti")
         notice_title = f"Message from {school_label}"
         notice_body = (m.subject or m.body or "New message")[:180]
-        email_body = (
-            f"Hello,\n\n"
-            f"You received a message from {school_label}.\n\n"
-            f"Subject: {m.subject}\n\n"
-            f"{m.body}\n\n"
-            f"— Madrasti\n"
-        )
 
         emailed = False
         pushed = False
         if payload.send_email:
-            try:
-                dispatch_email(
-                    to=recipient_email,
-                    subject=notice_title,
-                    body=email_body,
-                )
-                emailed = True
-            except Exception:
-                emailed = False
+            emailed = bool(
+                send_template(
+                    "school_message",
+                    recipient_email,
+                    sender_name=user.full_name or school_label,
+                    school_name=school_label,
+                    subject=m.subject or notice_title,
+                    message=m.body or "",
+                    url=f"{settings.hub_public_url.rstrip('/')}/dashboard/messages",
+                ).get("ok")
+            )
         # Always create in-app notification when recipient has an account.
         if recipient:
             db.add(
@@ -5738,16 +5771,16 @@ def register(router: APIRouter) -> None:
             )
         )
         await _push_user(db, u.id, title=title, body=body[:180], kind="admin_cashout_message")
-        emailed = False
-        try:
-            dispatch_email(
-                to=u.email,
-                subject=f"Madrasti: {title}",
-                body=f"Hello,\n\n{body}\n\n— Madrasti admin\n",
-            )
-            emailed = True
-        except Exception:
-            emailed = False
+        emailed = bool(
+            send_template(
+                "admin_message",
+                u.email,
+                name=tp.display_name or u.full_name or "",
+                title=title,
+                message=body,
+                url=f"{settings.hub_public_url.rstrip('/')}/dashboard",
+            ).get("ok")
+        )
         await db.commit()
         return {"ok": True, "emailed": emailed}
 

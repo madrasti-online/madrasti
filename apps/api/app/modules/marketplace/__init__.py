@@ -12,11 +12,12 @@ from app.core.deps import get_current_user
 from app.db.session import get_db
 from app.models import GlobalRole, MarketplaceOrder, MarketplaceProduct, User
 from app.modules.registry import ModuleSpec, register_module
-from app.services.email import send_email
+from app.services.email_catalog import send_template
 from app.services.payments import (
     available_providers,
     capture_paypal,
     create_payment_session,
+    simulate_allowed,
     use_payment_config,
     verify_stripe_session,
 )
@@ -92,18 +93,19 @@ async def _mark_paid(db: AsyncSession, order: MarketplaceOrder, product: Marketp
     order.paid_at = datetime.now(timezone.utc)
     await db.commit()
     await db.refresh(order)
-    send_email(
-        to=order.buyer_email,
-        subject=f"Payment received — Madrasti order #{order.id}",
-        body=(
-            f"Hello {order.buyer_name},\n\n"
-            f"Payment confirmed via {order.payment_provider}.\n"
-            f"Product: {product.name}\n"
-            f"Qty: {order.quantity}\n"
-            f"Total: £{order.total_gbp:.2f}\n\n"
-            f"— Madrasti\n"
-        ),
+    send_template(
+        "order_paid",
+        order.buyer_email,
+        name=order.buyer_name,
+        order_no=f"#{order.id}",
+        product=product.name,
+        quantity=str(order.quantity),
+        total=f"£{order.total_gbp:.2f}",
+        provider=_PROVIDER_LABELS.get(order.payment_provider or "", order.payment_provider or ""),
     )
+
+
+_PROVIDER_LABELS = {"stripe": "Card (Stripe)", "paypal": "PayPal", "bank_wire": "Bank transfer", "simulate": "Test payment"}
 
 
 def register(router: APIRouter) -> None:
@@ -146,11 +148,11 @@ def register(router: APIRouter) -> None:
         return _product_out(p)
 
     @router.get("/orders/{order_id}")
-    async def get_order(order_id: int, db: AsyncSession = Depends(get_db)) -> dict:
+    async def get_order(order_id: int, ref: str | None = None, db: AsyncSession = Depends(get_db)) -> dict:
         order = (
             await db.execute(select(MarketplaceOrder).where(MarketplaceOrder.id == order_id))
         ).scalar_one_or_none()
-        if order is None:
+        if order is None or not ref or ref != order.payment_ref:
             raise HTTPException(status_code=404, detail="Order not found")
         product = (
             await db.execute(select(MarketplaceProduct).where(MarketplaceProduct.id == order.product_id))
@@ -198,15 +200,16 @@ def register(router: APIRouter) -> None:
         await db.commit()
         await db.refresh(order)
 
-        send_email(
-            to=order.buyer_email,
-            subject=f"Madrasti order #{order.id} — complete payment",
-            body=(
-                f"Hello {order.buyer_name},\n\n"
-                f"Complete payment for {p.name} (£{total:.2f}) via {session.provider}:\n"
-                f"{session.pay_url}\n\n"
-                f"— Madrasti\n"
-            ),
+        send_template(
+            "order_payment_link",
+            order.buyer_email,
+            name=order.buyer_name,
+            order_no=f"#{order.id}",
+            product=p.name,
+            quantity=str(order.quantity),
+            total=f"£{total:.2f}",
+            provider=_PROVIDER_LABELS.get(session.provider, session.provider),
+            pay_url=session.pay_url or "",
         )
         return {
             **_order_out(order, p),
@@ -233,12 +236,16 @@ def register(router: APIRouter) -> None:
         use_payment_config(await payment_config_dict(db))
 
         if payload.provider == "simulate":
+            if not simulate_allowed():
+                raise HTTPException(status_code=400, detail="Simulated payments are disabled")
             if order.payment_ref and payload.payment_ref and payload.payment_ref != order.payment_ref:
                 raise HTTPException(status_code=400, detail="Invalid simulate ref")
             await _mark_paid(db, order, product)
             return {**_order_out(order, product), "message": "Simulated payment captured"}
 
         if payload.provider == "bank_wire":
+            if order.payment_provider != "bank_wire":
+                raise HTTPException(status_code=400, detail="This order was not placed for bank transfer")
             order.status = "awaiting_wire"
             order.payment_provider = "bank_wire"
             await db.commit()
@@ -257,6 +264,8 @@ def register(router: APIRouter) -> None:
                 info = verify_stripe_session(session_id)
             except Exception as exc:
                 raise HTTPException(status_code=400, detail=f"Stripe verify failed: {exc}") from exc
+            if info.get("client_reference_id") != f"marketplace:{order.id}":
+                raise HTTPException(status_code=400, detail="This payment does not belong to this order")
             if info.get("payment_status") != "paid":
                 raise HTTPException(status_code=402, detail=f"Stripe status: {info.get('payment_status')}")
             order.payment_ref = info["id"]
@@ -267,6 +276,8 @@ def register(router: APIRouter) -> None:
             ref = payload.payment_ref or order.payment_ref
             if not ref:
                 raise HTTPException(status_code=400, detail="payment_ref required")
+            if order.payment_ref and ref != order.payment_ref:
+                raise HTTPException(status_code=400, detail="This payment does not belong to this order")
             try:
                 captured = capture_paypal(ref)
             except Exception as exc:
@@ -284,41 +295,52 @@ def register(router: APIRouter) -> None:
 
     @router.post("/webhooks/stripe")
     async def stripe_webhook(request: Request, db: AsyncSession = Depends(get_db)) -> dict:
+        """Stripe checkout.session.completed for shop orders and school fee invoices.
+        Keys come from Platform settings (admin), falling back to .env."""
         payload = await request.body()
         sig = request.headers.get("stripe-signature", "")
-        secret = (settings.stripe_webhook_secret or "").strip()
-        if not secret or not (settings.stripe_secret_key or "").strip():
+        cfg = await payment_config_dict(db)
+        secret = (cfg.get("stripe_webhook_secret") or "").strip()
+        api_key = (cfg.get("stripe_secret_key") or "").strip()
+        if not secret or not api_key:
             raise HTTPException(status_code=503, detail="Stripe webhooks not configured")
         try:
             import stripe
 
-            stripe.api_key = settings.stripe_secret_key
+            stripe.api_key = api_key
             event = stripe.Webhook.construct_event(payload, sig, secret)
         except Exception as exc:
             raise HTTPException(status_code=400, detail=f"Webhook error: {exc}") from exc
 
-        if event["type"] == "checkout.session.completed":
-            session = event["data"]["object"]
-            if session.get("payment_status") == "paid":
-                order_id = (session.get("metadata") or {}).get("madrasti_order_id") or session.get(
-                    "client_reference_id"
-                )
-                if order_id:
-                    order = (
-                        await db.execute(
-                            select(MarketplaceOrder).where(MarketplaceOrder.id == int(order_id))
-                        )
-                    ).scalar_one_or_none()
-                    if order and order.status != "paid":
-                        product = (
-                            await db.execute(
-                                select(MarketplaceProduct).where(MarketplaceProduct.id == order.product_id)
-                            )
-                        ).scalar_one_or_none()
-                        if product:
-                            order.payment_provider = "stripe"
-                            order.payment_ref = session.get("id")
-                            await _mark_paid(db, order, product)
+        if event["type"] != "checkout.session.completed":
+            return {"ok": True, "ignored": event["type"]}
+        session = event["data"]["object"]
+        if session.get("payment_status") != "paid":
+            return {"ok": True, "ignored": "not paid"}
+        meta = session.get("metadata") or {}
+        kind, _, ref_id = str(session.get("client_reference_id") or "").partition(":")
+        fee_id = meta.get("madrasti_fee_id") or (ref_id if kind == "fee" else None)
+        order_id = meta.get("madrasti_order_id") or (ref_id if kind == "marketplace" else None)
+
+        if fee_id and str(fee_id).isdigit():
+            from app.models import FeeInvoice, Organisation
+            from app.modules.fees import finalize_fee_paid
+
+            inv = await db.get(FeeInvoice, int(fee_id))
+            if inv is not None and inv.status not in ("Paid", "Cancelled"):
+                org = await db.get(Organisation, inv.organisation_id)
+                inv.payment_ref = session.get("id")
+                await finalize_fee_paid(db, inv, org, "stripe")
+            return {"ok": True}
+
+        if order_id and str(order_id).isdigit():
+            order = await db.get(MarketplaceOrder, int(order_id))
+            if order and order.status != "paid":
+                product = await db.get(MarketplaceProduct, order.product_id)
+                if product:
+                    order.payment_provider = "stripe"
+                    order.payment_ref = session.get("id")
+                    await _mark_paid(db, order, product)
         return {"ok": True}
 
     def _require_product_admin(user: User) -> None:

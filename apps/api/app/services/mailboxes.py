@@ -196,6 +196,11 @@ async def _stored_mailboxes(db: AsyncSession) -> list[dict[str, Any]]:
     return await _legacy_mailboxes(db)
 
 
+async def stored_mailboxes(db: AsyncSession) -> list[dict[str, Any]]:
+    """Mailboxes including credentials — for the sender runtime only, never for API output."""
+    return await _stored_mailboxes(db)
+
+
 async def list_mailboxes(db: AsyncSession) -> list[dict[str, Any]]:
     return [_public_row(b) for b in await _stored_mailboxes(db)]
 
@@ -230,6 +235,9 @@ async def save_mailboxes(db: AsyncSession, mailboxes: list[dict[str, Any]]) -> l
             mirror[key] = by_id[mid]["address"]
     if mirror:
         await upsert_settings(db, mirror)
+    from app.services.email import refresh_email_runtime
+
+    await refresh_email_runtime(db)
     return await list_mailboxes(db)
 
 

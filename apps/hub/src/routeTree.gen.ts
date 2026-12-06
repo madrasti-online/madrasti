@@ -18,6 +18,7 @@ import { Route as ParentAppRouteImport } from './routes/parent-app'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as QuranRouteImport } from './routes/quran'
 import { Route as RecorderRouteImport } from './routes/recorder'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as StudyRouteImport } from './routes/study'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as LocaleIndexRouteImport } from './routes/$locale.index'
@@ -108,6 +109,11 @@ const QuranRoute = QuranRouteImport.update({
 const RecorderRoute = RecorderRouteImport.update({
   id: '/recorder',
   path: '/recorder',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StudyRoute = StudyRouteImport.update({
@@ -351,6 +357,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/quran': typeof QuranRoute
   '/recorder': typeof RecorderRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/study': typeof StudyRouteWithChildren
   '/terms': typeof TermsRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -405,6 +412,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/quran': typeof QuranRoute
   '/recorder': typeof RecorderRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/classes/$slug': typeof ClassesSlugRoute
@@ -460,6 +468,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/quran': typeof QuranRoute
   '/recorder': typeof RecorderRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/study': typeof StudyRouteWithChildren
   '/terms': typeof TermsRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -519,6 +528,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/quran'
     | '/recorder'
+    | '/reset-password'
     | '/study'
     | '/terms'
     | '/auth/callback'
@@ -573,6 +583,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/quran'
     | '/recorder'
+    | '/reset-password'
     | '/terms'
     | '/auth/callback'
     | '/classes/$slug'
@@ -627,6 +638,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/quran'
     | '/recorder'
+    | '/reset-password'
     | '/study'
     | '/terms'
     | '/auth/callback'
@@ -685,6 +697,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   QuranRoute: typeof QuranRoute
   RecorderRoute: typeof RecorderRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   StudyRoute: typeof StudyRouteWithChildren
   TermsRoute: typeof TermsRoute
   ClassesSlugRoute: typeof ClassesSlugRoute
@@ -767,6 +780,13 @@ declare module '@tanstack/react-router' {
       path: '/recorder'
       fullPath: '/recorder'
       preLoaderRoute: typeof RecorderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/study': {
@@ -1256,6 +1276,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   QuranRoute: QuranRoute,
   RecorderRoute: RecorderRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   StudyRoute: StudyRouteWithChildren,
   TermsRoute: TermsRoute,
   ClassesSlugRoute: ClassesSlugRoute,

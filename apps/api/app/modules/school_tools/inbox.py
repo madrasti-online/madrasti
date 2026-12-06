@@ -13,7 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import get_current_user
 from app.db.session import get_db
 from app.models import DirectMessage, StudentProfile, User
-from app.modules.school_tools.common import Ctx, active_enrollments, hub, notify, staff_ctx, try_email, users_by_email
+from app.modules.school_tools.common import Ctx, active_enrollments, hub, notify, staff_ctx, users_by_email
+from app.services.email_catalog import send_template
 from app.modules.school_tools.people import office_emails
 
 
@@ -95,14 +96,15 @@ async def _deliver(
         body=("Please confirm you have read this. " if require_confirmation else "") + body[:300],
         kind="school_message",
     )
-    try_email(
+    send_template(
+        "school_message",
         to_email,
-        f"{ctx.org.name}: {subject}",
-        (
-            f"{body}\n\n"
-            + ("Please open Madrasti and press “Confirm” so the school knows you have read this.\n" if require_confirmation else "")
-            + f"Reply in Madrasti: {hub('/dashboard/messages')}\n\n— {sender.full_name or ctx.org.name}, {ctx.org.name}\n"
-        ),
+        sender_name=sender.full_name or ctx.org.name,
+        school_name=ctx.org.name,
+        subject=subject,
+        message=body,
+        needs_confirmation="yes" if require_confirmation else "",
+        url=hub("/dashboard/messages"),
     )
     return msg
 

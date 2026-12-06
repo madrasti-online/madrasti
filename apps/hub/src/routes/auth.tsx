@@ -115,7 +115,7 @@ function AuthPage() {
         });
         if (!res.ok) throw new Error((await res.json()).detail || "Reset failed");
         setSent(true);
-        toast.success("Check your email for a temporary password");
+        toast.success("Check your email for a link to choose a new password");
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "Reset failed");
       } finally {

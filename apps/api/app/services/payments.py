@@ -163,6 +163,10 @@ def _simulate_allowed() -> bool:
     return settings.allow_simulate_payments and settings.environment != "production"
 
 
+def simulate_allowed() -> bool:
+    return _simulate_allowed()
+
+
 def _simulate(order_id: int, kind: str = "marketplace") -> PaymentSession:
     if not _simulate_allowed():
         raise ValueError("Simulate payments are disabled in this environment")
@@ -344,4 +348,5 @@ def verify_stripe_session(session_id: str) -> dict:
         "payment_status": session.payment_status,
         "madrasti_order_id": (session.metadata or {}).get("madrasti_order_id")
         or session.client_reference_id,
+        "client_reference_id": session.client_reference_id,
     }

@@ -27,6 +27,29 @@ _FOOT = (
 
 
 def _html(title: str, paragraphs: list[str], cta_label: str | None = None, cta_url: str = "{{invite_url}}") -> str:
+    """Body fragment; the sender wraps it in the branded layout (logo header, footer)."""
+    bits = [f'<h1 style="margin:0 0 16px;font-size:22px;line-height:1.35;color:#0b6874">{title}</h1>']
+    for p in paragraphs:
+        bits.append(f'<p style="margin:0 0 14px">{p}</p>')
+    if cta_label:
+        bits.append(
+            f'<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:8px 0 18px"><tr>'
+            f'<td style="border-radius:10px;background:#0f8594" bgcolor="#0f8594"><a href="{cta_url}" target="_blank" '
+            'style="display:inline-block;padding:13px 28px;font-size:15px;font-weight:700;color:#ffffff;'
+            f'text-decoration:none;border-radius:10px">{cta_label}</a></td></tr></table>'
+        )
+        bits.append(
+            '<p style="margin:0 0 14px;color:#6b7280;font-size:12px">If the button does not work, copy this link:'
+            f'<br><a href="{cta_url}" style="color:#0f8594;word-break:break-all">{cta_url}</a></p>'
+        )
+    bits.append(
+        '<p style="margin:22px 0 0;color:#6b7280;font-size:13px">— <strong>{{school_name}}</strong>'
+        '<br><span style="font-size:12px">School code: <strong>{{school_code}}</strong> · Powered by Madrasti</span></p>'
+    )
+    return "".join(bits)
+
+
+def _legacy_html(title: str, paragraphs: list[str], cta_label: str | None = None, cta_url: str = "{{invite_url}}") -> str:
     bits = [_WRAP, f"<h2 style=\"margin:0 0 16px;color:#0f8594\">{title}</h2>"]
     for p in paragraphs:
         bits.append(f"<p style=\"margin:0 0 14px\">{p}</p>")
@@ -41,14 +64,15 @@ def _html(title: str, paragraphs: list[str], cta_label: str | None = None, cta_u
     return "".join(bits)
 
 
-DEFAULTS: list[dict] = [
+def _defaults(fn) -> list[dict]:
+  return [
     {
         "key": "claim_v1",
         "name": "Claim free listing",
         "purpose": "claim",
         "from_mailbox": "hello",
         "subject": "Claim your free Madrasti listing — {{school_name}}",
-        "body": _html(
+        "body": fn(
             "Claim your listing",
             [
                 "Hello {{contact_name}},",
@@ -65,7 +89,7 @@ DEFAULTS: list[dict] = [
         "purpose": "register",
         "from_mailbox": "hello",
         "subject": "Register {{school_name}} on Madrasti",
-        "body": _html(
+        "body": fn(
             "Register your school",
             [
                 "Hello {{contact_name}},",
@@ -82,7 +106,7 @@ DEFAULTS: list[dict] = [
         "purpose": "join",
         "from_mailbox": "hello",
         "subject": "Connect to {{school_name}} ({{school_code}}) on Madrasti",
-        "body": _html(
+        "body": fn(
             "Connect to your school",
             [
                 "Hello {{contact_name}},",
@@ -101,7 +125,7 @@ DEFAULTS: list[dict] = [
         "purpose": "welcome",
         "from_mailbox": "hello",
         "subject": "Welcome to Madrasti, {{school_name}} ({{school_code}})",
-        "body": _html(
+        "body": fn(
             "Welcome, {{school_name}}",
             [
                 "Hello {{contact_name}},",
@@ -120,7 +144,7 @@ DEFAULTS: list[dict] = [
         "purpose": "welcome",
         "from_mailbox": "hello",
         "subject": "Welcome to {{school_name}} ({{school_code}}) on Madrasti",
-        "body": _html(
+        "body": fn(
             "Welcome, teacher",
             [
                 "Hello {{contact_name}},",
@@ -139,7 +163,7 @@ DEFAULTS: list[dict] = [
         "purpose": "welcome",
         "from_mailbox": "hello",
         "subject": "Your Madrasti learning account — {{school_name}}",
-        "body": _html(
+        "body": fn(
             "Welcome to Madrasti",
             [
                 "Hello {{contact_name}},",
@@ -157,7 +181,7 @@ DEFAULTS: list[dict] = [
         "purpose": "welcome",
         "from_mailbox": "hello",
         "subject": "Welcome to Madrasti — {{school_name}}",
-        "body": _html(
+        "body": fn(
             "Welcome, parent",
             [
                 "Hello {{contact_name}},",
@@ -175,7 +199,7 @@ DEFAULTS: list[dict] = [
         "purpose": "reminder",
         "from_mailbox": "noreply",
         "subject": "Reminder: {{class_name}} — {{session_time}} ({{school_code}})",
-        "body": _html(
+        "body": fn(
             "Class reminder",
             [
                 "Hello {{contact_name}},",
@@ -194,7 +218,7 @@ DEFAULTS: list[dict] = [
         "purpose": "billing",
         "from_mailbox": "payment",
         "subject": "Payment reminder — {{invoice_no}} · {{school_name}}",
-        "body": _html(
+        "body": fn(
             "Payment reminder",
             [
                 "Hello {{contact_name}},",
@@ -213,7 +237,7 @@ DEFAULTS: list[dict] = [
         "purpose": "billing",
         "from_mailbox": "payment",
         "subject": "Payment received — {{invoice_no}} · {{school_name}}",
-        "body": _html(
+        "body": fn(
             "Payment received",
             [
                 "Hello {{contact_name}},",
@@ -231,7 +255,7 @@ DEFAULTS: list[dict] = [
         "purpose": "support",
         "from_mailbox": "support",
         "subject": "Re: {{support_subject}} — {{school_name}}",
-        "body": _html(
+        "body": fn(
             "Support update",
             [
                 "Hello {{contact_name}},",
@@ -250,7 +274,7 @@ DEFAULTS: list[dict] = [
         "purpose": "learning",
         "from_mailbox": "noreply",
         "subject": "New task: {{task_title}} — {{school_name}}",
-        "body": _html(
+        "body": fn(
             "New task assigned",
             [
                 "Hello {{contact_name}},",
@@ -269,7 +293,7 @@ DEFAULTS: list[dict] = [
         "purpose": "attendance",
         "from_mailbox": "noreply",
         "subject": "Attendance update — {{student_name}} · {{school_code}}",
-        "body": _html(
+        "body": fn(
             "Attendance update",
             [
                 "Hello {{contact_name}},",
@@ -284,7 +308,7 @@ DEFAULTS: list[dict] = [
         "purpose": "auth",
         "from_mailbox": "noreply",
         "subject": "Reset your Madrasti password",
-        "body": _html(
+        "body": fn(
             "Password reset",
             [
                 "Hello {{contact_name}},",
@@ -296,7 +320,11 @@ DEFAULTS: list[dict] = [
             "{{login_url}}",
         ),
     },
-]
+  ]
+
+
+DEFAULTS: list[dict] = _defaults(_html)
+_LEGACY_BODIES: dict[str, str] = {d["key"]: d["body"] for d in _defaults(_legacy_html)}
 
 _VAR = re.compile(r"\{\{\s*([a-zA-Z0-9_]+)\s*\}\}")
 
@@ -357,8 +385,15 @@ async def ensure_default_templates(db: AsyncSession) -> None:
             has_logo = LOGO_URL in body or LOGO_WHITE_URL in body
             needs_school = "{{school_code}}" in item["body"] or "{{school_code}}" in item["subject"]
             has_school_code = "{{school_code}}" in body or "{{school_code}}" in (existing.subject or "")
-            # Upgrade plain-text / pre-logo / pre-school-code seeds
-            if not body or "<" not in body or not has_logo or (needs_school and not has_school_code):
+            untouched_legacy = body == (_LEGACY_BODIES.get(item["key"]) or "").strip()
+            # Upgrade plain-text / pre-logo / pre-school-code / untouched pre-layout seeds
+            if (
+                not body
+                or "<" not in body
+                or untouched_legacy
+                or (not has_logo and "<h1" not in body)
+                or (needs_school and not has_school_code)
+            ):
                 existing.body = item["body"]
                 existing.subject = item["subject"]
                 existing.name = item["name"]

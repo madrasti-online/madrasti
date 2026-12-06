@@ -37,7 +37,7 @@ _ALLOWED_PURPOSES = {
     "support",
 }
 
-HUB_BASE = "http://127.0.0.1:5173"
+HUB_BASE = settings.hub_public_url.rstrip("/")
 _optional_bearer = HTTPBearer(auto_error=False)
 _CODE_ALPHABET = string.ascii_uppercase + string.digits
 
@@ -64,6 +64,11 @@ def _require_admin_in_prod(user: User | None) -> None:
     if settings.environment != "development":
         if user is None or user.global_role != GlobalRole.platform_admin:
             raise HTTPException(status_code=403, detail="Admin only")
+
+
+def _require_platform_admin(user: User | None) -> None:
+    if user is None or user.global_role != GlobalRole.platform_admin:
+        raise HTTPException(status_code=403, detail="Admin only")
 
 
 async def _unique_short_code(db: AsyncSession) -> str:
@@ -143,9 +148,16 @@ async def _create_invite(
     if send:
         subject, body, tpl = await _render_invite_email(db, invite, expires_days)
         mailbox = getattr(tpl, "from_mailbox", None) or "hello"
-        from_addr = await resolve_from_address(db, mailbox)
-        smtp = await smtp_config_for_mailbox(db, mailbox)
-        send_email(to=invite.email, subject=subject, body=body, from_addr=from_addr, smtp=smtp)
+        send_email(
+            to=invite.email,
+            subject=subject,
+            body=body,
+            from_addr=await resolve_from_address(db, mailbox),
+            smtp=await smtp_config_for_mailbox(db, mailbox),
+            mailbox=mailbox,
+            template_key=f"invite:{tpl.key}",
+            wait=False,
+        )
     return invite
 
 
@@ -200,7 +212,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User | None = Depends(get_current_user_optional),
     ) -> dict:
-        _require_admin_in_prod(user)
+        _require_platform_admin(user)
         listing_id = payload.listing_id
         if listing_id is None and payload.listing_slug:
             org = (
@@ -247,7 +259,7 @@ def register(router: APIRouter) -> None:
         email (required), name|contact_name, school_name|school, phone|contact,
         listing_id, slug|listing_slug
         """
-        _require_admin_in_prod(user)
+        _require_platform_admin(user)
         if purpose not in ("register", "claim"):
             raise HTTPException(status_code=400, detail="purpose must be register or claim")
         raw = await file.read()
@@ -480,7 +492,9 @@ def register(router: APIRouter) -> None:
         limit: int = Query(50, ge=1, le=200),
         status: str | None = None,
         db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
     ) -> list[dict]:
+        _require_platform_admin(user)
         stmt = select(SchoolInvite).order_by(SchoolInvite.created_at.desc()).limit(limit)
         if status:
             stmt = select(SchoolInvite).where(SchoolInvite.status == status).order_by(
@@ -492,7 +506,7 @@ def register(router: APIRouter) -> None:
     class TemplateBody(BaseModel):
         name: str = Field(min_length=1, max_length=120)
         purpose: str = Field(default="register")
-        from_mailbox: str = Field(default="noreply")
+        from_mailbox: str | None = None
         subject: str = Field(min_length=1, max_length=255)
         body: str = Field(min_length=1)
 
@@ -602,12 +616,18 @@ def register(router: APIRouter) -> None:
         return base
 
     @router.get("/email-templates")
-    async def list_email_templates(db: AsyncSession = Depends(get_db)) -> list[dict]:
+    async def list_email_templates(
+        db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+    ) -> list[dict]:
+        _require_platform_admin(user)
         rows = (await db.execute(select(EmailTemplate).order_by(EmailTemplate.purpose, EmailTemplate.key))).scalars().all()
         return [_tpl_out(t) for t in rows]
 
     @router.get("/email-mailboxes")
-    async def list_email_mailboxes(db: AsyncSession = Depends(get_db)) -> list[dict]:
+    async def list_email_mailboxes(
+        db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+    ) -> list[dict]:
+        _require_platform_admin(user)
         return await list_mailboxes(db)
 
     @router.get("/currencies")
@@ -620,7 +640,10 @@ def register(router: APIRouter) -> None:
         }
 
     @router.get("/email-templates/{key}")
-    async def get_email_template(key: str, db: AsyncSession = Depends(get_db)) -> dict:
+    async def get_email_template(
+        key: str, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+    ) -> dict:
+        _require_platform_admin(user)
         t = (await db.execute(select(EmailTemplate).where(EmailTemplate.key == key))).scalar_one_or_none()
         if t is None:
             raise HTTPException(status_code=404, detail="Template not found")
@@ -633,16 +656,17 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User | None = Depends(get_current_user_optional),
     ) -> dict:
-        _require_admin_in_prod(user)
+        _require_platform_admin(user)
         t = (await db.execute(select(EmailTemplate).where(EmailTemplate.key == key))).scalar_one_or_none()
         if t is None:
             raise HTTPException(status_code=404, detail="Template not found")
         t.name = payload.name
         if payload.purpose in _ALLOWED_PURPOSES:
             t.purpose = payload.purpose
-        ids = await mailbox_ids(db)
-        mailbox = (payload.from_mailbox or "noreply").strip().lower()
-        t.from_mailbox = mailbox if mailbox in ids else "noreply"
+        if payload.from_mailbox:
+            ids = await mailbox_ids(db)
+            mailbox = payload.from_mailbox.strip().lower()
+            t.from_mailbox = mailbox if mailbox in ids else "noreply"
         t.subject = payload.subject
         t.body = payload.body
         await db.commit()
@@ -656,7 +680,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User | None = Depends(get_current_user_optional),
     ) -> dict:
-        _require_admin_in_prod(user)
+        _require_platform_admin(user)
         if not re.fullmatch(r"[a-z0-9_]+", key):
             raise HTTPException(status_code=400, detail="key must be lowercase letters, numbers, underscore")
         exists = (await db.execute(select(EmailTemplate).where(EmailTemplate.key == key))).scalar_one_or_none()
@@ -682,7 +706,9 @@ def register(router: APIRouter) -> None:
     async def preview_email_template(
         payload: TemplatePreviewBody = Body(...),
         db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
     ) -> dict:
+        _require_platform_admin(user)
         subject = payload.subject
         body = payload.body
         if payload.key and (subject is None or body is None):
@@ -693,10 +719,21 @@ def register(router: APIRouter) -> None:
             body = body if body is not None else t.body
         if subject is None or body is None:
             raise HTTPException(status_code=400, detail="subject/body or key required")
+        from app.services.email_layout import LAYOUT_MARKER, wrap_html_fragment, wrap_plain_text
+
         vars_ = _preview_vars(payload)
+        rendered_subject = render_template(subject, vars_)
+        rendered_body = render_template(body, vars_)
+        if LAYOUT_MARKER in rendered_body or "madrasti-logo.png" in rendered_body:
+            html = rendered_body
+        elif "<" in rendered_body:
+            html = wrap_html_fragment(rendered_subject, rendered_body)
+        else:
+            html = wrap_plain_text(rendered_subject, rendered_body)[0]
         return {
-            "subject": render_template(subject, vars_),
-            "body": render_template(body, vars_),
+            "subject": rendered_subject,
+            "body": rendered_body,
+            "html": html,
             "variables": vars_,
         }
 
@@ -706,7 +743,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User | None = Depends(get_current_user_optional),
     ) -> dict:
-        _require_admin_in_prod(user)
+        _require_platform_admin(user)
         subject = payload.subject
         body = payload.body
         mailbox = payload.from_mailbox
@@ -730,6 +767,8 @@ def register(router: APIRouter) -> None:
             body=rendered_body,
             from_addr=from_addr,
             smtp=smtp,
+            mailbox=mailbox or "noreply",
+            template_key=f"invite:{payload.key or 'custom'}",
         )
         return {**result, "from": from_addr, "mailbox": mailbox or "noreply"}
 

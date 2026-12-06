@@ -38,7 +38,7 @@ from app.models import (
     User,
 )
 from app.modules.registry import ModuleSpec, register_module
-from app.services.email import send_email as dispatch_email
+from app.services.email_catalog import send_template
 
 _CODE_ALPHABET = string.ascii_uppercase + string.digits
 
@@ -657,21 +657,18 @@ async def _send_student_join_qr(
 
     qr_img = f"https://api.qrserver.com/v1/create-qr-code/?size=280x280&data={quote(join_url, safe='')}"
     if send_email:
-        dispatch_email(
-            to=email,
-            subject=f"Join {org.name} on Madrasti — {student.full_name}",
-            body=(
-                f"Hello {student.guardian_name or 'there'},\n\n"
-                f"{org.name} added {student.full_name} as a student.\n\n"
-                f"Scan this QR (or open the link) to join the school in the parent app:\n"
-                f"{join_url}\n\n"
-                f"QR image: {qr_img}\n"
-                f"Join code: {join_code}\n"
-                f"Invite code: {short}\n\n"
-                f"Important: sign in with this email ({email}) so {student.full_name} appears under your children.\n\n"
-                f"{message or ''}\n"
-                f"— Madrasti\n"
-            ),
+        send_template(
+            "parent_invite",
+            email,
+            name=student.guardian_name or "",
+            email=email,
+            school_name=org.name,
+            children=student.full_name,
+            invite_url=join_url,
+            invite_code=short,
+            join_code=join_code or "",
+            qr_url=qr_img,
+            message=message or "",
         )
     return {
         "ok": True,
@@ -2003,18 +2000,15 @@ def register(router: APIRouter) -> None:
         await db.flush()
         url = _parent_invite_url(invite)
         if payload.send_email:
-            dispatch_email(
-                to=invite.email,
-                subject=f"Join {org.name} on Madrasti",
-                body=(
-                    f"Hello {invite.parent_name or 'there'},\n\n"
-                    f"{org.name} invited you to join as a parent on Madrasti.\n\n"
-                    f"{url}\n\n"
-                    f"Short code: {invite.short_code}\n"
-                    f"{invite.message or ''}\n\n"
-                    f"Parent app QR join comes later — for now use this link.\n\n"
-                    f"— Madrasti\n"
-                ),
+            send_template(
+                "parent_invite",
+                invite.email,
+                name=invite.parent_name or "",
+                email=invite.email,
+                school_name=org.name,
+                invite_url=url,
+                invite_code=invite.short_code or "",
+                message=invite.message or "",
             )
         await db.commit()
         await db.refresh(invite)
@@ -2218,18 +2212,16 @@ def register(router: APIRouter) -> None:
         url = _teacher_invite_url(invite)
         role_label = invite_role.value.replace("_", " ")
         if payload.send_email:
-            dispatch_email(
-                to=invite.email,
-                subject=f"Join {org.name} on Madrasti — {role_label}",
-                body=(
-                    f"Hello {invite.teacher_name or 'there'},\n\n"
-                    f"{org.name} invited you to join as {role_label} on Madrasti.\n\n"
-                    f"{url}\n\n"
-                    f"Short code: {invite.short_code}\n"
-                    f"{invite.message or ''}\n\n"
-                    f"This is a school account only — private tutoring needs a separate email.\n\n"
-                    f"— Madrasti\n"
-                ),
+            send_template(
+                "staff_invite",
+                invite.email,
+                name=invite.teacher_name or "",
+                email=invite.email,
+                school_name=org.name,
+                role=invite_role.value,
+                invite_url=url,
+                invite_code=invite.short_code or "",
+                message=invite.message or "",
             )
         await db.commit()
         await db.refresh(invite)

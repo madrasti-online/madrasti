@@ -30,6 +30,7 @@ from app.models import (
 from app.models.self_study import PlacementQuestion
 from app.modules.registry import ModuleSpec, register_module
 from app.services.email import send_email as dispatch_email
+from app.services.email_catalog import send_template
 
 _REF_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
@@ -237,10 +238,13 @@ async def on_assessment_completed(db: AsyncSession, ps: PlacementSession) -> Non
     body = f"{who} finished the assessment (link {link.code}, result {ref}). Open Arabic level to read the answers report."
     await _notify_user(db, tp.user_id, title=title, body=body, kind="assessment_link_done")
     if tutor_user is not None:
-        _try_email(
+        send_template(
+            "assessment_result_ready",
             tutor_user.email,
-            title,
-            f"Hello,\n\n{body}\n\n{settings.hub_public_url.rstrip('/')}/dashboard/arabicLevel\n\n— Madrasti\n",
+            student_name=who,
+            code=link.code,
+            ref=ref,
+            url=f"{settings.hub_public_url.rstrip('/')}/dashboard/arabicLevel",
         )
     ls.completed_notified = 1
 
@@ -312,15 +316,15 @@ def register(router: APIRouter) -> None:
         url = _link_url(link.code)
         emailed = False
         if link.student_email:
-            emailed = _try_email(
-                link.student_email,
-                f"Arabic level assessment from {tp.display_name}",
-                (
-                    f"Hello{(' ' + link.student_name) if link.student_name else ''},\n\n"
-                    f"{tp.display_name} invited you to take a free Arabic level assessment.\n"
-                    f"Open this link and sign in (or create an account) to start:\n{url}\n\n"
-                    f"Reference: {link.code}\n\n— Madrasti\n"
-                ),
+            emailed = bool(
+                send_template(
+                    "assessment_invite",
+                    link.student_email,
+                    name=link.student_name or "",
+                    tutor_name=tp.display_name,
+                    url=url,
+                    code=link.code,
+                ).get("ok")
             )
         return {
             "id": link.id,
@@ -625,12 +629,12 @@ def register(router: APIRouter) -> None:
         )
         sender = await db.get(User, m.sender_user_id)
         if sender is not None:
-            _try_email(
+            send_template(
+                "message_confirmed",
                 sender.email,
-                f"Message confirmed: {m.subject}",
-                f"Hello,\n\n{who} confirmed your message “{m.subject}”.\n"
-                + (f"Note: {row.response_note}\n" if row.response_note else "")
-                + "\n— Madrasti\n",
+                who=who,
+                subject=m.subject or "",
+                note=row.response_note or "",
             )
         await db.commit()
         return {"ok": True}
@@ -718,7 +722,16 @@ def register(router: APIRouter) -> None:
             title = "Added to class"
             text = f"{name} was added to {o.title}."
             await _notify_user(db, parent.id if parent else None, title=title, body=text, kind="booking_approved")
-            emailed = _try_email(email, f"{title} — {o.title}", f"Hello,\n\n{text}\n\n— Madrasti\n")
+            emailed = bool(
+                send_template(
+                    "class_added",
+                    email,
+                    student_name=name,
+                    class_name=o.title,
+                    tutor_name=_tp.display_name,
+                    url=f"{settings.hub_public_url.rstrip('/')}/dashboard",
+                ).get("ok")
+            )
         await db.commit()
         return {"ok": True, "booking_id": booking.id, "emailed": emailed}
 
@@ -748,7 +761,7 @@ def register(router: APIRouter) -> None:
             reason = (body.reason or "").strip()
             text = f"{name} was removed from {o.title}." + (f" Reason: {reason}" if reason else "")
             await _notify_user(db, uid, title="Removed from class", body=text, kind="booking_removed")
-            _try_email(email, f"Class update — {o.title}", f"Hello,\n\n{text}\n\n— Madrasti\n")
+            send_template("class_removed", email, student_name=name, class_name=o.title, reason=reason)
         await db.commit()
         return {"ok": True}
 

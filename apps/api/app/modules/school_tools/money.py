@@ -26,10 +26,10 @@ from app.modules.school_tools.common import (
     notify,
     semesters_for_org,
     staff_ctx,
-    try_email,
     users_by_email,
 )
 from app.modules.school_tools.models import FeeInvoiceMeta
+from app.services.email_catalog import send_template
 
 OPEN = ("Due", "Overdue", "Awaiting wire")
 
@@ -124,13 +124,19 @@ async def _send_reminder(db: AsyncSession, ctx: Ctx, inv: FeeInvoice, parent: Us
     title = f"{'Overdue' if overdue else 'Reminder'}: {inv.invoice_no} — {label}"
     body = f"{inv.description} for {inv.student_name or inv.family_name}. Due {due}."
     notify(db, parent.id if parent else None, title=title, body=body, kind="fee_reminder")
-    sent = try_email(
-        inv.payer_email,
-        f"{ctx.org.name}: {title}",
-        (
-            f"Hello {inv.family_name},\n\n{body}\nAmount: {label}\n\n"
-            f"Pay online or see the invoice: {hub('/dashboard/payments')}\n\n— {ctx.org.name}\n"
-        ),
+    sent = bool(
+        send_template(
+            "fee_overdue" if overdue else "fee_reminder",
+            inv.payer_email,
+            name=inv.family_name,
+            school_name=ctx.org.name,
+            invoice_no=inv.invoice_no,
+            student_name=inv.student_name or "",
+            description=inv.description,
+            amount=label,
+            due_on=due,
+            pay_url=hub("/dashboard/payments"),
+        ).get("ok")
     )
     m = await _meta(db, inv.id)
     m.reminders_sent = int(m.reminders_sent or 0) + 1
@@ -313,17 +319,21 @@ def register_money(router: APIRouter) -> None:
             label = money(org, amount)
             notify(db, parent.id if parent else None, title=f"New invoice {inv.invoice_no} — {label}", body=f"{desc} for {s.full_name}", kind="fee_invoice")
             if body.send_email:
-                due = inv.due_on.strftime("%d %b %Y") if inv.due_on else "on receipt"
-                try_email(
+                due = inv.due_on.strftime("%d %b %Y") if inv.due_on else "On receipt"
+                send_template(
+                    "fee_invoice",
                     email,
-                    f"{org.name}: invoice {inv.invoice_no} for {s.full_name}",
-                    (
-                        f"Hello {inv.family_name},\n\n{org.name} has issued a new invoice.\n\n"
-                        f"Student: {s.full_name}\n{('Class: ' + cls.name + chr(10)) if cls else ''}"
-                        f"{('Semester: ' + sem.name + chr(10)) if sem else ''}"
-                        f"Description: {desc}\nAmount: {label}\nDue: {due}\n\n"
-                        f"View and pay: {hub('/dashboard/payments')}\n\n— {org.name}\n"
-                    ),
+                    name=inv.family_name,
+                    school_name=org.name,
+                    invoice_no=inv.invoice_no,
+                    student_name=s.full_name,
+                    class_name=cls.name if cls else "",
+                    semester=sem.name if sem else "",
+                    description=desc,
+                    amount=label,
+                    due_on=due,
+                    message=inv.notes or "",
+                    pay_url=hub("/dashboard/payments"),
                 )
         await db.commit()
         return {
@@ -374,14 +384,19 @@ def register_money(router: APIRouter) -> None:
         parent = (await users_by_email(db, {(inv.payer_email or "").lower()})).get((inv.payer_email or "").lower())
         label = money(ctx.org, _net(inv))
         notify(db, parent.id if parent else None, title=f"Payment received — {inv.invoice_no}", body=f"{label} · receipt {inv.receipt_no}", kind="fee_paid")
-        try_email(
+        send_template(
+            "fee_receipt",
             inv.payer_email,
-            f"{ctx.org.name}: receipt {inv.receipt_no}",
-            (
-                f"Hello {inv.family_name},\n\nThank you — we recorded your payment of {label} for "
-                f"{inv.description} ({inv.student_name or ''}).\nReceipt: {inv.receipt_no}\n"
-                f"Method: {body.method.replace('_', ' ')}\n\n{hub('/dashboard/payments')}\n\n— {ctx.org.name}\n"
-            ),
+            name=inv.family_name,
+            school_name=ctx.org.name,
+            receipt_no=inv.receipt_no,
+            invoice_no=inv.invoice_no,
+            student_name=inv.student_name or "",
+            description=inv.description,
+            amount=label,
+            method=body.method.replace("_", " ").capitalize(),
+            paid_on=when.strftime("%d %b %Y"),
+            url=hub("/dashboard/payments"),
         )
         await db.commit()
         return _invoice_out(inv, ctx.org.name)

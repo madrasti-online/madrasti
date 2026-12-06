@@ -35,6 +35,7 @@ from app.models import (
 from app.modules.registry import ModuleSpec, register_module
 from app.services.currency import format_money, normalize_currency
 from app.services.email import send_email as dispatch_email
+from app.services.email_catalog import send_template
 
 MANAGE_ROLES = (MembershipRole.school_admin, MembershipRole.school_manager)
 STAFF_ROLES = (
@@ -585,10 +586,15 @@ def register(router: APIRouter) -> None:
         for m in admins:
             await _notify(db, m.user_id, title=title, body=text, kind="activity_registration")
         if org is not None:
-            _try_email(
+            send_template(
+                "activity_registration_new",
                 org.email,
-                title,
-                f"Hello,\n\n{text}\n\nReview it in your dashboard: {_hub('/dashboard/activities')}\n\n— Madrasti\n",
+                school_name=org.name,
+                activity=a.title,
+                student_name=kid.full_name,
+                parent_name=user.full_name or user.email,
+                status=status,
+                url=_hub("/dashboard/activities"),
             )
         await db.commit()
         return {"ok": True, "id": reg.id, "status": status}
@@ -783,10 +789,21 @@ def register(router: APIRouter) -> None:
             await _notify(db, r.parent_user_id, title=title, body=text, kind="activity_registration")
             parent = await db.get(User, r.parent_user_id)
             if parent is not None:
-                _try_email(
+                send_template(
+                    "activity_registration_update",
                     parent.email,
-                    title,
-                    f"Hello,\n\n{text}\n\nSee all activities: {_hub('/dashboard/activities')}\n\n— Madrasti\n",
+                    activity=a.title,
+                    student_name=r.student_name,
+                    status=label,
+                    status_ar={
+                        "Confirmed": "مؤكَّد",
+                        "Declined": "مرفوض",
+                        "Waitlist": "على قائمة الانتظار",
+                        "Pending": "قيد المراجعة",
+                        "Cancelled": "ملغى",
+                    }[body.status],
+                    note=r.response_note or "",
+                    url=_hub("/dashboard/activities"),
                 )
         await db.commit()
         return {"ok": True, "status": r.status}
