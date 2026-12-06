@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { demoUsers, DEMO_PASSWORD, findDemoUser, setDemoUser, clearDemoUser, roleLabel } from "@/lib/demo-accounts";
+import { clearDemoUser } from "@/lib/demo-accounts";
 import { supabase } from "@/integrations/supabase/client";
 import { getDashboardUser } from "@/lib/dashboard-session";
 import { apiLogin, apiRegister, clearTokens, setTokens } from "@/lib/api-auth";
@@ -37,8 +37,6 @@ export const Route = createFileRoute("/auth")({
 });
 
 const roles = ["Parent", "Student", "Tutor", "School"] as const;
-const allowDemoLogin = import.meta.env.VITE_ALLOW_DEMO_LOGIN !== "false";
-
 async function claimAssessmentIfPresent(claim?: string, ref?: string) {
   const storedClaim =
     claim ||
@@ -126,8 +124,7 @@ function AuthPage() {
     if (mode === "signin") {
       setBusy(true);
       try {
-        // Real API JWT first. Demo emails (e.g. student@… / Demo1234!) also exist in
-        // MariaDB — matching the demo panel first cleared tokens and broke Quran/API.
+        // Real API JWT first (accounts live in the database, not in the client bundle).
         try {
           clearDemoUser();
           const tokens = await apiLogin(form.email.trim(), form.password);
@@ -143,22 +140,6 @@ function AuthPage() {
           void navigate({ to: "/dashboard" });
           return;
         } catch (apiErr) {
-          // Offline / UI-only demo fallback (no JWT) — only if API rejected credentials.
-          if (allowDemoLogin) {
-            const u = findDemoUser(form.email, form.password);
-            if (u) {
-              clearTokens();
-              try {
-                await supabase.auth.signOut();
-              } catch {
-                /* optional */
-              }
-              setDemoUser(u);
-              toast.success(`Welcome, ${u.name} (demo — limited)`);
-              void navigate({ to: "/dashboard" });
-              return;
-            }
-          }
           // Legacy Supabase fallback
           const { error } = await supabase.auth.signInWithPassword({
             email: form.email.trim(),
@@ -318,39 +299,6 @@ function AuthPage() {
                   {busy ? "Signing in…" : mode === "signin" ? "Sign in" : mode === "register" ? "Create account" : "Send reset link"}
                 </Button>
               </form>
-              {mode === "signin" && allowDemoLogin && (
-                <div className="mt-6 space-y-3">
-                  <div className="rounded-2xl border border-dashed bg-secondary/40 p-4">
-                    <div className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                      Demo UI accounts · password {DEMO_PASSWORD}
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      {demoUsers.map((u) => (
-                        <button
-                          key={u.email}
-                          type="button"
-                          onClick={() => setForm((f) => ({ ...f, email: u.email, password: u.password }))}
-                          className="rounded-xl border bg-card px-3 py-2 text-start text-sm transition hover:-translate-y-0.5 hover:border-primary"
-                        >
-                          <div className="font-semibold">{roleLabel[u.role]}</div>
-                          <div className="truncate text-xs text-muted-foreground">{u.email}</div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="rounded-2xl border border-dashed p-4 text-xs text-muted-foreground">
-                    <b className="text-foreground">Live API sign-in</b> (required for Quran / metrics)
-                    <div className="mt-1">
-                      Student: <code className="rounded bg-muted px-1">student@madrasti.online</code> /{" "}
-                      <code className="rounded bg-muted px-1">{DEMO_PASSWORD}</code>
-                    </div>
-                    <div className="mt-1">
-                      Admin: <code className="rounded bg-muted px-1">admin@madrasti.online</code> /{" "}
-                      <code className="rounded bg-muted px-1">Password123!</code>
-                    </div>
-                  </div>
-                </div>
-              )}
               <p className="mt-6 text-center text-sm text-muted-foreground">
                 {mode === "signin" ? <>New to Madrasti? <button onClick={() => setMode("register")} className="font-semibold text-primary">Register</button></> : <>Already have an account? <button onClick={() => setMode("signin")} className="font-semibold text-primary">Sign in</button></>}
               </p>
