@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
 
 import type { TeacherKind } from "../api/auth";
 import { useI18n } from "../i18n";
@@ -50,7 +50,7 @@ type RowAction =
   | { kind: "tab"; id: TabId; labelKey: string; hintKey: string; Icon: LucideIcon; tone?: IconTone }
   | { kind: "screen"; id: ScreenId; labelKey: string; hintKey: string; Icon: LucideIcon; tone?: IconTone }
   | { kind: "notifications"; labelKey: string; hintKey: string; Icon: LucideIcon; tone?: IconTone }
-  | { kind: "href"; href: string; label: string; hint: string; Icon: LucideIcon; tone?: IconTone }
+  | { kind: "href"; href: string; label: string; hint: string; Icon: LucideIcon; tone?: IconTone; image?: ImageSourcePropType }
   | { kind: "logout"; labelKey: string; hintKey: string; Icon: LucideIcon; tone?: IconTone };
 
 const SHARED_ROWS: RowAction[] = [
@@ -72,6 +72,8 @@ const QURAN_ROW: RowAction = {
   hint: "Plan, homework & revision",
   Icon: BookMarked,
   tone: "amber",
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  image: require("../../assets/quran-icon.jpg") as ImageSourcePropType,
 };
 
 const TEACHER_EXTRA: RowAction[] = [
@@ -105,6 +107,7 @@ function MenuRow({
   hint,
   Icon,
   tone,
+  image,
   onPress,
   last,
 }: {
@@ -112,6 +115,7 @@ function MenuRow({
   hint: string;
   Icon: LucideIcon;
   tone?: IconTone;
+  image?: ImageSourcePropType | undefined;
   onPress: () => void;
   last?: boolean;
 }) {
@@ -127,9 +131,13 @@ function MenuRow({
         pressed && { backgroundColor: colors.brandSoft },
       ]}
     >
-      <View style={[styles.iconWrap, { backgroundColor: c.bg }]}>
-        <Icon size={16} color={c.fg} strokeWidth={1.9} />
-      </View>
+      {image ? (
+        <Image source={image} style={styles.iconImage} accessibilityIgnoresInvertColors />
+      ) : (
+        <View style={[styles.iconWrap, { backgroundColor: c.bg }]}>
+          <Icon size={16} color={c.fg} strokeWidth={1.9} />
+        </View>
+      )}
       <View style={styles.rowBody}>
         <Text style={[styles.rowTitle, { color: tone === "rose" ? colors.rose : colors.ink }]} numberOfLines={1}>
           {label}
@@ -250,6 +258,7 @@ export function MoreMenu({
               hint={item.kind === "href" ? item.hint : t(item.hintKey)}
               Icon={item.Icon}
               tone={item.tone}
+              image={item.kind === "href" ? item.image : undefined}
               onPress={onPress}
               last={i === rows.length - 1}
             />
@@ -290,6 +299,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  iconImage: { width: 36, height: 36, borderRadius: 10 },
   rowBody: { flex: 1, minWidth: 0 },
   rowTitle: { fontSize: 14, fontWeight: "700" },
   rowHint: { marginTop: 2, fontSize: 11, lineHeight: 16 },

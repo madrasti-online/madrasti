@@ -57,7 +57,7 @@ import { StudentQuran, type QuranTab } from "@/components/dash/StudentQuran";
 const QURAN_TABS = new Set(["overview", "today", "plan", "progress", "homework"]);
 import { SelfStudyAdmin } from "@/components/dash/SelfStudyAdmin";
 import { ParentSelfStudy } from "@/components/dash/ParentSelfStudy";
-import { SelfStudyStudentHome } from "@/components/self-study/SelfStudyStudentHome";
+import { StudentArabic } from "@/components/self-study/StudentArabic";
 import { StudentMenuLocked } from "@/components/dash/StudentMenuLocked";
 import { SCHOOL_PAGE_IDS, SELF_STUDY_PAGE_IDS, filterStudentPages, useStudentMenuAccess } from "@/lib/student-menu";
 
@@ -249,7 +249,7 @@ function PageView() {
     ) {
       return <StudentMenuLocked page={page} />;
     }
-    if (page === "arabic") return <SelfStudyStudentHome />;
+    if (page === "arabic") return <StudentArabic />;
     if (page === "quran") {
       return (
         <StudentQuran

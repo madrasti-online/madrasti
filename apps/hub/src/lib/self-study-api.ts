@@ -95,6 +95,84 @@ export type SelfStudyPublicStatus = {
   questionnaire?: { version: string };
 };
 
+export type ArabicPlanInput = {
+  goals: string[];
+  study_days: string[];
+  session_minutes: number;
+  start_on?: string | null;
+  reminder_time?: string | null;
+};
+
+export type ArabicSessionRow = {
+  id: number;
+  scheduled_on: string;
+  session_kind: string;
+  status: string;
+  lesson_id: number | null;
+  titles: string[];
+  skills: string[];
+  minutes: number | null;
+};
+
+export type ArabicPlanPreview = {
+  starting_level: unknown;
+  goals: string[];
+  skills_included: string[];
+  skills_attention: string[];
+  objectives_ar: (string | null)[];
+  study_days: string[];
+  session_minutes: number;
+  weekly_minutes: number;
+  start_on: string;
+  item_count: number;
+  path: Array<{ skill: string; lessons: number; minutes: number }>;
+  items: Array<{ lesson_id: number | null; title: string | null; skill_id: string | null; estimated_minutes: number | null }>;
+  first_four_weeks: Array<{
+    date: string;
+    weekday: string;
+    session_kind: string;
+    titles?: (string | null)[];
+    skills?: (string | null)[];
+    title_en?: string;
+    title_ar?: string;
+  }>;
+  lesson_sessions: number;
+  milestones: Array<{ date: string; session_kind: string; title_en?: string; title_ar?: string }>;
+  sufficient_content: boolean;
+  limitation: { en: string; ar: string } | null;
+};
+
+export type ArabicPlanOverview = {
+  learner_id: number;
+  entitled: boolean;
+  placement: {
+    has_result: boolean;
+    starting_level: unknown;
+    strengths: string[];
+    weak: string[];
+    limited: string[];
+    recommended_goals: string[];
+  };
+  plan: {
+    goals: string[];
+    study_days: string[];
+    session_minutes: number;
+    start_on: string | null;
+    reminder_time: string | null;
+    paused: boolean;
+  } | null;
+  state: "none" | "active" | "paused" | "waiting_content";
+  curriculum: { id: number; version: number; status: string; item_count: number; locked_count?: number } | null;
+  skills_progress: Array<{ skill: string; planned: number; completed: number }>;
+  upcoming: ArabicSessionRow[];
+  week: ArabicSessionRow[];
+  completed_sessions: number;
+  missed_count: number;
+  today: string;
+  sessions_created?: number;
+};
+
+
 export const selfStudyApi = {
   publicStatus: () => ssFetch<SelfStudyPublicStatus>("/assessment/public-status"),
   start: (subject: "arabic" | "quran" | "both" = "arabic") =>
@@ -188,4 +266,40 @@ export const selfStudyApi = {
     }>(`/assessment/plan-preview?session_token=${encodeURIComponent(session_token)}&lang=${encodeURIComponent(lang)}`, {
       method: "POST",
     }),
+  me: () =>
+    ssFetch<{ learner: { id: number; learner_kind?: string; age_band?: string } | null; entitlements: Record<string, unknown> | null }>(
+      "/learners/me",
+    ),
+  arabicPlan: (learnerId: number) => ssFetch<ArabicPlanOverview>(`/learners/${learnerId}/arabic-plan`),
+  arabicPreview: (learnerId: number, body: ArabicPlanInput, lang: string = "en") =>
+    ssFetch<{ preview: ArabicPlanPreview }>(`/learners/${learnerId}/arabic-plan/preview?lang=${encodeURIComponent(lang)}`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  arabicSave: (learnerId: number, body: ArabicPlanInput) =>
+    ssFetch<ArabicPlanOverview>(`/learners/${learnerId}/arabic-plan`, { method: "PUT", body: JSON.stringify(body) }),
+  arabicPause: (learnerId: number) =>
+    ssFetch<ArabicPlanOverview>(`/learners/${learnerId}/arabic-plan/pause`, { method: "POST" }),
+  arabicResume: (learnerId: number) =>
+    ssFetch<ArabicPlanOverview>(`/learners/${learnerId}/arabic-plan/resume`, { method: "POST" }),
+  rescheduleMissed: (learnerId: number) =>
+    ssFetch<{ rescheduled: number }>(`/learners/${learnerId}/sessions/reschedule-missed`, { method: "POST" }),
+  today: (learnerId: number) =>
+    ssFetch<{
+      date: string;
+      is_study_day: boolean;
+      session_minutes: number | null;
+      empty_reason: string | null;
+      primary: {
+        id: number;
+        session_kind: string;
+        lesson_id: number | null;
+        estimated_minutes: number;
+        why: string | null;
+        why_ar: string | null;
+        activities: Array<{ lesson_id?: number; title?: string | null }>;
+        action: "start" | "continue";
+      } | null;
+      next_session: { id: number; scheduled_on: string; session_kind: string; estimated_minutes: number } | null;
+    }>(`/learners/${learnerId}/today`),
 };

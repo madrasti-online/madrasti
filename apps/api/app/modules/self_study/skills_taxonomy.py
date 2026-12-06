@@ -135,6 +135,8 @@ GOAL_TO_SKILLS: dict[str, list[str]] = {
     "writing": ["writing", "spelling"],
     "vocabulary": ["vocabulary"],
     "grammar": ["grammar", "morphology", "syntax"],
+    "morphology": ["morphology"],
+    "comprehension": ["reading_comprehension"],
     "listening": ["listening"],
     "speaking": [],  # unassessable by MCQ — never fabricate speaking lessons as proven need
     "comprehensive": [],

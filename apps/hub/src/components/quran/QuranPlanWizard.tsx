@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { quranApi, type QuranChapter } from "@/lib/quran-api";
 import { useLang } from "@/lib/i18n";
+import quranIcon from "@/assets/self-study/quran-icon.jpg";
 
 type Level = "beginner" | "some" | "advanced";
 type GoalKind = "surah" | "juz_amma" | "juz" | "full";
@@ -315,13 +316,13 @@ export function QuranPlanWizard({
               {tr("Set up my plan →", "ابدأ إعداد خطتي ←")}
             </button>
           </div>
-          <div
-            className="grid h-32 w-32 flex-none place-items-center rounded-[35px] border-2 border-white bg-white/70 text-6xl"
-            style={{ transform: "rotate(-7deg)" }}
-            aria-hidden
-          >
-            📖
-          </div>
+          <img
+            src={quranIcon}
+            alt={tr("Quran Kareem", "قرآن كريم")}
+            width={140}
+            height={140}
+            className="h-32 w-32 flex-none rounded-[30px] shadow-lg sm:h-36 sm:w-36"
+          />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-2xl border border-[#dce7e3] bg-white p-5">

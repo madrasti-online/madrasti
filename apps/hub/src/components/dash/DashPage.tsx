@@ -3,8 +3,14 @@ import { icons, Circle, Search, Download, Plus } from "lucide-react";
 import { toast } from "sonner";
 import type { PageSpec } from "@/data/dashboards";
 import { KpiGrid } from "@/components/dash/KpiCard";
+import quranIcon from "@/assets/self-study/quran-icon.jpg";
+import arabicIcon from "@/assets/self-study/arabic-icon.jpg";
+
+const IMAGE_ICONS: Record<string, string> = { "img:quran": quranIcon, "img:arabic": arabicIcon };
 
 export function DIcon({ name, className }: { name: string; className?: string }) {
+  const img = IMAGE_ICONS[name];
+  if (img) return <img src={img} alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-lg object-cover" />;
   const map = icons as Record<string, React.ComponentType<{ className: string }>>;
   const alias: Record<string, string> = { CheckCircle2: "CircleCheck", PlayCircle: "CirclePlay", UserCircle: "CircleUser", AlertTriangle: "TriangleAlert", FileBarChart: "FileChartColumn", Undo2: "Undo2", Home: "House", BarChart: "ChartBar" };
   const I = map[name] ?? map[alias[name] ?? ""] ?? Circle;

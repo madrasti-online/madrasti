@@ -150,6 +150,7 @@ def _years_from_dob(dob: date | None) -> int | None:
 
 
 def register(router: APIRouter) -> None:
+    from app.modules.self_study.arabic_plan import register_arabic_plan_routes
     from app.modules.self_study.assessment import register_assessment_routes
     from app.modules.self_study.claim_billing_routes import register_claim_billing_routes
     from app.modules.self_study.curriculum_routes import register_curriculum_routes
@@ -160,6 +161,7 @@ def register(router: APIRouter) -> None:
     register_claim_billing_routes(router)
     register_followup_routes(router)
     register_curriculum_routes(router)
+    register_arabic_plan_routes(router)
     register_hardening_routes(router)
 
     @router.get("/status")

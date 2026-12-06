@@ -45,8 +45,8 @@ const student: PageSpec[] = [
   P("Overview", "home", "Home", "LayoutDashboard", { desc: "Your learning home." }),
   // Self-study learning is shown to self-study subscribers; School homework to school-linked students.
   // Visibility is decided at runtime from /modules/self_study/menu-access (see lib/student-menu.ts).
-  P("Self-study learning", "quran", "Quran", "BookMarked", { desc: "Your own Quran memorisation plan." }),
-  P("Self-study learning", "arabic", "Arabic", "Languages", { desc: "Your own Arabic learning path." }),
+  P("Self-study learning", "quran", "Quran", "img:quran", { desc: "Your own Quran memorisation plan." }),
+  P("Self-study learning", "arabic", "Arabic", "img:arabic", { desc: "Your own Arabic learning path." }),
   P("School learning", "homework", "School homework", "ClipboardList", { desc: "Homework set by your school." }),
   P("Overview", "live", "Live classes", "Radio"),
   P("More", "account", "Account", "UserCircle"),
