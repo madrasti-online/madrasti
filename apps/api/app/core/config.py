@@ -72,6 +72,8 @@ class Settings(BaseSettings):
     self_study_quran_enabled: bool = False
     self_study_mobile_iap_enabled: bool = False
     self_study_test_account_emails: str = ""  # comma-separated; empty = any auth user when module on
+    # Accounts that always see BOTH the Self-study menu and School homework (QA / demo accounts).
+    self_study_menu_both_emails: str = "student@madrasti.online"
     self_study_assessment_session_ttl_hours: int = 48
     self_study_assessment_rate_limit_per_hour: int = 20
 

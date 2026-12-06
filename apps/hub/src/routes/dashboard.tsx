@@ -11,6 +11,8 @@ import { DIcon } from "@/components/dash/DashPage";
 import { BrandLogo } from "@/components/BrandLogo";
 import { API_BASE, mediaUrl } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { useLang } from "@/lib/i18n";
+import { filterStudentPages, useStudentMenuAccess } from "@/lib/student-menu";
 
 type DashNotification = {
   id: number;
@@ -45,7 +47,11 @@ function DashLayout() {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<DashNotification[]>([]);
   const [notifOpen, setNotifOpen] = useState(false);
-  const pages = dashboards[user.role];
+  const { t } = useLang();
+  const menuAccessQ = useStudentMenuAccess(user.role === "student");
+  const allPages = dashboards[user.role];
+  const pages =
+    user.role === "student" ? filterStudentPages(allPages, menuAccessQ.data, menuAccessQ.isError) : allPages;
   const groups = [...new Set(pages.map((p) => p.group))];
   const isSchoolRole = user.role === "school" || user.role === "school_teacher" || user.role === "school_assistant";
   const unreadN = notifications.filter((n) => !n.read).length;
@@ -165,13 +171,13 @@ function DashLayout() {
     <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-6">
       {groups.map((g) => (
         <div key={g}>
-          <div className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider opacity-60">{g}</div>
+          <div className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider opacity-60">{t(g)}</div>
           {pages.filter((p) => p.group === g).map((p) => {
             const active = params.page === p.id;
             return (
               <div key={p.id} className={`group flex items-center rounded-lg ${active ? "bg-card text-primary shadow-[var(--shadow-soft)]" : "hover:bg-card/10"}`}>
                 <Link to="/dashboard/$page" params={{ page: p.id }} search={{}} onClick={() => setOpen(false)} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-sm font-medium">
-                  <DIcon name={p.icon} className="h-4 w-4 shrink-0" /><span>{p.label}</span>
+                  <DIcon name={p.icon} className="h-4 w-4 shrink-0" /><span>{t(p.label)}</span>
                   {isSchoolRole && HR_PAGES.has(p.id) && hrFinance && !hrFinance.open && !hrFinance.export_only ? (
                     <DIcon name="Lock" className="ms-auto h-3.5 w-3.5 opacity-60" />
                   ) : null}

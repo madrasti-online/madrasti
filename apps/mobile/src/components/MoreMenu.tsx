@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import {
+  BookMarked,
   Bell,
   Calendar,
   FileText,
@@ -49,6 +50,7 @@ type RowAction =
   | { kind: "tab"; id: TabId; labelKey: string; hintKey: string; Icon: LucideIcon; tone?: IconTone }
   | { kind: "screen"; id: ScreenId; labelKey: string; hintKey: string; Icon: LucideIcon; tone?: IconTone }
   | { kind: "notifications"; labelKey: string; hintKey: string; Icon: LucideIcon; tone?: IconTone }
+  | { kind: "href"; href: string; label: string; hint: string; Icon: LucideIcon; tone?: IconTone }
   | { kind: "logout"; labelKey: string; hintKey: string; Icon: LucideIcon; tone?: IconTone };
 
 const SHARED_ROWS: RowAction[] = [
@@ -61,6 +63,16 @@ const SHARED_ROWS: RowAction[] = [
   { kind: "screen", id: "study", labelKey: "more.study", hintKey: "more.hint.study", Icon: BookOpen, tone: "amber" },
   { kind: "screen", id: "self_study", labelKey: "more.self_study", hintKey: "more.hint.self_study", Icon: Sparkles, tone: "brand" },
 ];
+
+/** Quran (memorisation plan, homework, revision) for students and parents. */
+const QURAN_ROW: RowAction = {
+  kind: "href",
+  href: "/quran",
+  label: "Quran",
+  hint: "Plan, homework & revision",
+  Icon: BookMarked,
+  tone: "amber",
+};
 
 const TEACHER_EXTRA: RowAction[] = [
   { kind: "tab", id: "classes", labelKey: "more.assigned_students", hintKey: "more.hint.assigned_students", Icon: Users, tone: "amber" },
@@ -153,6 +165,7 @@ export function MoreMenu({
   const [screen, setScreen] = useState<ScreenId | null>(null);
   const isPrivate = role === "teacher" && teacherKind === "private";
   const rows = [
+    ...(role === "student" || role === "parent" ? [QURAN_ROW] : []),
     ...SHARED_ROWS,
     ...(role === "teacher" && !isPrivate ? TEACHER_EXTRA : []),
     ...(isPrivate ? TUTOR_EXTRA : []),
@@ -225,14 +238,16 @@ export function MoreMenu({
               ? () => onTab(item.id)
               : item.kind === "screen"
                 ? () => setScreen(item.id)
-                : item.kind === "notifications"
-                  ? onOpenNotifications
-                  : onLogout;
+                : item.kind === "href"
+                  ? () => router.push(item.href as "/quran")
+                  : item.kind === "notifications"
+                    ? onOpenNotifications
+                    : onLogout;
           return (
             <MenuRow
-              key={`${item.kind}-${item.labelKey}-${i}`}
-              label={t(item.labelKey)}
-              hint={t(item.hintKey)}
+              key={`${item.kind}-${"labelKey" in item ? item.labelKey : item.href}-${i}`}
+              label={item.kind === "href" ? item.label : t(item.labelKey)}
+              hint={item.kind === "href" ? item.hint : t(item.hintKey)}
               Icon={item.Icon}
               tone={item.tone}
               onPress={onPress}

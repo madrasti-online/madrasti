@@ -16,6 +16,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as ParentAppRouteImport } from './routes/parent-app'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as QuranRouteImport } from './routes/quran'
 import { Route as RecorderRouteImport } from './routes/recorder'
 import { Route as StudyRouteImport } from './routes/study'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -47,6 +48,7 @@ import { Route as StudyH5pDemoRouteImport } from './routes/study.h5p-demo'
 import { Route as StudyHomeworkRouteImport } from './routes/study.homework'
 import { Route as StudyLibraryRouteImport } from './routes/study.library'
 import { Route as StudyProgressRouteImport } from './routes/study.progress'
+import { Route as StudyQuranRouteImport } from './routes/study.quran'
 import { Route as TutorsIndexRouteImport } from './routes/tutors.index'
 import { Route as TutorsSlugRouteImport } from './routes/tutors.$slug'
 import { Route as LocaleSchoolsIndexRouteImport } from './routes/$locale.schools.index'
@@ -96,6 +98,11 @@ const ParentAppRoute = ParentAppRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuranRoute = QuranRouteImport.update({
+  id: '/quran',
+  path: '/quran',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RecorderRoute = RecorderRouteImport.update({
@@ -253,6 +260,11 @@ const StudyProgressRoute = StudyProgressRouteImport.update({
   path: '/progress',
   getParentRoute: () => StudyRoute,
 } as any)
+const StudyQuranRoute = StudyQuranRouteImport.update({
+  id: '/quran',
+  path: '/quran',
+  getParentRoute: () => StudyRoute,
+} as any)
 const TutorsIndexRoute = TutorsIndexRouteImport.update({
   id: '/tutors/',
   path: '/tutors/',
@@ -294,29 +306,29 @@ const StudyLessonIdRoute = StudyLessonIdRouteImport.update({
   getParentRoute: () => StudyRoute,
 } as any)
 const StudyQuranIndexRoute = StudyQuranIndexRouteImport.update({
-  id: '/quran/',
-  path: '/quran/',
-  getParentRoute: () => StudyRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => StudyQuranRoute,
 } as any)
 const StudyQuranHomeworkRoute = StudyQuranHomeworkRouteImport.update({
-  id: '/quran/homework',
-  path: '/quran/homework',
-  getParentRoute: () => StudyRoute,
+  id: '/homework',
+  path: '/homework',
+  getParentRoute: () => StudyQuranRoute,
 } as any)
 const StudyQuranPlanRoute = StudyQuranPlanRouteImport.update({
-  id: '/quran/plan',
-  path: '/quran/plan',
-  getParentRoute: () => StudyRoute,
+  id: '/plan',
+  path: '/plan',
+  getParentRoute: () => StudyQuranRoute,
 } as any)
 const StudyQuranProgressRoute = StudyQuranProgressRouteImport.update({
-  id: '/quran/progress',
-  path: '/quran/progress',
-  getParentRoute: () => StudyRoute,
+  id: '/progress',
+  path: '/progress',
+  getParentRoute: () => StudyQuranRoute,
 } as any)
 const StudyQuranRevisionRoute = StudyQuranRevisionRouteImport.update({
-  id: '/quran/revision',
-  path: '/quran/revision',
-  getParentRoute: () => StudyRoute,
+  id: '/revision',
+  path: '/revision',
+  getParentRoute: () => StudyQuranRoute,
 } as any)
 const StudyQuranHomeworkIdRoute = StudyQuranHomeworkIdRouteImport.update({
   id: '/$id',
@@ -324,9 +336,9 @@ const StudyQuranHomeworkIdRoute = StudyQuranHomeworkIdRouteImport.update({
   getParentRoute: () => StudyQuranHomeworkRoute,
 } as any)
 const StudyQuranSessionIdRoute = StudyQuranSessionIdRouteImport.update({
-  id: '/quran/session/$id',
-  path: '/quran/session/$id',
-  getParentRoute: () => StudyRoute,
+  id: '/session/$id',
+  path: '/session/$id',
+  getParentRoute: () => StudyQuranRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -337,6 +349,7 @@ export interface FileRoutesByFullPath {
   '/marketplace': typeof MarketplaceRouteWithChildren
   '/parent-app': typeof ParentAppRouteWithChildren
   '/privacy': typeof PrivacyRoute
+  '/quran': typeof QuranRoute
   '/recorder': typeof RecorderRoute
   '/study': typeof StudyRouteWithChildren
   '/terms': typeof TermsRoute
@@ -362,6 +375,7 @@ export interface FileRoutesByFullPath {
   '/study/homework': typeof StudyHomeworkRouteWithChildren
   '/study/library': typeof StudyLibraryRoute
   '/study/progress': typeof StudyProgressRoute
+  '/study/quran': typeof StudyQuranRouteWithChildren
   '/tutors/$slug': typeof TutorsSlugRoute
   '/$locale/': typeof LocaleIndexRoute
   '/classes/': typeof ClassesIndexRoute
@@ -389,6 +403,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRouteWithChildren
   '/marketplace': typeof MarketplaceRouteWithChildren
   '/privacy': typeof PrivacyRoute
+  '/quran': typeof QuranRoute
   '/recorder': typeof RecorderRoute
   '/terms': typeof TermsRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -443,6 +458,7 @@ export interface FileRoutesById {
   '/marketplace': typeof MarketplaceRouteWithChildren
   '/parent-app': typeof ParentAppRouteWithChildren
   '/privacy': typeof PrivacyRoute
+  '/quran': typeof QuranRoute
   '/recorder': typeof RecorderRoute
   '/study': typeof StudyRouteWithChildren
   '/terms': typeof TermsRoute
@@ -468,6 +484,7 @@ export interface FileRoutesById {
   '/study/homework': typeof StudyHomeworkRouteWithChildren
   '/study/library': typeof StudyLibraryRoute
   '/study/progress': typeof StudyProgressRoute
+  '/study/quran': typeof StudyQuranRouteWithChildren
   '/tutors/$slug': typeof TutorsSlugRoute
   '/$locale/': typeof LocaleIndexRoute
   '/classes/': typeof ClassesIndexRoute
@@ -500,6 +517,7 @@ export interface FileRouteTypes {
     | '/marketplace'
     | '/parent-app'
     | '/privacy'
+    | '/quran'
     | '/recorder'
     | '/study'
     | '/terms'
@@ -525,6 +543,7 @@ export interface FileRouteTypes {
     | '/study/homework'
     | '/study/library'
     | '/study/progress'
+    | '/study/quran'
     | '/tutors/$slug'
     | '/$locale/'
     | '/classes/'
@@ -552,6 +571,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/marketplace'
     | '/privacy'
+    | '/quran'
     | '/recorder'
     | '/terms'
     | '/auth/callback'
@@ -605,6 +625,7 @@ export interface FileRouteTypes {
     | '/marketplace'
     | '/parent-app'
     | '/privacy'
+    | '/quran'
     | '/recorder'
     | '/study'
     | '/terms'
@@ -630,6 +651,7 @@ export interface FileRouteTypes {
     | '/study/homework'
     | '/study/library'
     | '/study/progress'
+    | '/study/quran'
     | '/tutors/$slug'
     | '/$locale/'
     | '/classes/'
@@ -661,6 +683,7 @@ export interface RootRouteChildren {
   MarketplaceRoute: typeof MarketplaceRouteWithChildren
   ParentAppRoute: typeof ParentAppRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
+  QuranRoute: typeof QuranRoute
   RecorderRoute: typeof RecorderRoute
   StudyRoute: typeof StudyRouteWithChildren
   TermsRoute: typeof TermsRoute
@@ -730,6 +753,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quran': {
+      id: '/quran'
+      path: '/quran'
+      fullPath: '/quran'
+      preLoaderRoute: typeof QuranRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/recorder': {
@@ -949,6 +979,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudyProgressRouteImport
       parentRoute: typeof StudyRoute
     }
+    '/study/quran': {
+      id: '/study/quran'
+      path: '/quran'
+      fullPath: '/study/quran'
+      preLoaderRoute: typeof StudyQuranRouteImport
+      parentRoute: typeof StudyRoute
+    }
     '/tutors/': {
       id: '/tutors/'
       path: '/tutors'
@@ -1007,38 +1044,38 @@ declare module '@tanstack/react-router' {
     }
     '/study/quran/': {
       id: '/study/quran/'
-      path: '/quran'
+      path: '/'
       fullPath: '/study/quran/'
       preLoaderRoute: typeof StudyQuranIndexRouteImport
-      parentRoute: typeof StudyRoute
+      parentRoute: typeof StudyQuranRoute
     }
     '/study/quran/homework': {
       id: '/study/quran/homework'
-      path: '/quran/homework'
+      path: '/homework'
       fullPath: '/study/quran/homework'
       preLoaderRoute: typeof StudyQuranHomeworkRouteImport
-      parentRoute: typeof StudyRoute
+      parentRoute: typeof StudyQuranRoute
     }
     '/study/quran/plan': {
       id: '/study/quran/plan'
-      path: '/quran/plan'
+      path: '/plan'
       fullPath: '/study/quran/plan'
       preLoaderRoute: typeof StudyQuranPlanRouteImport
-      parentRoute: typeof StudyRoute
+      parentRoute: typeof StudyQuranRoute
     }
     '/study/quran/progress': {
       id: '/study/quran/progress'
-      path: '/quran/progress'
+      path: '/progress'
       fullPath: '/study/quran/progress'
       preLoaderRoute: typeof StudyQuranProgressRouteImport
-      parentRoute: typeof StudyRoute
+      parentRoute: typeof StudyQuranRoute
     }
     '/study/quran/revision': {
       id: '/study/quran/revision'
-      path: '/quran/revision'
+      path: '/revision'
       fullPath: '/study/quran/revision'
       preLoaderRoute: typeof StudyQuranRevisionRouteImport
-      parentRoute: typeof StudyRoute
+      parentRoute: typeof StudyQuranRoute
     }
     '/study/quran/homework/$id': {
       id: '/study/quran/homework/$id'
@@ -1049,10 +1086,10 @@ declare module '@tanstack/react-router' {
     }
     '/study/quran/session/$id': {
       id: '/study/quran/session/$id'
-      path: '/quran/session/$id'
+      path: '/session/$id'
       fullPath: '/study/quran/session/$id'
       preLoaderRoute: typeof StudyQuranSessionIdRouteImport
-      parentRoute: typeof StudyRoute
+      parentRoute: typeof StudyQuranRoute
     }
   }
 }
@@ -1161,6 +1198,28 @@ const StudyQuranHomeworkRouteChildren: StudyQuranHomeworkRouteChildren = {
 const StudyQuranHomeworkRouteWithChildren =
   StudyQuranHomeworkRoute._addFileChildren(StudyQuranHomeworkRouteChildren)
 
+interface StudyQuranRouteChildren {
+  StudyQuranHomeworkRoute: typeof StudyQuranHomeworkRouteWithChildren
+  StudyQuranPlanRoute: typeof StudyQuranPlanRoute
+  StudyQuranProgressRoute: typeof StudyQuranProgressRoute
+  StudyQuranRevisionRoute: typeof StudyQuranRevisionRoute
+  StudyQuranIndexRoute: typeof StudyQuranIndexRoute
+  StudyQuranSessionIdRoute: typeof StudyQuranSessionIdRoute
+}
+
+const StudyQuranRouteChildren: StudyQuranRouteChildren = {
+  StudyQuranHomeworkRoute: StudyQuranHomeworkRouteWithChildren,
+  StudyQuranPlanRoute: StudyQuranPlanRoute,
+  StudyQuranProgressRoute: StudyQuranProgressRoute,
+  StudyQuranRevisionRoute: StudyQuranRevisionRoute,
+  StudyQuranIndexRoute: StudyQuranIndexRoute,
+  StudyQuranSessionIdRoute: StudyQuranSessionIdRoute,
+}
+
+const StudyQuranRouteWithChildren = StudyQuranRoute._addFileChildren(
+  StudyQuranRouteChildren,
+)
+
 interface StudyRouteChildren {
   StudyCreationRoute: typeof StudyCreationRouteWithChildren
   StudyCurriculumRoute: typeof StudyCurriculumRoute
@@ -1168,14 +1227,9 @@ interface StudyRouteChildren {
   StudyHomeworkRoute: typeof StudyHomeworkRouteWithChildren
   StudyLibraryRoute: typeof StudyLibraryRoute
   StudyProgressRoute: typeof StudyProgressRoute
+  StudyQuranRoute: typeof StudyQuranRouteWithChildren
   StudyIndexRoute: typeof StudyIndexRoute
   StudyLessonIdRoute: typeof StudyLessonIdRoute
-  StudyQuranHomeworkRoute: typeof StudyQuranHomeworkRouteWithChildren
-  StudyQuranPlanRoute: typeof StudyQuranPlanRoute
-  StudyQuranProgressRoute: typeof StudyQuranProgressRoute
-  StudyQuranRevisionRoute: typeof StudyQuranRevisionRoute
-  StudyQuranIndexRoute: typeof StudyQuranIndexRoute
-  StudyQuranSessionIdRoute: typeof StudyQuranSessionIdRoute
 }
 
 const StudyRouteChildren: StudyRouteChildren = {
@@ -1185,14 +1239,9 @@ const StudyRouteChildren: StudyRouteChildren = {
   StudyHomeworkRoute: StudyHomeworkRouteWithChildren,
   StudyLibraryRoute: StudyLibraryRoute,
   StudyProgressRoute: StudyProgressRoute,
+  StudyQuranRoute: StudyQuranRouteWithChildren,
   StudyIndexRoute: StudyIndexRoute,
   StudyLessonIdRoute: StudyLessonIdRoute,
-  StudyQuranHomeworkRoute: StudyQuranHomeworkRouteWithChildren,
-  StudyQuranPlanRoute: StudyQuranPlanRoute,
-  StudyQuranProgressRoute: StudyQuranProgressRoute,
-  StudyQuranRevisionRoute: StudyQuranRevisionRoute,
-  StudyQuranIndexRoute: StudyQuranIndexRoute,
-  StudyQuranSessionIdRoute: StudyQuranSessionIdRoute,
 }
 
 const StudyRouteWithChildren = StudyRoute._addFileChildren(StudyRouteChildren)
@@ -1205,6 +1254,7 @@ const rootRouteChildren: RootRouteChildren = {
   MarketplaceRoute: MarketplaceRouteWithChildren,
   ParentAppRoute: ParentAppRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
+  QuranRoute: QuranRoute,
   RecorderRoute: RecorderRoute,
   StudyRoute: StudyRouteWithChildren,
   TermsRoute: TermsRoute,

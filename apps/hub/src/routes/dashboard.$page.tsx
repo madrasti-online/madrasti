@@ -57,6 +57,9 @@ import { StudentQuran, type QuranTab } from "@/components/dash/StudentQuran";
 const QURAN_TABS = new Set(["overview", "today", "plan", "progress", "homework"]);
 import { SelfStudyAdmin } from "@/components/dash/SelfStudyAdmin";
 import { ParentSelfStudy } from "@/components/dash/ParentSelfStudy";
+import { SelfStudyStudentHome } from "@/components/self-study/SelfStudyStudentHome";
+import { StudentMenuLocked } from "@/components/dash/StudentMenuLocked";
+import { SCHOOL_PAGE_IDS, SELF_STUDY_PAGE_IDS, filterStudentPages, useStudentMenuAccess } from "@/lib/student-menu";
 
 export const Route = createFileRoute("/dashboard/$page")({
   validateSearch: (
@@ -89,6 +92,7 @@ function PageView() {
   const { user } = Route.useRouteContext();
   const search = Route.useSearch();
   const navigate = useNavigate();
+  const menuAccessQ = useStudentMenuAccess(user.role === "student");
 
   // Soft-nav into Studio so the JWT session stays in the same SPA context.
   useEffect(() => {
@@ -236,6 +240,16 @@ function PageView() {
         />
       );
     }
+    // Direct links must respect the same visibility rules as the sidebar.
+    if (
+      (SELF_STUDY_PAGE_IDS.has(page) || SCHOOL_PAGE_IDS.has(page)) &&
+      !menuAccessQ.isError &&
+      menuAccessQ.data &&
+      filterStudentPages([{ id: page }], menuAccessQ.data, false).length === 0
+    ) {
+      return <StudentMenuLocked page={page} />;
+    }
+    if (page === "arabic") return <SelfStudyStudentHome />;
     if (page === "quran") {
       return (
         <StudentQuran

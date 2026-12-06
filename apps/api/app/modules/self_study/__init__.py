@@ -210,6 +210,61 @@ def register(router: APIRouter) -> None:
             "reuses_module": "/modules/quran",
         }
 
+    @router.get("/menu-access")
+    async def menu_access(
+        user: User = Depends(get_current_user),
+        db: AsyncSession = Depends(get_db),
+    ):
+        """Which student menu groups to show (no module/allowlist gate: it only reports visibility).
+
+        - Self-study subscriber (Arabic and/or Quran, or Complete) -> Self-study learning menu.
+        - School-linked student (student membership) -> School homework.
+        - Both -> both. A student with neither school nor subscription still sees Self-study
+          (locked screens that explain how to subscribe) so the account is never empty.
+        - Accounts in settings.self_study_menu_both_emails always see both (testing accounts).
+        """
+        from app.core.config import settings
+        from app.models import Membership, MembershipRole
+
+        email = (user.email or "").strip().lower()
+        both = {
+            e.strip().lower()
+            for e in (settings.self_study_menu_both_emails or "").split(",")
+            if e.strip()
+        }
+        test_account = bool(email) and email in both
+
+        memberships = (
+            await db.execute(select(Membership).where(Membership.user_id == user.id))
+        ).scalars().all()
+        school_linked = any(m.role == MembershipRole.student for m in memberships)
+
+        learner = await ss_access.learner_for_user(db, user.id)
+        scopes: list[str] = []
+        if learner is not None:
+            subs = await ss_ent.active_subscriptions_for_learner(db, learner.id)
+            scopes = sorted({s.product_scope for s in subs})
+        sub_arabic = any(ss_ent.scope_includes_arabic(s) for s in scopes)
+        sub_quran = any(ss_ent.scope_includes_quran(s) for s in scopes)
+
+        arabic = test_account or sub_arabic
+        quran = test_account or sub_quran
+        subscribed = sub_arabic or sub_quran
+        show_school = school_linked or test_account
+        # Hide self-study only for school-linked students who did not subscribe.
+        show_self_study = test_account or subscribed or not school_linked
+        return {
+            "show_self_study": show_self_study,
+            "show_school": show_school,
+            "arabic_access": arabic,
+            "quran_access": quran,
+            "subscribed": subscribed,
+            "school_linked": school_linked,
+            "test_account": test_account,
+            "scopes": scopes,
+            "learner_id": learner.id if learner else None,
+        }
+
     @router.get("/contexts")
     async def learning_contexts(
         user: User = Depends(ss_access.require_self_study_access),
