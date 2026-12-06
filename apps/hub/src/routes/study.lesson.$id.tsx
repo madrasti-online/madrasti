@@ -21,6 +21,7 @@ import { lessonCoverUrl } from "@/lib/category-covers";
 import { studyApi } from "@/lib/study-api";
 import { selfStudyApi } from "@/lib/self-study-api";
 import "@/styles/study-player.css";
+import "@/styles/study-player-fit.css";
 
 export const Route = createFileRoute("/study/lesson/$id")({
   component: LessonPlayerPage,
@@ -589,7 +590,7 @@ function LessonPlayerPage() {
   const publishRemaining = Math.max(queueIds.length - (publishPos >= 0 ? publishPos : 0), 0);
 
   return (
-    <div className={`kid-player ${fullscreen ? "kid-fs" : ""}`} dir="rtl" ref={shellRef}>
+    <div className={`kid-player ${fullscreen ? "kid-fs" : ""} ${sequential ? "kid-fit" : ""}`} dir="rtl" ref={shellRef}>
       <div className={`kid-player-shell kid-sequential ${sequential ? "kid-sequential-only" : "kid-story-pinned"}`}>
         {publishCtx.active ? (
           <div className="publish-review-bar">
