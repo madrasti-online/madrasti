@@ -47,6 +47,7 @@ import { AdminPlatformPages } from "@/components/dash/AdminPlatformPages";
 import { AdminTeachingCatalog } from "@/components/dash/AdminTeachingCatalog";
 import { AdminEmailTemplates } from "@/components/dash/AdminEmailTemplates";
 import { AdminAudit } from "@/components/dash/AdminAudit";
+import { FamilyTutorWork } from "@/components/dash/FamilyTutorWork";
 import { ParentMeetingsPanel } from "@/components/dash/ParentMeetingsPanel";
 import { SchoolHr } from "@/components/dash/SchoolHr";
 import { SchoolReports } from "@/components/dash/SchoolReports";
@@ -292,6 +293,7 @@ function PageView() {
     if (page === "payments") return <ParentFees />;
     if (page === "live") return <ParentLiveClasses />;
     if (page === "updates") return <ParentUpdates />;
+    if (page === "tutorWork") return <FamilyTutorWork />;
     if (page === "selfStudy") return <ParentSelfStudy />;
     if (page === "children" || page === "attendance") return <ParentLive page={page} />;
     if (

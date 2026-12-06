@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TutorMessageButton } from "@/components/dash/TutorMessageButton";
+import { TutorSendWorkButton } from "@/components/dash/TutorSendWork";
 import { tx, useLang } from "@/lib/i18n";
 import { ops, tt } from "@/lib/tutor-tools-api";
 
@@ -346,6 +347,9 @@ export function TutorClassRoster({
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 <TutorMessageButton email={String(s.parent_email || "")} studentName={String(s.student_name || "")} />
+                {status === "Confirmed" ? (
+                  <TutorSendWorkButton bookingId={Number(s.id)} studentName={String(s.student_name || "")} />
+                ) : null}
                 {status === "Pending" ? (
                   <Button size="sm" variant="outline" onClick={() => void patchBooking(Number(s.id), { status: "Confirmed" }, tx("Confirmed", "تم التأكيد"))}>
                     {tx("Confirm", "تأكيد")}

@@ -32,6 +32,7 @@ const parent: PageSpec[] = [
   P("Learning", "timetable", "Timetable", "CalendarDays"),
   P("Learning", "grades", "Grades & report cards", "Trophy"),
   P("Learning", "live", "Live classes", "Radio"),
+  P("Learning", "tutorWork", "Tutor work", "ClipboardList", { desc: "Homework and tests from your private tutors." }),
   P("Quran", "quranParent", "Overview", "BookMarked", { desc: "Children Quran overview." }),
   P("Quran", "quranParentHomework", "Homework", "ClipboardList", { desc: "Quran homework (read-only)." }),
   P("Quran", "quranParentProgress", "Progress", "ChartBar", { desc: "Memorisation progress." }),
