@@ -68,6 +68,36 @@ class TutorAssessmentLinkSession(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class TutorAssignment(Base):
+    """Work a freelance tutor sends to one paid student (homework, Quran, or one test lesson)."""
+
+    __tablename__ = "tutor_assignments"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    tutor_profile_id: Mapped[int] = mapped_column(ForeignKey("tutor_profiles.id"), index=True)
+    booking_id: Mapped[int] = mapped_column(ForeignKey("tutor_bookings.id"), index=True)
+    offering_id: Mapped[int] = mapped_column(ForeignKey("tutor_offerings.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(16))  # homework | quran | test
+    title: Mapped[str] = mapped_column(String(200))
+    instructions: Mapped[str | None] = mapped_column(Text, nullable=True)
+    link_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    due_on: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+_SCHOOL_STAFF_ROLES = {"school_admin", "school_manager", "teacher", "assistant", "accountant"}
+_ASSIGNMENT_KINDS = {"homework": "Homework", "quran": "Quran", "test": "Test lesson"}
+
+
+class AssignmentBody(BaseModel):
+    booking_id: int
+    kind: str = Field(pattern="^(homework|quran|test)$")
+    title: str = Field(min_length=2, max_length=200)
+    instructions: str | None = Field(default=None, max_length=5000)
+    link_url: str | None = Field(default=None, max_length=500)
+    due_on: str | None = Field(default=None, max_length=32)
+
+
 class MessageConfirmation(Base):
     """A direct message whose sender asked the recipient to confirm (acknowledge) it."""
 
@@ -253,6 +283,122 @@ async def on_assessment_completed(db: AsyncSession, ps: PlacementSession) -> Non
 # Routes
 # --------------------------------------------------------------------------------------
 def register(router: APIRouter) -> None:
+    # ---------------- Freelance work to paid students ----------------
+    def _assignment_out(a: TutorAssignment, b: TutorBooking, o: TutorOffering, tp: TutorProfile) -> dict:
+        return {
+            "id": a.id,
+            "kind": a.kind,
+            "kind_label": _ASSIGNMENT_KINDS.get(a.kind, a.kind),
+            "title": a.title,
+            "instructions": a.instructions,
+            "link_url": a.link_url,
+            "due_on": a.due_on,
+            "created_at": a.created_at.isoformat() if a.created_at else None,
+            "student_name": b.student_name,
+            "booking_id": b.id,
+            "class_title": o.title,
+            "tutor_name": tp.display_name,
+        }
+
+    @router.post("/tutor-assignments", status_code=201)
+    async def send_assignment(
+        body: AssignmentBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        tp = await _tutor(db, user)
+        roles = {m.role.value for m in (user.memberships or [])}
+        if roles & _SCHOOL_STAFF_ROLES:
+            raise HTTPException(status_code=403, detail="School teachers send work from the school app.")
+        booking = await db.get(TutorBooking, body.booking_id)
+        offering = await db.get(TutorOffering, booking.offering_id) if booking else None
+        if booking is None or offering is None or offering.tutor_profile_id != tp.id:
+            raise HTTPException(status_code=404, detail="Student not found in your classes")
+        if booking.status != "Confirmed":
+            raise HTTPException(status_code=403, detail="Only paid students can receive work. Confirm the booking first.")
+        if body.kind == "test":
+            used = (
+                await db.execute(
+                    select(TutorAssignment.id).where(
+                        TutorAssignment.tutor_profile_id == tp.id,
+                        TutorAssignment.booking_id == booking.id,
+                        TutorAssignment.kind == "test",
+                    )
+                )
+            ).first()
+            if used is not None:
+                raise HTTPException(status_code=409, detail="A test lesson was already sent to this student.")
+        row = TutorAssignment(
+            tutor_profile_id=tp.id,
+            booking_id=booking.id,
+            offering_id=offering.id,
+            kind=body.kind,
+            title=body.title.strip(),
+            instructions=(body.instructions or "").strip() or None,
+            link_url=(body.link_url or "").strip() or None,
+            due_on=(body.due_on or "").strip() or None,
+        )
+        db.add(row)
+        await db.flush()
+        parent_uid = booking.parent_user_id
+        if parent_uid is None:
+            parent_uid = (
+                await db.execute(select(User.id).where(func.lower(User.email) == booking.parent_email.lower()))
+            ).scalar_one_or_none()
+        label = _ASSIGNMENT_KINDS[body.kind]
+        await _notify_user(
+            db,
+            parent_uid,
+            title=f"New {label}: {row.title}",
+            body=f"{booking.student_name} · {offering.title}",
+            kind="tutor_assignment",
+        )
+        await db.commit()
+        return _assignment_out(row, booking, offering, tp)
+
+    @router.get("/tutor-assignments")
+    async def list_sent_assignments(
+        booking_id: int | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> list[dict]:
+        tp = await _tutor(db, user)
+        stmt = (
+            select(TutorAssignment, TutorBooking, TutorOffering, TutorProfile)
+            .join(TutorBooking, TutorBooking.id == TutorAssignment.booking_id)
+            .join(TutorOffering, TutorOffering.id == TutorAssignment.offering_id)
+            .join(TutorProfile, TutorProfile.id == TutorAssignment.tutor_profile_id)
+            .where(TutorAssignment.tutor_profile_id == tp.id)
+            .order_by(TutorAssignment.created_at.desc())
+            .limit(200)
+        )
+        if booking_id is not None:
+            stmt = stmt.where(TutorAssignment.booking_id == booking_id)
+        rows = (await db.execute(stmt)).all()
+        return [_assignment_out(a, b, o, t) for a, b, o, t in rows]
+
+    @router.get("/tutor-assignments/inbox")
+    async def assignments_for_family(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> list[dict]:
+        """Parent and student view: work for paid bookings linked to this parent account."""
+        email = (user.email or "").lower()
+        stmt = (
+            select(TutorAssignment, TutorBooking, TutorOffering, TutorProfile)
+            .join(TutorBooking, TutorBooking.id == TutorAssignment.booking_id)
+            .join(TutorOffering, TutorOffering.id == TutorAssignment.offering_id)
+            .join(TutorProfile, TutorProfile.id == TutorAssignment.tutor_profile_id)
+            .where(
+                TutorBooking.status == "Confirmed",
+                or_(TutorBooking.parent_user_id == user.id, func.lower(TutorBooking.parent_email) == email),
+            )
+            .order_by(TutorAssignment.created_at.desc())
+            .limit(200)
+        )
+        rows = (await db.execute(stmt)).all()
+        return [_assignment_out(a, b, o, t) for a, b, o, t in rows]
+
     # ---------------- Assessment links ----------------
     @router.get("/assessment-links/public/{code}")
     async def link_public(code: str, db: AsyncSession = Depends(get_db)) -> dict:
