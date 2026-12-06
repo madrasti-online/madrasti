@@ -59,3 +59,6 @@ apps/mobile/fcm-service-account.json
 .wrangler/
 .dev.vars
 scripts/.local-logs/
+
+# GeoIP country database (downloaded, not committed)
+apps/api/data/geoip/
