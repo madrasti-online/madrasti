@@ -360,7 +360,7 @@ async def build_today_payload(
     take("older", older_due)
     # New ayahs fill whatever time is left (in order, whole ayahs) — the surah is
     # divided into consecutive chunks sized by the lesson minutes, not a fixed ayah count.
-    take("new", fresh)
+    take("new", fresh, limit=new_limit)
 
     keys = [vk for _, vk in selected]
     weights = {k: weights.get(k, 8) for k in keys}
@@ -440,19 +440,11 @@ async def lesson_progress(
     if not goal_keys:
         return (0, 0)
     defaults = await mem_defaults.get_defaults(db)
-    budget = max(20, int(programme.session_minutes or defaults["session_minutes"]) * 12)
-    weights = await word_weights(db, goal_keys)
+    per_lesson = max(1, int(programme.new_limit or defaults["new_limit"]))
 
-    # Chunk boundaries (exclusive end index) using the same word budget as lessons.
-    ends: list[int] = []
-    used = 0
-    for i, vk in enumerate(goal_keys):
-        used += weights.get(vk, 8)
-        if used >= budget:
-            ends.append(i + 1)
-            used = 0
-    if used > 0 or not ends:
-        ends.append(len(goal_keys))
+    # Chunk boundaries (exclusive end index): one lesson = the plan's new ayahs per day.
+    ends: list[int] = list(range(per_lesson, len(goal_keys), per_lesson))
+    ends.append(len(goal_keys))
 
     goal_set = set(goal_keys)
     cards_rows = (
