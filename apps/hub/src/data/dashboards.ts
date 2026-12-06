@@ -48,7 +48,7 @@ const student: PageSpec[] = [
   P("Self-study learning", "quran", "Quran", "BookMarked", { desc: "Your own Quran memorisation plan." }),
   P("Self-study learning", "arabic", "Arabic", "Languages", { desc: "Your own Arabic learning path." }),
   P("School learning", "homework", "School homework", "ClipboardList", { desc: "Homework set by your school." }),
-  P("School learning", "live", "Live classes", "Radio"),
+  P("Overview", "live", "Live classes", "Radio"),
   P("More", "account", "Account", "UserCircle"),
 ];
 

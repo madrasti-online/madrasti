@@ -48,7 +48,7 @@ function DashLayout() {
   const [notifications, setNotifications] = useState<DashNotification[]>([]);
   const [notifOpen, setNotifOpen] = useState(false);
   const { t } = useLang();
-  const menuAccessQ = useStudentMenuAccess(user.role === "student");
+  const menuAccessQ = useStudentMenuAccess(user.role === "student", user.id);
   const allPages = dashboards[user.role];
   const pages =
     user.role === "student" ? filterStudentPages(allPages, menuAccessQ.data, menuAccessQ.isError) : allPages;

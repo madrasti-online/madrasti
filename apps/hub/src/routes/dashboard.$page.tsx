@@ -92,7 +92,7 @@ function PageView() {
   const { user } = Route.useRouteContext();
   const search = Route.useSearch();
   const navigate = useNavigate();
-  const menuAccessQ = useStudentMenuAccess(user.role === "student");
+  const menuAccessQ = useStudentMenuAccess(user.role === "student", user.id);
 
   // Soft-nav into Studio so the JWT session stays in the same SPA context.
   useEffect(() => {
@@ -236,7 +236,7 @@ function PageView() {
       return (
         <RoleOverview
           title="Student home"
-          subtitle="Open Quran for memorisation, revision and school homework."
+          subtitle="Open your learning plan or school homework from the menu."
         />
       );
     }

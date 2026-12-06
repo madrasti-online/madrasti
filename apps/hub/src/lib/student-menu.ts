@@ -24,9 +24,10 @@ export async function fetchStudentMenuAccess(): Promise<StudentMenuAccess> {
   return (await res.json()) as StudentMenuAccess;
 }
 
-export function useStudentMenuAccess(enabled: boolean) {
+/** `userId` is part of the cache key so a different account never reuses the previous account's menu. */
+export function useStudentMenuAccess(enabled: boolean, userId: string) {
   return useQuery({
-    queryKey: ["student-menu-access"],
+    queryKey: ["student-menu-access", userId],
     queryFn: fetchStudentMenuAccess,
     enabled,
     retry: false,
