@@ -197,7 +197,7 @@ function DashLayout() {
     <div className="flex h-full flex-col bg-deep text-deep-foreground">
       <div className="flex items-center gap-3 p-5">
         <BrandLogo onDark className="h-10 w-auto object-contain" />
-        <span className="rounded-full bg-glow/20 px-2.5 py-1 text-xs font-bold">{roleLabel[user.role]}</span>
+        <span className="rounded-full bg-glow/20 px-2.5 py-1 text-xs font-bold">{t(roleLabel[user.role])}</span>
       </div>
       {nav}
       <div className="border-t border-card/10 p-4">
@@ -226,7 +226,7 @@ function DashLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-3 border-b bg-card px-4 py-3 md:px-8">
           <button className="lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}><Menu className="h-6 w-6" /></button>
-          <div className="text-sm text-muted-foreground">Welcome back, <span className="font-semibold text-foreground">{user.name.split(" ")[0] === "Ustadh" || user.name.split(" ")[0] === "Sr." ? user.name : user.name.split(" ")[0]}</span></div>
+          <div className="text-sm text-muted-foreground">{t("Welcome back,")} <span className="font-semibold text-foreground">{user.name.split(" ")[0] === "Ustadh" || user.name.split(" ")[0] === "Sr." ? user.name : user.name.split(" ")[0]}</span></div>
           <div className="ms-auto flex items-center gap-2">
             {schoolPreview ? (
               <Link
@@ -239,7 +239,7 @@ function DashLayout() {
                 title={`Open ${schoolPreview.name} public page`}
               >
                 <School className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">School page</span>
+                <span className="hidden sm:inline">{t("School page")}</span>
                 <ExternalLink className="h-3 w-3 opacity-60" />
               </Link>
             ) : null}
@@ -254,7 +254,7 @@ function DashLayout() {
                 title="Open public tutor page"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Public profile</span>
+                <span className="hidden sm:inline">{t("Public profile")}</span>
               </Link>
             ) : null}
             <Link to="/" className="rounded-full border p-2 hover:border-primary" aria-label="Home"><Home className="h-4 w-4" /></Link>
@@ -271,10 +271,10 @@ function DashLayout() {
               </PopoverTrigger>
               <PopoverContent align="end" className="w-80 p-0">
                 <div className="flex items-center justify-between border-b px-3 py-2">
-                  <div className="text-sm font-semibold">Notifications</div>
+                  <div className="text-sm font-semibold">{t("Notifications")}</div>
                   {unreadN > 0 ? (
                     <button type="button" className="text-xs text-primary hover:underline" onClick={() => void markAllRead()}>
-                      Mark all read
+                      {t("Mark all read")}
                     </button>
                   ) : null}
                 </div>
@@ -294,7 +294,7 @@ function DashLayout() {
                     </button>
                   ))}
                   {!notifications.length && (
-                    <p className="px-3 py-8 text-center text-sm text-muted-foreground">No notifications yet.</p>
+                    <p className="px-3 py-8 text-center text-sm text-muted-foreground">{t("No notifications yet.")}</p>
                   )}
                 </div>
                 {user.role === "admin" ? (

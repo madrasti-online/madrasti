@@ -18,11 +18,13 @@ export function RoleOverview({ title, subtitle }: { title: string; subtitle?: st
   const [orgName, setOrgName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [role, setRole] = useState("");
 
   const load = async () => {
     setLoading(true);
     setError(null);
     const session = await getDashboardUser();
+    setRole(session?.role ?? "");
     if (!session || session.mode !== "api") {
       setKpis([]);
       setError(
@@ -91,6 +93,8 @@ export function RoleOverview({ title, subtitle }: { title: string; subtitle?: st
     });
   }, []);
 
+  const PARENT_KPI_PAGE: Record<string, string> = { "Open invoices": "payments", Children: "children" };
+
   const kpiItems: KpiItem[] = useMemo(
     () =>
       kpis.map((k) => ({
@@ -98,8 +102,9 @@ export function RoleOverview({ title, subtitle }: { title: string; subtitle?: st
         label: t(k.label),
         value: t(k.value),
         hint: t("Live from your account"),
+        ...(role === "parent" && PARENT_KPI_PAGE[k.label] ? { to: PARENT_KPI_PAGE[k.label] } : {}),
       })),
-    [kpis, t],
+    [kpis, t, role],
   );
 
   return (

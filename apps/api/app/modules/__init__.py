@@ -7,6 +7,7 @@ from app.modules import (  # noqa: F401
     announcements,
     classroom,
     directory,
+    family_tools,
     fees,
     hr_finance,
     learning,

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { tx, useLang } from "@/lib/i18n";
 
 type Invoice = {
   id: number;
@@ -19,6 +20,7 @@ type Invoice = {
 type Provider = { id: string; label: string; configured: boolean };
 
 export function ParentFees() {
+  useLang();
   const [rows, setRows] = useState<Invoice[]>([]);
   const [providers, setProviders] = useState<Provider[]>([]);
   const [provider, setProvider] = useState("");
@@ -71,7 +73,7 @@ export function ParentFees() {
         window.location.href = data.pay_url as string;
         return;
       }
-      toast.success(data.message || "Payment started");
+      toast.success(data.message || tx("Payment started", "بدأت عملية الدفع"));
       await load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Pay failed");
@@ -90,18 +92,18 @@ export function ParentFees() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Payments</h1>
+          <h1 className="text-3xl font-bold">{tx("Invoices & payments", "الفواتير والمدفوعات")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Invoices billed to your email. Balance due: £{balance.toFixed(2)}.
+            {tx("Invoices your school sent to your email. Balance due:", "الفواتير التي أرسلتها مدرستك إلى بريدك. الرصيد المستحق:")} £{balance.toFixed(2)}
           </p>
         </div>
         <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>
-          <RefreshCw className="h-4 w-4" /> Refresh
+          <RefreshCw className="h-4 w-4" /> {tx("Refresh", "تحديث")}
         </Button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted-foreground">Pay with</span>
+        <span className="text-sm text-muted-foreground">{tx("Pay with", "الدفع عبر")}</span>
         <select
           className="rounded-md border px-3 py-2 text-sm"
           value={provider}
@@ -109,21 +111,21 @@ export function ParentFees() {
         >
           {providers.map((p) => (
             <option key={p.id} value={p.id} disabled={!p.configured}>
-              {p.label}{p.configured ? "" : " (not configured)"}
+              {p.label}{p.configured ? "" : tx(" (not configured)", " (غير مفعّل)")}
             </option>
           ))}
         </select>
       </div>
 
       <div className="overflow-x-auto rounded-2xl border bg-card">
-        <table className="w-full min-w-[720px] text-left text-sm">
+        <table className="w-full min-w-[720px] text-start text-sm">
           <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
-              <th className="px-3 py-2">Invoice</th>
-              <th className="px-3 py-2">Description</th>
-              <th className="px-3 py-2">Amount</th>
-              <th className="px-3 py-2">Due</th>
-              <th className="px-3 py-2">Status</th>
+              <th className="px-3 py-2 text-start">{tx("Invoice", "الفاتورة")}</th>
+              <th className="px-3 py-2 text-start">{tx("Description", "الوصف")}</th>
+              <th className="px-3 py-2 text-start">{tx("Amount", "المبلغ")}</th>
+              <th className="px-3 py-2 text-start">{tx("Due", "الاستحقاق")}</th>
+              <th className="px-3 py-2 text-start">{tx("Status", "الحالة")}</th>
               <th className="px-3 py-2" />
             </tr>
           </thead>
@@ -140,11 +142,11 @@ export function ParentFees() {
                 </td>
                 <td className="px-3 py-2">{r.amount_label}</td>
                 <td className="px-3 py-2">{r.due_on || "—"}</td>
-                <td className="px-3 py-2">{r.status}</td>
-                <td className="px-3 py-2 text-right">
+                <td className="px-3 py-2">{tx(r.status, ({ Due: "مستحقة", Overdue: "متأخرة", Paid: "مدفوعة", Pending: "قيد الانتظار", Draft: "مسودة", Cancelled: "ملغاة" } as Record<string, string>)[r.status] ?? r.status)}</td>
+                <td className="px-3 py-2 text-end">
                   {r.status === "Due" || r.status === "Overdue" ? (
                     <Button size="sm" disabled={busyId === r.id} onClick={() => void pay(r.id)}>
-                      <CreditCard className="h-4 w-4" /> Pay now
+                      <CreditCard className="h-4 w-4" /> {tx("Pay now", "ادفع الآن")}
                     </Button>
                   ) : null}
                 </td>
@@ -153,7 +155,7 @@ export function ParentFees() {
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
-                  No invoices for your email yet
+                  {tx("No invoices for your email yet", "لا توجد فواتير على بريدك بعد")}
                 </td>
               </tr>
             ) : null}

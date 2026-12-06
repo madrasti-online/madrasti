@@ -36,8 +36,9 @@ const parent: PageSpec[] = [
   P("Quran", "quranParentFeedback", "Feedback", "ClipboardCheck", { desc: "Teacher assessments." }),
   P("School", "myschools", "My schools", "School"),
   P("School", "updates", "School updates", "Megaphone"),
+  P("School", "activities", "Activities", "Trophy", { desc: "Register your child for school clubs and activities." }),
   P("Communication", "messages", "Messages", "MessageSquare"),
-  P("Money", "payments", "Payments", "CreditCard"),
+  P("Money", "payments", "Invoices & payments", "CreditCard"),
   P("More", "account", "Account", "UserCircle"),
 ];
 
@@ -77,6 +78,7 @@ const school: PageSpec[] = [
   P("Academic", "classes", "Classes", "BookOpen"),
   P("Academic", "attendance", "Attendance", "CheckCircle2"),
   P("Academic", "live", "Live classes", "Radio"),
+  P("Academic", "activities", "Activities", "Trophy", { desc: "Clubs and activities parents can register for." }),
   P("Academic", "safeguarding", "Safeguarding", "ShieldAlert"),
   P("Interactive Learning", "ilOverview", "Overview", "Sparkles", { desc: "Interactive Learning overview." }),
   P("Interactive Learning", "ilLibrary", "Learning library", "Library"),

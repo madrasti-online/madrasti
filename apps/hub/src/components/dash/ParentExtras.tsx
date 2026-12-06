@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { API_BASE, mediaUrl } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
-import { useLang, type Lang } from "@/lib/i18n";
+import { tx, useLang, type Lang } from "@/lib/i18n";
 
 type Page = "myschools" | "courses" | "messages" | "account";
 
@@ -153,12 +153,12 @@ export function ParentExtras({ page }: { page: Page }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold">
-            {page === "myschools" ? "My schools" : page === "courses" ? "Courses & classes" : "Messages"}
+            {page === "myschools" ? tx("My schools", "مدارسي") : page === "courses" ? tx("Courses & classes", "المقررات والحصص") : tx("Messages", "الرسائل")}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">Updates for your linked children.</p>
+          <p className="mt-1 text-sm text-muted-foreground">{tx("Updates for your linked children.", "مستجدات أطفالك المرتبطين.")}</p>
         </div>
         <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>
-          <RefreshCw className="h-4 w-4" /> Refresh
+          <RefreshCw className="h-4 w-4" /> {tx("Refresh", "تحديث")}
         </Button>
       </div>
 
@@ -175,7 +175,7 @@ export function ParentExtras({ page }: { page: Page }) {
       )}
 
       <div className="overflow-x-auto rounded-2xl border bg-card">
-        <table className="w-full min-w-[560px] text-left text-sm">
+        <table className="w-full min-w-[560px] text-start text-sm">
           <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
             {page === "myschools" && (
               <tr>
@@ -186,10 +186,10 @@ export function ParentExtras({ page }: { page: Page }) {
             )}
             {page === "courses" && (
               <tr>
-                <th className="px-3 py-2">Child</th>
-                <th className="px-3 py-2">Class</th>
-                <th className="px-3 py-2">Teacher</th>
-                <th className="px-3 py-2">Status</th>
+                <th className="px-3 py-2 text-start">{tx("Child", "الطفل")}</th>
+                <th className="px-3 py-2 text-start">{tx("Class", "الصف")}</th>
+                <th className="px-3 py-2 text-start">{tx("Teacher", "المعلم")}</th>
+                <th className="px-3 py-2 text-start">{tx("Status", "الحالة")}</th>
               </tr>
             )}
             {page === "messages" && (
@@ -232,7 +232,7 @@ export function ParentExtras({ page }: { page: Page }) {
             ))}
             {!rows.length && (
               <tr>
-                <td className="px-3 py-8 text-center text-muted-foreground" colSpan={4}>Nothing here yet.</td>
+                <td className="px-3 py-8 text-center text-muted-foreground" colSpan={4}>{tx("Nothing here yet.", "لا يوجد شيء هنا بعد.")}</td>
               </tr>
             )}
           </tbody>

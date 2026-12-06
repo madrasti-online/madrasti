@@ -26,7 +26,10 @@ import { AdminOps } from "@/components/dash/AdminOps";
 import { TutorOps } from "@/components/dash/TutorOps";
 import { TutorHome } from "@/components/dash/TutorHome";
 import { TutorArabicLevel } from "@/components/dash/TutorArabicLevel";
-import { TutorMessages } from "@/components/dash/TutorMessages";
+import { TutorMessages, MessagesInbox } from "@/components/dash/TutorMessages";
+import { ParentSchools } from "@/components/dash/ParentSchools";
+import { ParentActivities } from "@/components/dash/ParentActivities";
+import { SchoolActivities } from "@/components/dash/SchoolActivities";
 import { SchoolHome } from "@/components/dash/SchoolHome";
 import { ParentExtras } from "@/components/dash/ParentExtras";
 import { SchoolStaff } from "@/components/dash/SchoolStaff";
@@ -178,6 +181,7 @@ function PageView() {
     if (page === "live") return <SchoolLive />;
     if (page === "announcements") return <SchoolAnnouncements />;
     if (page === "enquiries") return <SchoolEnquiries />;
+    if (page === "activities") return <SchoolActivities />;
     if (page === "staff" || page === "settings" || page === "messages") return <SchoolStaff page={page} />;
     if (page === "account") return <ParentExtras page="account" />;
     if (page === "safeguarding") return <SafeguardingCases scope="school" />;
@@ -281,7 +285,10 @@ function PageView() {
     ) {
       return <ParentQuran page={page} />;
     }
-    if (page === "myschools" || page === "courses" || page === "messages" || page === "account") {
+    if (page === "myschools") return <ParentSchools />;
+    if (page === "activities") return <ParentActivities />;
+    if (page === "messages") return <MessagesInbox audience="parent" />;
+    if (page === "courses" || page === "account") {
       return <ParentExtras page={page} />;
     }
   }

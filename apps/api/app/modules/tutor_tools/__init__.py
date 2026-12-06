@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 import secrets
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -67,9 +67,27 @@ class TutorAssessmentLinkSession(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class MessageConfirmation(Base):
+    """A direct message whose sender asked the recipient to confirm (acknowledge) it."""
+
+    __tablename__ = "message_confirmations"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    message_id: Mapped[int] = mapped_column(ForeignKey("direct_messages.id"), unique=True, index=True)
+    requested_by_user_id: Mapped[int] = mapped_column(Integer)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    confirmed_by_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    response_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 # --------------------------------------------------------------------------------------
 # Schemas
 # --------------------------------------------------------------------------------------
+class ConfirmBody(BaseModel):
+    note: str | None = Field(default=None, max_length=1000)
+
+
 class LinkCreate(BaseModel):
     student_name: str | None = Field(default=None, max_length=200)
     student_email: str | None = Field(default=None, max_length=255)
@@ -166,6 +184,17 @@ def _session_summary(ps: PlacementSession | None, link_session: TutorAssessmentL
         "level_en": level.get("label_en"),
         "level_ar": level.get("label_ar"),
         "score": _score(answers) if answers else None,
+    }
+
+
+def _conf_dict(c: "MessageConfirmation | None") -> dict[str, Any] | None:
+    if c is None:
+        return None
+    return {
+        "requires": True,
+        "confirmed": c.confirmed_at is not None,
+        "confirmed_at": c.confirmed_at.isoformat() if c.confirmed_at else None,
+        "note": c.response_note,
     }
 
 
@@ -455,6 +484,14 @@ def register(router: APIRouter) -> None:
                 .limit(500)
             )
         ).scalars().all()
+        confs: dict[int, MessageConfirmation] = {}
+        if rows:
+            for c in (
+                await db.execute(
+                    select(MessageConfirmation).where(MessageConfirmation.message_id.in_([m.id for m in rows]))
+                )
+            ).scalars().all():
+                confs[c.message_id] = c
         sender_ids = {m.sender_user_id for m in rows if m.sender_user_id != user.id}
         senders: dict[int, User] = {}
         if sender_ids:
@@ -482,6 +519,7 @@ def register(router: APIRouter) -> None:
                     "related_child": m.related_child,
                     "is_read": bool(m.is_read) or mine,
                     "created_at": m.created_at.isoformat() if m.created_at else None,
+                    "confirmation": _conf_dict(confs.get(m.id)),
                 }
             )
             if not mine and not m.is_read:
@@ -526,6 +564,94 @@ def register(router: APIRouter) -> None:
             m.is_read = True
         await db.commit()
         return {"ok": True, "marked": len(rows)}
+
+    # ---------------- Message confirmation ----------------
+    @router.post("/messages/{message_id}/request-confirmation")
+    async def msg_request_confirmation(
+        message_id: int,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        m = await db.get(DirectMessage, message_id)
+        if m is None or m.sender_user_id != user.id:
+            raise HTTPException(status_code=404, detail="Message not found")
+        row = (
+            await db.execute(select(MessageConfirmation).where(MessageConfirmation.message_id == m.id))
+        ).scalar_one_or_none()
+        if row is None:
+            db.add(MessageConfirmation(message_id=m.id, requested_by_user_id=user.id))
+            recipient = (
+                await db.execute(select(User).where(func.lower(User.email) == (m.recipient_email or "").lower()))
+            ).scalar_one_or_none()
+            if recipient is not None:
+                await _notify_user(
+                    db,
+                    recipient.id,
+                    title=f"Please confirm: {m.subject}"[:200],
+                    body="This message needs your confirmation. Open Messages and press Confirm.",
+                    kind="message_confirm",
+                )
+            await db.commit()
+        return {"ok": True}
+
+    @router.post("/messages/{message_id}/confirm")
+    async def msg_confirm(
+        message_id: int,
+        body: ConfirmBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        m = await db.get(DirectMessage, message_id)
+        if m is None or (m.recipient_email or "").lower() != (user.email or "").lower():
+            raise HTTPException(status_code=404, detail="Message not found")
+        row = (
+            await db.execute(select(MessageConfirmation).where(MessageConfirmation.message_id == m.id))
+        ).scalar_one_or_none()
+        if row is None:
+            raise HTTPException(status_code=400, detail="This message does not need a confirmation")
+        if row.confirmed_at is not None:
+            return {"ok": True, "already": True}
+        row.confirmed_at = datetime.now(timezone.utc)
+        row.confirmed_by_user_id = user.id
+        row.response_note = (body.note or "").strip() or None
+        m.is_read = True
+        who = user.full_name or user.email
+        await _notify_user(
+            db,
+            m.sender_user_id,
+            title=f"Confirmed by {who}"[:200],
+            body=f"“{m.subject}” was confirmed." + (f" Note: {row.response_note}" if row.response_note else ""),
+            kind="message_confirmed",
+        )
+        sender = await db.get(User, m.sender_user_id)
+        if sender is not None:
+            _try_email(
+                sender.email,
+                f"Message confirmed: {m.subject}",
+                f"Hello,\n\n{who} confirmed your message “{m.subject}”.\n"
+                + (f"Note: {row.response_note}\n" if row.response_note else "")
+                + "\n— Madrasti\n",
+            )
+        await db.commit()
+        return {"ok": True}
+
+    @router.get("/messages/status")
+    async def msg_status(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        """Confirmation status for messages I sent or received, keyed by message id."""
+        me = (user.email or "").lower()
+        rows = (
+            await db.execute(
+                select(MessageConfirmation, DirectMessage)
+                .join(DirectMessage, DirectMessage.id == MessageConfirmation.message_id)
+                .where(or_(DirectMessage.sender_user_id == user.id, func.lower(DirectMessage.recipient_email) == me))
+                .order_by(MessageConfirmation.id.desc())
+                .limit(500)
+            )
+        ).all()
+        return {str(c.message_id): _conf_dict(c) for c, _m in rows}
 
     # ---------------- Class roster ----------------
     async def _own_offering(db: AsyncSession, user: User, offering_id: int) -> tuple[TutorProfile, TutorOffering]:

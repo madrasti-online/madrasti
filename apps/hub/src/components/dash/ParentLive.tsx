@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { tx, useLang } from "@/lib/i18n";
 
 type Child = {
   id: number;
@@ -24,6 +25,7 @@ type AttRow = {
 };
 
 export function ParentLive({ page }: { page: "children" | "attendance" }) {
+  useLang();
   const [children, setChildren] = useState<Child[]>([]);
   const [attendance, setAttendance] = useState<AttRow[]>([]);
 
@@ -53,27 +55,27 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">{page === "children" ? "My children" : "Attendance"}</h1>
+          <h1 className="text-3xl font-bold">{page === "children" ? tx("My children", "أطفالي") : tx("Attendance", "الحضور")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {page === "children" ? "Children linked to your parent account." : "Attendance for your linked children."}
+            {page === "children" ? tx("Children linked to your parent account.", "الأطفال المرتبطون بحساب ولي الأمر.") : tx("Attendance for your linked children.", "حضور أطفالك المرتبطين.")}
           </p>
         </div>
         <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>
-          <RefreshCw className="h-4 w-4" /> Refresh
+          <RefreshCw className="h-4 w-4" /> {tx("Refresh", "تحديث")}
         </Button>
       </div>
 
       {page === "children" ? (
         <div className="overflow-x-auto rounded-2xl border bg-card">
-          <table className="w-full min-w-[720px] text-left text-sm">
+          <table className="w-full min-w-[720px] text-start text-sm">
             <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
-                <th className="px-3 py-2">Child</th>
-                <th className="px-3 py-2">School</th>
-                <th className="px-3 py-2">Class</th>
-                <th className="px-3 py-2">Teacher</th>
-                <th className="px-3 py-2">Attendance</th>
-                <th className="px-3 py-2">Status</th>
+                <th className="px-3 py-2 text-start">{tx("Child", "الطفل")}</th>
+                <th className="px-3 py-2 text-start">{tx("School", "المدرسة")}</th>
+                <th className="px-3 py-2 text-start">{tx("Class", "الصف")}</th>
+                <th className="px-3 py-2 text-start">{tx("Teacher", "المعلم")}</th>
+                <th className="px-3 py-2 text-start">{tx("Attendance", "الحضور")}</th>
+                <th className="px-3 py-2 text-start">{tx("Status", "الحالة")}</th>
               </tr>
             </thead>
             <tbody>
@@ -93,7 +95,7 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
               {children.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
-                    No children linked yet — join a school with a QR/code, or ask the school to set your email as guardian.
+                    {tx("No children linked yet — join a school with a QR/code, or ask the school to set your email as guardian.", "لا يوجد أطفال مرتبطون بعد — انضم إلى مدرسة برمز QR أو رمز الدعوة، أو اطلب من المدرسة إضافة بريدك كولي أمر.")}
                   </td>
                 </tr>
               ) : null}
@@ -102,13 +104,13 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
         </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl border bg-card">
-          <table className="w-full min-w-[640px] text-left text-sm">
+          <table className="w-full min-w-[640px] text-start text-sm">
             <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
-                <th className="px-3 py-2">Date</th>
-                <th className="px-3 py-2">Child</th>
-                <th className="px-3 py-2">Session</th>
-                <th className="px-3 py-2">Status</th>
+                <th className="px-3 py-2 text-start">{tx("Date", "التاريخ")}</th>
+                <th className="px-3 py-2 text-start">{tx("Child", "الطفل")}</th>
+                <th className="px-3 py-2 text-start">{tx("Session", "الحصة")}</th>
+                <th className="px-3 py-2 text-start">{tx("Status", "الحالة")}</th>
               </tr>
             </thead>
             <tbody>
@@ -123,7 +125,7 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
               {attendance.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="px-3 py-8 text-center text-muted-foreground">
-                    No attendance records yet
+                    {tx("No attendance records yet", "لا توجد سجلات حضور بعد")}
                   </td>
                 </tr>
               ) : null}

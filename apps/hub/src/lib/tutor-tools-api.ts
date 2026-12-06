@@ -22,23 +22,58 @@ export async function tt<T = Record<string, unknown>>(path: string, init: Reques
   return data as T;
 }
 
-/** Same as the ops messages endpoint used by the school/parent screens (works for tutors too). */
-export async function sendDirectMessage(body: {
-  recipient_email: string;
-  subject: string;
-  body: string;
-  related_child?: string | null;
-}): Promise<{ emailed?: boolean; pushed?: boolean }> {
+/** Fetch helper for /modules/family_tools (my schools, activities). */
+export async function ft<T = Record<string, unknown>>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = getAccessToken();
+  const res = await fetch(`${API_BASE}/modules/family_tools${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...((init.headers as Record<string, string> | undefined) ?? {}),
+    },
+  });
+  const data = (await res.json().catch(() => ({}))) as { detail?: unknown };
+  if (!res.ok) {
+    const d = data.detail;
+    const msg =
+      typeof d === "string" ? d : (d as { message?: string } | undefined)?.message || `Request failed (${res.status})`;
+    throw new Error(msg);
+  }
+  return data as T;
+}
+
+/**
+ * Same as the ops messages endpoint used by the school/parent screens (works for tutors too).
+ * With `requireConfirmation` the recipient gets a "Confirm" button and the sender sees when it is confirmed.
+ */
+export async function sendDirectMessage(
+  body: {
+    recipient_email: string;
+    subject: string;
+    body: string;
+    related_child?: string | null;
+  },
+  opts: { requireConfirmation?: boolean } = {},
+): Promise<{ id?: number; emailed?: boolean; pushed?: boolean }> {
   const token = getAccessToken();
   const res = await fetch(`${API_BASE}/modules/ops/messages`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify({ send_email: true, send_push: true, ...body }),
   });
-  const data = (await res.json().catch(() => ({}))) as { detail?: unknown; emailed?: boolean; pushed?: boolean };
+  const data = (await res.json().catch(() => ({}))) as {
+    detail?: unknown;
+    id?: number;
+    emailed?: boolean;
+    pushed?: boolean;
+  };
   if (!res.ok) {
     const d = data.detail;
     throw new Error(typeof d === "string" ? d : "Send failed");
+  }
+  if (opts.requireConfirmation && data.id) {
+    await tt(`/messages/${data.id}/request-confirmation`, { method: "POST" }).catch(() => undefined);
   }
   return data;
 }

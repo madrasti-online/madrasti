@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { tx, useLang } from "@/lib/i18n";
 
 type Row = {
   id: number;
@@ -15,6 +16,7 @@ type Row = {
 };
 
 export function ParentUpdates() {
+  useLang();
   const [rows, setRows] = useState<Row[]>([]);
 
   const headers = (): HeadersInit => {
@@ -38,11 +40,11 @@ export function ParentUpdates() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">School updates</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Announcements from schools you’re linked to.</p>
+          <h1 className="text-3xl font-bold">{tx("School updates", "أخبار المدرسة")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{tx("Announcements from schools you’re linked to.", "إعلانات من المدارس المرتبطة بحسابك.")}</p>
         </div>
         <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>
-          <RefreshCw className="h-4 w-4" /> Refresh
+          <RefreshCw className="h-4 w-4" /> {tx("Refresh", "تحديث")}
         </Button>
       </div>
 
@@ -51,7 +53,7 @@ export function ParentUpdates() {
           <article key={r.id} className="rounded-2xl border bg-card p-4">
             <h3 className="font-semibold">{r.title}</h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              {r.school_name || "School"}
+              {r.school_name || tx("School", "المدرسة")}
               {r.author_name ? ` · ${r.author_name}` : ""}
               {r.created_at ? ` · ${new Date(r.created_at).toLocaleString()}` : ""}
             </p>
@@ -59,7 +61,7 @@ export function ParentUpdates() {
           </article>
         ))}
         {rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No updates yet — join a school or wait for the office to post.</p>
+          <p className="text-sm text-muted-foreground">{tx("No updates yet — join a school or wait for the office to post.", "لا توجد أخبار بعد — انضم إلى مدرسة أو انتظر نشر المكتب.")}</p>
         ) : null}
       </div>
     </div>
