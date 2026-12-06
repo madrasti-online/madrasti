@@ -1,0 +1,274 @@
+/* Madrasti pilot — «حَرْفُ الْبَاءِ». Loaded by the lesson player as an h5p-standalone customCss.
+   Only presentation: colours, sizes, RTL. Arabic text is never altered by CSS. */
+@font-face {
+  font-family: "MadrastiNaskh";
+  src: url("fonts/NotoNaskhArabic-subset.woff") format("woff");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+.h5p-course-presentation,
+.h5p-course-presentation .pb,
+.h5p-course-presentation .h5p-slide,
+.h5p-dialogcards,
+.h5p-multichoice {
+  font-family: "MadrastiNaskh", "Noto Naskh Arabic", "Segoe UI", Tahoma, "Geeza Pro", sans-serif;
+}
+.h5p-course-presentation .h5p-element,
+.h5p-multichoice-outer-element,
+.h5p-multichoice-outer-element .h5p-element-inner { overflow: visible !important; }
+.h5p-advancedtext-outer-element,
+.h5p-advancedtext-outer-element .h5p-element-inner,
+.h5p-course-presentation .h5p-advanced-text { overflow: visible !important; height: 100% !important; box-sizing: border-box; }
+.h5p-course-presentation .pb .in { width: 100%; }
+.h5p-course-presentation .pb {
+  direction: rtl;
+  text-align: center;
+  box-sizing: border-box;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.55;
+  color: #2b2d42;
+  font-feature-settings: "liga" 1, "calt" 1, "mark" 1;
+  font-kerning: normal;
+}
+.h5p-course-presentation .pb .ba { color: #e8590c; }
+
+/* ---------- titles ---------- */
+.pb.title {
+  font-size: 1.55em;
+  font-weight: 800;
+  color: #fff;
+  border-radius: 999px;
+  box-shadow: 0 0.2em 0 rgba(0, 0, 0, 0.14), inset 0 -0.12em 0 rgba(0, 0, 0, 0.1);
+  text-shadow: 0 0.06em 0 rgba(0, 0, 0, 0.18);
+  line-height: 1.3;
+}
+.pb.t1 { background: linear-gradient(135deg, #12b886, #20c997); }
+.pb.t2 { background: linear-gradient(135deg, #7048e8, #9775fa); }
+.pb.t3 { background: linear-gradient(135deg, #f59f00, #ff922b); }
+.pb.t4 { background: linear-gradient(135deg, #2f9e44, #51cf66); }
+.pb.t5 { background: linear-gradient(135deg, #ff6b6b, #ff8787); }
+.pb.t6 { background: linear-gradient(135deg, #4c6ef5, #748ffc); }
+
+/* ---------- slide 1 ---------- */
+.pb.letter-card {
+  background: #fff;
+  border: 0.22em solid #ffd43b;
+  border-radius: 1.4em;
+  box-shadow: 0 0.3em 0 rgba(0, 0, 0, 0.08);
+}
+.pb .big-ba { font-size: 11em; line-height: 1.5; font-weight: 700; color: #e8590c; padding-bottom: 0.1em; }
+.pb.name-card {
+  background: #fff;
+  border-radius: 1.2em;
+  font-size: 2.6em;
+  font-weight: 800;
+  color: #7048e8;
+  box-shadow: 0 0.12em 0 rgba(0, 0, 0, 0.08);
+  line-height: 1.35;
+}
+.pb.explain-card {
+  background: #fff9db;
+  border: 0.15em dashed #fcc419;
+  border-radius: 1.2em;
+  font-size: 1.55em;
+  font-weight: 600;
+  padding: 0 0.6em;
+}
+.pb.audio-slot .in { display: flex; align-items: center; justify-content: center; gap: 0.5em; }
+.pb.audio-slot {
+  border: 0.12em dashed #94a3b8;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  color: #64748b;
+  font-size: 1.05em;
+  font-weight: 600;
+  padding: 0 0.8em;
+}
+.pb .audio-slot-ico { display: inline-flex; color: #94a3b8; }
+
+/* ---------- slide 2 ---------- */
+.pb.form-card {
+  background: #fff;
+  border-radius: 1.2em;
+  box-shadow: 0 0.22em 0 rgba(0, 0, 0, 0.09);
+  overflow: hidden;
+}
+.pb.form-card .in { height: 100%; display: flex; flex-direction: column; }
+.pb .form-label {
+  width: 100%;
+  color: #fff;
+  font-weight: 800;
+  font-size: 1.15em;
+  padding: 0.2em 0.4em;
+  line-height: 1.5;
+}
+.pb .form-row {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0.2em 0.5em 0.4em;
+}
+.pb .form-glyph {
+  font-size: 3.4em;
+  font-weight: 700;
+  line-height: 1.5;
+  min-width: 1.6em;
+  border: 0.06em solid;
+  border-radius: 0.28em;
+  background: #fffdf5;
+  padding: 0 0.1em;
+}
+.pb .form-word { font-size: 2.6em; font-weight: 700; line-height: 1.5; }
+
+/* ---------- slide 3 (Dialogcards) ---------- */
+.h5p-dialogcards { font-family: inherit; }
+.h5p-dialogcards .h5p-dialogcards-cardwrap { width: 100%; }
+.h5p-dialogcards .h5p-dialogcards-card-content,
+.h5p-dialogcards .h5p-dialogcards-card { direction: rtl; }
+.h5p-dialogcards .h5p-dialogcards-card-text-area { text-align: center; }
+.h5p-dialogcards .h5p-dialogcards-card-text-inner-content { text-align: center; }
+.dc-front { font-size: 5.2em; font-weight: 800; line-height: 1.5; text-align: center; }
+.dc-back { font-size: 3em; font-weight: 800; line-height: 1.5; text-align: center; }
+.h5p-dialogcards-outer-element, .h5p-dialogcards-outer-element .h5p-element-inner { overflow: hidden !important; }
+.h5p-dialogcards .h5p-dialogcards-card-text-inner { height: 9.5em !important; }
+.h5p-dialogcards .h5p-dialogcards-card-text-inner-content { display: flex; align-items: center; justify-content: center; height: 100%; }
+.h5p-dialogcards .h5p-dialogcards-card-text, .h5p-dialogcards .h5p-dialogcards-card-text-area { width: 100%; }
+.h5p-dialogcards .h5p-dialogcards-card-content { border-radius: 1.2em; border: 0.2em solid #ffd8a8; box-shadow: 0 0.25em 0 rgba(0,0,0,.09); }
+.h5p-dialogcards .h5p-dialogcards-turn {
+  direction: rtl; font-family: inherit; font-size: 1.25em; font-weight: 800; line-height: 1.5;
+  padding: 0.3em 1.1em; border-radius: 999px; background: #1c7ed6; color: #fff; border: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.45em; white-space: nowrap;
+}
+.h5p-dialogcards .h5p-dialogcards-turn:before { margin: 0 !important; padding: 0 !important; position: static !important; }
+.h5p-dialogcards .h5p-dialogcards-footer .h5p-dialogcards-next,
+.h5p-dialogcards .h5p-dialogcards-footer .h5p-dialogcards-previous,
+.h5p-dialogcards .h5p-dialogcards-progress { display: none !important; }
+
+/* ---------- slide 4 ---------- */
+.pb.word-card-wrap { padding: 0; }
+.pb.word-card-wrap .in { height: 100%; }
+.pb .word-card {
+  width: 100%;
+  height: 100%;
+  background: #fff;
+  border: 0.2em solid;
+  border-radius: 1.3em;
+  box-shadow: 0 0.28em 0 rgba(0, 0, 0, 0.1);
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.pb .word-ribbon { position: absolute; left: 0; right: 0; bottom: 0; height: 0.55em; }
+.pb.word-text { font-size: 2.3em; font-weight: 800; line-height: 1.4; color: #343a40; }
+
+/* ---------- slide 5 ---------- */
+.pb.write-text {
+  background: #fff;
+  border-radius: 1.3em;
+  box-shadow: 0 0.24em 0 rgba(0, 0, 0, 0.09);
+  font-size: 1.85em;
+  font-weight: 700;
+  line-height: 1.8;
+  padding: 0 0.6em;
+}
+
+/* ---------- slide 6 ---------- */
+.mc-q { font-size: 1.45em; font-weight: 800; text-align: center; color: #364fc7; line-height: 1.5; }
+.h5p-multichoice { direction: rtl; font-family: inherit; }
+.h5p-multichoice .h5p-question-content,
+.h5p-multichoice .h5p-question-introduction,
+.h5p-multichoice .h5p-question-feedback { direction: rtl; text-align: center; }
+.h5p-multichoice .h5p-answers { margin: 0.4em 0; }
+.h5p-multichoice .h5p-answer { margin: 0.3em 0; }
+.h5p-multichoice .h5p-alternative-container {
+  direction: rtl;
+  text-align: right !important;
+  padding: 0.1em 3.6em 0.1em 1em !important;
+  border-radius: 0.9em !important;
+  border-width: 0.12em !important;
+  min-height: 2.3em;
+  display: flex !important;
+  align-items: center;
+  background: #fff !important;
+  border-color: #bac8ff !important;
+}
+.h5p-multichoice .h5p-alternative-inner { flex: 1; display: block; text-align: right; text-indent: 0 !important; margin: 0 !important; padding: 0 !important; }
+.h5p-multichoice .h5p-answer:hover .h5p-alternative-container { background: #edf2ff !important; }
+.h5p-multichoice .h5p-answer .h5p-alternative-container:before {
+  left: auto !important;
+  right: 0.8em !important;
+  top: 50% !important;
+  margin: -0.5em 0 0 0 !important;
+  font-size: 1.3em;
+}
+.h5p-multichoice .h5p-answer .h5p-alternative-container:before {
+  content: "" !important;
+  width: 1em !important;
+  height: 1em !important;
+  box-sizing: border-box;
+  border: 0.14em solid #748ffc !important;
+  border-radius: 50% !important;
+  background: #fff;
+}
+.h5p-multichoice .h5p-answer[aria-checked="true"] .h5p-alternative-container:before {
+  background: #4c6ef5;
+  box-shadow: inset 0 0 0 0.18em #fff;
+}
+.h5p-multichoice .h5p-answer.h5p-correct .h5p-alternative-container:before,
+.h5p-multichoice .h5p-answer.h5p-wrong .h5p-alternative-container:before { display: none !important; }
+.h5p-multichoice .h5p-question-feedback-container { display: none !important; }
+.h5p-multichoice .h5p-answer .h5p-answer-icon {
+  left: auto !important;
+  right: 0.8em !important;
+  top: 50% !important;
+  margin-top: -0.55em;
+  font-size: 1.3em;
+}
+.h5p-multichoice .h5p-answer.h5p-correct .h5p-alternative-container { background: #d3f9d8 !important; border-color: #2f9e44 !important; }
+.h5p-multichoice .h5p-answer.h5p-wrong .h5p-alternative-container { background: #ffe3e3 !important; border-color: #e03131 !important; }
+.mc-opt { font-size: 1.6em; font-weight: 700; text-align: right; line-height: 1.3; }
+.mc-fb { font-size: 1.3em; font-weight: 800; text-align: center; line-height: 1.5; }
+.h5p-multichoice .h5p-feedback-dialog,
+.h5p-multichoice .h5p-feedback-inner,
+.h5p-multichoice .h5p-feedback-text { height: auto !important; max-height: none !important; overflow: visible !important; }
+.h5p-multichoice .h5p-question-feedback-container,
+.h5p-multichoice .h5p-question-feedback { font-size: 1em; }
+.h5p-multichoice .h5p-question-scorebar { display: none !important; }
+.h5p-multichoice .h5p-question-buttons { text-align: center; display: block; }
+.h5p-multichoice .h5p-joubelui-button {
+  font-family: inherit; font-size: 1.1em; direction: rtl;
+  display: inline-flex; align-items: center; gap: 0.5em; padding: 0.3em 1em; border-radius: 999px;
+}
+.h5p-multichoice .h5p-joubelui-button:before { position: static !important; margin: 0 !important; padding: 0 !important; }
+.mc-fb.ok { color: #2b8a3e; }
+.mc-fb.no { color: #c92a2a; }
+.pb.cta { background: transparent; }
+.pb .cta-btn {
+  font: inherit;
+  font-size: 1.9em;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, #f76707, #ff922b);
+  border: 0;
+  border-radius: 999px;
+  padding: 0.35em 1.4em;
+  cursor: pointer;
+  box-shadow: 0 0.2em 0 #c2410c;
+  line-height: 1.4;
+}
+.pb .cta-btn:active { transform: translateY(0.12em); box-shadow: 0 0.08em 0 #c2410c; }
+
+/* ---- RTL navigation chrome: next is on the LEFT, arrows point the reading direction ---- */
+.h5p-course-presentation .h5p-progressbar { direction: rtl; }
+.h5p-course-presentation .h5p-footer-center-adjusted { direction: rtl; }
+.h5p-course-presentation .h5p-footer-previous-slide,
+.h5p-course-presentation .h5p-footer-next-slide { transform: scaleX(-1); }
+
+.h5p-course-presentation .h5p-footer-slide-count { direction: ltr; }

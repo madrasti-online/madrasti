@@ -1,0 +1,124 @@
+/* Shell for lessons whose body is a single H5P Course Presentation (private pilot). */
+.h5pc {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 0 1rem;
+  background: linear-gradient(160deg, #e7f5ff 0%, #f3f0ff 55%, #fff4e6 100%);
+}
+.h5pc-top {
+  width: min(1100px, 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.9rem;
+}
+.h5pc-title {
+  margin: 0;
+  font-size: clamp(1.15rem, 2.4vw, 1.6rem);
+  font-weight: 800;
+  color: #364fc7;
+}
+.h5pc-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.h5pc-saved {
+  font-size: 0.8rem;
+  color: #2b8a3e;
+  min-width: 6rem;
+  text-align: end;
+}
+.h5pc-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 0.7rem;
+  border: 1px solid #ced4da;
+  background: #fff;
+  cursor: pointer;
+}
+/* 16:9 canvas that always fits the viewport (H5P scales its content with the width). */
+.h5pc-stage {
+  width: min(1100px, 100% - 1rem, calc((100dvh - 5.5rem) * 16 / 9));
+}
+.h5pc-host {
+  border-radius: 1.1rem;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 0.6rem 1.6rem rgba(54, 79, 199, 0.18);
+}
+.h5pc-loading,
+.h5pc-error {
+  text-align: center;
+  padding: 2rem 0;
+  font-weight: 700;
+}
+.h5pc-error {
+  color: #c92a2a;
+}
+/* Phones held upright: the 16:9 slide gets small, so ask for landscape (one short line). */
+.h5pc-rotate {
+  display: none;
+  margin: 0 0 0.5rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  background: #fff3bf;
+  color: #7c4a03;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+@media (orientation: portrait) and (max-width: 700px) {
+  .h5pc-rotate {
+    display: block;
+  }
+}
+/* Short landscape screens (phones): compact header so the slide can use the height. */
+@media (max-height: 500px) {
+  .h5pc {
+    padding-bottom: 0.4rem;
+  }
+  .h5pc-top {
+    padding: 0.25rem 0.6rem;
+  }
+  .h5pc-title {
+    font-size: 1rem;
+  }
+  .h5pc-saved {
+    display: none;
+  }
+  .h5pc-stage {
+    width: min(1100px, 100% - 1rem, calc((100dvh - 3.4rem) * 16 / 9));
+  }
+}
+/* Inside the student portal content area: no full-viewport takeover. */
+.h5pc-embedded {
+  min-height: 0;
+  border-radius: 1.2rem;
+  padding-bottom: 0.75rem;
+}
+.h5pc-embedded .h5pc-stage {
+  width: min(1100px, 100% - 1rem, calc((100dvh - 11rem) * 16 / 9));
+}
+@media (max-height: 500px) {
+  .h5pc-embedded .h5pc-stage {
+    width: min(1100px, 100% - 1rem, calc((100dvh - 3.4rem) * 16 / 9));
+  }
+}
+.h5pc-embedded.h5pc-fs {
+  min-height: 100dvh;
+  border-radius: 0;
+}
+.h5pc-embedded.h5pc-fs .h5pc-stage {
+  width: min(100% - 1rem, calc((100dvh - 4rem) * 16 / 9));
+}
+.h5pc-fs {
+  overflow: auto;
+}
+.h5pc-fs .h5pc-stage {
+  width: min(100% - 1rem, calc((100dvh - 4rem) * 16 / 9));
+}

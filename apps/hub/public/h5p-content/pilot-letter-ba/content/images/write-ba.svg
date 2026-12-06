@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 700" width="900" height="700" role="img" aria-label="writing the letter ba">
+  <defs>
+    <mask id="reveal" maskUnits="userSpaceOnUse" x="0" y="0" width="900" height="700">
+      <path d="M692.9 94.6 C691.7 97.2 687.6 101.7 685.2 110.1 C682.8 118.4 678.8 133.0 678.3 144.5 C677.9 155.9 680.0 166.0 682.6 178.9 C685.2 191.8 690.4 207.5 693.8 221.9 C697.2 236.2 701.1 252.7 703.3 264.9 C705.4 277.0 706.4 287.1 706.7 295.0 C707.0 302.8 706.9 307.3 705.0 312.2 C703.1 317.0 700.3 320.2 695.5 324.2 C690.8 328.2 684.1 330.9 676.6 336.2 C669.2 341.5 659.4 351.0 650.8 356.0 C642.2 361.0 635.0 362.8 625.0 366.3 C615.0 369.9 604.9 373.7 590.6 377.5 C576.3 381.4 557.6 386.0 539.0 389.6 C520.4 393.1 498.9 396.7 478.8 399.0 C458.7 401.4 435.2 403.0 418.6 403.8 C402.0 404.5 393.4 404.3 379.1 403.8 C364.7 403.2 347.8 402.7 332.6 400.7 C317.4 398.7 301.5 395.7 287.9 391.7 C274.3 387.7 260.7 381.9 250.9 376.7 C241.2 371.4 235.9 367.5 229.4 360.3 C223.0 353.2 217.2 343.8 212.2 333.7 C207.2 323.5 202.5 312.2 199.3 299.3 C196.2 286.4 194.6 272.3 193.3 256.3 C192.0 240.2 191.9 211.8 191.6 202.9" pathLength="1" fill="none" stroke="#fff" stroke-width="120" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 1" stroke-dashoffset="1">
+        <animate attributeName="stroke-dashoffset" dur="10.0s" repeatCount="indefinite" calcMode="linear"
+          keyTimes="0;0.1000;0.5200;0.9200;1" values="1;1;0;0;1"/>
+      </path>
+    </mask>
+  </defs>
+  <rect width="900" height="700" rx="36" fill="#FFF8E7"/>
+  <rect x="14" y="14" width="872" height="672" rx="28" fill="none" stroke="#FFD43B" stroke-width="6" stroke-dasharray="4 16" stroke-linecap="round"/>
+  <!-- writing lines -->
+  <line x1="60" y1="436.9" x2="840" y2="436.9" stroke="#F1D9A8" stroke-width="3"/>
+  <path d="M640 639.86 l-18 16 l18 16" fill="none" stroke="#94A3B8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/><path d="M560 639.86 l-18 16 l18 16" fill="none" stroke="#94A3B8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/><path d="M480 639.86 l-18 16 l18 16" fill="none" stroke="#94A3B8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>
+  <!-- faint guide letter -->
+  <g transform="translate(109.01 436.86) scale(0.86 -0.86)" fill="#CBD5E1" opacity="0.55"><path d="M314 0Q196 0 133.0 42.5Q70 85 70 170Q70 234 83 280H119Q118 276 117.0 259.5Q116 243 116 231Q116 173 138.0 141.5Q160 110 208 93Q232 85 263.5 80.5Q295 76 335 76Q428 76 517.0 95.0Q606 114 675 147Q670 168 661.0 195.5Q652 223 639 257Q629 283 624.5 299.5Q620 316 620 324Q620 345 637.0 367.5Q654 390 686 408Q697 359 705.0 318.5Q713 278 718.0 246.5Q723 215 723 191Q723 174 714.0 148.5Q705 123 688 89Q644 61 587.0 41.0Q530 21 461.5 10.5Q393 0 314 0Z"/><path d="M380 -206Q336 -173 308 -141Q334 -115 351.0 -97.0Q368 -79 378 -68Q394 -85 410.5 -101.5Q427 -118 444 -133Q433 -149 416.5 -167.5Q400 -186 380 -206Z"/></g>
+  <!-- body stroke revealed by the pen mask -->
+  <g mask="url(#reveal)">
+    <g transform="translate(109.01 436.86) scale(0.86 -0.86)" fill="#E8590C"><path d="M314 0Q196 0 133.0 42.5Q70 85 70 170Q70 234 83 280H119Q118 276 117.0 259.5Q116 243 116 231Q116 173 138.0 141.5Q160 110 208 93Q232 85 263.5 80.5Q295 76 335 76Q428 76 517.0 95.0Q606 114 675 147Q670 168 661.0 195.5Q652 223 639 257Q629 283 624.5 299.5Q620 316 620 324Q620 345 637.0 367.5Q654 390 686 408Q697 359 705.0 318.5Q713 278 718.0 246.5Q723 215 723 191Q723 174 714.0 148.5Q705 123 688 89Q644 61 587.0 41.0Q530 21 461.5 10.5Q393 0 314 0Z"/></g>
+  </g>
+  <!-- dot (second stroke) -->
+  <g transform="translate(427.2 553.0)">
+    <g>
+      <animateTransform attributeName="transform" type="scale" dur="10.0s" repeatCount="indefinite" calcMode="spline"
+        keyTimes="0;0.5200;0.5700;0.6200;0.9200;1"
+        keySplines="0 0 1 1;.2 1 .4 1;0 0 1 1;0 0 1 1;0 0 1 1" values="0;0;1.15;1;1;0"/>
+      <g transform="translate(-427.2 -553.0)"><g transform="translate(109.01 436.86) scale(0.86 -0.86)" fill="#1971C2"><path d="M380 -206Q336 -173 308 -141Q334 -115 351.0 -97.0Q368 -79 378 -68Q394 -85 410.5 -101.5Q427 -118 444 -133Q433 -149 416.5 -167.5Q400 -186 380 -206Z"/></g></g>
+    </g>
+  </g>
+  <!-- step 1 badge + pen -->
+  <g>
+    <animate attributeName="opacity" dur="10.0s" repeatCount="indefinite" keyTimes="0;0.0900;0.1000;0.9200;1" values="1;1;0;0;1"/>
+    <circle cx="692.9" cy="40.6" r="30" fill="#2F9E44"/>
+    <text x="692.9" y="52.6" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="38" font-weight="700" fill="#fff">١</text>
+    <path d="M692.9 74.6 v-0" stroke="#2F9E44" stroke-width="6"/>
+  </g>
+  <circle r="20" fill="#2F9E44" stroke="#fff" stroke-width="5" opacity="0">
+    <animate attributeName="opacity" dur="10.0s" repeatCount="indefinite" keyTimes="0;0.0990;0.1000;0.5200;0.5250;1" values="0;0;1;1;0;0"/>
+    <animateMotion dur="10.0s" repeatCount="indefinite" path="M692.9 94.6 C691.7 97.2 687.6 101.7 685.2 110.1 C682.8 118.4 678.8 133.0 678.3 144.5 C677.9 155.9 680.0 166.0 682.6 178.9 C685.2 191.8 690.4 207.5 693.8 221.9 C697.2 236.2 701.1 252.7 703.3 264.9 C705.4 277.0 706.4 287.1 706.7 295.0 C707.0 302.8 706.9 307.3 705.0 312.2 C703.1 317.0 700.3 320.2 695.5 324.2 C690.8 328.2 684.1 330.9 676.6 336.2 C669.2 341.5 659.4 351.0 650.8 356.0 C642.2 361.0 635.0 362.8 625.0 366.3 C615.0 369.9 604.9 373.7 590.6 377.5 C576.3 381.4 557.6 386.0 539.0 389.6 C520.4 393.1 498.9 396.7 478.8 399.0 C458.7 401.4 435.2 403.0 418.6 403.8 C402.0 404.5 393.4 404.3 379.1 403.8 C364.7 403.2 347.8 402.7 332.6 400.7 C317.4 398.7 301.5 395.7 287.9 391.7 C274.3 387.7 260.7 381.9 250.9 376.7 C241.2 371.4 235.9 367.5 229.4 360.3 C223.0 353.2 217.2 343.8 212.2 333.7 C207.2 323.5 202.5 312.2 199.3 299.3 C196.2 286.4 194.6 272.3 193.3 256.3 C192.0 240.2 191.9 211.8 191.6 202.9" calcMode="linear"
+      keyPoints="0;0;1;1" keyTimes="0;0.1000;0.5200;1"/>
+  </circle>
+  <!-- step 2 badge (dot) -->
+  <g>
+    <animate attributeName="opacity" dur="10.0s" repeatCount="indefinite" keyTimes="0;0.4600;0.4700;0.5200;0.5400;0.9200;1" values="0;0;1;1;0;0;0"/>
+    <circle cx="537.2" cy="553.0" r="30" fill="#1971C2"/>
+    <text x="537.2" y="566.0" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="38" font-weight="700" fill="#fff">٢</text>
+  </g>
+</svg>

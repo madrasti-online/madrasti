@@ -1,0 +1,1119 @@
+{
+ "presentation": {
+  "slides": [
+   {
+    "elements": [
+     {
+      "x": 20,
+      "y": 3.2,
+      "width": 60,
+      "height": 12.5,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb title t1\" dir=\"rtl\" lang=\"ar\"><div class=\"in\">التَّعَرُّفُ إِلَى الْحَرْفِ</div></div>"
+       },
+       "subContentId": "0f88db88-79fe-53c2-961b-70ed9c7077a4",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "s1-title"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 58,
+      "y": 19,
+      "width": 33,
+      "height": 66,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb letter-card\" dir=\"rtl\" lang=\"ar\"><div class=\"in\"><div class=\"big-ba\">ب</div></div></div>"
+       },
+       "subContentId": "e96c4170-d68f-54ef-8a49-c9d66604ab69",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "s1-letter"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 8,
+      "y": 19,
+      "width": 46,
+      "height": 22,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb name-card\" dir=\"rtl\" lang=\"ar\"><div class=\"in\">حَرْفُ الْبَاءِ</div></div>"
+       },
+       "subContentId": "ab5d3a40-e200-5451-b0f9-bc11e8b36419",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "s1-name"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 8,
+      "y": 44,
+      "width": 46,
+      "height": 24,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb explain-card\" dir=\"rtl\" lang=\"ar\"><div class=\"in\">لِحَرْفِ الْ<span class=\"ba\">بَ</span>اءِ نُقْطَةٌ وَاحِدَةٌ تَحْتَهُ.</div></div>"
+       },
+       "subContentId": "44cc557a-9288-566e-97db-0ef4a2dc49d4",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "s1-explain"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 8,
+      "y": 73,
+      "width": 46,
+      "height": 14,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb audio-slot\" dir=\"rtl\" lang=\"ar\"><div class=\"in\"><span class=\"audio-slot-ico\"><svg class=\"mic\" viewBox=\"0 0 24 24\" width=\"1.6em\" height=\"1.6em\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z\"/></svg></span><span>التَّسْجِيلُ الصَّوْتِيُّ سَيُضَافُ بَعْدَ الِاعْتِمَادِ.</span></div></div>"
+       },
+       "subContentId": "7fd5d62c-c010-5e5c-9f4c-d168342b46b4",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "s1-audio-slot"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     }
+    ],
+    "slideBackgroundSelector": {
+     "imageSlideBackground": {
+      "path": "images/bg1.svg",
+      "mime": "image/svg+xml",
+      "width": 1600,
+      "height": 900,
+      "copyright": {
+       "license": "U"
+      }
+     }
+    },
+    "keywords": []
+   },
+   {
+    "elements": [
+     {
+      "x": 20,
+      "y": 3.2,
+      "width": 60,
+      "height": 12.5,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb title t2\" dir=\"rtl\" lang=\"ar\"><div class=\"in\">أَشْكَالُ الْحَرْفِ</div></div>"
+       },
+       "subContentId": "34c71843-7d81-5393-a37b-e30e777881e6",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "s2-title"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 53.5,
+      "y": 19,
+      "width": 40,
+      "height": 31,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb form-card\" dir=\"rtl\" lang=\"ar\"><div class=\"in\"><div class=\"form-label\" style=\"background:#E8590C\">أَوَّلُ الْكَلِمَةِ</div><div class=\"form-row\"><div class=\"form-glyph\" style=\"color:#E8590C;border-color:#E8590C\">بـ</div><div class=\"form-word\"><span class=\"ba\">بَ</span>ابٌ</div></div></div></div>"
+       },
+       "subContentId": "59809ca7-6387-5be1-b0c2-b2583d4570cd",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "form-initial"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 6.5,
+      "y": 19,
+      "width": 40,
+      "height": 31,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb form-card\" dir=\"rtl\" lang=\"ar\"><div class=\"in\"><div class=\"form-label\" style=\"background:#7048E8\">وَسَطُ الْكَلِمَةِ</div><div class=\"form-row\"><div class=\"form-glyph\" style=\"color:#7048E8;border-color:#7048E8\">ـبـ</div><div class=\"form-word\">حَ<span class=\"ba\">بْ</span>لٌ</div></div></div></div>"
+       },
+       "subContentId": "be12df08-1a2a-5a72-8737-294dc1184c99",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "form-medial"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 53.5,
+      "y": 54,
+      "width": 40,
+      "height": 31,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb form-card\" dir=\"rtl\" lang=\"ar\"><div class=\"in\"><div class=\"form-label\" style=\"background:#1C7ED6\">آخِرُ الْكَلِمَةِ مُتَّصِلًا</div><div class=\"form-row\"><div class=\"form-glyph\" style=\"color:#1C7ED6;border-color:#1C7ED6\">ـب</div><div class=\"form-word\">كِتَا<span class=\"ba\">بٌ</span></div></div></div></div>"
+       },
+       "subContentId": "9321d7d4-388e-5c2c-9c5b-d70dc32bd70a",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "form-final_joined"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 6.5,
+      "y": 54,
+      "width": 40,
+      "height": 31,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb form-card\" dir=\"rtl\" lang=\"ar\"><div class=\"in\"><div class=\"form-label\" style=\"background:#2F9E44\">مُنْفَصِلًا</div><div class=\"form-row\"><div class=\"form-glyph\" style=\"color:#2F9E44;border-color:#2F9E44\">ب</div><div class=\"form-word\">أَدَ<span class=\"ba\">بٌ</span></div></div></div></div>"
+       },
+       "subContentId": "0feb6798-cda7-5242-b538-ccfccb20bbe8",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "form-final_isolated"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     }
+    ],
+    "slideBackgroundSelector": {
+     "imageSlideBackground": {
+      "path": "images/bg2.svg",
+      "mime": "image/svg+xml",
+      "width": 1600,
+      "height": 900,
+      "copyright": {
+       "license": "U"
+      }
+     }
+    },
+    "keywords": []
+   },
+   {
+    "elements": [
+     {
+      "x": 20,
+      "y": 3.2,
+      "width": 60,
+      "height": 12.5,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb title t3\" dir=\"rtl\" lang=\"ar\"><div class=\"in\">الْحَرَكَاتُ الْقَصِيرَةُ</div></div>"
+       },
+       "subContentId": "bc870619-3802-5980-a7b6-3ad1f527dc16",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "s3-title"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 67.5,
+      "y": 21,
+      "width": 27,
+      "height": 70,
+      "action": {
+       "library": "H5P.Dialogcards 1.9",
+       "params": {
+        "mode": "normal",
+        "description": "",
+        "dialogs": [
+         {
+          "text": "<div class=\"dc-front\" style=\"color:#E8590C\">بَ</div>",
+          "answer": "<div class=\"dc-back\" style=\"color:#E8590C\">الْفَتْحَةُ</div>",
+          "tips": {}
+         }
+        ],
+        "behaviour": {
+         "enableRetry": false,
+         "disableBackwardsNavigation": true,
+         "scaleTextNotCard": false,
+         "randomCards": false,
+         "maxProficiency": 1,
+         "quickProgression": false
+        },
+        "answer": "اقْلِبِ الْبِطَاقَةَ",
+        "next": "التَّالِيَةُ",
+        "prev": "السَّابِقَةُ",
+        "retry": "أَعِدِ الْمُحَاوَلَةَ",
+        "progressText": "",
+        "cardFrontLabel": "وَجْهُ الْبِطَاقَةِ",
+        "cardBackLabel": "ظَهْرُ الْبِطَاقَةِ",
+        "tipButtonLabel": "تَلْمِيحٌ",
+        "audioNotSupported": "الْمُتَصَفِّحُ لَا يَدْعَمُ الصَّوْتَ"
+       },
+       "subContentId": "78456ea9-019e-57bf-9b84-3a468ec4011c",
+       "metadata": {
+        "contentType": "Dialog Cards",
+        "license": "U",
+        "title": "fatha"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 36.5,
+      "y": 21,
+      "width": 27,
+      "height": 70,
+      "action": {
+       "library": "H5P.Dialogcards 1.9",
+       "params": {
+        "mode": "normal",
+        "description": "",
+        "dialogs": [
+         {
+          "text": "<div class=\"dc-front\" style=\"color:#7048E8\">بِ</div>",
+          "answer": "<div class=\"dc-back\" style=\"color:#7048E8\">الْكَسْرَةُ</div>",
+          "tips": {}
+         }
+        ],
+        "behaviour": {
+         "enableRetry": false,
+         "disableBackwardsNavigation": true,
+         "scaleTextNotCard": false,
+         "randomCards": false,
+         "maxProficiency": 1,
+         "quickProgression": false
+        },
+        "answer": "اقْلِبِ الْبِطَاقَةَ",
+        "next": "التَّالِيَةُ",
+        "prev": "السَّابِقَةُ",
+        "retry": "أَعِدِ الْمُحَاوَلَةَ",
+        "progressText": "",
+        "cardFrontLabel": "وَجْهُ الْبِطَاقَةِ",
+        "cardBackLabel": "ظَهْرُ الْبِطَاقَةِ",
+        "tipButtonLabel": "تَلْمِيحٌ",
+        "audioNotSupported": "الْمُتَصَفِّحُ لَا يَدْعَمُ الصَّوْتَ"
+       },
+       "subContentId": "f02c5432-5317-539e-bac9-757927eac0af",
+       "metadata": {
+        "contentType": "Dialog Cards",
+        "license": "U",
+        "title": "kasra"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 5.5,
+      "y": 21,
+      "width": 27,
+      "height": 70,
+      "action": {
+       "library": "H5P.Dialogcards 1.9",
+       "params": {
+        "mode": "normal",
+        "description": "",
+        "dialogs": [
+         {
+          "text": "<div class=\"dc-front\" style=\"color:#1C7ED6\">بُ</div>",
+          "answer": "<div class=\"dc-back\" style=\"color:#1C7ED6\">الضَّمَّةُ</div>",
+          "tips": {}
+         }
+        ],
+        "behaviour": {
+         "enableRetry": false,
+         "disableBackwardsNavigation": true,
+         "scaleTextNotCard": false,
+         "randomCards": false,
+         "maxProficiency": 1,
+         "quickProgression": false
+        },
+        "answer": "اقْلِبِ الْبِطَاقَةَ",
+        "next": "التَّالِيَةُ",
+        "prev": "السَّابِقَةُ",
+        "retry": "أَعِدِ الْمُحَاوَلَةَ",
+        "progressText": "",
+        "cardFrontLabel": "وَجْهُ الْبِطَاقَةِ",
+        "cardBackLabel": "ظَهْرُ الْبِطَاقَةِ",
+        "tipButtonLabel": "تَلْمِيحٌ",
+        "audioNotSupported": "الْمُتَصَفِّحُ لَا يَدْعَمُ الصَّوْتَ"
+       },
+       "subContentId": "746bc2d7-87d1-523d-995b-afb156acdff8",
+       "metadata": {
+        "contentType": "Dialog Cards",
+        "license": "U",
+        "title": "damma"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     }
+    ],
+    "slideBackgroundSelector": {
+     "imageSlideBackground": {
+      "path": "images/bg3.svg",
+      "mime": "image/svg+xml",
+      "width": 1600,
+      "height": 900,
+      "copyright": {
+       "license": "U"
+      }
+     }
+    },
+    "keywords": []
+   },
+   {
+    "elements": [
+     {
+      "x": 20,
+      "y": 3.2,
+      "width": 60,
+      "height": 12.5,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb title t4\" dir=\"rtl\" lang=\"ar\"><div class=\"in\">كَلِمَاتٌ مُصَوَّرَةٌ</div></div>"
+       },
+       "subContentId": "3e0c89b1-e1b4-5f31-92ed-61a05b858f2f",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "s4-title"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 67.0,
+      "y": 19,
+      "width": 27,
+      "height": 69,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb word-card-wrap\" dir=\"rtl\" lang=\"ar\"><div class=\"in\"><div class=\"word-card\" style=\"border-color:#E8590C\"><div class=\"word-ribbon\" style=\"background:#E8590C\"></div></div></div></div>"
+       },
+       "subContentId": "148a58b4-0e91-5614-a507-ca22b9595748",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "wc-door"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 70.0,
+      "y": 24,
+      "width": 21,
+      "height": 41.481,
+      "action": {
+       "library": "H5P.Image 1.1",
+       "params": {
+        "contentName": "Image",
+        "decorative": false,
+        "alt": "باب",
+        "file": {
+         "path": "images/door.svg",
+         "mime": "image/svg+xml",
+         "width": 100,
+         "height": 100,
+         "copyright": {
+          "license": "U"
+         }
+        }
+       },
+       "subContentId": "0c6b2e54-cc49-5271-8f17-d4b274879616",
+       "metadata": {
+        "contentType": "Image",
+        "license": "U",
+        "title": "img-door"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 68.0,
+      "y": 69,
+      "width": 25,
+      "height": 17,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb word-text\" dir=\"rtl\" lang=\"ar\"><div class=\"in\"><span class=\"ba\">بَ</span>ابٌ</div></div>"
+       },
+       "subContentId": "3dff3b55-171e-578a-9128-3bc469859319",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "wt-door"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 36.5,
+      "y": 19,
+      "width": 27,
+      "height": 69,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb word-card-wrap\" dir=\"rtl\" lang=\"ar\"><div class=\"in\"><div class=\"word-card\" style=\"border-color:#F59F00\"><div class=\"word-ribbon\" style=\"background:#F59F00\"></div></div></div></div>"
+       },
+       "subContentId": "9388428e-92da-5989-8f94-f846121926be",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "wc-duck"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 39.5,
+      "y": 24,
+      "width": 21,
+      "height": 41.481,
+      "action": {
+       "library": "H5P.Image 1.1",
+       "params": {
+        "contentName": "Image",
+        "decorative": false,
+        "alt": "بطة",
+        "file": {
+         "path": "images/duck.svg",
+         "mime": "image/svg+xml",
+         "width": 100,
+         "height": 100,
+         "copyright": {
+          "license": "U"
+         }
+        }
+       },
+       "subContentId": "d9119a70-81ad-597f-ae0c-1e6c7ad4f151",
+       "metadata": {
+        "contentType": "Image",
+        "license": "U",
+        "title": "img-duck"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 37.5,
+      "y": 69,
+      "width": 25,
+      "height": 17,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb word-text\" dir=\"rtl\" lang=\"ar\"><div class=\"in\"><span class=\"ba\">بَ</span>طَّةٌ</div></div>"
+       },
+       "subContentId": "44e63b26-9339-544e-afca-e1210510f683",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "wt-duck"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 6.0,
+      "y": 19,
+      "width": 27,
+      "height": 69,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb word-card-wrap\" dir=\"rtl\" lang=\"ar\"><div class=\"in\"><div class=\"word-card\" style=\"border-color:#2F9E44\"><div class=\"word-ribbon\" style=\"background:#2F9E44\"></div></div></div></div>"
+       },
+       "subContentId": "67439eff-57aa-592e-ad0e-659c725ae982",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "wc-orange"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 9.0,
+      "y": 24,
+      "width": 21,
+      "height": 41.481,
+      "action": {
+       "library": "H5P.Image 1.1",
+       "params": {
+        "contentName": "Image",
+        "decorative": false,
+        "alt": "برتقالة",
+        "file": {
+         "path": "images/tangerine.svg",
+         "mime": "image/svg+xml",
+         "width": 100,
+         "height": 100,
+         "copyright": {
+          "license": "U"
+         }
+        }
+       },
+       "subContentId": "197821d4-07f5-50af-84a0-6bb0b90acc35",
+       "metadata": {
+        "contentType": "Image",
+        "license": "U",
+        "title": "img-orange"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 7.0,
+      "y": 69,
+      "width": 25,
+      "height": 17,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb word-text\" dir=\"rtl\" lang=\"ar\"><div class=\"in\"><span class=\"ba\">بُ</span>رْتُقَالَةٌ</div></div>"
+       },
+       "subContentId": "0af6d4c7-687b-5f21-8b90-4bc77fd9d4fb",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "wt-orange"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     }
+    ],
+    "slideBackgroundSelector": {
+     "imageSlideBackground": {
+      "path": "images/bg4.svg",
+      "mime": "image/svg+xml",
+      "width": 1600,
+      "height": 900,
+      "copyright": {
+       "license": "U"
+      }
+     }
+    },
+    "keywords": []
+   },
+   {
+    "elements": [
+     {
+      "x": 20,
+      "y": 3.2,
+      "width": 60,
+      "height": 12.5,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb title t5\" dir=\"rtl\" lang=\"ar\"><div class=\"in\">كِتَابَةُ الْحَرْفِ</div></div>"
+       },
+       "subContentId": "3a9ce0bc-536c-5fcc-8778-01e7de93b6a6",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "s5-title"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 6,
+      "y": 18,
+      "width": 50,
+      "height": 76.818,
+      "action": {
+       "library": "H5P.Image 1.1",
+       "params": {
+        "contentName": "Image",
+        "decorative": false,
+        "alt": "رَسْمٌ مُتَحَرِّكٌ لِكِتَابَةِ حَرْفِ الْبَاءِ: يَبْدَأُ الْقَلَمُ مِنَ الْيَمِينِ إِلَى الْيَسَارِ ثُمَّ تُوضَعُ النُّقْطَةُ تَحْتَ الْحَرْفِ.",
+        "file": {
+         "path": "images/write-ba.svg",
+         "mime": "image/svg+xml",
+         "width": 900,
+         "height": 700,
+         "copyright": {
+          "license": "U"
+         }
+        }
+       },
+       "subContentId": "35be5908-ca15-5160-923e-33405ef8974a",
+       "metadata": {
+        "contentType": "Image",
+        "license": "U",
+        "title": "s5-writing"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 59,
+      "y": 22,
+      "width": 35,
+      "height": 52,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb write-text\" dir=\"rtl\" lang=\"ar\"><div class=\"in\">أَكْتُ<span class=\"ba\">بُ</span> حَرْفَ الْ<span class=\"ba\">بَ</span>اءِ، ثُمَّ أَضَعُ نُقْطَةً وَاحِدَةً تَحْتَهُ.</div></div>"
+       },
+       "subContentId": "383fd456-b586-510f-9ea5-afa8ee5f0171",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "s5-text"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     }
+    ],
+    "slideBackgroundSelector": {
+     "imageSlideBackground": {
+      "path": "images/bg5.svg",
+      "mime": "image/svg+xml",
+      "width": 1600,
+      "height": 900,
+      "copyright": {
+       "license": "U"
+      }
+     }
+    },
+    "keywords": []
+   },
+   {
+    "elements": [
+     {
+      "x": 20,
+      "y": 3.2,
+      "width": 60,
+      "height": 12.5,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb title t6\" dir=\"rtl\" lang=\"ar\"><div class=\"in\">هَيَّا نُجَرِّبُ!</div></div>"
+       },
+       "subContentId": "61f243db-1307-5229-82e4-921cfe78910e",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "s6-title"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 10,
+      "y": 16.5,
+      "width": 80,
+      "height": 66,
+      "action": {
+       "library": "H5P.MultiChoice 1.16",
+       "params": {
+        "question": "<div class=\"mc-q\" dir=\"rtl\" lang=\"ar\">أَيُّ كَلِمَةٍ تَبْدَأُ بِحَرْفِ الْبَاءِ؟</div>",
+        "answers": [
+         {
+          "text": "<div class=\"mc-opt\" dir=\"rtl\" lang=\"ar\">تُفَّاحَةٌ</div>",
+          "correct": false,
+          "tipsAndFeedback": {
+           "tip": "",
+           "chosenFeedback": "<div class=\"mc-fb no\" dir=\"rtl\" lang=\"ar\">حَاوِلْ مَرَّةً أُخْرَى.</div>",
+           "notChosenFeedback": ""
+          }
+         },
+         {
+          "text": "<div class=\"mc-opt\" dir=\"rtl\" lang=\"ar\">بَطَّةٌ</div>",
+          "correct": true,
+          "tipsAndFeedback": {
+           "tip": "",
+           "chosenFeedback": "<div class=\"mc-fb ok\" dir=\"rtl\" lang=\"ar\">أَحْسَنْتَ! إِجَابَةٌ صَحِيحَةٌ.</div>",
+           "notChosenFeedback": ""
+          }
+         },
+         {
+          "text": "<div class=\"mc-opt\" dir=\"rtl\" lang=\"ar\">سَمَكَةٌ</div>",
+          "correct": false,
+          "tipsAndFeedback": {
+           "tip": "",
+           "chosenFeedback": "<div class=\"mc-fb no\" dir=\"rtl\" lang=\"ar\">حَاوِلْ مَرَّةً أُخْرَى.</div>",
+           "notChosenFeedback": ""
+          }
+         }
+        ],
+        "UI": {
+         "checkAnswerButton": "تَحَقَّقْ",
+         "submitAnswerButton": "إِرْسَالٌ",
+         "showSolutionButton": "أَظْهِرِ الْحَلَّ",
+         "tryAgainButton": "أَعِدِ الْمُحَاوَلَةَ",
+         "tipsLabel": "تَلْمِيحٌ",
+         "scoreBarLabel": "",
+         "tipAvailable": "يُوجَدُ تَلْمِيحٌ",
+         "feedbackAvailable": "تُوجَدُ مُلَاحَظَةٌ",
+         "readFeedback": "اقْرَأِ الْمُلَاحَظَةَ",
+         "wrongAnswer": "إِجَابَةٌ خَاطِئَةٌ",
+         "correctAnswer": "إِجَابَةٌ صَحِيحَةٌ",
+         "shouldCheck": "كَانَ يَجِبُ اخْتِيَارُهَا",
+         "shouldNotCheck": "لَا يَجِبُ اخْتِيَارُهَا",
+         "noInput": "أَجِبْ أَوَّلًا",
+         "a11yCheck": "تَحَقَّقْ مِنَ الْإِجَابَةِ.",
+         "a11yShowSolution": "أَظْهِرِ الْحَلَّ.",
+         "a11yRetry": "أَعِدِ الْمُحَاوَلَةَ."
+        },
+        "behaviour": {
+         "enableRetry": true,
+         "enableSolutionsButton": false,
+         "enableCheckButton": false,
+         "type": "single",
+         "singlePoint": true,
+         "randomAnswers": false,
+         "showSolutionsRequiresInput": true,
+         "confirmCheckDialog": false,
+         "confirmRetryDialog": false,
+         "autoCheck": true,
+         "passPercentage": 100,
+         "showScorePoints": false
+        },
+        "confirmCheck": {
+         "header": "إِنْهَاءٌ",
+         "body": "هَلْ أَنْتَ مُتَأَكِّدٌ؟",
+         "cancelLabel": "إِلْغَاءٌ",
+         "confirmLabel": "نَعَمْ"
+        },
+        "confirmRetry": {
+         "header": "إِعَادَةٌ",
+         "body": "هَلْ تُرِيدُ الْإِعَادَةَ؟",
+         "cancelLabel": "إِلْغَاءٌ",
+         "confirmLabel": "نَعَمْ"
+        }
+       },
+       "subContentId": "40161fab-b096-5388-baf6-593fa075bd24",
+       "metadata": {
+        "contentType": "Multiple Choice",
+        "license": "U",
+        "title": "s6-question"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     },
+     {
+      "x": 27,
+      "y": 84,
+      "width": 46,
+      "height": 12,
+      "action": {
+       "library": "H5P.AdvancedText 1.1",
+       "params": {
+        "text": "<div class=\"pb cta\" dir=\"rtl\" lang=\"ar\"><div class=\"in\"><button type=\"button\" class=\"cta-btn\" data-pilot-action=\"start-practice\">ابْدَأِ التَّدْرِيبَ</button></div></div>"
+       },
+       "subContentId": "2b49cec2-5d8a-519c-87b3-33350a55023b",
+       "metadata": {
+        "contentType": "Text",
+        "license": "U",
+        "title": "s6-cta"
+       }
+      },
+      "alwaysDisplayComments": false,
+      "backgroundOpacity": 0,
+      "displayAsButton": false,
+      "buttonSize": "big",
+      "goToSlideType": "specified",
+      "invisible": false,
+      "solution": ""
+     }
+    ],
+    "slideBackgroundSelector": {
+     "imageSlideBackground": {
+      "path": "images/bg6.svg",
+      "mime": "image/svg+xml",
+      "width": 1600,
+      "height": 900,
+      "copyright": {
+       "license": "U"
+      }
+     }
+    },
+    "keywords": []
+   }
+  ],
+  "keywordListEnabled": false,
+  "globalBackgroundSelector": {},
+  "keywordListAlwaysShow": false,
+  "keywordListAutoHide": false,
+  "keywordListOpacity": 90,
+  "ct": ""
+ },
+ "override": {
+  "activeSurface": false,
+  "hideSummarySlide": true,
+  "enablePrintButton": false,
+  "social": {
+   "showFacebookShare": false,
+   "facebookShare": {
+    "url": "@currentpageurl",
+    "quote": ""
+   },
+   "showTwitterShare": false,
+   "twitterShare": {
+    "statement": "",
+    "url": "@currentpageurl",
+    "hashtags": ""
+   },
+   "showGoogleShare": false,
+   "googleShareUrl": "@currentpageurl"
+  },
+  "summarySlideSolutionButton": false,
+  "summarySlideRetryButton": false
+ },
+ "l10n": {
+  "slide": "الشَّرِيحَةُ",
+  "score": "النَّتِيجَةُ",
+  "yourScore": "نَتِيجَتُكَ",
+  "maxScore": "الدَّرَجَةُ الْكُبْرَى",
+  "total": "الْمَجْمُوعُ",
+  "totalScore": "الْمَجْمُوعُ الْكُلِّيُّ",
+  "showSolutions": "أَظْهِرِ الْحُلُولَ",
+  "retry": "أَعِدِ الْمُحَاوَلَةَ",
+  "exportAnswers": "تَصْدِيرُ النَّصِّ",
+  "hideKeywords": "إِخْفَاءُ الْكَلِمَاتِ الْمِفْتَاحِيَّةِ",
+  "showKeywords": "إِظْهَارُ الْكَلِمَاتِ الْمِفْتَاحِيَّةِ",
+  "fullscreen": "مِلْءُ الشَّاشَةِ",
+  "exitFullscreen": "إِنْهَاءُ مِلْءِ الشَّاشَةِ",
+  "prevSlide": "الشَّرِيحَةُ السَّابِقَةُ",
+  "nextSlide": "الشَّرِيحَةُ التَّالِيَةُ",
+  "currentSlide": "الشَّرِيحَةُ الْحَالِيَّةُ",
+  "lastSlide": "الشَّرِيحَةُ الْأَخِيرَةُ",
+  "solutionModeTitle": "إِنْهَاءُ وَضْعِ الْحَلِّ",
+  "solutionModeText": "وَضْعُ الْحَلِّ",
+  "summaryMultipleTaskText": "مَهَامُّ مُتَعَدِّدَةٌ",
+  "scoreMessage": "حَقَّقْتَ:",
+  "summary": "مُلَخَّصٌ",
+  "solutionsButtonTitle": "أَظْهِرِ التَّعْلِيقَاتِ",
+  "printTitle": "طِبَاعَةٌ",
+  "printIngress": "كَيْفَ تُرِيدُ الطِّبَاعَةَ؟",
+  "printAllSlides": "طِبَاعَةُ كُلِّ الشَّرَائِحِ",
+  "printCurrentSlide": "طِبَاعَةُ الشَّرِيحَةِ الْحَالِيَّةِ",
+  "noTitle": "بِلَا عُنْوَانٍ",
+  "accessibilitySlideNavigationExplanation": "اسْتَخْدِمِ السَّهْمَيْنِ لِلتَّنَقُّلِ بَيْنَ الشَّرَائِحِ.",
+  "accessibilityCanvasLabel": "لَوْحَةُ الْعَرْضِ. اسْتَخْدِمِ السَّهْمَيْنِ لِلتَّنَقُّلِ.",
+  "containsNotCompleted": "@slideName تَحْتَوِي عَلَى نَشَاطٍ غَيْرِ مُكْتَمِلٍ",
+  "containsCompleted": "@slideName تَحْتَوِي عَلَى نَشَاطٍ مُكْتَمِلٍ",
+  "slideCount": "الشَّرِيحَةُ @index مِنْ @total",
+  "containsOnlyCorrect": "@slideName إِجَابَاتُهَا صَحِيحَةٌ",
+  "containsIncorrectAnswers": "@slideName فِيهَا إِجَابَاتٌ خَاطِئَةٌ",
+  "shareResult": "مُشَارَكَةُ النَّتِيجَةِ",
+  "accessibilityTotalScore": "حَصَلْتَ عَلَى @score مِنْ @maxScore",
+  "accessibilityEnteredFullscreen": "مِلْءُ الشَّاشَةِ",
+  "accessibilityExitedFullscreen": "إِنْهَاءُ مِلْءِ الشَّاشَةِ",
+  "confirmDialogHeader": "إِرْسَالُ الْإِجَابَاتِ",
+  "confirmDialogText": "سَيَتِمُّ إِرْسَالُ نَتَائِجِكَ. هَلْ تُرِيدُ الْمُتَابَعَةَ؟",
+  "confirmDialogConfirmText": "إِرْسَالٌ",
+  "accessibilityProgressBarLabel": "اخْتَرِ الشَّرِيحَةَ",
+  "slideshowNavigationLabel": "التَّنَقُّلُ بَيْنَ الشَّرَائِحِ"
+ }
+}
