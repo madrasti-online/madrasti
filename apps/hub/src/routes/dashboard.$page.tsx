@@ -272,6 +272,7 @@ function PageView() {
     ) {
       return <StudentMenuLocked page={page} />;
     }
+    if (page === "tutorWork") return <FamilyTutorWork />;
     if (page === "arabic") return <StudentArabic />;
     if (page === "quran") {
       return (
