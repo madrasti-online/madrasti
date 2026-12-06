@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { mediaUrl } from "@/lib/api";
 import { FeedbackBanner, KidGameCard, useAutoClearFeedback, useKidSound } from "./KidGameChrome";
 import { saveGameAttempt, shuffle } from "./game-utils";
+import { studyApi } from "@/lib/study-api";
 
 import { ui } from "@/lib/i18n";
 type Common = {
@@ -141,8 +142,18 @@ export function ClassifyGame({
   const check = async () => {
     if (done) return;
     let score = 0;
-    for (const it of items) {
-      if (placed[it.id] === it.answer) score += 1;
+    if (items.some((it) => !it.answer) && activityId != null) {
+      try {
+        const res = await studyApi.attempts.checkActivity(activityId, { kind: "classify", placed });
+        score = Number(res.score || 0);
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : String(e));
+        return;
+      }
+    } else {
+      for (const it of items) {
+        if (placed[it.id] === it.answer) score += 1;
+      }
     }
     const maxScore = items.length;
     const ok = score === maxScore;
@@ -289,9 +300,26 @@ export function ParsingGame({
   const submitWord = async () => {
     if (!current || done || !role || !caze || !mark) return;
     let gained = 0;
-    if (role === current.role) gained += 1;
-    if (caze === current.case) gained += 1;
-    if (mark === current.mark) gained += 1;
+    if (!current.role && activityId != null) {
+      try {
+        const res = await studyApi.attempts.checkActivity(activityId, {
+          kind: "parsing",
+          index: idx,
+          word: current.word,
+          role,
+          case: caze,
+          mark,
+        });
+        gained = Number(res.gained || 0);
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : String(e));
+        return;
+      }
+    } else {
+      if (role === current.role) gained += 1;
+      if (caze === current.case) gained += 1;
+      if (mark === current.mark) gained += 1;
+    }
     const nextScore = score + gained;
     setScore(nextScore);
     if (gained === 3) {

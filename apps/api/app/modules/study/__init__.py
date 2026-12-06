@@ -207,6 +207,77 @@ class AnswerCheckIn(BaseModel):
     choice_id: str = Field(min_length=1, max_length=128)
 
 
+class ActivityCheckIn(BaseModel):
+    kind: Literal["classify", "parsing"]
+    placed: dict[str, str] | None = None
+    index: int = 0
+    word: str | None = None
+    role: str | None = None
+    case: str | None = None
+    mark: str | None = None
+
+
+def _grade_classify(payload: dict[str, Any], placed: dict[str, str] | None) -> dict[str, Any]:
+    raw_groups = payload.get("groups") or payload.get("categories") or []
+    items: list[tuple[str, str]] = []
+    if isinstance(raw_groups, list) and raw_groups and all(isinstance(g, dict) for g in raw_groups):
+        n = 0
+        for g in raw_groups:
+            label = str(g.get("label") or g.get("name") or g.get("title") or "").strip()
+            if not label:
+                continue
+            for m in (g.get("items") or g.get("words") or []):
+                txt = m.strip() if isinstance(m, str) else str((m or {}).get("text") or (m or {}).get("word") or "").strip()
+                if txt:
+                    n += 1
+                    items.append((f"c{n}", label))
+    else:
+        for i, it in enumerate(payload.get("items") or []):
+            if isinstance(it, dict):
+                txt = str(it.get("text") or it.get("word") or it.get("label") or "").strip()
+                ans = str(it.get("answer") or it.get("group") or it.get("category") or "").strip()
+                if txt and ans:
+                    items.append((str(it.get("id") or i), ans))
+    p = placed or {}
+    score = sum(1 for item_id, ans in items if str(p.get(item_id) or "").strip() == ans)
+    return {"score": score, "max_score": len(items)}
+
+
+def _grade_parsing(
+    payload: dict[str, Any], index: int, role: str | None, caze: str | None, mark: str | None
+) -> dict[str, Any]:
+    fields = payload.get("answer_fields") if isinstance(payload.get("answer_fields"), dict) else {}
+    items: list[dict[str, str]] = []
+    for it in payload.get("items") or []:
+        if isinstance(it, dict):
+            w = str(it.get("word") or it.get("target_word") or it.get("text") or "").strip()
+            r = str(it.get("role") or it.get("function") or "").strip()
+            c = str(it.get("case") or it.get("i3rab_case") or "").strip()
+            mk = str(it.get("mark") or it.get("sign") or it.get("ending") or "").strip()
+            if w and r:
+                items.append({"word": w, "role": r, "case": c, "mark": mk})
+    if not items:
+        w = str(payload.get("target_word") or payload.get("word") or "").strip()
+        r = str(payload.get("role") or fields.get("role") or "").strip()
+        c = str(payload.get("case") or fields.get("case") or "").strip()
+        mk = str(payload.get("mark") or fields.get("mark") or "").strip()
+        if w and r:
+            items.append({"word": w, "role": r, "case": c, "mark": mk})
+    if not (0 <= index < len(items)):
+        raise HTTPException(status_code=404, detail="Parsing item not found")
+    target = items[index]
+    gained = (
+        int((role or "").strip() == target["role"])
+        + int((caze or "").strip() == target["case"])
+        + int((mark or "").strip() == target["mark"])
+    )
+    return {
+        "gained": gained,
+        "max_gained": 3,
+        "explanation": str(payload.get("explanation") or "").strip() or None,
+    }
+
+
 def _correct_choice_ids(q: dict[str, Any]) -> list[str]:
     """Correct option ids using the same id and answer-key rules as the hub's normalizeChoices."""
     raw = q.get("choices") or q.get("options") or []
@@ -2041,6 +2112,28 @@ def register(router: APIRouter) -> None:
             "correct_choice_ids": correct_ids,
             "explanation": str(question.get("explanation") or "").strip() or None,
         }
+
+    @router.post("/activities/{activity_id}/check-activity")
+    async def check_activity(
+        activity_id: int,
+        body: ActivityCheckIn,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        """Mark classify (sorting) and parsing (i'rab) activities on the server."""
+        act = await db.get(StudyActivity, activity_id)
+        if not act:
+            raise HTTPException(status_code=404, detail="Activity not found")
+        await assert_can_play_lesson(db, user, act.lesson_id)
+        try:
+            payload = json.loads(act.payload_json or "{}")
+        except json.JSONDecodeError:
+            payload = {}
+        if not isinstance(payload, dict):
+            payload = {}
+        if body.kind == "classify":
+            return _grade_classify(payload, body.placed)
+        return _grade_parsing(payload, body.index, body.role, body.case, body.mark)
 
     @router.post("/progress")
     async def save_progress(

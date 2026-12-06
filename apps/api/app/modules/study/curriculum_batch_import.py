@@ -470,11 +470,19 @@ def strip_student_payload(payload: dict[str, Any]) -> dict[str, Any]:
             q.pop("answer_index", None)
             q.pop("correct_option_ids", None)
             q.pop("explanation", None)
+    is_parsing = bool(out.get("exchange_kind") == "parsing" or out.get("target_word") or out.get("answer_fields"))
     for it in out.get("items") or []:
         if isinstance(it, dict):
             it.pop("answer", None)
             it.pop("answers", None)
             it.pop("explanation", None)
+            if is_parsing:
+                it.pop("role", None)
+                it.pop("case", None)
+                it.pop("mark", None)
+    out.pop("answer_fields", None)
+    if is_parsing:
+        out.pop("explanation", None)
     out.pop("role", None)
     out.pop("case", None)
     out.pop("mark", None)

@@ -558,6 +558,11 @@ export const studyApi = {
         `/activities/${activityId}/check-answer`,
         { method: "POST", body: JSON.stringify(body) },
       ),
+    checkActivity: (activityId: number, body: Record<string, unknown>) =>
+      studyFetch<Record<string, unknown>>(
+        `/activities/${activityId}/check-activity`,
+        { method: "POST", body: JSON.stringify(body) },
+      ),
   },
   progress: {
     save: (body: Record<string, unknown>) =>

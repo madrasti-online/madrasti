@@ -235,17 +235,39 @@ export function normalizeDragDrop(payload: Record<string, unknown> | null | unde
     .filter((z) => z.label && z.answer);
 }
 
-const DEFAULT_PARSE_ROLES = ["مبتدأ", "خبر", "فاعل", "مفعول به", "جار ومجرور", "نعت", "حال", "مضاف إليه"];
-const DEFAULT_PARSE_CASES = ["مرفوع", "منصوب", "مجرور", "مجزوم"];
+const DEFAULT_PARSE_ROLES = [
+  "مبتدأ",
+  "خبر",
+  "فاعل",
+  "مفعول به",
+  "فعل مضارع",
+  "فعل ماض",
+  "فعل أمر",
+  "اسم مجرور",
+  "جار ومجرور",
+  "نعت",
+  "حال",
+  "مضاف إليه",
+  "اسم كان",
+  "خبر كان",
+  "اسم إن",
+  "خبر إن",
+];
+const DEFAULT_PARSE_CASES = ["مرفوع", "منصوب", "مجرور", "مجزوم", "مبني"];
 const DEFAULT_PARSE_MARKS = [
   "الضمة الظاهرة",
   "الضمة المقدرة",
   "الفتحة الظاهرة",
+  "الفتحة المقدرة",
   "الكسرة الظاهرة",
+  "الكسرة المقدرة",
+  "السكون",
   "الواو",
   "الألف",
   "الياء",
   "ثبوت النون",
+  "حذف النون",
+  "حذف حرف العلة",
 ];
 
 /** Batch parsing is often one target_word + answer_fields; player expects items[]. */
@@ -271,7 +293,7 @@ export function normalizeParsing(payload: Record<string, unknown> | null | undef
       const role = String(o.role || o.function || "").trim();
       const caze = String(o.case || o.i3rab_case || "").trim();
       const mark = String(o.mark || o.sign || o.ending || "").trim();
-      if (!word || !role) return null;
+      if (!word) return null;
       return { word, role, case: caze, mark };
     })
     .filter(Boolean) as { word: string; role: string; case: string; mark: string }[];
@@ -281,7 +303,7 @@ export function normalizeParsing(payload: Record<string, unknown> | null | undef
     const role = String(payload.role || fields.role || "").trim();
     const caze = String(payload.case || fields.case || "").trim();
     const mark = String(payload.mark || fields.mark || "").trim();
-    if (word && role) {
+    if (word) {
       items = [{ word, role, case: caze, mark }];
     }
   }
@@ -347,7 +369,7 @@ export function normalizeClassify(payload: Record<string, unknown> | null | unde
         answer: String(o.answer || o.group || o.category || "").trim(),
       };
     })
-    .filter((it) => it.text && it.answer);
+    .filter((it) => Boolean(it.text));
   if (groups.length && items.length) return { groups, items, prompt };
   return null;
 }
