@@ -31,6 +31,7 @@ import {
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { AdminSchoolAccess } from "@/components/dash/AdminSchoolAccess";
 
 export type SchoolDetail = {
   id: number;
@@ -140,7 +141,7 @@ type PkgRow = {
   is_active: boolean;
 };
 
-type Tab = "profile" | "staff" | "students" | "parents" | "classes" | "qr" | "subscription" | "payments";
+type Tab = "profile" | "staff" | "students" | "parents" | "classes" | "qr" | "subscription" | "payments" | "access";
 
 function headers(json = true): HeadersInit {
   const h: Record<string, string> = {};
@@ -220,6 +221,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "qr", label: "QR / Join" },
   { id: "subscription", label: "Subscription" },
   { id: "payments", label: "Payments" },
+  { id: "access", label: "Access & modules" },
 ];
 
 export function AdminSchoolEditor({
@@ -814,6 +816,16 @@ export function AdminSchoolEditor({
             </table>
           </div>
         </div>
+      )}
+
+      {tab === "access" && (
+        <AdminSchoolAccess
+          schoolId={schoolId}
+          onChanged={() => {
+            void load().catch(() => undefined);
+            onChanged?.();
+          }}
+        />
       )}
 
       <AlertDialog open={confirmVerify} onOpenChange={setConfirmVerify}>

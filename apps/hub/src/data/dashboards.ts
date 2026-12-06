@@ -190,6 +190,7 @@ const admin: PageSpec[] = [
   P("Growth", "seo", "SEO & indexing", "Search"),
   P("System", "teachingCatalog", "Teaching catalog", "BookOpen"),
   P("System", "emailTemplates", "Email templates", "Mails"),
+  P("System", "audit", "Activity log", "History", { desc: "Every change made by a Madrasti admin." }),
   P("System", "settings", "Platform settings", "Settings"),
 ];
 
