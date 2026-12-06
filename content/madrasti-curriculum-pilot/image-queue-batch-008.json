@@ -1,0 +1,82 @@
+{
+  "status": "generated",
+  "batch": 8,
+  "provider": "cursor",
+  "jobs": [
+    {
+      "id": "MAD-AR-0351-IM01",
+      "activity_id": "MAD-AR-0351",
+      "activity_title_ar": "النون: التدريب على الكتابة والموضع",
+      "role": "illustration",
+      "display_index": 1,
+      "brief_en": "star, grapes, glass of milk",
+      "alt_text_ar": "نَجْمٌ، عِنَبٌ، لَبَنٌ",
+      "status": "generated",
+      "source": "cursor",
+      "approval": "pending",
+      "public_url": "https://api.madrasti.online/uploads/study/images/batch-008/MAD-AR-0351-IM01.jpg",
+      "local_path": "/www/madrasti/content/madrasti-curriculum-pilot/generated/batch-008/MAD-AR-0351-IM01.jpg",
+      "delivery": "letters-part-01"
+    },
+    {
+      "id": "MAD-AR-0362-IM01",
+      "activity_id": "MAD-AR-0362",
+      "activity_title_ar": "الهاء: التدريب على الكتابة والموضع",
+      "role": "illustration",
+      "display_index": 1,
+      "brief_en": "cat by a river, smiling child's mouth",
+      "alt_text_ar": "هِرٌّ، نَهْرٌ، فَمُهُ",
+      "status": "generated",
+      "source": "cursor",
+      "approval": "pending",
+      "public_url": "https://api.madrasti.online/uploads/study/images/batch-008/MAD-AR-0362-IM01.jpg",
+      "local_path": "/www/madrasti/content/madrasti-curriculum-pilot/generated/batch-008/MAD-AR-0362-IM01.jpg",
+      "delivery": "letters-part-01"
+    },
+    {
+      "id": "MAD-AR-0373-IM01",
+      "activity_id": "MAD-AR-0373",
+      "activity_title_ar": "الواو: التدريب على الكتابة والموضع",
+      "role": "illustration",
+      "display_index": 1,
+      "brief_en": "roses, bananas, sweets",
+      "alt_text_ar": "وَرْدٌ، مَوْزٌ، حُلْوٌ",
+      "status": "generated",
+      "source": "cursor",
+      "approval": "pending",
+      "public_url": "https://api.madrasti.online/uploads/study/images/batch-008/MAD-AR-0373-IM01.jpg",
+      "local_path": "/www/madrasti/content/madrasti-curriculum-pilot/generated/batch-008/MAD-AR-0373-IM01.jpg",
+      "delivery": "letters-part-01"
+    },
+    {
+      "id": "MAD-AR-0384-IM01",
+      "activity_id": "MAD-AR-0384",
+      "activity_title_ar": "الياء: التدريب على الكتابة والموضع",
+      "role": "illustration",
+      "display_index": 1,
+      "brief_en": "hand, house, chair",
+      "alt_text_ar": "يَدٌ، بَيْتٌ، كُرْسِيٌّ",
+      "status": "generated",
+      "source": "cursor",
+      "approval": "pending",
+      "public_url": "https://api.madrasti.online/uploads/study/images/batch-008/MAD-AR-0384-IM01.jpg",
+      "local_path": "/www/madrasti/content/madrasti-curriculum-pilot/generated/batch-008/MAD-AR-0384-IM01.jpg",
+      "delivery": "letters-part-01"
+    },
+    {
+      "id": "MAD-AR-0395-IM01",
+      "activity_id": "MAD-AR-0395",
+      "activity_title_ar": "أشكال الحرف في أول الكلمة ووسطها وآخرها — تمييز بصري",
+      "role": "illustration",
+      "display_index": 1,
+      "brief_en": "duck, mountain, grapes",
+      "alt_text_ar": "بَطَّةٌ، جَبَلٌ، عِنَبٌ",
+      "status": "generated",
+      "source": "cursor",
+      "approval": "pending",
+      "public_url": "https://api.madrasti.online/uploads/study/images/batch-008/MAD-AR-0395-IM01.jpg",
+      "local_path": "/www/madrasti/content/madrasti-curriculum-pilot/generated/batch-008/MAD-AR-0395-IM01.jpg",
+      "delivery": "letters-part-01"
+    }
+  ]
+}

@@ -11,6 +11,8 @@ import {
   Image,
   ShieldCheck,
   Send,
+  CircleCheck,
+  ClipboardCheck,
   School,
   SlidersHorizontal,
   BarChart3,
@@ -18,6 +20,7 @@ import {
   Search,
   Bell,
   ChevronLeft,
+  ChevronRight,
   Menu,
   X,
 } from "lucide-react";
@@ -87,8 +90,10 @@ const navigation: NavGroup[] = [
     items: [
       { to: "/study/creation/audio-review", label: "مراجعة واعتماد الأصوات", icon: ShieldCheck },
       { to: "/study/creation/quality", label: "الجودة والمراجعة", icon: ShieldCheck, countKey: "quality_open" },
-      { to: "/study/creation/publishing", label: "النشر والإصدارات", icon: Send, countKey: "approved" },
-      { to: "/study/creation/schools", label: "المدارس والتوزيع", icon: School, countKey: "published" },
+      { to: "/study/creation/review", label: "قيد المراجعة", icon: ClipboardCheck, countKey: "review" },
+      { to: "/study/creation/publishing", label: "معتمد — جاهز للنشر", icon: Send, countKey: "approved" },
+      { to: "/study/creation/published", label: "المنشور", icon: CircleCheck, countKey: "published" },
+      { to: "/study/creation/schools", label: "المدارس والتوزيع", icon: School },
     ],
   },
   {
@@ -209,6 +214,12 @@ export function StudioShell({ children }: { children?: ReactNode }) {
           <Button variant="ghost" size="icon" className="mobile-menu" aria-label="القائمة" onClick={() => setMenu(!menu)}>
             {menu ? <X /> : <Menu />}
           </Button>
+          <Button variant="outline" size="sm" className="topbar-back-admin" asChild>
+            <a href="/dashboard/dashboard" title="العودة إلى لوحة إدارة المنصة">
+              <ChevronRight size={16} />
+              <span>العودة للوحة الإدارة</span>
+            </a>
+          </Button>
           <div className="breadcrumb">
             <span>مساحة العمل</span>
             <ChevronLeft size={13} />
@@ -230,11 +241,6 @@ export function StudioShell({ children }: { children?: ReactNode }) {
                 onChange={(e) => setSearch(e.target.value)}
               />
             </form>
-            <Button variant="outline" size="sm" asChild>
-              <a href="/dashboard/dashboard" title="لوحة إدارة المنصة">
-                لوحة الإدارة
-              </a>
-            </Button>
             <span className="demo-label">بيئة اختبار</span>
             <Button variant="ghost" size="icon" title="التنبيهات">
               <Bell />

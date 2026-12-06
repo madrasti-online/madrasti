@@ -91,7 +91,14 @@ def validate_referential_integrity(lesson: dict[str, Any]) -> dict[str, Any]:
         for s in flow
         if isinstance(s, dict) and s.get("kind") == "page" and s.get("page_id") is not None
     }
+    # student_hidden illustration-only pages are deliberately excluded from the learner flow
+    # (lesson_flow.build_default_flow), so they must not be required to appear in it.
+    hidden_page_ids = {
+        str(p.get("id")) for p in pages if p.get("id") is not None and p.get("student_hidden") is True
+    }
     for pid in page_ids:
+        if pid in hidden_page_ids:
+            continue
         if flow and pid not in flow_page_ids:
             issues.append(
                 {

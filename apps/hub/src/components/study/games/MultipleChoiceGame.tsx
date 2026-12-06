@@ -2,11 +2,19 @@ import { useState } from "react";
 import { CircleHelp } from "lucide-react";
 import { toast } from "sonner";
 import { FeedbackBanner, KidGameCard, useAutoClearFeedback, useKidSound } from "./KidGameChrome";
+import { KidSpeakButton } from "./KidSpeakButton";
 import { saveGameAttempt } from "./game-utils";
 
 import { ui } from "@/lib/i18n";
 type Choice = { id: string; label: string; correct: boolean };
-type Question = { id: string; question: string; choices: Choice[] };
+type Question = {
+  id: string;
+  question: string;
+  choices: Choice[];
+  audioUrl?: string;
+  audioRequired?: boolean;
+  audioOnlyBeforeAnswer?: boolean;
+};
 
 const OPTION_LETTERS = ["أ", "ب", "ج", "د", "هـ", "و"];
 
@@ -38,10 +46,10 @@ export function MultipleChoiceGame({
     const choice = q.choices.find((c) => c.id === choiceId);
     const ok = Boolean(choice?.correct);
     const nextScore = score + (ok ? 1 : 0);
+    setScore(nextScore);
     if (ok) {
       sound.playCorrect();
       setFeedback("correct");
-      setScore(nextScore);
     } else {
       sound.playWrong();
       setFeedback("wrong");
@@ -50,7 +58,7 @@ export function MultipleChoiceGame({
       const next = index + 1;
       if (next >= questions.length) {
         setDone(true);
-        sound.playWin();
+        if (ok || nextScore > 0) sound.playWin();
         try {
           await saveGameAttempt({
             lessonId,
@@ -59,8 +67,13 @@ export function MultipleChoiceGame({
             score: nextScore,
             maxScore: questions.length,
             source: "kid-multiple-choice",
+            result: { last_correct: ok },
           });
-          toast.success(`${ui("تم حفظ النتيجة", "Score saved")} ${nextScore}/${questions.length}`);
+          toast.message(
+            nextScore >= questions.length
+              ? `${ui("تم حفظ النتيجة", "Score saved")} ${nextScore}/${questions.length}`
+              : `${ui("سُجّل في التقرير", "Recorded in your report")} ${nextScore}/${questions.length} — ${ui("يمكنك المتابعة", "you can continue")}`,
+          );
         } catch (e) {
           toast.error(e instanceof Error ? e.message : String(e));
         }
@@ -81,19 +94,32 @@ export function MultipleChoiceGame({
       </div>
       {!done ? (
         <>
+          {q.audioUrl ? (
+            <KidSpeakButton
+              key={`speak-${q.id}-${index}`}
+              audioUrl={q.audioUrl}
+              label={q.audioRequired ? "استمع للتسجيل" : "استمع للسؤال"}
+              hint="اضغط السماعة ثم اختر الإجابة"
+            />
+          ) : null}
           <div className="kid-prompt-card" dir="rtl">
             <span className="kid-prompt-label">{ui("السؤال", "Question")} {index + 1}</span>
-            <span className="kid-prompt-text">{q.question}</span>
+            <span className="kid-prompt-text">{q.audioOnlyBeforeAnswer && q.audioUrl && !q.audioRequired ? ui("استمع ثم أجب", "Listen, then answer") : q.question}</span>
           </div>
           <div className="kid-select-hint is-pick-word" role="status">
-            {ui("اضغط على الإجابة الصحيحة من القائمة", "Tap the correct answer from the list")}
+            {q.audioUrl
+              ? ui("استمع ثم اضغط على الإجابة الصحيحة", "Listen, then tap the correct answer")
+              : ui("اضغط على الإجابة الصحيحة من القائمة", "Tap the correct answer from the list")}
           </div>
           <div className="kid-choice-grid">
-            {q.choices.map((c, i) => (
+            {q.choices.map((c, i) => {
+              const compact = c.label.replace(/\s+/g, "");
+              const isSyllable = compact.length > 0 && compact.length <= 4;
+              return (
               <button
                 key={c.id}
                 type="button"
-                className={`kid-choice-card ${picked === c.id ? (c.correct ? "right" : "wrong") : ""}`}
+                className={`kid-choice-card ${isSyllable ? "is-syllable" : ""} ${picked === c.id ? (c.correct ? "right" : "wrong") : ""}`}
                 disabled={Boolean(picked)}
                 onClick={() => void choose(c.id)}
               >
@@ -104,7 +130,8 @@ export function MultipleChoiceGame({
                   {c.label}
                 </span>
               </button>
-            ))}
+              );
+            })}
           </div>
           <FeedbackBanner kind={feedback} />
         </>

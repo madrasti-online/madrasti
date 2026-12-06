@@ -399,7 +399,8 @@ def structured_from_curriculum_act(act: dict[str, Any]) -> StructuredLessonConte
         sections=sections,
         story_pages=story_pages,
         questions=questions,
-        recording_script_ar=act.get("recording_script_ar") or passage or act.get("instruction_ar"),
+        # Never fall back to instruction_ar — that is a command line, not narrated text.
+        recording_script_ar=act.get("recording_script_ar") or passage or expl or None,
         template_id=preferred_template(cid),
     )
 

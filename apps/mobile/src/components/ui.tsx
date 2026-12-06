@@ -13,13 +13,35 @@ import {
 } from "react-native";
 
 import { LinearGradient } from "./LinearGradient";
+import { useTabletLayout } from "../layout/useTabletLayout";
 import { heroColors, type AppRole } from "../theme/colors";
+import { useKidsTheme } from "../theme/KidsThemeContext";
+import { useSurfaceBg } from "../theme/useSurfaceBg";
 import { useTheme } from "../theme/ThemeContext";
 import { radius, space } from "../theme/spacing";
 
 export function Screen({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
-  const { colors } = useTheme();
-  return <View style={[{ flex: 1, backgroundColor: colors.bg, paddingHorizontal: space.lg, paddingBottom: 110 }, style]}>{children}</View>;
+  const kids = useKidsTheme();
+  const surfaceBg = useSurfaceBg();
+  const { isTablet, pagePad, contentMax } = useTabletLayout();
+  return (
+    <View
+      style={[
+        {
+          flex: 1,
+          backgroundColor: kids.enabled ? "transparent" : surfaceBg,
+          paddingHorizontal: isTablet ? pagePad : space.lg,
+          paddingBottom: 110,
+          alignSelf: "center",
+          width: "100%",
+          maxWidth: isTablet ? contentMax : undefined,
+        },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
 }
 
 export function Eyebrow({ children }: { children: React.ReactNode }) {
@@ -64,14 +86,15 @@ export function Subtitle({ children }: { children: React.ReactNode }) {
 
 export function Card({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   const { colors } = useTheme();
+  const kids = useKidsTheme();
   return (
     <View
       style={[
         {
-          backgroundColor: colors.panel,
-          borderColor: colors.line,
-          borderWidth: 1,
-          borderRadius: radius.xl,
+          backgroundColor: kids.enabled ? "rgba(255,255,255,0.92)" : colors.panel,
+          borderColor: kids.enabled ? kids.theme.cardBorder : colors.line,
+          borderWidth: kids.enabled ? 1.5 : 1,
+          borderRadius: kids.enabled ? kids.theme.radiusCard : radius.xl,
           padding: space.lg,
           shadowColor: colors.ink,
           shadowOpacity: 0.06,
@@ -103,10 +126,18 @@ export function Hero({
   privateTutor?: boolean;
 }) {
   const { colors } = useTheme();
-  const [a, b] = heroColors(role, privateTutor);
+  const kids = useKidsTheme();
+  const [a, b] =
+    kids.enabled && role === "student"
+      ? ([kids.theme.hero0, kids.theme.hero2] as [string, string])
+      : heroColors(role, privateTutor);
   return (
     <LinearGradient colors={[a, b]} style={styles.hero}>
-      {eyebrow ? <Text style={[styles.heroEyebrow, { color: colors.saffron }]}>{eyebrow}</Text> : null}
+      {eyebrow ? (
+        <Text style={[styles.heroEyebrow, { color: kids.enabled ? "rgba(255,255,255,0.9)" : colors.saffron }]}>
+          {eyebrow}
+        </Text>
+      ) : null}
       <Text style={[styles.heroTitle, { color: colors.onBrand }]}>{title}</Text>
       {subtitle ? <Text style={styles.heroSub}>{subtitle}</Text> : null}
       {children}
@@ -114,31 +145,75 @@ export function Hero({
   );
 }
 
+/** Pull leading currency off money so icon + symbol + amount stay one line. */
+function splitKpiMoney(value: string): { currency: string | null; amount: string } {
+  const v = value.trim();
+  if (!v) return { currency: null, amount: value };
+  let m = v.match(/^([A-Z]{3})\s+([\d,.]+.*)$/);
+  if (m) return { currency: m[1]!, amount: m[2]! };
+  m = v.match(/^([£$€¥₹])\s*([\d,.]+.*)$/);
+  if (m) return { currency: m[1]!, amount: m[2]! };
+  return { currency: null, amount: value };
+}
+
+function kpiAmountFontSize(amount: string): number {
+  const len = amount.replace(/\s/g, "").length;
+  if (len >= 10) return 11;
+  if (len >= 8) return 12;
+  if (len >= 6) return 14;
+  return 16;
+}
+
 export function Kpi({
   label,
   value,
   tone = "brand",
   Icon,
+  currency,
 }: {
   label: string;
   value: string;
   tone?: "brand" | "saffron" | "sky";
   Icon?: LucideIcon;
+  /** Optional override; otherwise parsed from value (£ / GBP / …). */
+  currency?: string;
 }) {
   const { colors } = useTheme();
   const iconBg = tone === "saffron" ? colors.saffronSoft : tone === "sky" ? colors.skySoft : colors.brandSoft;
   const iconFg = tone === "saffron" ? colors.saffronInk : tone === "sky" ? colors.sky : colors.brand;
+  const parsed = splitKpiMoney(value);
+  const cur = (currency || parsed.currency || "").trim() || null;
+  const amount = parsed.currency ? parsed.amount : value;
+  const amountSize = kpiAmountFontSize(amount);
   return (
     <View style={[styles.kpi, { backgroundColor: colors.panel, borderColor: colors.line }]}>
-      <View style={[styles.kpiIcon, { backgroundColor: iconBg }]}>
-        {Icon ? (
-          <Icon size={15} color={iconFg} strokeWidth={1.9} />
-        ) : (
-          <View style={[styles.kpiDot, { backgroundColor: iconFg }]} />
-        )}
+      {/* Line 1: icon + currency only */}
+      <View style={styles.kpiRow}>
+        <View style={[styles.kpiIcon, { backgroundColor: iconBg }]}>
+          {Icon ? (
+            <Icon size={13} color={iconFg} strokeWidth={2} />
+          ) : (
+            <View style={[styles.kpiDot, { backgroundColor: iconFg }]} />
+          )}
+        </View>
+        {cur ? (
+          <Text style={[styles.kpiCurrency, { color: iconFg }]} numberOfLines={1}>
+            {cur}
+          </Text>
+        ) : null}
       </View>
-      <Text style={[styles.kpiValue, { color: colors.ink }]}>{value}</Text>
-      <Text style={[styles.kpiLabel, { color: colors.muted }]}>{label}</Text>
+      {/* Line 2: amount (shrinks if long) */}
+      <Text
+        style={[styles.kpiValue, { color: colors.ink, fontSize: amountSize }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+      >
+        {amount}
+      </Text>
+      <Text style={[styles.kpiLabel, { color: colors.muted }]} numberOfLines={1}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -424,14 +499,38 @@ const styles = StyleSheet.create({
   quickSub: { fontSize: 10, lineHeight: 14 },
   kpi: {
     flex: 1,
+    minWidth: 0,
     borderWidth: 1,
-    borderRadius: 20,
-    padding: 13,
+    borderRadius: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
   },
-  kpiIcon: { width: 30, height: 30, borderRadius: 10, alignItems: "center", justifyContent: "center", marginBottom: 10 },
-  kpiDot: { width: 10, height: 10, borderRadius: 5 },
-  kpiValue: { fontFamily: "BricolageGrotesque_700Bold", fontSize: 22 },
-  kpiLabel: { fontSize: 10, fontWeight: "600", marginTop: 4 },
+  kpiRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    minWidth: 0,
+  },
+  kpiIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  kpiDot: { width: 8, height: 8, borderRadius: 4 },
+  kpiCurrency: {
+    fontSize: 11,
+    fontWeight: "800",
+    flexShrink: 0,
+  },
+  kpiValue: {
+    fontFamily: "BricolageGrotesque_700Bold",
+    marginTop: 6,
+    minWidth: 0,
+  },
+  kpiLabel: { fontSize: 9, fontWeight: "600", marginTop: 4 },
   listItem: {
     flexDirection: "row",
     alignItems: "center",

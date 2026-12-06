@@ -14,6 +14,11 @@ function normalizeApiUrl(raw: string): string {
   return url;
 }
 
+/** Hotspot / Wi‑Fi preview APKs bake a LAN IP that dies off that network. */
+function isPrivateLanUrl(url: string): boolean {
+  return /:\/\/(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(url);
+}
+
 function bakedDefault(): string {
   const fromEnv = process.env.EXPO_PUBLIC_API_URL?.trim();
   if (fromEnv) return normalizeApiUrl(fromEnv);
@@ -24,7 +29,12 @@ function bakedDefault(): string {
 
 /** Sync read used by API client. */
 export function getApiBaseUrl(): string {
-  return bakedDefault();
+  const url = bakedDefault();
+  // Outside Metro (__DEV__), never keep a private LAN API — uploads show as "Cannot reach API".
+  if (typeof __DEV__ !== "undefined" && !__DEV__ && isPrivateLanUrl(url)) {
+    return PRODUCTION;
+  }
+  return url;
 }
 
 /** Kept for app bootstrap; always resolves to the baked production (or env) URL. */

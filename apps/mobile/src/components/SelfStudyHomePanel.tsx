@@ -1,50 +1,22 @@
+import { Image } from "expo-image";
+import { ChevronLeft } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { api } from "../api/client";
-import { getApiBaseUrl } from "../api/config";
+const QURAN_ICON = require("../../assets/self-study/quran-icon.jpg");
+const ARABIC_ICON = require("../../assets/self-study/arabic-icon.jpg");
+
+import { selfStudyApi, type SelfStudyMe, type SelfStudyToday } from "../api/selfStudy";
+import { useAuth } from "../auth/AuthContext";
+import { useI18n } from "../i18n";
+import { mediaUrl } from "../lib/mediaUrl";
+import { KidsHero } from "./kids/KidsHero";
+import { QuranStudentPanel } from "./quran/QuranStudentPanel";
+import { PlacementWebPanel } from "./self-study/PlacementWebPanel";
+import { ArabicLessonPlayer } from "./study/ArabicLessonPlayer";
+import { useKidsTheme } from "../theme/KidsThemeContext";
+import { parseKidsAgeBand, ageBandFromYears } from "../theme/kidsThemes";
 import { useTheme } from "../theme/ThemeContext";
-
-type ContextsResponse = {
-  contexts: Array<{
-    kind: string;
-    role?: string;
-    display_name?: string;
-    entitlements?: { has_active_subscription?: boolean; arabic_access?: boolean; quran_access?: boolean };
-  }>;
-};
-
-type MeResponse = {
-  learner: { id: number; display_name: string } | null;
-  entitlements: {
-    has_active_subscription?: boolean;
-    arabic_access?: boolean;
-    quran_access?: boolean;
-  } | null;
-};
-
-type TodayPayload = {
-  date: string;
-  is_study_day: boolean;
-  session_minutes: number | null;
-  empty_reason: string | null;
-  primary: {
-    id: number;
-    session_kind: string;
-    status: string;
-    lesson_id: number | null;
-    estimated_minutes: number;
-    why: string | null;
-    why_ar: string | null;
-    activities: Array<{ lesson_id?: number; title?: string | null }>;
-    action: "start" | "continue";
-  } | null;
-  next_session: {
-    scheduled_on: string;
-    estimated_minutes: number;
-    why: string | null;
-  } | null;
-};
 
 type TabId = "home" | "learn" | "practice" | "progress" | "account";
 
@@ -56,39 +28,53 @@ const TABS: Array<{ id: TabId; label: string }> = [
   { id: "account", label: "Account" },
 ];
 
-function hubBase(): string {
-  return getApiBaseUrl().includes("127.0.0.1") || getApiBaseUrl().includes("localhost")
-    ? "http://127.0.0.1:5173"
-    : "https://madrasti.online";
-}
-
 export function SelfStudyHomePanel() {
   const { colors } = useTheme();
+  const { t } = useI18n();
+  const { user } = useAuth();
+  const kids = useKidsTheme();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [me, setMe] = useState<MeResponse | null>(null);
-  const [contexts, setContexts] = useState<ContextsResponse["contexts"]>([]);
-  const [today, setToday] = useState<TodayPayload | null>(null);
+  const [me, setMe] = useState<SelfStudyMe | null>(null);
+  const [contexts, setContexts] = useState<
+    Array<{
+      kind: string;
+      role?: string;
+      display_name?: string;
+      entitlements?: { has_active_subscription?: boolean; arabic_access?: boolean; quran_access?: boolean };
+    }>
+  >([]);
+  const [today, setToday] = useState<SelfStudyToday | null>(null);
   const [tab, setTab] = useState<TabId>("home");
+  const [lessonId, setLessonId] = useState<number | null>(null);
+  const [ssSessionId, setSsSessionId] = useState<number | null>(null);
+  const [assessmentOn, setAssessmentOn] = useState(false);
+  const [showPlacement, setShowPlacement] = useState(false);
+  const [showQuran, setShowQuran] = useState(false);
+
+  const reloadToday = async (learnerId: number) => {
+    try {
+      setToday(await selfStudyApi.today(learnerId));
+    } catch {
+      setToday(null);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const [ctx, mine] = await Promise.all([
-          api<ContextsResponse>("/modules/self_study/contexts"),
-          api<MeResponse>("/modules/self_study/learners/me"),
+        const [ctx, mine, pub] = await Promise.all([
+          selfStudyApi.contexts(),
+          selfStudyApi.me(),
+          selfStudyApi.publicStatus().catch(() => ({ module_enabled: false, public_assessment_enabled: false })),
         ]);
         if (cancelled) return;
         setContexts(ctx.contexts || []);
         setMe(mine);
+        setAssessmentOn(Boolean(pub.public_assessment_enabled));
         if (mine.learner?.id && mine.entitlements?.has_active_subscription && mine.entitlements?.arabic_access) {
-          try {
-            const t = await api<TodayPayload>(`/modules/self_study/learners/${mine.learner.id}/today`);
-            if (!cancelled) setToday(t);
-          } catch {
-            if (!cancelled) setToday(null);
-          }
+          await reloadToday(mine.learner.id);
         }
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : "Unavailable");
@@ -101,20 +87,47 @@ export function SelfStudyHomePanel() {
     };
   }, []);
 
-  if (loading) {
+  const openLesson = (lid: number, sessionId?: number | null) => {
+    setLessonId(lid);
+    setSsSessionId(sessionId ?? today?.primary?.id ?? null);
+  };
+
+  if (showPlacement) {
+    return <PlacementWebPanel onBack={() => setShowPlacement(false)} />;
+  }
+
+  if (showQuran) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator color={colors.brand} />
+      <View>
+        <Pressable
+          onPress={() => setShowQuran(false)}
+          style={styles.quranBack}
+          accessibilityRole="button"
+          accessibilityLabel={t("onboarding.back")}
+        >
+          <ChevronLeft size={18} color={colors.brand} strokeWidth={2.2} />
+          <Text style={[styles.quranBackText, { color: colors.brand }]}>{t("onboarding.back")}</Text>
+        </Pressable>
+        <QuranStudentPanel />
       </View>
     );
   }
 
-  if (error) {
+  if (lessonId) {
     return (
-      <View style={styles.pad}>
-        <Text style={[styles.title, { color: colors.text }]}>Self Study</Text>
-        <Text style={{ color: colors.muted, marginTop: 8 }}>Self Study is disabled or unavailable.</Text>
-      </View>
+      <ArabicLessonPlayer
+        lessonId={lessonId}
+        selfStudySessionId={ssSessionId}
+        onBack={() => {
+          setLessonId(null);
+          setSsSessionId(null);
+        }}
+        onComplete={async () => {
+          setLessonId(null);
+          setSsSessionId(null);
+          if (me?.learner?.id) await reloadToday(me.learner.id);
+        }}
+      />
     );
   }
 
@@ -123,13 +136,87 @@ export function SelfStudyHomePanel() {
   const subscribed = Boolean(me?.entitlements?.has_active_subscription);
   const learner = me?.learner;
   const primary = today?.primary;
+  const band =
+    parseKidsAgeBand(learner?.age_band || undefined) ||
+    ageBandFromYears(learner?.age_years, learner?.learner_kind);
+  const accent = kids.enabled ? kids.theme.cta : colors.brand;
+  const accentInk = kids.enabled ? kids.theme.ctaInk : "#fff";
+  const cardBorder = kids.enabled ? kids.theme.cardBorder : colors.line;
+  const cardRadius = kids.enabled ? kids.theme.radiusCard : 12;
+
+  const featureCards = (
+    <View style={styles.featureRow}>
+      <Pressable
+        onPress={() => setShowQuran(true)}
+        style={({ pressed }) => [
+          styles.featureCard,
+          styles.quranCard,
+          pressed && { opacity: 0.92, transform: [{ scale: 0.99 }] },
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel={t("self_study.quran_kareem")}
+      >
+        <Image source={QURAN_ICON} style={styles.featureArt} contentFit="cover" />
+      </Pressable>
+
+      <Pressable
+        onPress={() => {
+          if (primary?.lesson_id) {
+            openLesson(Number(primary.lesson_id), primary.id);
+            return;
+          }
+          setTab("learn");
+        }}
+        style={({ pressed }) => [
+          styles.featureCard,
+          styles.arabicCard,
+          pressed && { opacity: 0.92, transform: [{ scale: 0.99 }] },
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel={t("self_study.arabic")}
+      >
+        <Image source={ARABIC_ICON} style={styles.featureArt} contentFit="cover" />
+      </Pressable>
+    </View>
+  );
+
+  if (loading) {
+    return (
+      <View style={styles.pad}>
+        {featureCards}
+        <View style={styles.center}>
+          <ActivityIndicator color={colors.brand} />
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.pad}>
-      <Text style={[styles.title, { color: colors.text }]}>Self Study</Text>
-      <Text style={{ color: colors.muted, marginTop: 6 }}>
-        School and personal learning stay separated. Switch context when both are available.
-      </Text>
+      {kids.enabled ? (
+        <KidsHero
+          title={learner?.display_name || "Self Study"}
+          subtitle="School and personal learning stay separated"
+          chips={[band, subscribed ? "Subscribed" : "No plan"].filter(Boolean)}
+          initials={(learner?.display_name || "SS").slice(0, 2)}
+          avatarUri={mediaUrl(user?.avatar_url)}
+        />
+      ) : (
+        <>
+          <Text style={[styles.title, { color: colors.ink }]}>Self Study</Text>
+          <Text style={{ color: colors.muted, marginTop: 6 }}>
+            School and personal learning stay separated. Switch context when both are available.
+          </Text>
+        </>
+      )}
+
+      {featureCards}
+
+      {error ? (
+        <Text style={{ color: colors.muted, marginTop: 10 }}>
+          Plan status unavailable — Quran and Arabic still work above.
+        </Text>
+      ) : null}
 
       <View style={styles.tabs}>
         {TABS.map((t) => {
@@ -138,9 +225,13 @@ export function SelfStudyHomePanel() {
             <Pressable
               key={t.id}
               onPress={() => setTab(t.id)}
-              style={[styles.tab, on && { backgroundColor: colors.brand }]}
+              style={[
+                styles.tab,
+                { borderRadius: kids.enabled ? kids.theme.radiusIcon : 8 },
+                on && { backgroundColor: accent },
+              ]}
             >
-              <Text style={[styles.tabLabel, { color: on ? "#fff" : colors.muted }]}>{t.label}</Text>
+              <Text style={[styles.tabLabel, { color: on ? accentInk : colors.muted }]}>{t.label}</Text>
             </Pressable>
           );
         })}
@@ -149,8 +240,8 @@ export function SelfStudyHomePanel() {
       {tab === "home" ? (
         <View>
           {school.length > 0 || ss.length > 0 ? (
-            <View style={[styles.card, { borderColor: colors.border }]}>
-              <Text style={[styles.cardTitle, { color: colors.text }]}>Learning contexts</Text>
+            <View style={[styles.card, { borderColor: cardBorder, borderRadius: cardRadius }]}>
+              <Text style={[styles.cardTitle, { color: colors.ink }]}>Learning contexts</Text>
               {school.map((c, i) => (
                 <Text key={`s-${i}`} style={{ color: colors.muted, marginTop: 4 }}>
                   School · {String(c.role)}
@@ -165,25 +256,32 @@ export function SelfStudyHomePanel() {
           ) : null}
 
           {!learner ? (
-            <View style={[styles.card, { borderColor: colors.border }]}>
-              <Text style={{ color: colors.muted }}>No Self Study learner profile yet.</Text>
-              <Pressable
-                style={[styles.cta, { backgroundColor: colors.brand }]}
-                onPress={() => void Linking.openURL(`${hubBase()}/self-study/assessment`)}
-              >
-                <Text style={styles.ctaText}>Free Assessment</Text>
-              </Pressable>
+            <View style={[styles.card, { borderColor: cardBorder, borderRadius: cardRadius }]}>
+              <Text style={{ color: colors.muted }}>
+                No Self Study learner profile yet.
+                {assessmentOn
+                  ? " Take the free placement inside the app to get started."
+                  : " Placement opens here when public assessment is enabled."}
+              </Text>
+              {assessmentOn ? (
+                <Pressable
+                  style={[styles.cta, { backgroundColor: accent, borderRadius: cardRadius - 4 }]}
+                  onPress={() => setShowPlacement(true)}
+                >
+                  <Text style={[styles.ctaText, { color: accentInk }]}>Start placement in app</Text>
+                </Pressable>
+              ) : null}
             </View>
           ) : !subscribed ? (
-            <View style={[styles.card, { borderColor: colors.border }]}>
-              <Text style={[styles.cardTitle, { color: colors.text }]}>{learner.display_name}</Text>
+            <View style={[styles.card, { borderColor: cardBorder, borderRadius: cardRadius }]}>
+              <Text style={[styles.cardTitle, { color: colors.ink }]}>{learner.display_name}</Text>
               <Text style={{ color: colors.muted, marginTop: 4 }}>
                 No active subscription. Plans are shown after assessment; live checkout stays disabled until approval.
               </Text>
             </View>
           ) : (
-            <View style={[styles.card, { borderColor: colors.border }]}>
-              <Text style={[styles.cardTitle, { color: colors.text }]}>Today&apos;s session</Text>
+            <View style={[styles.card, { borderColor: cardBorder, borderRadius: cardRadius }]}>
+              <Text style={[styles.cardTitle, { color: colors.ink }]}>Today&apos;s session</Text>
               {primary ? (
                 <>
                   <Text style={{ color: colors.muted, marginTop: 6 }}>
@@ -195,19 +293,17 @@ export function SelfStudyHomePanel() {
                     </Text>
                   ) : null}
                   {(primary.activities || []).slice(0, 4).map((a, i) => (
-                    <Text key={i} style={{ color: colors.text, marginTop: 4 }}>
+                    <Text key={i} style={{ color: colors.ink, marginTop: 4 }}>
                       {i + 1}. {a.title || `Lesson ${a.lesson_id}`}
                     </Text>
                   ))}
                   {primary.lesson_id ? (
                     <Pressable
-                      style={[styles.cta, { backgroundColor: colors.brand }]}
-                      onPress={() =>
-                        void Linking.openURL(`${hubBase()}/study/lesson/${primary.lesson_id}`)
-                      }
+                      style={[styles.cta, { backgroundColor: accent, borderRadius: cardRadius - 4 }]}
+                      onPress={() => openLesson(Number(primary.lesson_id), primary.id)}
                     >
-                      <Text style={styles.ctaText}>
-                        {primary.action === "continue" ? "Continue" : "Start"}
+                      <Text style={[styles.ctaText, { color: accentInk }]}>
+                        {primary.action === "continue" ? "Continue in app" : "Start in app"}
                       </Text>
                     </Pressable>
                   ) : null}
@@ -228,47 +324,52 @@ export function SelfStudyHomePanel() {
       ) : null}
 
       {tab === "learn" ? (
-        <View style={[styles.card, { borderColor: colors.border }]}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>Learn</Text>
+        <View style={[styles.card, { borderColor: cardBorder, borderRadius: cardRadius }]}>
+          <Text style={[styles.cardTitle, { color: colors.ink }]}>Learn</Text>
           <Text style={{ color: colors.muted, marginTop: 4 }}>
-            Follow Today&apos;s session — not the general library browse path.
+            Follow Today&apos;s Arabic lesson in the app — pages and approved audio only.
           </Text>
           {primary?.lesson_id ? (
             <Pressable
-              style={[styles.cta, { backgroundColor: colors.brand }]}
-              onPress={() => void Linking.openURL(`${hubBase()}/study/lesson/${primary.lesson_id}`)}
+              style={[styles.cta, { backgroundColor: accent, borderRadius: cardRadius - 4 }]}
+              onPress={() => openLesson(Number(primary.lesson_id), primary.id)}
             >
-              <Text style={styles.ctaText}>Open today&apos;s lesson</Text>
+              <Text style={[styles.ctaText, { color: accentInk }]}>Open today&apos;s lesson</Text>
             </Pressable>
           ) : (
-            <Pressable
-              style={[styles.cta, { backgroundColor: colors.brand }]}
-              onPress={() => void Linking.openURL(`${hubBase()}/study/`)}
-            >
-              <Text style={styles.ctaText}>Open study home</Text>
-            </Pressable>
+            <Text style={{ color: colors.muted, marginTop: 8 }}>No lesson scheduled for today.</Text>
           )}
         </View>
       ) : null}
 
       {tab === "practice" ? (
-        <View style={[styles.card, { borderColor: colors.border }]}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>Practice</Text>
+        <View style={[styles.card, { borderColor: cardBorder, borderRadius: cardRadius }]}>
+          <Text style={[styles.cardTitle, { color: colors.ink }]}>Practice</Text>
           <Text style={{ color: colors.muted, marginTop: 4 }}>
-            Reviews and monthly checks come from scheduled Self Study sessions covering studied material only.
+            Reviews come from scheduled Self Study sessions. Placement stays inside the app when enabled.
           </Text>
-          <Pressable
-            style={[styles.cta, { backgroundColor: colors.brand }]}
-            onPress={() => void Linking.openURL(`${hubBase()}/self-study/assessment`)}
-          >
-            <Text style={styles.ctaText}>Placement / practice check</Text>
-          </Pressable>
+          {primary?.lesson_id ? (
+            <Pressable
+              style={[styles.cta, { backgroundColor: accent, borderRadius: cardRadius - 4 }]}
+              onPress={() => openLesson(Number(primary.lesson_id), primary.id)}
+            >
+              <Text style={[styles.ctaText, { color: accentInk }]}>Open lesson in app</Text>
+            </Pressable>
+          ) : null}
+          {assessmentOn ? (
+            <Pressable
+              style={[styles.cta, { backgroundColor: accent, borderRadius: cardRadius - 4, marginTop: 8 }]}
+              onPress={() => setShowPlacement(true)}
+            >
+              <Text style={[styles.ctaText, { color: accentInk }]}>Placement in app</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
 
       {tab === "progress" ? (
-        <View style={[styles.card, { borderColor: colors.border }]}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>Progress</Text>
+        <View style={[styles.card, { borderColor: cardBorder, borderRadius: cardRadius }]}>
+          <Text style={[styles.cardTitle, { color: colors.ink }]}>Progress</Text>
           <Text style={{ color: colors.muted, marginTop: 4 }}>
             Progress synchronises with the web study home for the same learner account.
           </Text>
@@ -284,8 +385,8 @@ export function SelfStudyHomePanel() {
       ) : null}
 
       {tab === "account" ? (
-        <View style={[styles.card, { borderColor: colors.border }]}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>Account</Text>
+        <View style={[styles.card, { borderColor: cardBorder, borderRadius: cardRadius }]}>
+          <Text style={[styles.cardTitle, { color: colors.ink }]}>Account</Text>
           <Text style={{ color: colors.muted, marginTop: 4 }}>
             Independent learners are not forced to connect to a school. Subscriptions stay learner-scoped.
           </Text>
@@ -299,11 +400,42 @@ const styles = StyleSheet.create({
   pad: { padding: 16 },
   center: { padding: 24, alignItems: "center" },
   title: { fontSize: 22, fontWeight: "700" },
+  featureRow: { flexDirection: "row", gap: 10, marginTop: 16 },
+  featureCard: {
+    flex: 1,
+    borderRadius: 22,
+    overflow: "hidden",
+    shadowOpacity: 0.18,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 3,
+    aspectRatio: 1,
+    backgroundColor: "#fff",
+  },
+  quranCard: {
+    shadowColor: "#0A4A40",
+  },
+  arabicCard: {
+    shadowColor: "#12365F",
+  },
+  featureArt: {
+    width: "100%",
+    height: "100%",
+  },
+  quranBack: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+    alignSelf: "flex-start",
+  },
+  quranBackText: { fontSize: 15, fontWeight: "700" },
   tabs: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 14, marginBottom: 10 },
   tab: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8 },
   tabLabel: { fontSize: 13, fontWeight: "600" },
-  card: { borderWidth: 1, borderRadius: 12, padding: 14, marginTop: 10 },
+  card: { borderWidth: 1.5, borderRadius: 12, padding: 14, marginTop: 10, backgroundColor: "rgba(255,255,255,0.92)" },
   cardTitle: { fontSize: 16, fontWeight: "700" },
   cta: { marginTop: 12, borderRadius: 10, paddingVertical: 12, alignItems: "center" },
-  ctaText: { color: "#fff", fontWeight: "700" },
+  ctaText: { fontWeight: "700" },
 });

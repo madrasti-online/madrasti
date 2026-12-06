@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { toast } from "sonner";
+import { Switch } from "@/components/ui/switch";
 import {
   ChevronLeft,
   ChevronRight,
@@ -14,13 +15,14 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ActivityStep } from "@/components/study/games/ActivityGames";
+import { H5pCourseLesson } from "@/components/study/H5pCourseLesson";
 import { isVisualTeachingPage, VisualTeachingPage } from "@/components/study/VisualTeachingPage";
 import { WordHighlightNarration, type WordTiming } from "@/components/study/WordHighlightNarration";
 import { mediaUrl } from "@/lib/api";
 import { lessonCoverUrl } from "@/lib/category-covers";
 import { studyApi } from "@/lib/study-api";
 import { selfStudyApi } from "@/lib/self-study-api";
-import { ui, useLang } from "@/lib/i18n";
+import { setUiLangOverride, ui, useLang } from "@/lib/i18n";
 import "@/styles/study-player.css";
 import "@/styles/study-player-fit.css";
 import { FitStage } from "@/components/study/FitStage";
@@ -50,6 +52,10 @@ function resolveLessonExitHref(): string {
   const qs = new URLSearchParams(window.location.search);
   const from = (qs.get("from") || "").toLowerCase();
   const hw = qs.get("hw");
+  // Same-origin relative return target (e.g. back from a linked practice lesson to the pilot lesson).
+  const back = qs.get("return") || "";
+  if (back.startsWith("/") && !back.startsWith("//")) return back;
+  if (from === "selfstudy") return "/study";
   if (from === "homework") {
     return hw ? `/study/homework/${hw}` : "/study/homework";
   }
@@ -60,7 +66,9 @@ function resolveLessonExitHref(): string {
     return "/dashboard/ilLibrary";
   }
   if (from === "publishing") {
-    return "/study/creation/publishing";
+    return (qs.get("queue") || "").toLowerCase() === "review"
+      ? "/study/creation/review"
+      : "/study/creation/publishing";
   }
   if (from === "studio" || qs.get("preview") === "1") {
     return "/study/creation/lessons";
@@ -72,6 +80,7 @@ function resolveLessonExitHref(): string {
       if (u.origin === window.location.origin) {
         if (u.pathname.startsWith("/dashboard/")) return u.pathname + u.search;
         if (u.pathname.startsWith("/study/homework")) return u.pathname + u.search;
+        if (u.pathname === "/study" || u.pathname === "/study/") return "/study";
         if (u.pathname.startsWith("/study/creation")) return "/study/creation/lessons";
       }
     }
@@ -103,8 +112,15 @@ function readPublishQueue(): PublishQueueState | null {
 }
 
 function LessonPlayerPage() {
-  const { lang } = useLang();
-  const rtl = lang === "ar";
+  useLang();
+  // Lesson screen is always Arabic (ui()/tx() read this override).
+  const rtl = true;
+  const [, setArabicForced] = useState(false);
+  useEffect(() => {
+    setUiLangOverride("ar");
+    setArabicForced(true);
+    return () => setUiLangOverride(null);
+  }, []);
   const { id } = Route.useParams();
   const lessonId = Number(id);
   const exitHref = useMemo(() => resolveLessonExitHref(), []);
@@ -134,6 +150,13 @@ function LessonPlayerPage() {
       toast.error(e instanceof Error ? e.message : String(e));
     }
   }, [ssSessionId, lessonId]);
+  const [previewBusy, setPreviewBusy] = useState(false);
+  /** Studio preview (?preview=1 or ?from=studio): show lesson status + unpublish. */
+  const isStudioPreview = useMemo(() => {
+    if (typeof window === "undefined") return false;
+    const qs = new URLSearchParams(window.location.search);
+    return qs.get("preview") === "1" || (qs.get("from") || "").toLowerCase() === "studio";
+  }, [lessonId]);
   const [queueIds, setQueueIds] = useState<number[]>([]);
   const [lesson, setLesson] = useState<Record<string, unknown> | null>(null);
   const [steps, setSteps] = useState<FlowStep[]>([]);
@@ -147,8 +170,11 @@ function LessonPlayerPage() {
   const [fullscreen, setFullscreen] = useState(false);
   const [muted, setMuted] = useState(false);
   const [saving, setSaving] = useState(false);
+  /** Bumps when user taps «اقرأ القصة من جديد» so narration remounts + autoplays */
+  const [readAgainNonce, setReadAgainNonce] = useState(0);
   const shellRef = useRef<HTMLDivElement>(null);
   const storyRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const h5pRef = useRef<HTMLDivElement>(null);
   const h5pLoaded = useRef<string | null>(null);
 
@@ -157,9 +183,14 @@ function LessonPlayerPage() {
     pages?: { id: string; text: string; title?: string }[];
     images?: { url?: string; prompt?: string }[];
     player_mode?: string;
+    library_meta?: Record<string, unknown>;
   };
   const pages = content.pages || [];
   const images = content.images || [];
+  const libraryMeta =
+    (content.library_meta as Record<string, unknown> | undefined) ||
+    (lesson?.library_meta as Record<string, unknown> | undefined) ||
+    undefined;
   const cover =
     mediaUrl(String(lesson?.cover_url || images[0]?.url || "")) ||
     lessonCoverUrl({ cover_url: "", category: lesson?.category }) ||
@@ -276,11 +307,58 @@ function LessonPlayerPage() {
         window.location.href = `/study/lesson/${nextId}?preview=1&from=publishing&queue=${publishCtx.queue}`;
         return;
       }
-      toast.success("انتهت قائمة المراجعة — العودة للنشر");
+      toast.success(
+        publishCtx.queue === "review" ? "انتهت قائمة المراجعة" : "انتهت قائمة جاهز للنشر",
+      );
       sessionStorage.removeItem(PUBLISH_QUEUE_KEY);
-      window.location.href = "/study/creation/publishing";
+      window.location.href =
+        publishCtx.queue === "review" ? "/study/creation/review" : "/study/creation/publishing";
     },
     [queueIds, publishCtx.queue],
+  );
+
+  const setLessonApproval = useCallback(
+    async (key: "linguistic_approved" | "educational_approved", next: boolean) => {
+      const prev = Boolean(lesson?.[key]);
+      setLesson((l) => (l ? { ...l, [key]: next } : l));
+      try {
+        await studyApi.library.setApprovals(lessonId, { [key]: next });
+        toast.success(next ? "تم تفعيل الموافقة" : "أُلغيت الموافقة");
+      } catch (e) {
+        setLesson((l) => (l ? { ...l, [key]: prev } : l));
+        toast.error(e instanceof Error ? e.message : String(e));
+      }
+    },
+    [lesson, lessonId],
+  );
+
+  const lessonMediaApproved =
+    String(
+      ((lesson?.library_meta as { review_gates?: { media?: string } } | undefined)?.review_gates?.media) || "",
+    ) === "approved";
+
+  const setLessonMediaApproval = useCallback(
+    async (next: boolean) => {
+      const prev = lessonMediaApproved;
+      const withGate = (l: Record<string, unknown> | null, value: boolean) => {
+        if (!l) return l;
+        const meta = { ...((l.library_meta || {}) as Record<string, unknown>) };
+        meta.review_gates = {
+          ...((meta.review_gates || {}) as Record<string, unknown>),
+          media: value ? "approved" : "pending",
+        };
+        return { ...l, library_meta: meta };
+      };
+      setLesson((l) => withGate(l, next));
+      try {
+        await studyApi.library.setMediaApproval(lessonId, next);
+        toast.success(next ? "تم اعتماد الصور" : "أُلغي اعتماد الصور");
+      } catch (e) {
+        setLesson((l) => withGate(l, prev));
+        toast.error(e instanceof Error ? e.message : String(e));
+      }
+    },
+    [lessonId, lessonMediaApproved],
   );
 
   const approveFromPreview = useCallback(async () => {
@@ -294,10 +372,38 @@ function LessonPlayerPage() {
       toast.success(okMsg);
       goNextInPublishQueue(lessonId, { removeCurrent: true });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
+      const msg = e instanceof Error ? e.message : String(e);
+      if (msg.includes("صور الصفحات")) {
+        toast.error(msg, {
+          duration: 10000,
+          action: {
+            label: "فتح اكتمال الوسائط",
+            onClick: () => {
+              window.location.href = "/study/creation/media-completion";
+            },
+          },
+        });
+      } else {
+        toast.error(msg);
+      }
       setPublishBusy(false);
     }
   }, [publishCtx.active, publishCtx.queue, publishBusy, lessonId, goNextInPublishQueue]);
+
+  const unpublishFromPreview = useCallback(async () => {
+    if (previewBusy) return;
+    if (!window.confirm("إلغاء نشر هذا الدرس؟ سيعود إلى «مسودة» في مكتبة الدروس.")) return;
+    setPreviewBusy(true);
+    try {
+      await studyApi.lessons.setStatus(lessonId, "draft");
+      setLesson((l) => (l ? { ...l, status: "draft" } : l));
+      toast.success("أُلغي النشر — الدرس الآن مسودة");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    } finally {
+      setPreviewBusy(false);
+    }
+  }, [lessonId, previewBusy]);
 
   useEffect(() => {
     void studyApi.lessons
@@ -485,7 +591,12 @@ function LessonPlayerPage() {
 
   const go = async (dir: -1 | 1) => {
     if (dir === 1 && !canAdvance()) {
-      toast.message(ui("أكمل النشاط الحالي قبل المتابعة", "Finish the current activity first"));
+      toast.message(
+        ui(
+          "أجب على السؤال أولاً (صح أو خطأ) ثم يمكنك المتابعة — النتيجة تُحفظ في التقرير",
+          "Answer the question first (right or wrong), then you can continue — the result is saved in your report",
+        ),
+      );
       return;
     }
     const next = playIndex + dir;
@@ -509,12 +620,37 @@ function LessonPlayerPage() {
     storyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  const scrollToStage = () => {
+    requestAnimationFrame(() => {
+      stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
+
+  /** Re-open the reading/teaching page and replay narration audio. */
+  const restartReading = () => {
+    const pageIdx = playSteps.findIndex((s) => s.kind === "page");
+    if (sequential && pageIdx >= 0) {
+      setPlayIndex(pageIdx);
+      setReadAgainNonce((n) => n + 1);
+      void persist({ idx: pageIdx });
+      scrollToStage();
+      return;
+    }
+    // Story-pinned player: scroll to the pinned story strip and remount narration if shown in stage
+    setReadAgainNonce((n) => n + 1);
+    jumpToStory();
+    scrollToStage();
+  };
+
+  /** Reset activity progress and start from the first game (or first step). */
   const restartPlay = () => {
-    setPlayIndex(0);
-    void persist({ idx: 0, completedFlag: false, percent: 0, doneMap: markStoryRead({}) });
+    const actIdx = playSteps.findIndex((s) => s.kind === "activity");
+    const idx = actIdx >= 0 ? actIdx : 0;
+    setPlayIndex(idx);
+    void persist({ idx, completedFlag: false, percent: 0, doneMap: markStoryRead({}) });
     setCompleted(markStoryRead({}));
     setScores({});
-    jumpToStory();
+    scrollToStage();
   };
 
   const toggleFullscreen = async () => {
@@ -554,6 +690,24 @@ function LessonPlayerPage() {
         </div>
       </div>
     );
+  }
+
+  // Lessons whose body is one H5P Course Presentation package (private pilot): dedicated shell.
+  if (content.player_mode === "h5p_course") {
+    const h5pAct = ((lesson.activities as Record<string, unknown>[] | undefined) || []).find(
+      (a) => a.engine === "h5p" && a.h5p_package_path,
+    );
+    if (h5pAct) {
+      return (
+        <H5pCourseLesson
+          lessonId={lessonId}
+          version={version}
+          title={String(lesson.title || "")}
+          activity={h5pAct}
+          exitHref={exitHref}
+        />
+      );
+    }
   }
 
   const activityCount = playSteps.filter((s) => s.kind === "activity").length;
@@ -599,24 +753,66 @@ function LessonPlayerPage() {
         {publishCtx.active ? (
           <div className="publish-review-bar">
             <div className="publish-review-meta">
-              <strong>{publishCtx.queue === "review" ? "مراجعة للنشر" : "اعتماد → نشر"}</strong>
+              <strong>
+                {String(lesson?.status || "") === "published"
+                  ? "✅ منشور بالفعل"
+                  : publishCtx.queue === "review"
+                    ? "قيد المراجعة"
+                    : "جاهز للنشر"}
+              </strong>
               <span>
                 {publishPos >= 0 ? `${publishPos + 1} / ${queueIds.length}` : "—"} · متبقي{" "}
                 {publishRemaining}
               </span>
             </div>
             <div className="publish-review-actions">
-              <Button
-                size="sm"
-                disabled={publishBusy}
-                onClick={() => void approveFromPreview()}
-              >
-                {publishBusy
-                  ? "جاري…"
-                  : publishCtx.queue === "review"
-                    ? "اعتماد والانتقال للتالي"
-                    : "نشر والانتقال للتالي"}
-              </Button>
+              <label className="flex items-center gap-1 text-xs font-semibold">
+                لغوية
+                <Switch
+                  checked={Boolean(lesson?.linguistic_approved)}
+                  onCheckedChange={(v) => void setLessonApproval("linguistic_approved", v)}
+                />
+              </label>
+              <label className="flex items-center gap-1 text-xs font-semibold">
+                تربوية
+                <Switch
+                  checked={Boolean(lesson?.educational_approved)}
+                  onCheckedChange={(v) => void setLessonApproval("educational_approved", v)}
+                />
+              </label>
+              <label className="flex items-center gap-1 text-xs font-semibold">
+                الصور
+                <Switch
+                  checked={lessonMediaApproved}
+                  onCheckedChange={(v) => void setLessonMediaApproval(v)}
+                />
+              </label>
+              {String(lesson?.status || "") === "published" ? (
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  disabled={previewBusy || publishBusy}
+                  onClick={() => void unpublishFromPreview()}
+                >
+                  {previewBusy ? "جاري…" : "عدم النشر"}
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  disabled={
+                    publishBusy ||
+                    (publishCtx.queue === "approved" &&
+                      !(Boolean(lesson?.linguistic_approved) && Boolean(lesson?.educational_approved)))
+                  }
+                  onClick={() => void approveFromPreview()}
+                >
+                  {publishBusy
+                    ? "جاري…"
+                    : publishCtx.queue === "review"
+                      ? "اعتماد والانتقال للتالي"
+                      : "نشر والانتقال للتالي"}
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="outline"
@@ -631,11 +827,42 @@ function LessonPlayerPage() {
                 disabled={publishBusy}
                 onClick={() => {
                   sessionStorage.removeItem(PUBLISH_QUEUE_KEY);
-                  window.location.href = "/study/creation/publishing";
+                  window.location.href =
+                    publishCtx.queue === "review"
+                      ? "/study/creation/review"
+                      : "/study/creation/publishing";
                 }}
               >
                 إنهاء والخروج
               </Button>
+            </div>
+          </div>
+        ) : null}
+        {isStudioPreview && !publishCtx.active ? (
+          <div className="publish-review-bar publish-review-bar--sticky">
+            <div className="publish-review-meta">
+              <strong>
+                {{
+                  draft: "مسودة",
+                  review: "قيد المراجعة",
+                  approved: "معتمد — جاهز للنشر",
+                  published: "منشور",
+                  archived: "مؤرشف",
+                }[String(lesson.status || "")] || String(lesson.status || "—")}
+              </strong>
+              <span>{String(lesson.external_id || "")}</span>
+            </div>
+            <div className="publish-review-actions">
+              {String(lesson.status || "") === "published" ? (
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  disabled={previewBusy}
+                  onClick={() => void unpublishFromPreview()}
+                >
+                  {previewBusy ? "جاري…" : "إلغاء النشر"}
+                </Button>
+              ) : null}
             </div>
           </div>
         ) : null}
@@ -730,7 +957,12 @@ function LessonPlayerPage() {
             </span>
           </div>
 
-          <FitStage className="kid-stage" enabled={sequential} key={current?.key || playIndex}>
+          <FitStage
+            className="kid-stage"
+            enabled={sequential}
+            key={`${current?.key || playIndex}-${readAgainNonce}`}
+            stageRef={stageRef}
+          >
             {current?.kind === "page" ? (
               <section className="kid-stage-page">
                 {(() => {
@@ -740,7 +972,15 @@ function LessonPlayerPage() {
                   if (isVisualTeachingPage(page)) {
                     // Prefer real page art only. Do NOT fall back to category-cover placeholders —
                     // those often 404 and leave an empty broken box that makes grammar lessons look messy.
-                    const rawImg = String(page.image_url || page.image || current.image_url || "").trim();
+                    const vtPageIdx = storyPageSteps.findIndex((s) => s.key === current.key);
+                    const rawImg = String(
+                      page.image_url ||
+                        page.image ||
+                        current.image_url ||
+                        images[Math.max(vtPageIdx, 0)]?.url ||
+                        (vtPageIdx <= 0 ? images[0]?.url || lesson?.cover_url || "" : "") ||
+                        "",
+                    ).trim();
                     const looksLikePlaceholder =
                       /category-covers\//i.test(rawImg) || rawImg.endsWith("/rhetoric.jpg");
                     const visualImg = rawImg && !looksLikePlaceholder ? rawImg : "";
@@ -753,7 +993,20 @@ function LessonPlayerPage() {
                         .replace(/\s+[—–-]\s+(اختيار|تمييز|ترتيب|مطابقة|إكمال).*$/u, "")
                         .trim(),
                     };
-                    return <VisualTeachingPage page={visual} />;
+                    const playQs =
+                      typeof window !== "undefined"
+                        ? new URLSearchParams(window.location.search)
+                        : new URLSearchParams();
+                    const revealListeningScript =
+                      playQs.get("preview") === "1" ||
+                      (playQs.get("from") || "").toLowerCase() === "studio";
+                    return (
+                      <VisualTeachingPage
+                        page={visual}
+                        revealListeningScript={revealListeningScript}
+                        autoPlayAudio={readAgainNonce > 0}
+                      />
+                    );
                   }
                   const pageIdx = storyPageSteps.findIndex((s) => s.key === current.key);
                   const img =
@@ -833,14 +1086,16 @@ function LessonPlayerPage() {
                       cover={cover || undefined}
                       lessonId={lessonId}
                       lessonVersion={version}
+                      libraryMeta={libraryMeta}
                     />
                   );
                 })()}
                 {current.required !== false && !completed[current.key] ? (
                   <p className="kid-gate-hint">
-                    {sequential
-                      ? ui("أكمل النشاط لتفعيل زر التالي", "Finish the activity to unlock Next")
-                      : ui("أكمل اللعبة لتفعيل زر التالي — يمكنك الرجوع للقصة أعلاه في أي وقت", "Finish the activity to unlock Next — you can go back to the story above at any time")}
+                    {ui(
+                      "أجب على السؤال لتفعيل التالي — حتى لو كانت الإجابة خطأ تُسجَّل في التقرير ويمكنك المتابعة",
+                      "Answer the question to unlock Next — even a wrong answer is recorded in your report and you can continue",
+                    )}
                   </p>
                 ) : null}
                 {!sequential ? (
@@ -867,15 +1122,26 @@ function LessonPlayerPage() {
               <ul className="kid-results-list">
                 {playSteps
                   .filter((s) => s.kind === "activity")
-                  .map((s) => (
+                  .map((s) => {
+                    const sc = scores[s.key];
+                    const status =
+                      !completed[s.key] && !sc
+                        ? "—"
+                        : sc && sc.maxScore > 0 && sc.score >= sc.maxScore
+                          ? ui("صحيح", "Correct")
+                          : sc
+                            ? ui("خطأ · في التقرير", "Wrong · in your report")
+                            : ui("مكتمل", "Done");
+                    return (
                     <li key={s.key} className={completed[s.key] ? "done" : ""}>
                       <span>{s.title || s.kind}</span>
                       <span>
-                        {completed[s.key] ? ui("مكتمل", "Done") : "—"}
-                        {scores[s.key] ? ` · ${scores[s.key].score}/${scores[s.key].maxScore}` : ""}
+                        {status}
+                        {sc ? ` · ${sc.score}/${sc.maxScore}` : ""}
                       </span>
                     </li>
-                  ))}
+                    );
+                  })}
               </ul>
               <p className="kid-encourage">{ui("واصل التعلّم — أنت نجم اليوم! ⭐", "Keep learning — you are a star today! ⭐")}</p>
               {ssSessionId ? (
@@ -895,10 +1161,10 @@ function LessonPlayerPage() {
                 </div>
               ) : null}
               <div className="kid-results-actions">
-                <button type="button" className="kid-nav-btn" onClick={jumpToStory}>
+                <button type="button" className="kid-nav-btn primary" onClick={restartReading}>
                   {ui("اقرأ القصة من جديد", "Read the story again")}
                 </button>
-                <button type="button" className="kid-nav-btn primary" onClick={restartPlay}>
+                <button type="button" className="kid-nav-btn" onClick={restartPlay}>
                   {ui("أعد الألعاب", "Replay the activities")}
                 </button>
               </div>

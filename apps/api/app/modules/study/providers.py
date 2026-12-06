@@ -1,4 +1,4 @@
-"""DeepSeek + Grok (xAI) + Recraft + Deepgram clients. Paid generation stays gated separately."""
+"""DeepSeek + Grok (xAI) + Recraft + Deepgram + DeepInfra + ElevenLabs clients. Paid generation stays gated separately."""
 
 from __future__ import annotations
 
@@ -604,3 +604,344 @@ async def deepgram_transcribe_arabic(
             "raw": data,
             "assessment_note": "word_match_only — not phonetic pronunciation scoring",
         }
+
+
+# --- ElevenLabs TTS ------------------------------------------------------------
+
+ELEVENLABS_MODELS = {
+    "eleven_multilingual_v2": {
+        "label": "Multilingual v2 (recommended Arabic)",
+        "price_usd_per_1k_chars": 0.08,
+        "arabic": True,
+    },
+    "eleven_v3": {
+        "label": "Eleven v3",
+        "price_usd_per_1k_chars": 0.08,
+        "arabic": True,
+    },
+    "eleven_turbo_v2_5": {
+        "label": "Turbo v2.5 (faster / half credit)",
+        "price_usd_per_1k_chars": 0.04,
+        "arabic": True,
+    },
+    "eleven_flash_v2_5": {
+        "label": "Flash v2.5 (fastest / half credit)",
+        "price_usd_per_1k_chars": 0.04,
+        "arabic": True,
+    },
+}
+
+ELEVENLABS_PREVIEW_TEXT_AR = "مَرْحَبًا، هَذَا اخْتِبَارٌ لِصَوْتِ مُعَلِّمِ مَدْرَسَتِي بِاللُّغَةِ الْعَرَبِيَّةِ الْفُصْحَى."
+
+
+def _elevenlabs_headers() -> dict[str, str]:
+    key = (settings.study_elevenlabs_api_key or "").strip()
+    if not key:
+        raise ValueError("ElevenLabs API key is not configured")
+    return {"xi-api-key": key, "Content-Type": "application/json", "Accept": "application/json"}
+
+
+def estimate_elevenlabs_tts_cost_usd(text: str, model: str | None = None) -> float:
+    mid = (model or settings.study_elevenlabs_tts_model or "eleven_multilingual_v2").strip()
+    rate = float((ELEVENLABS_MODELS.get(mid) or {}).get("price_usd_per_1k_chars") or 0.08)
+    chars = max(len(text or ""), 0)
+    return round((chars / 1000.0) * rate, 6)
+
+
+async def elevenlabs_test_connection() -> dict[str, Any]:
+    """Auth check via /v1/voices (works with TTS-scoped keys). /v1/user is optional."""
+    if not settings.study_elevenlabs_api_key:
+        return {"ok": False, "detail": "ElevenLabs API key is not configured", "arabic_tts": False}
+    base = settings.study_elevenlabs_base_url.rstrip("/")
+    timeout = settings.study_elevenlabs_timeout_seconds
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        # Prefer voices — API keys often lack user_read but can still list voices / do TTS.
+        res = await client.get(f"{base}/v1/voices", headers=_elevenlabs_headers())
+        if res.status_code >= 400:
+            detail = res.text[:500]
+            try:
+                payload = res.json()
+                msg = (((payload.get("detail") or {}) if isinstance(payload, dict) else {}) or {})
+                if isinstance(msg, dict) and msg.get("message"):
+                    detail = str(msg.get("message"))
+            except Exception:
+                pass
+            return {"ok": False, "status": res.status_code, "detail": detail}
+
+        data = res.json() if res.content else {}
+        raw = data.get("voices") if isinstance(data, dict) else None
+        voice_count = len(raw) if isinstance(raw, list) else 0
+
+        tier = character_count = character_limit = None
+        user_read_ok = False
+        user_res = await client.get(f"{base}/v1/user", headers=_elevenlabs_headers())
+        if user_res.status_code < 400:
+            user_read_ok = True
+            udata = user_res.json() if user_res.content else {}
+            sub = udata.get("subscription") if isinstance(udata, dict) else {}
+            if isinstance(sub, dict):
+                tier = sub.get("tier")
+                character_count = sub.get("character_count")
+                character_limit = sub.get("character_limit")
+
+        voice_id = (settings.study_elevenlabs_tts_voice_id or "").strip()
+        voice_ok = bool(voice_id) and voice_id != "admin@madrasti.online" and "@" not in voice_id
+        return {
+            "ok": True,
+            "voices_reachable": True,
+            "voice_count": voice_count,
+            "user_read_ok": user_read_ok,
+            "tier": tier,
+            "character_count": character_count,
+            "character_limit": character_limit,
+            "default_model": settings.study_elevenlabs_tts_model,
+            "voice_id": settings.study_elevenlabs_tts_voice_id,
+            "voice_id_looks_valid": voice_ok,
+            "voice_hint": None
+            if voice_ok
+            else "اختر Voice ID من قائمة الأصوات (ليس البريد الإلكتروني).",
+            "enabled": bool(settings.study_elevenlabs_tts_enabled),
+            "arabic_tts": True,
+            "models": ELEVENLABS_MODELS,
+        }
+
+
+async def elevenlabs_resolve_voice(voice_id: str) -> dict[str, Any] | None:
+    """Resolve voice name for an ID from account voices, then shared library. No guessing."""
+    vid = (voice_id or "").strip()
+    if not vid:
+        return None
+    if not settings.study_elevenlabs_api_key:
+        raise ValueError("ElevenLabs API key is not configured")
+    base = settings.study_elevenlabs_base_url.rstrip("/")
+    timeout = settings.study_elevenlabs_timeout_seconds
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        # 1) Account library
+        res = await client.get(f"{base}/v1/voices/{vid}", headers=_elevenlabs_headers())
+        if res.status_code < 400:
+            data = res.json() if res.content else {}
+            if isinstance(data, dict) and data.get("voice_id"):
+                labels = data.get("labels") if isinstance(data.get("labels"), dict) else {}
+                return {
+                    "voice_id": data.get("voice_id"),
+                    "name": data.get("name"),
+                    "category": data.get("category"),
+                    "description": data.get("description"),
+                    "preview_url": data.get("preview_url"),
+                    "labels": labels,
+                    "language": labels.get("language") or labels.get("accent"),
+                    "accent": labels.get("accent"),
+                    "source": "account",
+                }
+        # 2) Shared voice library search by exact voice_id
+        shared = await client.get(
+            f"{base}/v1/shared-voices",
+            headers=_elevenlabs_headers(),
+            params={"search": vid, "page_size": 20},
+        )
+        if shared.status_code < 400:
+            payload = shared.json() if shared.content else {}
+            rows = payload.get("voices") if isinstance(payload, dict) else None
+            if isinstance(rows, list):
+                for v in rows:
+                    if not isinstance(v, dict):
+                        continue
+                    if str(v.get("voice_id") or "") == vid:
+                        return {
+                            "voice_id": v.get("voice_id"),
+                            "name": v.get("name"),
+                            "category": v.get("category"),
+                            "description": v.get("description"),
+                            "preview_url": v.get("preview_url"),
+                            "labels": {
+                                "language": v.get("language"),
+                                "accent": v.get("accent"),
+                                "gender": v.get("gender"),
+                            },
+                            "language": v.get("language"),
+                            "accent": v.get("accent"),
+                            "public_owner_id": v.get("public_owner_id"),
+                            "source": "shared",
+                        }
+    return None
+
+
+async def elevenlabs_list_voices() -> dict[str, Any]:
+    """List voices available to this API key (premade + library where plan allows)."""
+    if not settings.study_elevenlabs_api_key:
+        raise ValueError("ElevenLabs API key is not configured")
+    base = settings.study_elevenlabs_base_url.rstrip("/")
+    timeout = settings.study_elevenlabs_timeout_seconds
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        res = await client.get(f"{base}/v1/voices", headers=_elevenlabs_headers())
+        if res.status_code >= 400:
+            raise RuntimeError(f"ElevenLabs voices error {res.status_code}: {res.text[:500]}")
+        data = res.json() if res.content else {}
+        raw = data.get("voices") if isinstance(data, dict) else None
+        if not isinstance(raw, list):
+            raw = []
+        voices: list[dict[str, Any]] = []
+        for v in raw:
+            if not isinstance(v, dict):
+                continue
+            labels = v.get("labels") if isinstance(v.get("labels"), dict) else {}
+            voices.append(
+                {
+                    "voice_id": v.get("voice_id"),
+                    "name": v.get("name"),
+                    "category": v.get("category"),
+                    "description": v.get("description"),
+                    "preview_url": v.get("preview_url"),
+                    "labels": labels,
+                    "language": labels.get("language") or labels.get("accent"),
+                    "accent": labels.get("accent"),
+                    "gender": labels.get("gender"),
+                    "age": labels.get("age"),
+                    "use_case": labels.get("use case") or labels.get("use_case"),
+                }
+            )
+        # Prefer Arabic-labelled voices first for the admin picker
+        def _ar_rank(item: dict[str, Any]) -> tuple[int, str]:
+            blob = " ".join(
+                str(item.get(k) or "") for k in ("language", "accent", "description", "name", "labels")
+            ).lower()
+            is_ar = 0 if ("arab" in blob or "arabic" in blob or "سعود" in blob or "خليج" in blob) else 1
+            return (is_ar, str(item.get("name") or "").lower())
+
+        voices.sort(key=_ar_rank)
+
+        selected_id = (settings.study_elevenlabs_tts_voice_id or "").strip()
+        selected_name = (settings.study_elevenlabs_tts_voice_name or "").strip() or None
+        if selected_id:
+            in_list = next((v for v in voices if str(v.get("voice_id")) == selected_id), None)
+            if in_list and in_list.get("name"):
+                selected_name = str(in_list.get("name"))
+            else:
+                resolved = await elevenlabs_resolve_voice(selected_id)
+                if resolved:
+                    selected_name = str(resolved.get("name") or selected_name or selected_id)
+                    if not in_list:
+                        voices.insert(
+                            0,
+                            {
+                                "voice_id": resolved.get("voice_id"),
+                                "name": resolved.get("name"),
+                                "category": resolved.get("category") or "selected",
+                                "description": resolved.get("description"),
+                                "preview_url": resolved.get("preview_url"),
+                                "labels": resolved.get("labels") or {},
+                                "language": resolved.get("language"),
+                                "accent": resolved.get("accent"),
+                                "source": resolved.get("source"),
+                            },
+                        )
+
+        tier: str | None = None
+        user_res = await client.get(f"{base}/v1/user", headers=_elevenlabs_headers())
+        if user_res.status_code < 400:
+            udata = user_res.json() if user_res.content else {}
+            sub = udata.get("subscription") if isinstance(udata, dict) else {}
+            if isinstance(sub, dict):
+                tier = str(sub.get("tier") or "") or None
+        # Only warn on confirmed free tier — never assume free when tier is unknown/paid.
+        tier_l = (tier or "").strip().lower()
+        note = None
+        if tier_l in {"free", "free_tier"}:
+            note = "خطة ElevenLabs المجانية قد تمنع أصوات Voice Library عبر الـ API."
+
+        return {
+            "ok": True,
+            "count": len(voices),
+            "voices": voices,
+            "selected_voice_id": selected_id or None,
+            "selected_voice_name": selected_name,
+            "tier": tier,
+            "note": note,
+        }
+
+
+async def elevenlabs_tts_generate(
+    *,
+    text: str,
+    voice_id: str | None = None,
+    model: str | None = None,
+    output_format: str | None = None,
+    require_enabled: bool = True,
+) -> dict[str, Any]:
+    """Generate speech via ElevenLabs TTS. Admin preview may set require_enabled=False."""
+    if require_enabled and not settings.study_elevenlabs_tts_enabled:
+        raise RuntimeError("ElevenLabs TTS is disabled by administrator")
+    if not (text or "").strip():
+        raise ValueError("text is required")
+    vid = (voice_id or settings.study_elevenlabs_tts_voice_id or "").strip()
+    if not vid:
+        raise ValueError("ElevenLabs voice_id is required — select a voice in admin settings")
+    model_id = (model or settings.study_elevenlabs_tts_model or "eleven_multilingual_v2").strip()
+    fmt = (output_format or settings.study_elevenlabs_tts_output_format or "mp3_44100_128").strip()
+    base = settings.study_elevenlabs_base_url.rstrip("/")
+    timeout = settings.study_elevenlabs_timeout_seconds
+    estimate = estimate_elevenlabs_tts_cost_usd(text, model_id)
+    payload = {
+        "text": text.strip(),
+        "model_id": model_id,
+    }
+    headers = {
+        **_elevenlabs_headers(),
+        "Accept": "audio/mpeg",
+    }
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        res = await client.post(
+            f"{base}/v1/text-to-speech/{vid}",
+            headers=headers,
+            params={"output_format": fmt},
+            json=payload,
+        )
+        if res.status_code >= 400:
+            raise RuntimeError(f"ElevenLabs TTS error {res.status_code}: {res.text[:800]}")
+        audio_bytes = res.content
+        if not audio_bytes:
+            raise RuntimeError("ElevenLabs returned empty audio body")
+        char_cost = res.headers.get("character-cost") or res.headers.get("x-character-count")
+        request_id = res.headers.get("request-id") or res.headers.get("x-request-id")
+        return {
+            "audio_bytes": audio_bytes,
+            "mime_type": "audio/mpeg",
+            "ext": ".mp3",
+            "model": model_id,
+            "voice_id": vid,
+            "estimate_usd": estimate,
+            "actual_cost_usd": estimate,
+            "chars": len(text.strip()),
+            "character_cost_header": char_cost,
+            "request_id": request_id,
+            "output_format": fmt,
+        }
+
+
+async def elevenlabs_tts_preview(
+    *,
+    text: str | None = None,
+    voice_id: str | None = None,
+    model: str | None = None,
+) -> dict[str, Any]:
+    """Admin-only short preview — returns base64 audio; does not require TTS enabled toggle."""
+    sample = (text or "").strip() or ELEVENLABS_PREVIEW_TEXT_AR
+    if len(sample) > 500:
+        sample = sample[:500]
+    result = await elevenlabs_tts_generate(
+        text=sample,
+        voice_id=voice_id,
+        model=model,
+        require_enabled=False,
+    )
+    return {
+        "ok": True,
+        "mime_type": result["mime_type"],
+        "audio_base64": base64.b64encode(result["audio_bytes"]).decode("ascii"),
+        "chars": result["chars"],
+        "estimate_usd": result["estimate_usd"],
+        "model": result["model"],
+        "voice_id": result["voice_id"],
+        "character_cost_header": result.get("character_cost_header"),
+        "text": sample,
+    }

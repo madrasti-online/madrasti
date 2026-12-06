@@ -11,6 +11,7 @@ export type SaveAttemptArgs = {
 };
 
 export async function saveGameAttempt(args: SaveAttemptArgs) {
+  // Attempt is always accepted — wrong answers still unlock «التالي» and go to the report.
   const passed = args.maxScore > 0 && args.score >= args.maxScore;
   await studyApi.attempts.save({
     lesson_id: args.lessonId,
@@ -19,7 +20,12 @@ export async function saveGameAttempt(args: SaveAttemptArgs) {
     score: args.score,
     max_score: args.maxScore,
     passed,
-    result: { source: args.source, ...(args.result || {}) },
+    result: {
+      source: args.source,
+      report: true,
+      outcome: passed ? "passed" : "failed",
+      ...(args.result || {}),
+    },
   });
   if (typeof window !== "undefined") {
     window.dispatchEvent(
@@ -30,7 +36,9 @@ export async function saveGameAttempt(args: SaveAttemptArgs) {
           lessonVersion: args.lessonVersion,
           score: args.score,
           maxScore: args.maxScore,
+          // Always treat as step-complete so the learner can go next.
           passed,
+          allowNext: true,
           source: args.source,
         },
       }),
@@ -141,8 +149,19 @@ export function normalizeChoices(payload: Record<string, unknown> | null | undef
   if (!questions.length && payload?.prompt && (payload?.options || payload?.choices)) {
     questions = [payload as Record<string, unknown>];
   }
+  // Recording jobs (merged from library_meta) → approved human audio per job id.
+  const jobList = (payload?.recording_jobs as Array<Record<string, unknown>> | undefined) || [];
+  const approvedAudioByJob = new Map<string, string>();
+  for (const j of jobList) {
+    const id = String(j.id || "").trim();
+    const url = String(j.audio_url || "").trim();
+    if (id && url && String(j.recording_status || "") === "recorded") approvedAudioByJob.set(id, url);
+  }
   return questions
     .map((q, i) => {
+      const audioJobId = String(q.audio_job_id || payload?.audio_job_id || "").trim();
+      // Importer flags audio-dependent questions explicitly; older payloads are untouched.
+      const audioRequired = Boolean(q.audio_required || payload?.audio_required);
       const choices = (q.choices || q.options || []) as Array<string | Record<string, unknown>>;
       const opts = choices.map((c, j) =>
         typeof c === "string"
@@ -181,6 +200,16 @@ export function normalizeChoices(payload: Record<string, unknown> | null | undef
         question: String(q.question || q.prompt || "").trim(),
         choices: opts.filter((o) => o.label),
         explanation: String(q.explanation || "").trim() || undefined,
+        audioUrl:
+          String(q.audio_url || q.audio || payload?.audio_url || payload?.audio || "").trim() ||
+          (audioRequired && audioJobId ? approvedAudioByJob.get(audioJobId) : "") ||
+          undefined,
+        audioRequired,
+        audioOnlyBeforeAnswer: Boolean(
+          q.audio_only_before_answer ||
+            q.student_transcript_visibility === "after_submission_only" ||
+            payload?.audio_only_before_answer,
+        ),
       };
     })
     .filter((q) => q.question && q.choices.length >= 2);
@@ -191,6 +220,13 @@ export function normalizeFillBlanks(payload: Record<string, unknown> | null | un
     (payload?.items as Array<Record<string, unknown>> | undefined) ||
     (payload?.questions as Array<Record<string, unknown>> | undefined) ||
     [];
+  const jobs = (payload?.recording_jobs as Array<Record<string, unknown>> | undefined) || [];
+  const audioByJob = new Map<string, string>();
+  for (const j of jobs) {
+    const id = String(j.id || "").trim();
+    const url = String(j.audio_url || j.public_url || (j.clip as { public_url?: string } | undefined)?.public_url || "").trim();
+    if (id && url) audioByJob.set(id, url);
+  }
   const mapped = items
     .map((it, i) => {
       const accepted = (it.accepted_answers as string[] | undefined) || [];
@@ -200,10 +236,41 @@ export function normalizeFillBlanks(payload: Record<string, unknown> | null | un
       if (text && blanks.length && !text.includes("___") && !blanks.some((b) => text.includes(b))) {
         text = `${text} ___`;
       }
+      const jobId = String(it.audio_job_id || "").trim();
+      const audioUrl =
+        String(it.audio_url || it.audio || "").trim() ||
+        (jobId ? audioByJob.get(jobId) || "" : "") ||
+        undefined;
+      const optionBank = (
+        ((it.options || it.choices || payload?.options || []) as Array<string | Record<string, unknown>>) || []
+      )
+        .map((c) =>
+          typeof c === "string"
+            ? c.trim()
+            : String((c as Record<string, unknown>).text || (c as Record<string, unknown>).label || "").trim(),
+        )
+        .filter(Boolean);
+      const listenWrite = Boolean(
+        audioUrl ||
+          it.audio_only_before_answer ||
+          it.student_transcript_visibility === "after_submission_only" ||
+          jobId,
+      );
+      // Prompt-only with a single accepted answer and no distractors → typed write-in
+      // (avoid a word bank that only contains the correct chip).
+      const typedWrite =
+        !listenWrite &&
+        !optionBank.length &&
+        blanks.length === 1 &&
+        !String(it.text || it.sentence || "").trim();
       return {
         id: String(it.id || i),
         text,
         blanks,
+        options: optionBank,
+        audioUrl: audioUrl || undefined,
+        listenWrite,
+        typedWrite,
       };
     })
     .filter((it) => it.text && it.blanks.length);
@@ -216,7 +283,16 @@ export function normalizeFillBlanks(payload: Record<string, unknown> | null | un
     .map((b) => String(b).trim())
     .filter(Boolean);
   if (prompt && accepted.length) {
-    return [{ id: "0", text: prompt.includes("___") ? prompt : `${prompt} ___`, blanks: accepted }];
+    return [
+      {
+        id: "0",
+        text: prompt.includes("___") ? prompt : `${prompt} ___`,
+        blanks: accepted,
+        options: [],
+        listenWrite: false,
+        typedWrite: accepted.length === 1,
+      },
+    ];
   }
   return [];
 }

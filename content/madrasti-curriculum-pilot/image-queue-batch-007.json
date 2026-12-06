@@ -1,0 +1,67 @@
+{
+  "status": "generated",
+  "batch": 7,
+  "provider": "cursor",
+  "jobs": [
+    {
+      "id": "MAD-AR-0307-IM01",
+      "activity_id": "MAD-AR-0307",
+      "activity_title_ar": "القاف: التدريب على الكتابة والموضع",
+      "role": "illustration",
+      "display_index": 1,
+      "brief_en": "pencil, cow, plate",
+      "alt_text_ar": "قَلَمٌ، بَقَرَةٌ، طَبَقٌ",
+      "status": "generated",
+      "source": "cursor",
+      "approval": "pending",
+      "public_url": "https://api.madrasti.online/uploads/study/images/batch-007/MAD-AR-0307-IM01.jpg",
+      "local_path": "/www/madrasti/content/madrasti-curriculum-pilot/generated/batch-007/MAD-AR-0307-IM01.jpg",
+      "delivery": "letters-part-01"
+    },
+    {
+      "id": "MAD-AR-0318-IM01",
+      "activity_id": "MAD-AR-0318",
+      "activity_title_ar": "الكاف: التدريب على الكتابة والموضع",
+      "role": "illustration",
+      "display_index": 1,
+      "brief_en": "book, desk, fish",
+      "alt_text_ar": "كِتَابٌ، مَكْتَبٌ، سَمَكٌ",
+      "status": "generated",
+      "source": "cursor",
+      "approval": "pending",
+      "public_url": "https://api.madrasti.online/uploads/study/images/batch-007/MAD-AR-0318-IM01.jpg",
+      "local_path": "/www/madrasti/content/madrasti-curriculum-pilot/generated/batch-007/MAD-AR-0318-IM01.jpg",
+      "delivery": "letters-part-01"
+    },
+    {
+      "id": "MAD-AR-0329-IM01",
+      "activity_id": "MAD-AR-0329",
+      "activity_title_ar": "اللام: التدريب على الكتابة والموضع",
+      "role": "illustration",
+      "display_index": 1,
+      "brief_en": "lemons, king, camel",
+      "alt_text_ar": "لَيْمُونٌ، مَلِكٌ، جَمَلٌ",
+      "status": "generated",
+      "source": "cursor",
+      "approval": "pending",
+      "public_url": "https://api.madrasti.online/uploads/study/images/batch-007/MAD-AR-0329-IM01.jpg",
+      "local_path": "/www/madrasti/content/madrasti-curriculum-pilot/generated/batch-007/MAD-AR-0329-IM01.jpg",
+      "delivery": "letters-part-01"
+    },
+    {
+      "id": "MAD-AR-0340-IM01",
+      "activity_id": "MAD-AR-0340",
+      "activity_title_ar": "الميم: التدريب على الكتابة والموضع",
+      "role": "illustration",
+      "display_index": 1,
+      "brief_en": "bananas, fish, pencil",
+      "alt_text_ar": "مَوْزٌ، سَمَكٌ، قَلَمٌ",
+      "status": "generated",
+      "source": "cursor",
+      "approval": "pending",
+      "public_url": "https://api.madrasti.online/uploads/study/images/batch-007/MAD-AR-0340-IM01.jpg",
+      "local_path": "/www/madrasti/content/madrasti-curriculum-pilot/generated/batch-007/MAD-AR-0340-IM01.jpg",
+      "delivery": "letters-part-01"
+    }
+  ]
+}

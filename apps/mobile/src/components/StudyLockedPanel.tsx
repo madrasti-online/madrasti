@@ -5,20 +5,18 @@ import { colors } from "../theme/colors";
 import { Card, Eyebrow, Title } from "./ui";
 
 /**
- * Interactive Learning (/study) mobile player — locked follow-up.
- * Hub player + API ship first; wire this panel into student tabs only after
- * flag stages + budget approval. Do not expose in nav until then.
+ * Kept for reference — Arabic lessons now open via ArabicLessonPlayer
+ * (Self Study + Homework). Do not invent game surfaces here.
  */
 export function StudyLockedPanel() {
   return (
     <Card style={styles.card}>
-      <Eyebrow>Interactive Learning</Eyebrow>
-      <Title>Study player (mobile)</Title>
+      <Eyebrow>Arabic</Eyebrow>
+      <Title>Lesson reader</Title>
       <View style={styles.body}>
         <Text style={styles.text}>
-          Mobile lesson player is a mandatory follow-up before public launch. Hub
-          `/study` studio and H5P player must stay verified first; this surface stays
-          dark until explicitly enabled.
+          Open Arabic from Self Study or Homework. Pages and approved audio play in the app. There are no
+          separate games — only lesson reading and homework tasks.
         </Text>
       </View>
     </Card>

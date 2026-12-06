@@ -4,6 +4,8 @@ import { StyleSheet, Text, View } from "react-native";
 import { userMessageFromError } from "../api/client";
 import { opsApi, type TutorOffering, type TutorProfit, type TutorPayoutRequest, type TutorBankDetails } from "../api/ops";
 import { useI18n } from "../i18n";
+import { TabletGrid } from "../layout/TabletSplit";
+import { useTabletLayout } from "../layout/useTabletLayout";
 import { useTheme } from "../theme/ThemeContext";
 import { TutorCreateClassDrawer } from "./TutorCreateClassDrawer";
 import { Button, Card, Chip, Empty, Eyebrow, Field, Hero, ListItem, Title } from "./ui";
@@ -13,6 +15,7 @@ type Mode = "classes" | "profit" | "cashout" | "bank";
 export function FreelancerClassesPanel({ mode }: { mode: Mode }) {
   const { t } = useI18n();
   const { colors } = useTheme();
+  const { isTablet, gap } = useTabletLayout();
   const styles = makeStyles(colors);
   const [rows, setRows] = useState<TutorOffering[]>([]);
   const [profit, setProfit] = useState<TutorProfit | null>(null);
@@ -24,6 +27,7 @@ export function FreelancerClassesPanel({ mode }: { mode: Mode }) {
   const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [editing, setEditing] = useState<TutorOffering | null>(null);
   const [bankForm, setBankForm] = useState({
     account_name: "",
     bank_name: "",
@@ -221,34 +225,58 @@ export function FreelancerClassesPanel({ mode }: { mode: Mode }) {
           <Eyebrow>Marketplace</Eyebrow>
           <Title>Sell classes</Title>
         </View>
-        <Button label="+ List" onPress={() => setCreateOpen(true)} />
+        <Button
+          label="+ List"
+          onPress={() => {
+            setEditing(null);
+            setCreateOpen(true);
+          }}
+        />
       </View>
       {error ? <Text style={styles.err}>{error}</Text> : null}
       <Text style={styles.hint}>How parents and students see your listings.</Text>
 
-      {listed.map((o) => (
-        <Card key={o.id} style={styles.listingCard}>
-          <View style={styles.listingRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.listingTitle}>{o.title}</Text>
-              <Text style={styles.hint}>
-                {[o.level, o.mode, o.schedule || o.start_time].filter(Boolean).join(" · ")}
-              </Text>
+      <TabletGrid style={isTablet ? { marginTop: 8, gap } : undefined} minChildWidth={300}>
+        {listed.map((o) => (
+          <Card key={o.id} style={[styles.listingCard, isTablet && styles.listingCardTablet]}>
+            <View style={styles.listingRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.listingTitle}>{o.title}</Text>
+                <Text style={styles.hint}>
+                  {[o.level, o.mode, o.schedule || o.start_time].filter(Boolean).join(" · ")}
+                </Text>
+              </View>
+              <Text style={styles.price}>{o.price_gbp != null ? `£${o.price_gbp}` : "—"}</Text>
             </View>
-            <Text style={styles.price}>{o.price_gbp != null ? `£${o.price_gbp}` : "—"}</Text>
-          </View>
-          <Text style={styles.hint}>
-            {(o.capacity ?? 0) - (o.confirmed ?? o.students ?? 0) > 0
-              ? `${(o.capacity ?? 0) - (o.confirmed ?? o.students ?? 0)} seats left`
-              : o.capacity
-                ? "Fully booked"
-                : "Listed"}
-          </Text>
-        </Card>
-      ))}
+            <Text style={styles.hint}>
+              {(o.capacity ?? 0) - (o.confirmed ?? o.students ?? 0) > 0
+                ? `${(o.capacity ?? 0) - (o.confirmed ?? o.students ?? 0)} seats left`
+                : o.capacity
+                  ? "Fully booked"
+                  : "Listed"}
+            </Text>
+            <Button
+              label="Edit"
+              variant="secondary"
+              onPress={() => {
+                setEditing(o);
+                setCreateOpen(true);
+              }}
+            />
+          </Card>
+        ))}
+      </TabletGrid>
       {!listed.length ? <Empty text="Nothing listed yet." /> : null}
 
-      <TutorCreateClassDrawer open={createOpen} onClose={() => setCreateOpen(false)} onCreated={() => void load()} />
+      <TutorCreateClassDrawer
+        open={createOpen}
+        editing={editing}
+        onClose={() => {
+          setCreateOpen(false);
+          setEditing(null);
+        }}
+        onCreated={() => void load()}
+      />
     </View>
   );
 }
@@ -272,6 +300,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     cashAmt: { fontFamily: "BricolageGrotesque_700Bold", fontSize: 24, color: colors.ink, marginTop: 4 },
     marketHead: { flexDirection: "row", alignItems: "flex-end", gap: 10 },
     listingCard: { marginTop: 12, gap: 6 },
+    listingCardTablet: { marginTop: 0, flex: 1 },
     listingRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
     listingTitle: { fontFamily: "BricolageGrotesque_700Bold", fontSize: 18, color: colors.ink },
   });

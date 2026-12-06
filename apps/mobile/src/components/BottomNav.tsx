@@ -1,7 +1,6 @@
 import {
   BookOpen,
   Calendar,
-  ChartColumn,
   CheckSquare,
   CreditCard,
   FileText,
@@ -17,7 +16,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { TeacherKind } from "../api/auth";
 import { useI18n } from "../i18n";
+import { useTabletLayout } from "../layout/useTabletLayout";
 import { type AppRole } from "../theme/colors";
+import { useKidsTheme } from "../theme/KidsThemeContext";
 import { useTheme } from "../theme/ThemeContext";
 
 export type TabId =
@@ -29,6 +30,7 @@ export type TabId =
   | "classes"
   | "attendance"
   | "homework"
+  | "quran"
   | "progress"
   | "announcements"
   | "schools"
@@ -57,7 +59,6 @@ const NAV: Record<AppRole, NavItem[]> = {
     { id: "home", labelKey: "nav.home", Icon: Home },
     { id: "classes", labelKey: "nav.classes", Icon: BookOpen },
     { id: "homework", labelKey: "nav.homework", Icon: FileText },
-    { id: "progress", labelKey: "nav.progress", Icon: ChartColumn },
     { id: "more", labelKey: "nav.more", Icon: UserRound },
   ],
 };
@@ -85,24 +86,63 @@ export function BottomNav({
   const insets = useSafeAreaInsets();
   const { t } = useI18n();
   const { colors } = useTheme();
+  const kids = useKidsTheme();
+  const { isTablet, width } = useTabletLayout();
   const items = role === "teacher" && teacherKind === "private" ? PRIVATE_TEACHER_NAV : NAV[role];
   const primaryIds = new Set(items.map((i) => i.id));
   const highlight = primaryIds.has(active) ? active : "more";
+  const kidsNav = kids.enabled && role === "student";
+  const navBg = kidsNav
+    ? kids.band === "13-16"
+      ? kids.theme.hero0
+      : "rgba(255,255,255,0.95)"
+    : colors.solid;
+  const onColor = kidsNav
+    ? kids.band === "13-16"
+      ? "#FFFFFF"
+      : kids.theme.hero0
+    : colors.onSelect;
+  const offColor = kidsNav
+    ? kids.band === "13-16"
+      ? "rgba(255,255,255,0.55)"
+      : colors.muted
+    : "rgba(255,255,255,0.55)";
+  const onBg = kidsNav
+    ? kids.band === "13-16"
+      ? "rgba(255,255,255,0.15)"
+      : kids.theme.navOn
+    : colors.select;
+  const navSide = isTablet ? Math.max(40, (width - Math.min(width - 80, 720)) / 2) : 12;
 
   return (
-    <View style={[styles.wrap, { bottom: Math.max(insets.bottom, 14), backgroundColor: colors.solid }]}>
+    <View
+      style={[
+        styles.wrap,
+        {
+          bottom: Math.max(insets.bottom, 14),
+          backgroundColor: navBg,
+          borderWidth: kidsNav && kids.band !== "13-16" ? 1 : 0,
+          borderColor: kids.theme.cardBorder,
+          left: navSide,
+          right: navSide,
+          height: isTablet ? 76 : 70,
+        },
+      ]}
+    >
       {items.map(({ id, labelKey, Icon }) => {
         const on = highlight === id;
         return (
           <Pressable
             key={id}
             onPress={() => onChange(id)}
-            style={[styles.btn, on && { backgroundColor: colors.select }]}
+            style={[styles.btn, on && { backgroundColor: onBg }]}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
           >
-            <Icon size={20} color={on ? colors.onSelect : "rgba(255,255,255,0.55)"} strokeWidth={1.9} />
-            <Text style={[styles.label, on && { color: colors.onSelect, fontWeight: "700" }]}>{t(labelKey)}</Text>
+            <Icon size={20} color={on ? onColor : offColor} strokeWidth={1.9} />
+            <Text style={[styles.label, { color: offColor }, on && { color: onColor, fontWeight: "700" }]}>
+              {t(labelKey)}
+            </Text>
           </Pressable>
         );
       })}

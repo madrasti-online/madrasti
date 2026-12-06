@@ -1,0 +1,198 @@
+[
+  {
+    "id": "MAD-AR-0207-IM01",
+    "brief_ar": "شمس مشرقة منفردة؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0207",
+    "role": "illustration"
+  },
+  {
+    "id": "MAD-AR-0207-IM02",
+    "brief_ar": "عش طائر بين أغصان شجرة؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0207",
+    "role": "illustration"
+  },
+  {
+    "id": "MAD-AR-0212-IM01",
+    "brief_ar": "ليلى بشعر بني مربوط وقميص أخضر ورامي بشعر أسود وقميص أزرق يعملان على مجسم دورة الماء على طاولة مدرسية؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0212",
+    "role": "story_scene"
+  },
+  {
+    "id": "MAD-AR-0212-IM02",
+    "brief_ar": "ليلى ورامي بنفس الملابس يصلحان المجسم بشريط لاصق أمام بطاقات مصورة؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0212",
+    "role": "story_scene"
+  },
+  {
+    "id": "MAD-AR-0212-IM03",
+    "brief_ar": "الطالبان نفسيهما يشرحان المجسم للزوار؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0212",
+    "role": "story_scene"
+  },
+  {
+    "id": "MAD-AR-0213-IM01",
+    "brief_ar": "أوعية فرز مواد ورقية وبلاستيكية ومعدنية بلا كتابة؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0213",
+    "role": "illustration"
+  },
+  {
+    "id": "MAD-AR-0213-IM02",
+    "brief_ar": "طفل يغلق صنبور الماء؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0213",
+    "role": "illustration"
+  },
+  {
+    "id": "MAD-AR-0213-IM03",
+    "brief_ar": "غابة فيها طيور وأشجار؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0213",
+    "role": "illustration"
+  },
+  {
+    "id": "MAD-AR-0220-IM01",
+    "brief_ar": "صقر منفرد على صخرة؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0220",
+    "role": "illustration"
+  },
+  {
+    "id": "MAD-AR-0220-IM02",
+    "brief_ar": "قفص طيور مفتوح وفارغ؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0220",
+    "role": "illustration"
+  },
+  {
+    "id": "MAD-AR-0225-IM01",
+    "brief_ar": "دانا بضفيرتين وقميص أصفر وحازم بقميص أزرق وملك بقميص أخضر حول لوحة فارغة في الفصل؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0225",
+    "role": "story_scene"
+  },
+  {
+    "id": "MAD-AR-0225-IM02",
+    "brief_ar": "الأطفال أنفسهم يرسمون حديقة ومكتبة في نصفي لوحة واحدة؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0225",
+    "role": "story_scene"
+  },
+  {
+    "id": "MAD-AR-0226-IM01",
+    "brief_ar": "طفل يغسل يديه بالصابون؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0226",
+    "role": "illustration"
+  },
+  {
+    "id": "MAD-AR-0226-IM02",
+    "brief_ar": "طفلة تنظف أسنانها؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0226",
+    "role": "illustration"
+  },
+  {
+    "id": "MAD-AR-0226-IM03",
+    "brief_ar": "أطفال يمشون في الحديقة؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0226",
+    "role": "illustration"
+  },
+  {
+    "id": "MAD-AR-0233-IM01",
+    "brief_ar": "ضفدع أخضر على ورقة قرب بركة؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0233",
+    "role": "illustration"
+  },
+  {
+    "id": "MAD-AR-0233-IM02",
+    "brief_ar": "بيض في سلة صغيرة؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0233",
+    "role": "illustration"
+  },
+  {
+    "id": "MAD-AR-0237-IM01",
+    "brief_ar": "ثوب مبلل معلق على حبل في يوم دافئ مع حركة هواء؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0237",
+    "role": "illustration"
+  },
+  {
+    "id": "MAD-AR-0237-IM02",
+    "brief_ar": "ثوب مماثل في يوم بارد ساكن؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0237",
+    "role": "illustration"
+  },
+  {
+    "id": "MAD-AR-0238-IM01",
+    "brief_ar": "نور بشعر أسود قصير وقميص بنفسجي تضع رسالة في ظرف على مكتب؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0238",
+    "role": "story_scene"
+  },
+  {
+    "id": "MAD-AR-0238-IM02",
+    "brief_ar": "نور نفسها تراجع عنوان الظرف مع أمها؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0238",
+    "role": "story_scene"
+  },
+  {
+    "id": "MAD-AR-0238-IM03",
+    "brief_ar": "نور نفسها تفتح رسالة الرد بفرح؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0238",
+    "role": "story_scene"
+  },
+  {
+    "id": "MAD-AR-0239-IM01",
+    "brief_ar": "ثلاثة أطفال بتعبيرات فرح وحزن وقلق في مشاهد منفصلة؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0239",
+    "role": "illustration"
+  },
+  {
+    "id": "MAD-AR-0239-IM02",
+    "brief_ar": "طفل يعتذر لزميله في الفصل؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0239",
+    "role": "illustration"
+  },
+  {
+    "id": "MAD-AR-0246-IM01",
+    "brief_ar": "طائر صغير على غصن؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0246",
+    "role": "illustration"
+  },
+  {
+    "id": "MAD-AR-0246-IM02",
+    "brief_ar": "قطار على سكة حديدية؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0246",
+    "role": "illustration"
+  },
+  {
+    "id": "MAD-AR-0250-IM01",
+    "brief_ar": "كتب مدرسية مبعثرة وحقيبة مفتوحة على مكتب؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0250",
+    "role": "illustration"
+  },
+  {
+    "id": "MAD-AR-0250-IM02",
+    "brief_ar": "كتب منظمة حسب مجموعات ودفاتر وأقلام في حقيبة؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "aspect": "4:3",
+    "activity_id": "MAD-AR-0250",
+    "role": "illustration"
+  }
+]

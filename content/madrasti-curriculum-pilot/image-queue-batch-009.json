@@ -1,0 +1,82 @@
+{
+  "status": "generated",
+  "batch": 9,
+  "provider": "cursor",
+  "jobs": [
+    {
+      "id": "MAD-AR-0406-IM01",
+      "activity_id": "MAD-AR-0406",
+      "activity_title_ar": "الحروف ذات النقطة الواحدة — تمييز بصري",
+      "role": "illustration",
+      "display_index": 1,
+      "brief_en": "child with magnifying glass looking at single dots",
+      "alt_text_ar": "الحروف ذات النقطة الواحدة — تمييز بصري",
+      "status": "generated",
+      "source": "cursor",
+      "approval": "pending",
+      "public_url": "https://api.madrasti.online/uploads/study/images/batch-009/MAD-AR-0406-IM01.jpg",
+      "local_path": "/www/madrasti/content/madrasti-curriculum-pilot/generated/batch-009/MAD-AR-0406-IM01.jpg",
+      "delivery": "letters-part-01"
+    },
+    {
+      "id": "MAD-AR-0417-IM01",
+      "activity_id": "MAD-AR-0417",
+      "activity_title_ar": "الحروف ذات النقطتين والثلاث — تمييز بصري",
+      "role": "illustration",
+      "display_index": 1,
+      "brief_en": "child pointing at groups of two and three dots",
+      "alt_text_ar": "الحروف ذات النقطتين والثلاث — تمييز بصري",
+      "status": "generated",
+      "source": "cursor",
+      "approval": "pending",
+      "public_url": "https://api.madrasti.online/uploads/study/images/batch-009/MAD-AR-0417-IM01.jpg",
+      "local_path": "/www/madrasti/content/madrasti-curriculum-pilot/generated/batch-009/MAD-AR-0417-IM01.jpg",
+      "delivery": "letters-part-01"
+    },
+    {
+      "id": "MAD-AR-0428-IM01",
+      "activity_id": "MAD-AR-0428",
+      "activity_title_ar": "التمييز بين الدال والذال — تمييز بصري",
+      "role": "illustration",
+      "display_index": 1,
+      "brief_en": "notebook, gold, school, seed",
+      "alt_text_ar": "دَفْتَرٌ، ذَهَبٌ، مَدْرَسَةٌ، بَذْرَةٌ",
+      "status": "generated",
+      "source": "cursor",
+      "approval": "pending",
+      "public_url": "https://api.madrasti.online/uploads/study/images/batch-009/MAD-AR-0428-IM01.jpg",
+      "local_path": "/www/madrasti/content/madrasti-curriculum-pilot/generated/batch-009/MAD-AR-0428-IM01.jpg",
+      "delivery": "letters-part-01"
+    },
+    {
+      "id": "MAD-AR-0439-IM01",
+      "activity_id": "MAD-AR-0439",
+      "activity_title_ar": "التمييز بين الراء والزاي — تمييز بصري",
+      "role": "illustration",
+      "display_index": 1,
+      "brief_en": "pomegranate, olive oil, butterfly, farm",
+      "alt_text_ar": "رُمَّانٌ، زَيْتٌ، فَرَاشَةٌ، مَزْرَعَةٌ",
+      "status": "generated",
+      "source": "cursor",
+      "approval": "pending",
+      "public_url": "https://api.madrasti.online/uploads/study/images/batch-009/MAD-AR-0439-IM01.jpg",
+      "local_path": "/www/madrasti/content/madrasti-curriculum-pilot/generated/batch-009/MAD-AR-0439-IM01.jpg",
+      "delivery": "letters-part-01"
+    },
+    {
+      "id": "MAD-AR-0449-IM01",
+      "activity_id": "MAD-AR-0449",
+      "activity_title_ar": "التمييز بين السين والشين — تمييز بصري",
+      "role": "illustration",
+      "display_index": 1,
+      "brief_en": "fish, sun, mosque, butterfly",
+      "alt_text_ar": "سَمَكٌ، شَمْسٌ، مَسْجِدٌ، فَرَاشَةٌ",
+      "status": "generated",
+      "source": "cursor",
+      "approval": "pending",
+      "public_url": "https://api.madrasti.online/uploads/study/images/batch-009/MAD-AR-0449-IM01.jpg",
+      "local_path": "/www/madrasti/content/madrasti-curriculum-pilot/generated/batch-009/MAD-AR-0449-IM01.jpg",
+      "delivery": "letters-part-01"
+    }
+  ]
+}

@@ -64,6 +64,7 @@ from app.modules.study import providers as provider_clients
 from app.modules.study.asset_library import persist_asset_bytes, register_asset_routes
 from app.modules.study.audio_routes import register_audio_routes
 from app.modules.study.recorder_routes import register_recorder_routes
+from app.modules.study.recording_scripts_admin import register_recording_scripts_admin
 from app.modules.study.characters import register_character_routes
 from app.modules.study.lesson_flow import (
     absolute_media_url,
@@ -240,8 +241,28 @@ class ProviderSettingsIn(BaseModel):
     deepinfra_max_cost_usd: float | None = None
     deepinfra_daily_limit_usd: float | None = None
     deepinfra_monthly_limit_usd: float | None = None
+    elevenlabs_api_key: str | None = None
+    elevenlabs_tts_model: str | None = None
+    elevenlabs_tts_voice_id: str | None = None
+    elevenlabs_tts_voice_name: str | None = None
+    elevenlabs_tts_output_format: str | None = None
+    elevenlabs_tts_enabled: bool | None = None
+    tts_provider: str | None = None  # deepinfra | elevenlabs
     generation_budget_usd: float | None = None
     duplicate_similarity_threshold: float | None = None
+
+
+class ElevenLabsPreviewIn(BaseModel):
+    text: str | None = None
+    voice_id: str | None = None
+    model: str | None = None
+
+
+class ElevenLabsVoiceSelectIn(BaseModel):
+    voice_id: str
+    voice_name: str | None = None
+    model: str | None = None
+    enable: bool | None = True
 
 
 class JobEnqueueIn(BaseModel):
@@ -599,17 +620,17 @@ def register(router: APIRouter) -> None:
         acts_out = [_activity_out(a) for a in acts]
         # Strip answer keys / hidden scripts for non-studio players
         if not user_on_study_allowlist(user):
-            from app.modules.study.curriculum_batch_import import strip_student_payload
+            from app.modules.study.curriculum_batch_import import (
+                sanitize_content_for_student,
+                strip_student_payload,
+            )
 
             for row in acts_out:
                 if isinstance(row.get("payload"), dict):
                     row["payload"] = strip_student_payload(row["payload"])
-            # Do not expose library_meta recording scripts / passages in content for students
-            if isinstance(content.get("library_meta"), dict):
-                lm = dict(content["library_meta"])
-                lm.pop("passage_ar", None)
-                lm.pop("recording_text_preparation", None)
-                content["library_meta"] = lm
+            # Do not expose recording scripts / passages / hidden listening transcripts to students
+            # (library_meta in content, plus the transcript fields on hidden-listening pages).
+            content = sanitize_content_for_student(content)
         pages_raw = content.get("pages") if isinstance(content.get("pages"), list) else []
         pages = [normalize_page_media(p) if isinstance(p, dict) else p for p in pages_raw]
         images_raw = content.get("images") if isinstance(content.get("images"), list) else []
@@ -635,6 +656,10 @@ def register(router: APIRouter) -> None:
         )
         counts = lesson_counts(content, acts)
         out = _lesson_out(lesson)
+        if not user_on_study_allowlist(user):
+            from app.modules.study.curriculum_batch_import import sanitize_library_meta_for_student
+
+            out["library_meta"] = sanitize_library_meta_for_student(out.get("library_meta"))
         out["cover_url"] = absolute_media_url(lesson.cover_url) or lesson.cover_url
         version_payload = _version_out(ver) if ver else None
         if version_payload is not None:
@@ -908,7 +933,7 @@ def register(router: APIRouter) -> None:
                     for i, p in enumerate(pages)
                     if isinstance(p, dict) and not (p.get("image") or p.get("image_url"))
                 ]
-                if missing_page_imgs:
+                if missing_page_imgs and not _media_gate_approved(lesson):
                     raise HTTPException(
                         status_code=400,
                         detail=f"صور الصفحات مطلوبة قبل النشر (ناقص: {', '.join(missing_page_imgs[:8])})",
@@ -920,10 +945,34 @@ def register(router: APIRouter) -> None:
                 except json.JSONDecodeError:
                     meta = content.get("library_meta") or {}
                 if bool(meta.get("audio_required")):
-                    raise HTTPException(
-                        status_code=400,
-                        detail="هذا النشاط يتطلب تسجيلات بشرية معتمدة قبل النشر — Run 01 يمنع النشر التلقائي",
-                    )
+                    # Publish only when every required audio clip is approved (no blanket block).
+                    from app.models.study import StudyAudioClip
+
+                    req_jobs = [
+                        j
+                        for j in (meta.get("recording_jobs") or [])
+                        if isinstance(j, dict) and j.get("required_for_activity")
+                    ]
+                    clip_ids = [int(j["audio_clip_id"]) for j in req_jobs if j.get("audio_clip_id")]
+                    approved_ids: set[int] = set()
+                    if clip_ids:
+                        approved_ids = set(
+                            (
+                                await db.execute(
+                                    select(StudyAudioClip.id).where(
+                                        StudyAudioClip.id.in_(clip_ids),
+                                        StudyAudioClip.status == "approved",
+                                    )
+                                )
+                            ).scalars().all()
+                        )
+                    if not req_jobs or any(
+                        int(j.get("audio_clip_id") or 0) not in approved_ids for j in req_jobs
+                    ):
+                        raise HTTPException(
+                            status_code=400,
+                            detail="الصوت المطلوب غير معتمد بعد — يلزم اعتماد كل المقاطع المطلوبة قبل النشر",
+                        )
                 acts = (
                     await db.execute(select(StudyActivity).where(StudyActivity.lesson_id == lesson.id))
                 ).scalars().all()
@@ -1364,6 +1413,22 @@ def register(router: APIRouter) -> None:
                 "menu_name_ar": "DeepInfra — توليد الأصوات",
                 "chatterbox": provider_clients.DEEPINFRA_CHATTERBOX_PARAMS,
             },
+            "elevenlabs": {
+                "api_key_masked": _mask_secret(settings.study_elevenlabs_api_key),
+                "base_url": settings.study_elevenlabs_base_url,
+                "tts_model": settings.study_elevenlabs_tts_model,
+                "tts_voice_id": settings.study_elevenlabs_tts_voice_id,
+                "tts_voice_name": settings.study_elevenlabs_tts_voice_name,
+                "tts_output_format": settings.study_elevenlabs_tts_output_format,
+                "tts_enabled": bool(settings.study_elevenlabs_tts_enabled),
+                "configured": bool(settings.study_elevenlabs_api_key),
+                "models": provider_clients.ELEVENLABS_MODELS,
+                "preview_text_ar": provider_clients.ELEVENLABS_PREVIEW_TEXT_AR,
+                "menu_name_ar": "ElevenLabs — أصوات عربية",
+                "school_reads_with_tashkeel": True,
+                "school_script_field": "recording_script_ar / text_vocalised",
+            },
+            "tts_provider": getattr(settings, "study_tts_provider", None) or "deepinfra",
             "paid_generation_enabled": paid_generation_on(),
             "generation_budget_usd": settings.study_generation_budget_usd,
             "duplicate_similarity_threshold": settings.study_duplicate_similarity_threshold,
@@ -1468,6 +1533,39 @@ def register(router: APIRouter) -> None:
         if body.deepinfra_monthly_limit_usd is not None:
             settings.study_deepinfra_monthly_limit_usd = float(body.deepinfra_monthly_limit_usd)
             updates["STUDY_DEEPINFRA_MONTHLY_LIMIT_USD"] = str(body.deepinfra_monthly_limit_usd)
+        if body.elevenlabs_api_key is not None:
+            settings.study_elevenlabs_api_key = body.elevenlabs_api_key.strip() or None
+            updates["STUDY_ELEVENLABS_API_KEY"] = body.elevenlabs_api_key.strip()
+        if body.elevenlabs_tts_model:
+            settings.study_elevenlabs_tts_model = body.elevenlabs_tts_model.strip()
+            updates["STUDY_ELEVENLABS_TTS_MODEL"] = settings.study_elevenlabs_tts_model
+        if body.elevenlabs_tts_voice_id is not None:
+            vid = body.elevenlabs_tts_voice_id.strip()
+            # Guard against pasting email / account labels into voice_id.
+            if vid and ("@" in vid or " " in vid or len(vid) < 8):
+                raise HTTPException(
+                    status_code=400,
+                    detail="ElevenLabs voice_id invalid — use Load Voices and pick a voice (not an email).",
+                )
+            settings.study_elevenlabs_tts_voice_id = vid or None
+            updates["STUDY_ELEVENLABS_TTS_VOICE_ID"] = vid
+        if body.elevenlabs_tts_voice_name is not None:
+            settings.study_elevenlabs_tts_voice_name = body.elevenlabs_tts_voice_name.strip() or None
+            updates["STUDY_ELEVENLABS_TTS_VOICE_NAME"] = body.elevenlabs_tts_voice_name.strip()
+        if body.elevenlabs_tts_output_format:
+            settings.study_elevenlabs_tts_output_format = body.elevenlabs_tts_output_format.strip()
+            updates["STUDY_ELEVENLABS_TTS_OUTPUT_FORMAT"] = settings.study_elevenlabs_tts_output_format
+        if body.elevenlabs_tts_enabled is not None:
+            settings.study_elevenlabs_tts_enabled = bool(body.elevenlabs_tts_enabled)
+            updates["STUDY_ELEVENLABS_TTS_ENABLED"] = "true" if settings.study_elevenlabs_tts_enabled else "false"
+            if settings.study_elevenlabs_tts_enabled:
+                settings.study_tts_provider = "elevenlabs"
+                updates["STUDY_TTS_PROVIDER"] = "elevenlabs"
+        if body.tts_provider is not None:
+            pref = body.tts_provider.strip().lower()
+            if pref in ("deepinfra", "elevenlabs"):
+                settings.study_tts_provider = pref
+                updates["STUDY_TTS_PROVIDER"] = pref
         if body.generation_budget_usd is not None:
             settings.study_generation_budget_usd = float(body.generation_budget_usd)
             updates["STUDY_GENERATION_BUDGET_USD"] = str(body.generation_budget_usd)
@@ -1511,6 +1609,89 @@ def register(router: APIRouter) -> None:
             return await provider_clients.deepinfra_test_connection()
         except Exception as e:
             return {"ok": False, "detail": str(e)}
+
+    @router.post("/providers/elevenlabs/test")
+    async def test_elevenlabs(user: User = Depends(require_study_admin)) -> dict:
+        try:
+            return await provider_clients.elevenlabs_test_connection()
+        except Exception as e:
+            return {"ok": False, "detail": str(e)}
+
+    @router.get("/providers/elevenlabs/voices")
+    async def elevenlabs_voices(user: User = Depends(require_study_admin)) -> dict:
+        try:
+            return await provider_clients.elevenlabs_list_voices()
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=str(e)) from e
+
+    @router.post("/providers/elevenlabs/preview")
+    async def elevenlabs_preview(
+        body: ElevenLabsPreviewIn,
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        try:
+            return await provider_clients.elevenlabs_tts_preview(
+                text=body.text,
+                voice_id=body.voice_id,
+                model=body.model,
+            )
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=str(e)) from e
+
+    @router.post("/providers/elevenlabs/select-voice")
+    async def elevenlabs_select_voice(
+        body: ElevenLabsVoiceSelectIn,
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        """Atomically save the chosen school narration voice (+ optional enable)."""
+        vid = (body.voice_id or "").strip()
+        if not vid or "@" in vid or " " in vid or len(vid) < 8:
+            raise HTTPException(status_code=400, detail="معرّف الصوت غير صالح")
+        # Resolve official name from ElevenLabs by ID — never keep a stale previous name.
+        resolved = await provider_clients.elevenlabs_resolve_voice(vid)
+        name = None
+        if resolved and resolved.get("name"):
+            name = str(resolved["name"]).strip()
+        elif (body.voice_name or "").strip():
+            name = body.voice_name.strip()
+        # Prove TTS works with this ID before saving.
+        try:
+            await provider_clients.elevenlabs_tts_generate(
+                text="مَرْحَبًا.",
+                voice_id=vid,
+                require_enabled=False,
+            )
+        except Exception as e:
+            raise HTTPException(
+                status_code=400,
+                detail=f"تعذّر استخدام هذا Voice ID عبر الـ API: {e}",
+            ) from e
+        settings.study_elevenlabs_tts_voice_id = vid
+        settings.study_elevenlabs_tts_voice_name = name
+        updates = {
+            "STUDY_ELEVENLABS_TTS_VOICE_ID": vid,
+            "STUDY_ELEVENLABS_TTS_VOICE_NAME": name or "",
+        }
+        if body.model:
+            settings.study_elevenlabs_tts_model = body.model.strip()
+            updates["STUDY_ELEVENLABS_TTS_MODEL"] = settings.study_elevenlabs_tts_model
+        if body.enable is not False:
+            settings.study_elevenlabs_tts_enabled = True
+            settings.study_tts_provider = "elevenlabs"
+            updates["STUDY_ELEVENLABS_TTS_ENABLED"] = "true"
+            updates["STUDY_TTS_PROVIDER"] = "elevenlabs"
+        _persist_env_updates(updates)
+        return {
+            "ok": True,
+            "tts_voice_id": settings.study_elevenlabs_tts_voice_id,
+            "tts_voice_name": settings.study_elevenlabs_tts_voice_name,
+            "tts_model": settings.study_elevenlabs_tts_model,
+            "tts_enabled": bool(settings.study_elevenlabs_tts_enabled),
+            "tts_provider": settings.study_tts_provider,
+            "resolved_from": (resolved or {}).get("source"),
+            "school_reads_with_tashkeel": True,
+            "note_ar": f"حُفظ الصوت: {name or vid}. القراءة تستخدم النص المشكّل دون حذف التشكيل.",
+        }
 
     @router.get("/providers/usage")
     async def providers_usage(
@@ -2487,9 +2668,49 @@ def register(router: APIRouter) -> None:
     async def library_recording_queue(
         user: User = Depends(require_study_admin),
     ) -> dict:
-        from app.modules.study.curriculum_batch_import import load_recording_queue
+        import json
+        from pathlib import Path
 
-        return load_recording_queue()
+        from app.modules.study.curriculum_batch_import import load_recording_queue
+        from app.modules.study.recording_letter_cue import filter_human_letter_cue_jobs
+
+        # Prefer synced human letter cue (isolated + continuous-with-letter-demos).
+        # __file__ = apps/api/app/modules/study/__init__.py → parents[5] = repo root
+        _repo = Path(__file__).resolve().parents[5]
+        cue_candidates = [
+            Path("/www/madrasti/content/exports/audit-corrections/HUMAN_LETTER_RECORDING_CUE.json"),
+            _repo / "content" / "exports" / "audit-corrections" / "HUMAN_LETTER_RECORDING_CUE.json",
+            _repo / "content" / "exports" / "HUMAN_LETTER_RECORDING_CUE.json",
+        ]
+        for cue_path in cue_candidates:
+            if not cue_path.is_file():
+                continue
+            try:
+                cue = json.loads(cue_path.read_text(encoding="utf-8"))
+                jobs = list(cue.get("jobs") or [])
+                return {
+                    "status": "human_letter_cue",
+                    "jobs": jobs,
+                    "filtered": "human_letter_cue_both_types",
+                    "job_count": len(jobs),
+                    "isolated_count": cue.get("isolated_count"),
+                    "continuous_count": cue.get("continuous_count"),
+                    "policy_ar": cue.get("policy_ar")
+                    or "حروف/مقاطع قصيرة، أو نصوص تحتوي أمثلة حروف — بدون كلمات كاملة.",
+                    "generated_at": cue.get("generated_at"),
+                }
+            except (OSError, json.JSONDecodeError):
+                continue
+
+        raw = load_recording_queue()
+        jobs = filter_human_letter_cue_jobs(list(raw.get("jobs") or []))
+        return {
+            **raw,
+            "jobs": jobs,
+            "filtered": "human_letter_cue_only",
+            "job_count": len(jobs),
+            "policy_ar": "حروف/مقاطع قصيرة مشكّلة فقط (مثل بَ / بَا / بَلْ) أو نص يحتويها؛ بدون كلمات كاملة.",
+        }
 
     @router.get("/library/image-queue")
     async def library_image_queue(
@@ -2691,6 +2912,33 @@ def register(router: APIRouter) -> None:
             lesson.linguistic_approved = linguistic_approved
         if educational_approved is not None:
             lesson.educational_approved = educational_approved
+        await db.commit()
+        await db.refresh(lesson)
+        return _lesson_out(lesson)
+
+    @router.patch("/lessons/{lesson_id}/media-approval")
+    async def patch_lesson_media_approval(
+        lesson_id: int,
+        approved: bool,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        """Human media (images) approval flag — stored in library_meta.review_gates.media."""
+        lesson = await db.get(StudyLesson, lesson_id)
+        if not lesson:
+            raise HTTPException(404, "Lesson not found")
+        try:
+            meta = json.loads(getattr(lesson, "library_meta_json", None) or "{}")
+        except json.JSONDecodeError:
+            meta = {}
+        if not isinstance(meta, dict):
+            meta = {}
+        gates = meta.get("review_gates") if isinstance(meta.get("review_gates"), dict) else {}
+        gates["media"] = "approved" if approved else "pending"
+        meta["review_gates"] = gates
+        meta["media_approved_by"] = str(getattr(user, "id", "") or "")
+        meta["media_approved_at"] = _now().isoformat()
+        lesson.library_meta_json = json.dumps(meta, ensure_ascii=False)
         await db.commit()
         await db.refresh(lesson)
         return _lesson_out(lesson)
@@ -2991,6 +3239,7 @@ def register(router: APIRouter) -> None:
     register_asset_routes(router)
     register_audio_routes(router)
     register_recorder_routes(router)
+    register_recording_scripts_admin(router)
     register_character_routes(router)
     register_school_routes(router)
 
@@ -3042,6 +3291,13 @@ def _lesson_out(r: StudyLesson) -> dict:
         "curriculum_entry_id": r.curriculum_entry_id,
         "published_at": r.published_at.isoformat() if r.published_at else None,
     }
+
+
+def _media_gate_approved(r: StudyLesson) -> bool:
+    """True when a human set review_gates.media = approved on the lesson."""
+    meta = _parse_library_meta(r)
+    gates = meta.get("review_gates") if isinstance(meta, dict) else None
+    return isinstance(gates, dict) and str(gates.get("media") or "") == "approved"
 
 
 def _parse_library_meta(r: StudyLesson) -> dict:
@@ -3132,15 +3388,58 @@ def _job_out(j: StudyGenerationJob) -> dict:
 def _persist_env_updates(updates: dict[str, str]) -> None:
     if not updates:
         return
-    env_path = Path(__file__).resolve().parents[3] / ".env.study.local"
-    existing: dict[str, str] = {}
-    if env_path.exists():
-        for line in env_path.read_text(encoding="utf-8").splitlines():
-            if "=" in line and not line.strip().startswith("#"):
-                k, _, v = line.partition("=")
-                existing[k.strip()] = v.strip()
-    existing.update(updates)
-    env_path.write_text("\n".join(f"{k}={v}" for k, v in existing.items()) + "\n", encoding="utf-8")
+
+    def _format_line(k: str, v: str) -> str:
+        raw = "" if v is None else str(v)
+        if any(ch in raw for ch in (' ', "#", '"', "'", "=")):
+            return f'{k}="{raw.replace(chr(34), "")}"'
+        return f"{k}={raw}"
+
+    def _upsert_env_file(path: Path, patch: dict[str, str], *, rewrite_all: bool) -> None:
+        if rewrite_all:
+            existing: dict[str, str] = {}
+            if path.exists():
+                for line in path.read_text(encoding="utf-8").splitlines():
+                    if "=" in line and not line.strip().startswith("#"):
+                        k, _, v = line.partition("=")
+                        val = v.strip()
+                        if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
+                            val = val[1:-1]
+                        existing[k.strip()] = val
+            existing.update(patch)
+            path.write_text("\n".join(_format_line(k, v) for k, v in existing.items()) + "\n", encoding="utf-8")
+            return
+
+        # Preserve comments/order in main .env — only upsert matching keys.
+        lines: list[str] = []
+        seen: set[str] = set()
+        if path.exists():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if "=" in line and not line.strip().startswith("#"):
+                    k, _, _ = line.partition("=")
+                    key = k.strip()
+                    if key in patch:
+                        lines.append(_format_line(key, patch[key]))
+                        seen.add(key)
+                        continue
+                lines.append(line)
+        for k, v in patch.items():
+            if k not in seen:
+                lines.append(_format_line(k, v))
+        path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+
+    local_path = Path(__file__).resolve().parents[3] / ".env.study.local"
+    _upsert_env_file(local_path, updates, rewrite_all=True)
+
+    # Mirror ElevenLabs/TTS keys into systemd EnvironmentFile without rewriting unrelated keys.
+    main_path = Path(__file__).resolve().parents[3] / ".env"
+    mirror = {
+        k: v
+        for k, v in updates.items()
+        if k.startswith("STUDY_ELEVENLABS_") or k == "STUDY_TTS_PROVIDER"
+    }
+    if mirror and main_path.exists():
+        _upsert_env_file(main_path, mirror, rewrite_all=False)
 
 
 register_module(

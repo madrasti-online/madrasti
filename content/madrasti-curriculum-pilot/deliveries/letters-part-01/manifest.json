@@ -1,0 +1,37 @@
+{
+  "delivery": "letters-part-01",
+  "lesson_count": 20,
+  "question_count": 100,
+  "recording_count": 117,
+  "original_batches": {
+    "6": 3,
+    "7": 4,
+    "8": 5,
+    "9": 5,
+    "10": 3
+  },
+  "ids": [
+    "MAD-AR-0272",
+    "MAD-AR-0285",
+    "MAD-AR-0296",
+    "MAD-AR-0307",
+    "MAD-AR-0318",
+    "MAD-AR-0329",
+    "MAD-AR-0340",
+    "MAD-AR-0351",
+    "MAD-AR-0362",
+    "MAD-AR-0373",
+    "MAD-AR-0384",
+    "MAD-AR-0395",
+    "MAD-AR-0406",
+    "MAD-AR-0417",
+    "MAD-AR-0428",
+    "MAD-AR-0439",
+    "MAD-AR-0449",
+    "MAD-AR-0459",
+    "MAD-AR-0469",
+    "MAD-AR-0479"
+  ],
+  "remaining_letters_catalog_entries": 20,
+  "validation": "Schema validated with only activity count locally relaxed to 1–20; no live import or independent linguistic approval."
+}

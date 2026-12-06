@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "مدرستي Madrasti",
+    "CFBundleName": "مدرستي Madrasti"
+  },
+  "android": {
+    "app_name": "مدرستي Madrasti"
+  }
+}

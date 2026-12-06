@@ -24,6 +24,8 @@ type AuthState = {
   register: (fullName: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  /** Merge fields into the signed-in user (e.g. avatar_url right after upload). */
+  patchUser: (patch: Partial<UserOut>) => void;
   availableRoles: AppRole[];
 };
 
@@ -159,9 +161,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshUser = useCallback(async () => {
     const u = await authApi.me();
-    setUser(u);
+    setUser((prev) => {
+      // Keep a just-uploaded avatar if /me briefly returns without one.
+      if (prev?.avatar_url && !u.avatar_url) {
+        return { ...u, avatar_url: prev.avatar_url };
+      }
+      return u;
+    });
     const allowed = rolesFromUser(u);
     setRoleState((prev) => (allowed.includes(prev) ? prev : pickDefaultRole(u)));
+  }, []);
+
+  const patchUser = useCallback((patch: Partial<UserOut>) => {
+    setUser((prev) => (prev ? { ...prev, ...patch } : prev));
   }, []);
 
   const teacherKind = teacherKindFromUser(user);
@@ -181,6 +193,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       register,
       logout,
       refreshUser,
+      patchUser,
       availableRoles,
     }),
     [
@@ -195,6 +208,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       register,
       logout,
       refreshUser,
+      patchUser,
       availableRoles,
     ],
   );

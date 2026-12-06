@@ -1,0 +1,120 @@
+[
+  {
+    "file": "C:\\Madrasti\\content\\madrasti-curriculum-pilot\\batches\\batch-001.json",
+    "changed": [],
+    "unchanged": [
+      {
+        "id": "MAD-AR-0023",
+        "layout": "paragraph"
+      },
+      {
+        "id": "MAD-AR-0024",
+        "layout": "paragraph"
+      },
+      {
+        "id": "MAD-AR-0025",
+        "layout": "paragraph"
+      },
+      {
+        "id": "MAD-AR-0026",
+        "layout": "paragraph"
+      },
+      {
+        "id": "MAD-AR-0027",
+        "layout": "paragraph"
+      },
+      {
+        "id": "MAD-AR-0028",
+        "layout": "paragraph"
+      },
+      {
+        "id": "MAD-AR-0029",
+        "layout": "paragraph"
+      },
+      {
+        "id": "MAD-AR-0030",
+        "layout": "paragraph"
+      },
+      {
+        "id": "MAD-AR-0043",
+        "layout": "step_lines"
+      }
+    ]
+  },
+  {
+    "file": "C:\\Madrasti\\content\\madrasti-curriculum-pilot\\batches\\batch-002.json",
+    "changed": [],
+    "unchanged": [
+      {
+        "id": "MAD-AR-0055",
+        "layout": "fact_lines"
+      },
+      {
+        "id": "MAD-AR-0056",
+        "layout": "paragraph"
+      },
+      {
+        "id": "MAD-AR-0068",
+        "layout": "paragraph"
+      },
+      {
+        "id": "MAD-AR-0069",
+        "layout": "paragraph"
+      },
+      {
+        "id": "MAD-AR-0081",
+        "layout": "step_lines"
+      },
+      {
+        "id": "MAD-AR-0082",
+        "layout": "paragraph"
+      },
+      {
+        "id": "MAD-AR-0094",
+        "layout": "step_lines"
+      },
+      {
+        "id": "MAD-AR-0095",
+        "layout": "paragraph"
+      }
+    ]
+  },
+  {
+    "file": "C:\\Madrasti\\content\\madrasti-curriculum-pilot\\batches\\batch-003.json",
+    "changed": [],
+    "unchanged": [
+      {
+        "id": "MAD-AR-0107",
+        "layout": "paragraph"
+      },
+      {
+        "id": "MAD-AR-0108",
+        "layout": "paragraph"
+      },
+      {
+        "id": "MAD-AR-0120",
+        "layout": "paragraph"
+      },
+      {
+        "id": "MAD-AR-0121",
+        "layout": "paragraph"
+      },
+      {
+        "id": "MAD-AR-0133",
+        "layout": "fact_lines"
+      },
+      {
+        "id": "MAD-AR-0134",
+        "layout": "paragraph"
+      },
+      {
+        "id": "MAD-AR-0146",
+        "layout": "paragraph"
+      },
+      {
+        "id": "MAD-AR-0147",
+        "layout": "paragraph"
+      }
+    ]
+  }
+]

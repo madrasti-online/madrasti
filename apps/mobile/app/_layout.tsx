@@ -11,28 +11,21 @@ import {
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { FadeOut } from "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AuthProvider, useAuth } from "../src/auth/AuthContext";
 import { AndroidBackBridge } from "../src/components/AndroidBackBridge";
+import { AppErrorBoundary } from "../src/components/AppErrorBoundary";
 import { BootSplash, splashColors } from "../src/components/BootSplash";
 import { I18nProvider } from "../src/i18n";
 import { getOnboardingDoneCached, loadOnboardingDone, subscribeBootAfterOnboarding } from "../src/onboarding/storage";
-import { colors } from "../src/theme/colors";
+import { KidsThemeProvider } from "../src/theme/KidsThemeContext";
 import { ThemeProvider, useTheme } from "../src/theme/ThemeContext";
 
-// LiveKit WebRTC globals — required before any Room is created (native builds only).
-if (Platform.OS !== "web") {
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    require("@livekit/react-native").registerGlobals();
-  } catch {
-    /* Expo Go / web without native module */
-  }
-}
+/** LiveKit registerGlobals runs lazily in LiveClassRoomNative — never at app boot (native crash risk). */
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   /* already hidden / unavailable in some environments */
@@ -136,14 +129,18 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <ThemeProvider>
-          <I18nProvider>
-            <AuthProvider>
-              <RootNavigator />
-              <AndroidBackBridge />
-            </AuthProvider>
-          </I18nProvider>
-        </ThemeProvider>
+        <AppErrorBoundary>
+          <ThemeProvider>
+            <I18nProvider>
+              <AuthProvider>
+                <KidsThemeProvider>
+                  <RootNavigator />
+                  <AndroidBackBridge />
+                </KidsThemeProvider>
+              </AuthProvider>
+            </I18nProvider>
+          </ThemeProvider>
+        </AppErrorBoundary>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

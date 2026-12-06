@@ -138,3 +138,38 @@ export function categoryTitleStyle(category?: string | null): {
   const t = categoryTitleTheme(category);
   return { background: t.color, color: t.textColor };
 }
+
+/** Map a lesson category string (label or id) onto a LIBRARY_CATEGORIES id. */
+export function resolveLibraryCategoryId(category?: string | null): string | null {
+  const raw = String(category || "").trim();
+  if (!raw) return null;
+  const lower = raw.toLowerCase();
+  for (const c of LIBRARY_CATEGORIES) {
+    if (c.id === lower || c.label === raw) return c.id;
+  }
+  const aliases: Record<string, string> = {
+    "الحروف والتأسيس": "letters",
+    النحو: "grammar",
+    "الصرف والتصريف": "morphology",
+    "الإملاء والكتابة الصحيحة": "spelling",
+    "القراءة وفهم المقروء": "stories",
+    "القصص وتحليل النصوص": "stories",
+    "المفردات والمعاني": "vocabulary",
+    "التعبير الكتابي": "rhetoric",
+    "البلاغة والأساليب": "rhetoric",
+    "التراكيب وبناء الجمل": "rhetoric",
+    "الأدب والشعر والعروض": "rhetoric",
+    writing: "rhetoric",
+    syntax: "rhetoric",
+    literature: "rhetoric",
+    reading: "stories",
+    "الاستماع والنطق والمحادثة": "listening",
+  };
+  if (aliases[raw]) return aliases[raw]!;
+  if (aliases[lower]) return aliases[lower]!;
+  for (const c of LIBRARY_CATEGORIES) {
+    if (raw.includes(c.label) || c.label.includes(raw)) return c.id;
+  }
+  if (BY_ID[lower]) return lower;
+  return null;
+}

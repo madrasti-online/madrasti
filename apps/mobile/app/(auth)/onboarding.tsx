@@ -12,12 +12,11 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAuth } from "../../src/auth/AuthContext";
+import { BrandWordmark } from "../../src/components/BrandWordmark";
 import { splashColors } from "../../src/components/BootSplash";
 import { completeOnboarding, requestBootAfterOnboarding } from "../../src/onboarding/storage";
 import { selfStudyApi } from "../../src/api/selfStudy";
 import { getApiBaseUrl } from "../../src/api/config";
-
-const LOGO = require("../../assets/madrasti-logo.png");
 
 const SLIDES = [
   {
@@ -151,8 +150,36 @@ export default function OnboardingScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: Math.max(insets.top, 12), paddingBottom: Math.max(insets.bottom, 16) }]}>
-      <View style={styles.top}>
-        <Image source={LOGO} style={styles.logo} contentFit="contain" />
+      <View style={styles.topBar}>
+        {!last ? (
+          <Pressable
+            onPress={() => void finish()}
+            hitSlop={10}
+            style={({ pressed }) => [styles.skipHit, pressed && styles.skipHover]}
+            accessibilityRole="button"
+            accessibilityLabel="Skip"
+          >
+            <Text style={styles.skipEn}>Skip</Text>
+          </Pressable>
+        ) : (
+          <View style={styles.skipHit} />
+        )}
+        <View style={styles.brandSlot}>
+          <BrandWordmark align="center" />
+        </View>
+        {!last ? (
+          <Pressable
+            onPress={() => void finish()}
+            hitSlop={10}
+            style={({ pressed }) => [styles.skipHit, styles.skipHitEnd, pressed && styles.skipHover]}
+            accessibilityRole="button"
+            accessibilityLabel="تخطي"
+          >
+            <Text style={styles.skipAr}>تخطي</Text>
+          </Pressable>
+        ) : (
+          <View style={styles.skipHit} />
+        )}
       </View>
 
       <View style={styles.slide}>
@@ -181,46 +208,29 @@ export default function OnboardingScreen() {
                   : "https://madrasti.online";
               void Linking.openURL(`${hub}/self-study/assessment`);
             }}
-            style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed, { marginBottom: 10 }]}
+            style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed, { marginBottom: 10, alignSelf: "stretch" }]}
             accessibilityRole="button"
-            accessibilityLabel="Free placement assessment"
+            accessibilityLabel="Free Assessment اختبار مجاني"
           >
-            <Text style={styles.secondaryEn}>Free Assessment</Text>
-            <Text style={styles.secondaryAr}>اختبار مجاني</Text>
+            <View style={styles.secondaryRow}>
+              <Text style={styles.secondaryEn}>Free Assessment</Text>
+              <Text style={styles.secondarySep}>·</Text>
+              <Text style={styles.secondaryAr}>اختبار مجاني</Text>
+            </View>
           </Pressable>
         ) : null}
-        <View style={styles.actions}>
-          {index > 0 ? (
-            <Pressable
-              onPress={() => go(index - 1)}
-              style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel="Back"
-            >
-              <Text style={styles.secondaryEn}>Back</Text>
-              <Text style={styles.secondaryAr}>رجوع</Text>
-            </Pressable>
-          ) : null}
-          {!last ? (
-            <Pressable
-              onPress={() => void finish()}
-              style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel="Skip"
-            >
-              <Text style={styles.secondaryEn}>Skip</Text>
-              <Text style={styles.secondaryAr}>تخطّي</Text>
-            </Pressable>
-          ) : null}
-          <Pressable
-            onPress={() => (last ? void finish() : go(index + 1))}
-            style={({ pressed }) => [styles.cta, pressed && styles.pressed]}
-            accessibilityRole="button"
-          >
+        <Pressable
+          onPress={() => (last ? void finish() : go(index + 1))}
+          style={({ pressed }) => [styles.cta, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel={last ? "Get started ابدأ الآن" : "Next التالي"}
+        >
+          <View style={styles.ctaRow}>
             <Text style={styles.ctaEn}>{last ? "Get started" : "Next"}</Text>
+            <Text style={styles.ctaSep}>·</Text>
             <Text style={styles.ctaAr}>{last ? "ابدأ الآن" : "التالي"}</Text>
-          </Pressable>
-        </View>
+          </View>
+        </Pressable>
       </View>
     </View>
   );
@@ -232,12 +242,43 @@ const styles = StyleSheet.create({
     backgroundColor: splashColors.background,
     paddingHorizontal: 24,
   },
-  top: {
+  topBar: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "flex-start",
+    justifyContent: "space-between",
+    minHeight: 44,
+    gap: 8,
   },
-  logo: { height: 40, width: 92 },
+  skipHit: {
+    width: 72,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    borderRadius: 12,
+    justifyContent: "center",
+  },
+  skipHitEnd: {
+    alignItems: "flex-end",
+  },
+  brandSlot: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  skipHover: {
+    opacity: 0.45,
+    backgroundColor: "rgba(17,129,143,0.06)",
+  },
+  skipEn: {
+    fontFamily: "PlusJakartaSans_600SemiBold",
+    fontSize: 14,
+    color: splashColors.muted,
+  },
+  skipAr: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: splashColors.muted,
+    writingDirection: "rtl",
+  },
   slide: { flex: 1, alignItems: "center", justifyContent: "center" },
   art: {
     width: 250,
@@ -291,15 +332,13 @@ const styles = StyleSheet.create({
     marginTop: 6,
     maxWidth: 340,
   },
-  footer: { gap: 16, alignItems: "center" },
-  dots: { flexDirection: "row", gap: 8, alignItems: "center" },
+  footer: { gap: 16, alignItems: "stretch", width: "100%" },
+  dots: { flexDirection: "row", gap: 8, alignItems: "center", alignSelf: "center" },
   dot: { width: 8, height: 8, borderRadius: 8, backgroundColor: splashColors.line },
   dotOn: { width: 26, backgroundColor: splashColors.select },
-  actions: { flexDirection: "row", gap: 10, width: "100%", alignItems: "stretch" },
   secondaryBtn: {
-    minWidth: 84,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 10,
     borderRadius: 18,
     borderWidth: 1.5,
     borderColor: splashColors.line,
@@ -307,31 +346,53 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "#FFFFFF",
   },
+  secondaryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
   secondaryEn: { fontWeight: "800", fontSize: 14, color: splashColors.navy },
+  secondarySep: {
+    fontWeight: "700",
+    fontSize: 14,
+    color: splashColors.navy,
+    opacity: 0.45,
+  },
   secondaryAr: {
     fontWeight: "700",
-    fontSize: 13,
+    fontSize: 14,
     color: splashColors.teal,
     writingDirection: "rtl",
-    marginTop: 1,
   },
   cta: {
-    flex: 1,
+    alignSelf: "stretch",
+    width: "100%",
     minHeight: 54,
-    paddingVertical: 8,
+    paddingVertical: 10,
     borderRadius: 18,
     backgroundColor: splashColors.select,
     alignItems: "center",
     justifyContent: "center",
   },
+  ctaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
   ctaEn: { fontWeight: "800", fontSize: 16, color: splashColors.onSelect },
+  ctaSep: {
+    fontWeight: "700",
+    fontSize: 16,
+    color: splashColors.onSelect,
+    opacity: 0.55,
+  },
   ctaAr: {
     fontWeight: "700",
-    fontSize: 13,
+    fontSize: 16,
     color: splashColors.onSelect,
-    opacity: 0.92,
     writingDirection: "rtl",
-    marginTop: 1,
   },
   pressed: { transform: [{ scale: 0.98 }] },
 });

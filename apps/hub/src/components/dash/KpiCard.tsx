@@ -238,14 +238,15 @@ export function KpiCard({
         }`}
         aria-hidden
       />
-      <div className={`relative flex items-center justify-between gap-2 ${compact ? "mb-1" : ""}`}>
+      {/* Line 1: icon + currency. Line 2: amount. Then label. */}
+      <div className={`relative flex items-center justify-between gap-1.5 ${compact ? "mb-1" : ""}`}>
         <div className="flex min-w-0 items-center gap-1.5">
           <div
             className={`grid shrink-0 place-items-center rounded-xl ${t.iconWrap} ${
-              compact ? "h-7 w-7" : "h-10 w-10"
+              compact ? "h-7 w-7" : "h-9 w-9"
             }`}
           >
-            <IconNode icon={icon || meta.icon} className={`${compact ? "h-3.5 w-3.5" : "h-5 w-5"} ${t.icon}`} />
+            <IconNode icon={icon || meta.icon} className={`${compact ? "h-3.5 w-3.5" : "h-4 w-4"} ${t.icon}`} />
           </div>
           {cur ? (
             <span
@@ -258,27 +259,35 @@ export function KpiCard({
           ) : null}
         </div>
         {trend ? (
-          <span className={`inline-flex items-center gap-1 font-semibold ${t.accent} ${compact ? "text-[10px]" : "text-[11px]"}`}>
+          <span className={`inline-flex shrink-0 items-center gap-1 font-semibold ${t.accent} ${compact ? "text-[10px]" : "text-[11px]"}`}>
             <TrendingUp className="h-3 w-3" />
             {trend}
           </span>
         ) : null}
       </div>
+      <AnimatedValue
+        value={displayAmount}
+        className={`relative mt-1.5 block truncate font-extrabold tracking-tight tabular-nums text-foreground ${
+          compact
+            ? displayAmount.replace(/\s/g, "").length >= 8
+              ? "text-sm"
+              : "text-base"
+            : displayAmount.replace(/\s/g, "").length >= 10
+              ? "text-lg"
+              : displayAmount.replace(/\s/g, "").length >= 8
+                ? "text-xl"
+                : "text-2xl"
+        }`}
+      />
       <div
         className={`relative font-semibold uppercase tracking-wide text-muted-foreground ${
-          compact ? "mt-1.5 text-[10px] leading-tight" : "mt-3 text-xs"
+          compact ? "mt-1 text-[10px] leading-tight" : "mt-1.5 text-xs"
         }`}
       >
         {label}
       </div>
-      <AnimatedValue
-        value={displayAmount}
-        className={`relative mt-0.5 block font-extrabold tracking-tight tabular-nums text-foreground ${
-          compact ? "text-lg leading-tight" : "text-2xl md:text-3xl"
-        }`}
-      />
       {hint ? (
-        <div className={`relative text-muted-foreground ${compact ? "mt-1 text-[10px] leading-snug line-clamp-2" : "mt-2 text-xs"}`}>
+        <div className={`relative text-muted-foreground ${compact ? "mt-1 text-[10px] leading-snug line-clamp-2" : "mt-1.5 text-xs"}`}>
           {hint}
         </div>
       ) : null}

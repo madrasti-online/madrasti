@@ -1,0 +1,2314 @@
+[
+  {
+    "id": "MAD-AR-0101",
+    "title_ar": "المدود المسموعة — استماع وفهم",
+    "category_id": "listening",
+    "unit_ar": "المدود المسموعة",
+    "level_id": "L1",
+    "skill_id": "SK-LISTENING-35acbc9186e7",
+    "age_min": 4,
+    "age_max": 6,
+    "objectives_ar": [
+      "يستخرج أو يميز العنصر المسموع من تسجيل بشري معتمد في موضوع المدود المسموعة."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "easy",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "المدود المسموعة"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 12,
+        "section": "الاستماع",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "PS2019",
+        "pdf_page": 13,
+        "section": "المحادثة",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 7,
+        "section": "الفهم الشفوي",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 21,
+        "section": "النص المسموع",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0102",
+    "title_ar": "تقييم القراءة المبكرة — تقييم مركب",
+    "category_id": "assessment",
+    "unit_ar": "تقييم القراءة المبكرة",
+    "level_id": "L2",
+    "skill_id": "SK-ASSESSMENT-035fc2c0952d",
+    "age_min": 6,
+    "age_max": 8,
+    "objectives_ar": [
+      "يطبق مجموعة المهارات الموثقة في بنود جديدة دون عرض الحلول قبل التسليم في موضوع تقييم القراءة المبكرة."
+    ],
+    "template_hints": [
+      "assessment"
+    ],
+    "difficulty": "easy",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "تقييم القراءة المبكرة"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 6,
+        "section": "التقويم",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0103",
+    "title_ar": "الجيم: التدريب على الكتابة والموضع",
+    "category_id": "letters",
+    "unit_ar": "الحروف المفردة",
+    "level_id": "L1",
+    "skill_id": "SK-LETTERS-044efbbcbd93",
+    "age_min": 4,
+    "age_max": 6,
+    "objectives_ar": [
+      "يرسم حرف الجيم (ج) ويحدده في مواضع مناسبة للكلمة، مع سماع نموذج اسمه وصوته حين ينطبق ذلك."
+    ],
+    "template_hints": [
+      "tracing",
+      "multiple_choice"
+    ],
+    "difficulty": "easy",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "الحروف المفردة"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 14,
+        "section": "القراءة والحروف",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 7,
+        "section": "تمييز الحروف",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 8,
+        "section": "الخط والنسخ",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0104",
+    "title_ar": "جمع المؤنث السالم — تحديد الوظيفة",
+    "category_id": "grammar",
+    "unit_ar": "جمع المؤنث السالم",
+    "level_id": "L3",
+    "skill_id": "SK-GRAMMAR-1218f4cc2745",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "يحدد المفهوم أو الوظيفة النحوية في جمل ذات سياق واضح في موضوع جمع المؤنث السالم."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "جمع المؤنث السالم"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 16,
+        "section": "الأنماط اللغوية",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 13,
+        "section": "القواعد",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 19,
+        "section": "القواعد",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0105",
+    "title_ar": "التصريف مع ضمائر المخاطب — تمييز الصيغة",
+    "category_id": "morphology",
+    "unit_ar": "التصريف مع ضمائر المخاطب",
+    "level_id": "L4",
+    "skill_id": "SK-MORPHOLOGY-676311d0bb12",
+    "age_min": 10,
+    "age_max": 12,
+    "objectives_ar": [
+      "يميز الصيغة الصرفية المستهدفة في أمثلة واضحة في موضوع التصريف مع ضمائر المخاطب."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "التصريف مع ضمائر المخاطب"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 16,
+        "section": "الأنماط اللغوية",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 13,
+        "section": "صيغ الفعل",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 19,
+        "section": "القواعد",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0106",
+    "title_ar": "الشدة والتنوين — اختيار الرسم الصحيح",
+    "category_id": "spelling",
+    "unit_ar": "الشدة والتنوين",
+    "level_id": "L3",
+    "skill_id": "SK-SPELLING-9262b761f86d",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "يميز الرسم الإملائي الصحيح بين بدائل في موضوع الشدة والتنوين."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "الشدة والتنوين"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 15,
+        "section": "الكتابة والإملاء",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 10,
+        "section": "الإملاء",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "قواعد اللغة",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0107",
+    "title_ar": "قراءة نص وصفي عن الطبيعة — فهم مباشر",
+    "category_id": "reading",
+    "unit_ar": "قراءة نص وصفي عن الطبيعة",
+    "level_id": "L3",
+    "skill_id": "SK-READING-9909a2a70795",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "يستخرج معلومات صريحة من نص أصلي مناسب للمستوى في موضوع قراءة نص وصفي عن الطبيعة."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "قراءة نص وصفي عن الطبيعة"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 14,
+        "section": "القراءة",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 19,
+        "section": "فهم النص",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "تحليل النص",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0108",
+    "title_ar": "قصة: صديق جديد — قصة وفهم",
+    "category_id": "stories",
+    "unit_ar": "قصة: صديق جديد",
+    "level_id": "L2",
+    "skill_id": "SK-STORIES-aa9a5b23c957",
+    "age_min": 6,
+    "age_max": 8,
+    "objectives_ar": [
+      "يقرأ قصة أصلية ويجيب عن أسئلة الشخصيات والمكان والأحداث في موضوع قصة: صديق جديد."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "easy",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "قصة: صديق جديد"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 14,
+        "section": "القراءة والقصص",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 9,
+        "section": "تسلسل الأحداث",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 22,
+        "section": "عناصر السرد",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0109",
+    "title_ar": "الحيوانات — تمييز المعنى",
+    "category_id": "vocabulary",
+    "unit_ar": "الحيوانات",
+    "level_id": "L1",
+    "skill_id": "SK-VOCABULARY-8058d2613d4c",
+    "age_min": 4,
+    "age_max": 6,
+    "objectives_ar": [
+      "يحدد معنى المفردة في سياق مناسب في موضوع الحيوانات."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "easy",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "الحيوانات"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 14,
+        "section": "القراءة والمفردات",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 9,
+        "section": "إثراء المفردات",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "الحقول المعجمية",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0110",
+    "title_ar": "جملة إثبات وجملة نفي — اختيار التركيب",
+    "category_id": "syntax",
+    "unit_ar": "جملة إثبات وجملة نفي",
+    "level_id": "L2",
+    "skill_id": "SK-SYNTAX-662c0fad955a",
+    "age_min": 6,
+    "age_max": 8,
+    "objectives_ar": [
+      "يميز التركيب الملائم للمعنى المحدد في موضوع جملة إثبات وجملة نفي."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "easy",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "جملة إثبات وجملة نفي"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 16,
+        "section": "الأنماط اللغوية",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 8,
+        "section": "ترتيب الجملة",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "أساليب الجملة",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0111",
+    "title_ar": "كتابة وصف مكان — تخطيط وتنظيم",
+    "category_id": "writing",
+    "unit_ar": "كتابة وصف مكان",
+    "level_id": "L3",
+    "skill_id": "SK-WRITING-b7b2cacadf2f",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "ينظم الأفكار أو العناصر اللازمة للنمط الكتابي في موضوع كتابة وصف مكان."
+    ],
+    "template_hints": [
+      "sentence_order"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "كتابة وصف مكان"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 15,
+        "section": "الكتابة والتعبير",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 10,
+        "section": "التعبير الكتابي",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "المقالة",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0112",
+    "title_ar": "الاستعارة التصريحية — اكتشاف الأسلوب",
+    "category_id": "rhetoric",
+    "unit_ar": "الاستعارة التصريحية",
+    "level_id": "L5",
+    "skill_id": "SK-RHETORIC-2f9f08deba4f",
+    "age_min": 12,
+    "age_max": 15,
+    "objectives_ar": [
+      "يميز الصورة أو الأسلوب البلاغي في مثال واضح في موضوع الاستعارة التصريحية."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "الاستعارة التصريحية"
+    ],
+    "source_context": [
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "علم البلاغة",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0113",
+    "title_ar": "الأدب العربي القديم: خصائص مختارة — تمييز السمات",
+    "category_id": "literature",
+    "unit_ar": "الأدب العربي القديم: خصائص مختارة",
+    "level_id": "L6",
+    "skill_id": "SK-LITERATURE-b2ccc6bef727",
+    "age_min": 15,
+    "age_max": null,
+    "objectives_ar": [
+      "يحدد سمة أدبية أو عروضية مستهدفة في مثال موثق أو أصلي في موضوع الأدب العربي القديم: خصائص مختارة."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "hard",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "الأدب العربي القديم: خصائص مختارة"
+    ],
+    "source_context": [
+      {
+        "source_id": "LB2026",
+        "pdf_page": 28,
+        "section": "محاور الأدب",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 31,
+        "section": "الأدب المهجري",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 36,
+        "section": "الأدب الحديث",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "PS2019",
+        "pdf_page": 8,
+        "section": "الأدب والعروض ضمن المهارات",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0114",
+    "title_ar": "ربط المفردة المسموعة بالصورة — استماع وفهم",
+    "category_id": "listening",
+    "unit_ar": "ربط المفردة المسموعة بالصورة",
+    "level_id": "L1",
+    "skill_id": "SK-LISTENING-e3ea27e43ad2",
+    "age_min": 4,
+    "age_max": 6,
+    "objectives_ar": [
+      "يستخرج أو يميز العنصر المسموع من تسجيل بشري معتمد في موضوع ربط المفردة المسموعة بالصورة."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "easy",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "ربط المفردة المسموعة بالصورة"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 12,
+        "section": "الاستماع",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "PS2019",
+        "pdf_page": 13,
+        "section": "المحادثة",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 7,
+        "section": "الفهم الشفوي",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 21,
+        "section": "النص المسموع",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0115",
+    "title_ar": "تقييم تكوين الجملة — تقييم مركب",
+    "category_id": "assessment",
+    "unit_ar": "تقييم تكوين الجملة",
+    "level_id": "L2",
+    "skill_id": "SK-ASSESSMENT-1a0df3041089",
+    "age_min": 6,
+    "age_max": 8,
+    "objectives_ar": [
+      "يطبق مجموعة المهارات الموثقة في بنود جديدة دون عرض الحلول قبل التسليم في موضوع تقييم تكوين الجملة."
+    ],
+    "template_hints": [
+      "assessment"
+    ],
+    "difficulty": "easy",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "تقييم تكوين الجملة"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 6,
+        "section": "التقويم",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0116",
+    "title_ar": "الحاء: التدريب على الكتابة والموضع",
+    "category_id": "letters",
+    "unit_ar": "الحروف المفردة",
+    "level_id": "L1",
+    "skill_id": "SK-LETTERS-044efbbcbd93",
+    "age_min": 4,
+    "age_max": 6,
+    "objectives_ar": [
+      "يرسم حرف الحاء (ح) ويحدده في مواضع مناسبة للكلمة، مع سماع نموذج اسمه وصوته حين ينطبق ذلك."
+    ],
+    "template_hints": [
+      "tracing",
+      "multiple_choice"
+    ],
+    "difficulty": "easy",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "الحروف المفردة"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 14,
+        "section": "القراءة والحروف",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 7,
+        "section": "تمييز الحروف",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 8,
+        "section": "الخط والنسخ",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0117",
+    "title_ar": "جمع التكسير — تحديد الوظيفة",
+    "category_id": "grammar",
+    "unit_ar": "جمع التكسير",
+    "level_id": "L3",
+    "skill_id": "SK-GRAMMAR-c8b3e9ff6c9c",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "يحدد المفهوم أو الوظيفة النحوية في جمل ذات سياق واضح في موضوع جمع التكسير."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "جمع التكسير"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 16,
+        "section": "الأنماط اللغوية",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 13,
+        "section": "القواعد",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 19,
+        "section": "القواعد",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0118",
+    "title_ar": "التصريف مع ضمائر الغائب — تمييز الصيغة",
+    "category_id": "morphology",
+    "unit_ar": "التصريف مع ضمائر الغائب",
+    "level_id": "L4",
+    "skill_id": "SK-MORPHOLOGY-bcc611de4dbf",
+    "age_min": 10,
+    "age_max": 12,
+    "objectives_ar": [
+      "يميز الصيغة الصرفية المستهدفة في أمثلة واضحة في موضوع التصريف مع ضمائر الغائب."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "التصريف مع ضمائر الغائب"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 16,
+        "section": "الأنماط اللغوية",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 13,
+        "section": "صيغ الفعل",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 19,
+        "section": "القواعد",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0119",
+    "title_ar": "النون والتنوين — اختيار الرسم الصحيح",
+    "category_id": "spelling",
+    "unit_ar": "النون والتنوين",
+    "level_id": "L3",
+    "skill_id": "SK-SPELLING-f51e20fc964e",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "يميز الرسم الإملائي الصحيح بين بدائل في موضوع النون والتنوين."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "النون والتنوين"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 15,
+        "section": "الكتابة والإملاء",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 10,
+        "section": "الإملاء",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "قواعد اللغة",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0120",
+    "title_ar": "قراءة نص معلوماتي عن النبات — فهم مباشر",
+    "category_id": "reading",
+    "unit_ar": "قراءة نص معلوماتي عن النبات",
+    "level_id": "L3",
+    "skill_id": "SK-READING-1ee62cc4627f",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "يستخرج معلومات صريحة من نص أصلي مناسب للمستوى في موضوع قراءة نص معلوماتي عن النبات."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "قراءة نص معلوماتي عن النبات"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 14,
+        "section": "القراءة",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 19,
+        "section": "فهم النص",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "تحليل النص",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0121",
+    "title_ar": "قصة: الطائر الصغير — قصة وفهم",
+    "category_id": "stories",
+    "unit_ar": "قصة: الطائر الصغير",
+    "level_id": "L2",
+    "skill_id": "SK-STORIES-3f8fae2d0f4f",
+    "age_min": 6,
+    "age_max": 8,
+    "objectives_ar": [
+      "يقرأ قصة أصلية ويجيب عن أسئلة الشخصيات والمكان والأحداث في موضوع قصة: الطائر الصغير."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "easy",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "قصة: الطائر الصغير"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 14,
+        "section": "القراءة والقصص",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 9,
+        "section": "تسلسل الأحداث",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 22,
+        "section": "عناصر السرد",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0122",
+    "title_ar": "الفواكه والخضار — تمييز المعنى",
+    "category_id": "vocabulary",
+    "unit_ar": "الفواكه والخضار",
+    "level_id": "L1",
+    "skill_id": "SK-VOCABULARY-29d2102c4c76",
+    "age_min": 4,
+    "age_max": 6,
+    "objectives_ar": [
+      "يحدد معنى المفردة في سياق مناسب في موضوع الفواكه والخضار."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "easy",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "الفواكه والخضار"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 14,
+        "section": "القراءة والمفردات",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 9,
+        "section": "إثراء المفردات",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "الحقول المعجمية",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0123",
+    "title_ar": "السؤال والجواب — اختيار التركيب",
+    "category_id": "syntax",
+    "unit_ar": "السؤال والجواب",
+    "level_id": "L3",
+    "skill_id": "SK-SYNTAX-264218277a10",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "يميز التركيب الملائم للمعنى المحدد في موضوع السؤال والجواب."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "السؤال والجواب"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 16,
+        "section": "الأنماط اللغوية",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 8,
+        "section": "ترتيب الجملة",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "أساليب الجملة",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0124",
+    "title_ar": "سرد حدث بالتسلسل — تخطيط وتنظيم",
+    "category_id": "writing",
+    "unit_ar": "سرد حدث بالتسلسل",
+    "level_id": "L3",
+    "skill_id": "SK-WRITING-3e624916998b",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "ينظم الأفكار أو العناصر اللازمة للنمط الكتابي في موضوع سرد حدث بالتسلسل."
+    ],
+    "template_hints": [
+      "sentence_order"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "سرد حدث بالتسلسل"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 15,
+        "section": "الكتابة والتعبير",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 10,
+        "section": "التعبير الكتابي",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "المقالة",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0125",
+    "title_ar": "الاستعارة المكنية — اكتشاف الأسلوب",
+    "category_id": "rhetoric",
+    "unit_ar": "الاستعارة المكنية",
+    "level_id": "L5",
+    "skill_id": "SK-RHETORIC-b78485148630",
+    "age_min": 12,
+    "age_max": 15,
+    "objectives_ar": [
+      "يميز الصورة أو الأسلوب البلاغي في مثال واضح في موضوع الاستعارة المكنية."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "الاستعارة المكنية"
+    ],
+    "source_context": [
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "علم البلاغة",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0126",
+    "title_ar": "الأدب الأندلسي: موضوعات مختارة — تمييز السمات",
+    "category_id": "literature",
+    "unit_ar": "الأدب الأندلسي: موضوعات مختارة",
+    "level_id": "L6",
+    "skill_id": "SK-LITERATURE-40844530f734",
+    "age_min": 15,
+    "age_max": null,
+    "objectives_ar": [
+      "يحدد سمة أدبية أو عروضية مستهدفة في مثال موثق أو أصلي في موضوع الأدب الأندلسي: موضوعات مختارة."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "hard",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "الأدب الأندلسي: موضوعات مختارة"
+    ],
+    "source_context": [
+      {
+        "source_id": "LB2026",
+        "pdf_page": 28,
+        "section": "محاور الأدب",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 31,
+        "section": "الأدب المهجري",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 36,
+        "section": "الأدب الحديث",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "PS2019",
+        "pdf_page": 8,
+        "section": "الأدب والعروض ضمن المهارات",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0127",
+    "title_ar": "الاستماع إلى تعليمات بسيطة — استماع وفهم",
+    "category_id": "listening",
+    "unit_ar": "الاستماع إلى تعليمات بسيطة",
+    "level_id": "L2",
+    "skill_id": "SK-LISTENING-9aeaa2806df4",
+    "age_min": 6,
+    "age_max": 8,
+    "objectives_ar": [
+      "يستخرج أو يميز العنصر المسموع من تسجيل بشري معتمد في موضوع الاستماع إلى تعليمات بسيطة."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "easy",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "الاستماع إلى تعليمات بسيطة"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 12,
+        "section": "الاستماع",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "PS2019",
+        "pdf_page": 13,
+        "section": "المحادثة",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 7,
+        "section": "الفهم الشفوي",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 21,
+        "section": "النص المسموع",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0128",
+    "title_ar": "تقييم الاستماع الأساسي — تقييم مركب",
+    "category_id": "assessment",
+    "unit_ar": "تقييم الاستماع الأساسي",
+    "level_id": "L2",
+    "skill_id": "SK-ASSESSMENT-d6f10837f40f",
+    "age_min": 6,
+    "age_max": 8,
+    "objectives_ar": [
+      "يطبق مجموعة المهارات الموثقة في بنود جديدة دون عرض الحلول قبل التسليم في موضوع تقييم الاستماع الأساسي."
+    ],
+    "template_hints": [
+      "assessment"
+    ],
+    "difficulty": "easy",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "تقييم الاستماع الأساسي"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 6,
+        "section": "التقويم",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0129",
+    "title_ar": "الخاء: التدريب على الكتابة والموضع",
+    "category_id": "letters",
+    "unit_ar": "الحروف المفردة",
+    "level_id": "L1",
+    "skill_id": "SK-LETTERS-044efbbcbd93",
+    "age_min": 4,
+    "age_max": 6,
+    "objectives_ar": [
+      "يرسم حرف الخاء (خ) ويحدده في مواضع مناسبة للكلمة، مع سماع نموذج اسمه وصوته حين ينطبق ذلك."
+    ],
+    "template_hints": [
+      "tracing",
+      "multiple_choice"
+    ],
+    "difficulty": "easy",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "الحروف المفردة"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 14,
+        "section": "القراءة والحروف",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 7,
+        "section": "تمييز الحروف",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 8,
+        "section": "الخط والنسخ",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0130",
+    "title_ar": "النكرة والمعرفة — تحديد الوظيفة",
+    "category_id": "grammar",
+    "unit_ar": "النكرة والمعرفة",
+    "level_id": "L3",
+    "skill_id": "SK-GRAMMAR-ab9812c0f744",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "يحدد المفهوم أو الوظيفة النحوية في جمل ذات سياق واضح في موضوع النكرة والمعرفة."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "النكرة والمعرفة"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 16,
+        "section": "الأنماط اللغوية",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 13,
+        "section": "القواعد",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 19,
+        "section": "القواعد",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0131",
+    "title_ar": "الجذر والاشتقاق — تمييز الصيغة",
+    "category_id": "morphology",
+    "unit_ar": "الجذر والاشتقاق",
+    "level_id": "L4",
+    "skill_id": "SK-MORPHOLOGY-d281483d717f",
+    "age_min": 10,
+    "age_max": 12,
+    "objectives_ar": [
+      "يميز الصيغة الصرفية المستهدفة في أمثلة واضحة في موضوع الجذر والاشتقاق."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "الجذر والاشتقاق"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 16,
+        "section": "الأنماط اللغوية",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 13,
+        "section": "صيغ الفعل",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 19,
+        "section": "القواعد",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0132",
+    "title_ar": "النقطة والفاصلة — اختيار الرسم الصحيح",
+    "category_id": "spelling",
+    "unit_ar": "النقطة والفاصلة",
+    "level_id": "L3",
+    "skill_id": "SK-SPELLING-dd08194c850d",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "يميز الرسم الإملائي الصحيح بين بدائل في موضوع النقطة والفاصلة."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "النقطة والفاصلة"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 15,
+        "section": "الكتابة والإملاء",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 10,
+        "section": "الإملاء",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "قواعد اللغة",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0133",
+    "title_ar": "قراءة جدول مواعيد — فهم مباشر",
+    "category_id": "reading",
+    "unit_ar": "قراءة جدول مواعيد",
+    "level_id": "L3",
+    "skill_id": "SK-READING-8fcf40b91c60",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "يستخرج معلومات صريحة من نص أصلي مناسب للمستوى في موضوع قراءة جدول مواعيد."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "قراءة جدول مواعيد"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 14,
+        "section": "القراءة",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 19,
+        "section": "فهم النص",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "تحليل النص",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0134",
+    "title_ar": "قصة: بذرة في النافذة — قصة وفهم",
+    "category_id": "stories",
+    "unit_ar": "قصة: بذرة في النافذة",
+    "level_id": "L3",
+    "skill_id": "SK-STORIES-b4010e8f99ce",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "يقرأ قصة أصلية ويجيب عن أسئلة الشخصيات والمكان والأحداث في موضوع قصة: بذرة في النافذة."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "قصة: بذرة في النافذة"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 14,
+        "section": "القراءة والقصص",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 9,
+        "section": "تسلسل الأحداث",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 22,
+        "section": "عناصر السرد",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0135",
+    "title_ar": "أدوات البيت — تمييز المعنى",
+    "category_id": "vocabulary",
+    "unit_ar": "أدوات البيت",
+    "level_id": "L2",
+    "skill_id": "SK-VOCABULARY-90e8851a3813",
+    "age_min": 6,
+    "age_max": 8,
+    "objectives_ar": [
+      "يحدد معنى المفردة في سياق مناسب في موضوع أدوات البيت."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "easy",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "أدوات البيت"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 14,
+        "section": "القراءة والمفردات",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 9,
+        "section": "إثراء المفردات",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "الحقول المعجمية",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0136",
+    "title_ar": "أدوات الاستفهام — اختيار التركيب",
+    "category_id": "syntax",
+    "unit_ar": "أدوات الاستفهام",
+    "level_id": "L3",
+    "skill_id": "SK-SYNTAX-bfc16c2ae768",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "يميز التركيب الملائم للمعنى المحدد في موضوع أدوات الاستفهام."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "أدوات الاستفهام"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 16,
+        "section": "الأنماط اللغوية",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 8,
+        "section": "ترتيب الجملة",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "أساليب الجملة",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0137",
+    "title_ar": "كتابة حوار قصير — تخطيط وتنظيم",
+    "category_id": "writing",
+    "unit_ar": "كتابة حوار قصير",
+    "level_id": "L3",
+    "skill_id": "SK-WRITING-0a183514e9e0",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "ينظم الأفكار أو العناصر اللازمة للنمط الكتابي في موضوع كتابة حوار قصير."
+    ],
+    "template_hints": [
+      "sentence_order"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "كتابة حوار قصير"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 15,
+        "section": "الكتابة والتعبير",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 10,
+        "section": "التعبير الكتابي",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "المقالة",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0138",
+    "title_ar": "الكناية — اكتشاف الأسلوب",
+    "category_id": "rhetoric",
+    "unit_ar": "الكناية",
+    "level_id": "L5",
+    "skill_id": "SK-RHETORIC-4093472c800d",
+    "age_min": 12,
+    "age_max": 15,
+    "objectives_ar": [
+      "يميز الصورة أو الأسلوب البلاغي في مثال واضح في موضوع الكناية."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "الكناية"
+    ],
+    "source_context": [
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "علم البلاغة",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0139",
+    "title_ar": "أدب النهضة والإصلاح — تمييز السمات",
+    "category_id": "literature",
+    "unit_ar": "أدب النهضة والإصلاح",
+    "level_id": "L6",
+    "skill_id": "SK-LITERATURE-4c8c98239797",
+    "age_min": 15,
+    "age_max": null,
+    "objectives_ar": [
+      "يحدد سمة أدبية أو عروضية مستهدفة في مثال موثق أو أصلي في موضوع أدب النهضة والإصلاح."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "hard",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "أدب النهضة والإصلاح"
+    ],
+    "source_context": [
+      {
+        "source_id": "LB2026",
+        "pdf_page": 28,
+        "section": "محاور الأدب",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 31,
+        "section": "الأدب المهجري",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 36,
+        "section": "الأدب الحديث",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "PS2019",
+        "pdf_page": 8,
+        "section": "الأدب والعروض ضمن المهارات",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0140",
+    "title_ar": "استماع إلى وصف شخص — استماع وفهم",
+    "category_id": "listening",
+    "unit_ar": "استماع إلى وصف شخص",
+    "level_id": "L2",
+    "skill_id": "SK-LISTENING-7cc73a92db28",
+    "age_min": 6,
+    "age_max": 8,
+    "objectives_ar": [
+      "يستخرج أو يميز العنصر المسموع من تسجيل بشري معتمد في موضوع استماع إلى وصف شخص."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "easy",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "استماع إلى وصف شخص"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 12,
+        "section": "الاستماع",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "PS2019",
+        "pdf_page": 13,
+        "section": "المحادثة",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 7,
+        "section": "الفهم الشفوي",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 21,
+        "section": "النص المسموع",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0141",
+    "title_ar": "تقييم الإملاء الأساسي — تقييم مركب",
+    "category_id": "assessment",
+    "unit_ar": "تقييم الإملاء الأساسي",
+    "level_id": "L3",
+    "skill_id": "SK-ASSESSMENT-ef36ec125c19",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "يطبق مجموعة المهارات الموثقة في بنود جديدة دون عرض الحلول قبل التسليم في موضوع تقييم الإملاء الأساسي."
+    ],
+    "template_hints": [
+      "assessment"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "تقييم الإملاء الأساسي"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 6,
+        "section": "التقويم",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0142",
+    "title_ar": "الدال: التدريب على الكتابة والموضع",
+    "category_id": "letters",
+    "unit_ar": "الحروف المفردة",
+    "level_id": "L1",
+    "skill_id": "SK-LETTERS-044efbbcbd93",
+    "age_min": 4,
+    "age_max": 6,
+    "objectives_ar": [
+      "يرسم حرف الدال (د) ويحدده في مواضع مناسبة للكلمة، مع سماع نموذج اسمه وصوته حين ينطبق ذلك."
+    ],
+    "template_hints": [
+      "tracing",
+      "multiple_choice"
+    ],
+    "difficulty": "easy",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "الحروف المفردة"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 14,
+        "section": "القراءة والحروف",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 7,
+        "section": "تمييز الحروف",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 8,
+        "section": "الخط والنسخ",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0143",
+    "title_ar": "ضمائر المتكلم — تحديد الوظيفة",
+    "category_id": "grammar",
+    "unit_ar": "ضمائر المتكلم",
+    "level_id": "L3",
+    "skill_id": "SK-GRAMMAR-f74caa032564",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "يحدد المفهوم أو الوظيفة النحوية في جمل ذات سياق واضح في موضوع ضمائر المتكلم."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "ضمائر المتكلم"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 16,
+        "section": "الأنماط اللغوية",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 13,
+        "section": "القواعد",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 19,
+        "section": "القواعد",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0144",
+    "title_ar": "الميزان الصرفي — تمييز الصيغة",
+    "category_id": "morphology",
+    "unit_ar": "الميزان الصرفي",
+    "level_id": "L4",
+    "skill_id": "SK-MORPHOLOGY-b5d22868b3d8",
+    "age_min": 10,
+    "age_max": 12,
+    "objectives_ar": [
+      "يميز الصيغة الصرفية المستهدفة في أمثلة واضحة في موضوع الميزان الصرفي."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "الميزان الصرفي"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 16,
+        "section": "الأنماط اللغوية",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 13,
+        "section": "صيغ الفعل",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 19,
+        "section": "القواعد",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0145",
+    "title_ar": "علامة الاستفهام والتعجب — اختيار الرسم الصحيح",
+    "category_id": "spelling",
+    "unit_ar": "علامة الاستفهام والتعجب",
+    "level_id": "L3",
+    "skill_id": "SK-SPELLING-8fbbea6fc1e8",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "يميز الرسم الإملائي الصحيح بين بدائل في موضوع علامة الاستفهام والتعجب."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "علامة الاستفهام والتعجب"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 15,
+        "section": "الكتابة والإملاء",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 10,
+        "section": "الإملاء",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "قواعد اللغة",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0146",
+    "title_ar": "قراءة نص عن الصحة — فهم مباشر",
+    "category_id": "reading",
+    "unit_ar": "قراءة نص عن الصحة",
+    "level_id": "L3",
+    "skill_id": "SK-READING-c5ae4dae5a07",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "يستخرج معلومات صريحة من نص أصلي مناسب للمستوى في موضوع قراءة نص عن الصحة."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "قراءة نص عن الصحة"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 14,
+        "section": "القراءة",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 19,
+        "section": "فهم النص",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "تحليل النص",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0147",
+    "title_ar": "قصة: رحلة بالحافلة — قصة وفهم",
+    "category_id": "stories",
+    "unit_ar": "قصة: رحلة بالحافلة",
+    "level_id": "L3",
+    "skill_id": "SK-STORIES-57ed7d4eabe7",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "يقرأ قصة أصلية ويجيب عن أسئلة الشخصيات والمكان والأحداث في موضوع قصة: رحلة بالحافلة."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "قصة: رحلة بالحافلة"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 14,
+        "section": "القراءة والقصص",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 9,
+        "section": "تسلسل الأحداث",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 22,
+        "section": "عناصر السرد",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0148",
+    "title_ar": "الملابس والفصول — تمييز المعنى",
+    "category_id": "vocabulary",
+    "unit_ar": "الملابس والفصول",
+    "level_id": "L2",
+    "skill_id": "SK-VOCABULARY-41b676a8cda6",
+    "age_min": 6,
+    "age_max": 8,
+    "objectives_ar": [
+      "يحدد معنى المفردة في سياق مناسب في موضوع الملابس والفصول."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "easy",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "الملابس والفصول"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 14,
+        "section": "القراءة والمفردات",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 9,
+        "section": "إثراء المفردات",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "الحقول المعجمية",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0149",
+    "title_ar": "الربط بالواو والفاء وثم — اختيار التركيب",
+    "category_id": "syntax",
+    "unit_ar": "الربط بالواو والفاء وثم",
+    "level_id": "L3",
+    "skill_id": "SK-SYNTAX-9e22d977c9d1",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "يميز التركيب الملائم للمعنى المحدد في موضوع الربط بالواو والفاء وثم."
+    ],
+    "template_hints": [
+      "multiple_choice"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "الربط بالواو والفاء وثم"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 16,
+        "section": "الأنماط اللغوية",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 8,
+        "section": "ترتيب الجملة",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "أساليب الجملة",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  },
+  {
+    "id": "MAD-AR-0150",
+    "title_ar": "إكمال نهاية قصة — تخطيط وتنظيم",
+    "category_id": "writing",
+    "unit_ar": "إكمال نهاية قصة",
+    "level_id": "L3",
+    "skill_id": "SK-WRITING-89820235ead3",
+    "age_min": 8,
+    "age_max": 10,
+    "objectives_ar": [
+      "ينظم الأفكار أو العناصر اللازمة للنمط الكتابي في موضوع إكمال نهاية قصة."
+    ],
+    "template_hints": [
+      "sentence_order"
+    ],
+    "difficulty": "medium",
+    "keywords_ar": null,
+    "theme_tags_ar": [
+      "إكمال نهاية قصة"
+    ],
+    "source_context": [
+      {
+        "source_id": "PS2019",
+        "pdf_page": 15,
+        "section": "الكتابة والتعبير",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 10,
+        "section": "التعبير الكتابي",
+        "relationship": "domain_context_only"
+      },
+      {
+        "source_id": "LB2026",
+        "pdf_page": 29,
+        "section": "المقالة",
+        "relationship": "domain_context_only"
+      }
+    ],
+    "source_evidence": null,
+    "mapping_status": "pending_educator_exact_mapping",
+    "grade_mappings": [],
+    "prerequisite_skills_ar": null,
+    "learner_profile": "both_review_required",
+    "estimated_minutes": null
+  }
+]

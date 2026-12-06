@@ -1,0 +1,11 @@
+---
+description: Use on/off toggles instead of checkboxes across the product UI
+alwaysApply: true
+---
+
+# Toggles, not checkboxes
+
+- Never use `<input type="checkbox">` or the Checkbox UI component for product settings, flags, package options, listing, visibility, or any on/off control.
+- Always use the `Switch` component (or an equivalent toggle) for boolean controls.
+- **Only exception:** the Terms & Conditions acceptance on login / signup (`auth` flow). That may stay a checkbox.
+- When editing existing screens, replace stray checkboxes with toggles unless they are the auth terms control.

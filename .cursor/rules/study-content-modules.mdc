@@ -1,0 +1,19 @@
+---
+description: File-scoped rules when editing study content modules (schemas, pipeline, integrity, import, generation)
+globs: apps/api/app/modules/study/**/*.{py,ts,tsx},apps/api/scripts/**/*content*,apps/api/scripts/**/*integrity*,apps/api/scripts/**/*quality*,apps/api/scripts/**/*generation*,apps/hub/src/components/study/**/*
+alwaysApply: false
+---
+
+# Study content modules
+
+When editing files matching these globs:
+
+1. Read `docs/EDUCATIONAL_CONTENT_ARCHITECTURE_BASELINE.md` before changing behavior.
+2. Do not weaken gates in `content_pipeline.py`, `content_integrity.py`, `content_quality.py`, or publish status handlers.
+3. `canonical_arabic` must not strip diacritics or collapse educational newlines.
+4. `WordHighlightNarration` must preserve punctuation separators and paragraph breaks.
+5. Imports (`curriculum_batch_import`, `seed_pack_import`) must validate referential integrity and never auto-approve/publish.
+6. Worker generation must keep calling `gate_generated_content` (via `blocks_generation`) and fail closed on errors.
+7. Prefer extending negative regression tests in `test_architecture_protection.py` over relaxing validators.
+8. After content-architecture edits, run `python apps/api/scripts/run_content_protection_suite.py`.
+9. Architectural changes need explicit user approval in-chat before implementation.

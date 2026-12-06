@@ -24,7 +24,12 @@ import { GenerationWizard } from "@/components/study/GenerationWizard";
 import { AssetPicker } from "@/components/study/AssetLibraryPages";
 import { StudioLessonFlow } from "@/components/study/StudioLessonFlow";
 import { studyApi } from "@/lib/study-api";
-import { LIBRARY_CATEGORIES, categoryTitleStyle, lessonCoverUrl } from "@/lib/category-covers";
+import {
+  LIBRARY_CATEGORIES,
+  categoryTitleStyle,
+  lessonCoverUrl,
+  resolveLibraryCategoryId,
+} from "@/lib/category-covers";
 import { CategoryStrip } from "@/components/study/CategoryStrip";
 
 const AGE_BANDS = ["4-6", "7-9", "10-12", "13-16"];
@@ -742,9 +747,7 @@ export function StudioLessons() {
                   <p className="text-xs text-muted-foreground">مختبر / عينة — منفصل عن مكتبة القصص</p>
                   <div className="book-footer">
                     <Button size="sm" variant="outline" asChild>
-                      <Link to="/study/lesson/$id" params={{ id: String(l.id) }}>
-                        فتح
-                      </Link>
+                      <a href={`/study/lesson/${l.id}?preview=1`}>فتح</a>
                     </Button>
                   </div>
                 </div>
@@ -1393,7 +1396,7 @@ export function StudioQuality() {
   );
 }
 
-export function StudioPublishing() {
+export function StudioPublishing({ mode = "approved" }: { mode?: "review" | "approved" } = {}) {
   const [guide, setGuide] = useState(false);
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [objectivesById, setObjectivesById] = useState<Record<number, string>>({});
@@ -1442,7 +1445,20 @@ export function StudioPublishing() {
       toast.success(okMsg);
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
+      const msg = e instanceof Error ? e.message : String(e);
+      if (msg.includes("صور الصفحات")) {
+        toast.error(msg, {
+          duration: 10000,
+          action: {
+            label: "فتح اكتمال الوسائط",
+            onClick: () => {
+              window.location.href = "/study/creation/media-completion";
+            },
+          },
+        });
+      } else {
+        toast.error(msg);
+      }
     } finally {
       setBusyId(null);
     }
@@ -1465,6 +1481,80 @@ export function StudioPublishing() {
     }
   };
 
+  const setApproval = async (
+    l: Record<string, unknown>,
+    key: "linguistic_approved" | "educational_approved",
+    next: boolean,
+  ) => {
+    const id = Number(l.id);
+    if (!id) return;
+    const prev = Boolean(l[key]);
+    setRows((list) => list.map((r) => (Number(r.id) === id ? { ...r, [key]: next } : r)));
+    try {
+      await studyApi.library.setApprovals(id, { [key]: next });
+      toast.success(next ? "تم تفعيل الموافقة" : "أُلغيت الموافقة");
+    } catch (e) {
+      setRows((list) => list.map((r) => (Number(r.id) === id ? { ...r, [key]: prev } : r)));
+      toast.error(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const bothApproved = (l: Record<string, unknown>) =>
+    Boolean(l.linguistic_approved) && Boolean(l.educational_approved);
+
+  const mediaApproved = (l: Record<string, unknown>) => {
+    const meta = (l.library_meta || {}) as { review_gates?: { media?: string } };
+    return String(meta.review_gates?.media || "") === "approved";
+  };
+
+  const setMediaApproval = async (l: Record<string, unknown>, next: boolean) => {
+    const id = Number(l.id);
+    if (!id) return;
+    const withGate = (row: Record<string, unknown>, value: boolean) => {
+      const meta = { ...((row.library_meta || {}) as Record<string, unknown>) };
+      meta.review_gates = {
+        ...((meta.review_gates || {}) as Record<string, unknown>),
+        media: value ? "approved" : "pending",
+      };
+      return { ...row, library_meta: meta };
+    };
+    const prev = mediaApproved(l);
+    setRows((list) => list.map((r) => (Number(r.id) === id ? withGate(r, next) : r)));
+    try {
+      await studyApi.library.setMediaApproval(id, next);
+      toast.success(next ? "تم اعتماد الصور" : "أُلغي اعتماد الصور");
+    } catch (e) {
+      setRows((list) => list.map((r) => (Number(r.id) === id ? withGate(r, prev) : r)));
+      toast.error(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const approvalBlock = (l: Record<string, unknown>) => (
+    <div className="mt-3 space-y-2 rounded-md border p-2">
+      <label className="flex items-center justify-between gap-2 text-xs font-semibold">
+        موافقة لغوية
+        <Switch
+          checked={Boolean(l.linguistic_approved)}
+          onCheckedChange={(v) => void setApproval(l, "linguistic_approved", v)}
+        />
+      </label>
+      <label className="flex items-center justify-between gap-2 text-xs font-semibold">
+        موافقة تربوية
+        <Switch
+          checked={Boolean(l.educational_approved)}
+          onCheckedChange={(v) => void setApproval(l, "educational_approved", v)}
+        />
+      </label>
+      <label className="flex items-center justify-between gap-2 text-xs font-semibold">
+        الصور معتمدة
+        <Switch checked={mediaApproved(l)} onCheckedChange={(v) => void setMediaApproval(l, v)} />
+      </label>
+      {!bothApproved(l) ? (
+        <p className="text-[11px] text-muted-foreground">النشر يحتاج الموافقتين معاً.</p>
+      ) : null}
+    </div>
+  );
+
   const statusChip: Record<string, string> = {
     review: "قيد المراجعة",
     approved: "معتمد",
@@ -1475,10 +1565,12 @@ export function StudioPublishing() {
     l,
     actions,
     showObjectives,
+    approvals,
   }: {
     l: Record<string, unknown>;
     actions: React.ReactNode;
     showObjectives?: boolean;
+    approvals?: boolean;
   }) => {
     const id = Number(l.id);
     const st = String(l.status || "draft");
@@ -1514,6 +1606,7 @@ export function StudioPublishing() {
               />
             </label>
           ) : null}
+          {approvals ? approvalBlock(l) : null}
           <div className="book-footer">
             <Button
               size="sm"
@@ -1546,6 +1639,19 @@ export function StudioPublishing() {
     );
   };
 
+  const startQueue = (q: "review" | "approved") => {
+    const ids = (q === "review" ? queue.review : queue.approved)
+      .map((row) => Number(row.id))
+      .filter(Boolean);
+    if (!ids.length) return;
+    try {
+      sessionStorage.setItem("madrasti.publishQueue", JSON.stringify({ queue: q, ids }));
+    } catch {
+      /* ignore */
+    }
+    window.location.href = `/study/lesson/${ids[0]}?preview=1&from=publishing&queue=${q}`;
+  };
+
   const QueueSection = ({
     title,
     tone,
@@ -1553,6 +1659,8 @@ export function StudioPublishing() {
     hint,
     children,
     empty,
+    onStart,
+    startLabel,
   }: {
     title: string;
     tone: "review" | "approved" | "published";
@@ -1560,11 +1668,20 @@ export function StudioPublishing() {
     hint?: string;
     children: React.ReactNode;
     empty: string;
+    onStart?: () => void;
+    startLabel?: string;
   }) => (
     <section className={`publish-queue panel tone-${tone}`}>
       <div className="publish-queue-head">
         <h2 className="font-bold text-base">{title}</h2>
-        <span className="library-bulkbar-count">{count}</span>
+        <div className="flex items-center gap-2">
+          {onStart && count ? (
+            <Button size="sm" onClick={onStart}>
+              {startLabel || "ابدأ"}
+            </Button>
+          ) : null}
+          <span className="library-bulkbar-count">{count}</span>
+        </div>
       </div>
       {hint ? <p className="mb-3 text-sm text-muted-foreground">{hint}</p> : null}
       {count ? <div className="library-grid publish-grid">{children}</div> : (
@@ -1575,26 +1692,40 @@ export function StudioPublishing() {
 
   return (
     <>
-      <PageTitle title="النشر والإصدارات" description="مسودة → مراجعة → اعتماد → نشر → توزيع للمدارس">
+      <PageTitle
+        title={mode === "review" ? "قيد المراجعة" : "النشر والإصدارات"}
+        description={
+          mode === "review"
+            ? "الدروس بانتظار المراجعة والاعتماد"
+            : "معتمد — جاهز للنشر فقط"
+        }
+      >
         <GuideButton onClick={() => setGuide(true)} />
         <Button variant="outline" asChild>
           <Link to="/study/creation/lessons">مكتبة الدروس</Link>
         </Button>
+        <Button variant="outline" asChild>
+          <Link to="/study/creation/published">المنشور</Link>
+        </Button>
       </PageTitle>
 
       <div className="grid gap-5">
+        {mode === "review" ? (
         <QueueSection
           title="قيد المراجعة"
           tone="review"
           count={queue.review.length}
           hint="أكمل الأهداف إن كانت فارغة، ثم اعتماد."
           empty="لا دروس بانتظار المراجعة."
+          onStart={() => startQueue("review")}
+          startLabel="ابدأ المعاينة والاعتماد"
         >
           {queue.review.map((l) => (
             <PublishCard
               key={String(l.id)}
               l={l}
               showObjectives
+              approvals
               actions={
                 <Button
                   size="sm"
@@ -1607,23 +1738,29 @@ export function StudioPublishing() {
             />
           ))}
         </QueueSection>
+        ) : null}
 
+        {mode === "approved" ? (
         <QueueSection
           title="معتمد — جاهز للنشر"
           tone="approved"
           count={queue.approved.length}
           empty="لا دروس معتمدة بانتظار النشر."
+          onStart={() => startQueue("approved")}
+          startLabel="ابدأ المعاينة والنشر"
         >
           {queue.approved.map((l) => (
             <PublishCard
               key={String(l.id)}
               l={l}
               showObjectives
+              approvals
               actions={
                 <Button
                   size="sm"
                   className="library-bulk-btn is-publish-action"
-                  disabled={busyId === Number(l.id)}
+                  disabled={busyId === Number(l.id) || !bothApproved(l)}
+                  title={bothApproved(l) ? "نشر" : "فعّل الموافقتين أولاً"}
                   onClick={() => void setStatus(Number(l.id), "published", "نُشر الدرس")}
                 >
                   نشر
@@ -1632,41 +1769,7 @@ export function StudioPublishing() {
             />
           ))}
         </QueueSection>
-
-        <QueueSection
-          title="منشور أونلاين"
-          tone="published"
-          count={queue.published.length}
-          hint="النشر وحده لا يُظهر الدرس للمعلمين — يلزم توزيع للمدارس."
-          empty="لا دروس منشورة بعد."
-        >
-          {queue.published.map((l) => (
-            <PublishCard
-              key={String(l.id)}
-              l={l}
-              actions={
-                <>
-                  <label className="flex items-center gap-2 text-xs font-semibold">
-                    توزيع للمدارس
-                    <Switch
-                      checked={Boolean(l.school_distributed)}
-                      disabled={busyId === Number(l.id)}
-                      onCheckedChange={(v) => void setDistributed(l, v)}
-                    />
-                  </label>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busyId === Number(l.id)}
-                    onClick={() => void setStatus(Number(l.id), "archived", "أُوقف النشر")}
-                  >
-                    إيقاف النشر
-                  </Button>
-                </>
-              }
-            />
-          ))}
-        </QueueSection>
+        ) : null}
       </div>
 
       <GuideDrawer open={guide} onOpenChange={setGuide} title="النشر والإصدارات">
@@ -1674,6 +1777,260 @@ export function StudioPublishing() {
           <li>أكمل الأهداف التعليمية في بطاقة الدرس.</li>
           <li>اضغط اعتماد ثم نشر.</li>
           <li>اضغط توزيع للمدارس حتى يراه المعلمون.</li>
+        </ol>
+      </GuideDrawer>
+    </>
+  );
+}
+
+export function StudioPublishedCatalog() {
+  const [guide, setGuide] = useState(false);
+  const [rows, setRows] = useState<Record<string, unknown>[]>([]);
+  const [view, setView] = useState<"grid" | "list">("grid");
+  const [q, setQ] = useState("");
+  const [category, setCategory] = useState("");
+  const [ageBand, setAgeBand] = useState("");
+  const [hasCover, setHasCover] = useState<"all" | "yes" | "no">("all");
+  const [distBusyId, setDistBusyId] = useState<number | null>(null);
+
+  const load = () =>
+    void studyApi.lessons
+      .list({ status: "published" })
+      .then(setRows)
+      .catch((e) => toast.error(String(e)));
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const lessonCatLabel = (l: Record<string, unknown>) => {
+    const raw = String(l.category || "").trim();
+    const cid = resolveLibraryCategoryId(raw);
+    const hit = LIBRARY_CATEGORIES.find((c) => c.id === cid);
+    return hit?.label || raw;
+  };
+
+  const matchesCategory = (l: Record<string, unknown>, label: string) => {
+    if (!label) return true;
+    if (String(l.category || "") === label) return true;
+    return lessonCatLabel(l) === label;
+  };
+
+  const baseStories = rows.filter(
+    (l) => !isTechDemoLesson(l) && String(l.status || "") === "published",
+  );
+
+  const matchesOtherFilters = (
+    l: Record<string, unknown>,
+    except: "category" | "age_band" | "cover" | null,
+  ) => {
+    if (except !== "category" && !matchesCategory(l, category)) return false;
+    if (except !== "age_band" && ageBand && String(l.age_band || "") !== ageBand) return false;
+    if (except !== "cover") {
+      if (hasCover === "yes" && !String(l.cover_url || "").trim()) return false;
+      if (hasCover === "no" && String(l.cover_url || "").trim()) return false;
+    }
+    const needle = q.trim();
+    if (needle) {
+      const hay = `${l.title || ""} ${l.external_id || ""} ${l.category || ""} ${l.slug || ""}`.toLowerCase();
+      if (!hay.includes(needle.toLowerCase())) return false;
+    }
+    return true;
+  };
+
+  const stories = baseStories.filter((l) => matchesOtherFilters(l, null));
+  const countByCategoryLabel = (label: string) =>
+    baseStories.filter((l) => matchesOtherFilters(l, "category") && matchesCategory(l, label)).length;
+  const countByAge = (a: string) =>
+    baseStories.filter((l) => matchesOtherFilters(l, "age_band") && String(l.age_band || "") === a).length;
+  const scopedForCover = baseStories.filter((l) => matchesOtherFilters(l, "cover"));
+  const coverYes = scopedForCover.filter((l) => String(l.cover_url || "").trim()).length;
+  const coverNo = scopedForCover.length - coverYes;
+
+  const setDistributed = async (l: Record<string, unknown>, next: boolean) => {
+    const id = Number(l.id);
+    if (!id || distBusyId === id) return;
+    const prev = Boolean(l.school_distributed);
+    setDistBusyId(id);
+    setRows((list) => list.map((r) => (Number(r.id) === id ? { ...r, school_distributed: next } : r)));
+    try {
+      await studyApi.lessons.patch(id, { school_distributed: next });
+      toast.success(next ? "وُزِّع على مكتبة المدارس (المعلمون)" : "أُزيل من مكتبة المدارس");
+    } catch (e) {
+      setRows((list) => list.map((r) => (Number(r.id) === id ? { ...r, school_distributed: prev } : r)));
+      toast.error(e instanceof Error ? e.message : String(e));
+    } finally {
+      setDistBusyId(null);
+    }
+  };
+
+  const renderLessonCard = (l: Record<string, unknown>) => {
+    const cover = lessonCoverUrl(l);
+    const hasOwnCover = Boolean(String(l.cover_url || "").trim());
+    const id = Number(l.id);
+    const catLabel = lessonCatLabel(l) || String(l.category || "");
+    return (
+      <article className="book is-published" key={String(l.id)}>
+        <div className={`cover ${hasOwnCover ? "" : "cover-category"}`.trim()}>
+          <img src={cover} alt={String(l.title || catLabel || "")} loading="lazy" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="book-title-block" style={categoryTitleStyle(catLabel)}>
+            <h3 title={String(l.title)}>{String(l.title)}</h3>
+          </div>
+          <div className="book-info">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <span className="book-status-chip is-published">منشور</span>
+              {Boolean(l.school_distributed) ? (
+                <span className="book-status-chip is-published">موزّع</span>
+              ) : null}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {String(l.external_id || "") ? `${String(l.external_id)} · ` : ""}
+              {catLabel || "—"}
+            </p>
+            <div className="mb-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
+              <span>الفئة العمرية: {String(l.age_band || "—")}</span>
+              <span>صفحات: {Number(l.page_count || 0)}</span>
+              <span>ألعاب: {Number(l.activity_count || 0)}</span>
+              <span>{l.estimated_minutes ? `${l.estimated_minutes} د` : "مدة —"}</span>
+            </div>
+            <div className="book-footer book-footer-icons">
+              <Button size="icon" variant="outline" className="h-8 w-8" asChild>
+                <a href={`/study/creation/editor?lesson=${l.id}`} title="تعديل" aria-label="تعديل">
+                  <Pencil />
+                </a>
+              </Button>
+              <Button size="icon" variant="outline" className="h-8 w-8" asChild>
+                <a href={`/study/lesson/${l.id}?preview=1`} title="معاينة" aria-label="معاينة">
+                  <Eye />
+                </a>
+              </Button>
+              <label
+                className="flex items-center gap-2 rounded-md border px-2 py-1 text-xs whitespace-nowrap"
+                title="توزيع للمدارس"
+              >
+                <span className="sr-only">
+                  {Boolean(l.school_distributed) ? "موزّع للمدارس" : "توزيع للمدارس"}
+                </span>
+                <Switch
+                  checked={Boolean(l.school_distributed)}
+                  disabled={distBusyId === id}
+                  onCheckedChange={(v) => void setDistributed(l, v)}
+                />
+              </label>
+              <Button
+                size="icon"
+                variant="outline"
+                className="h-8 w-8"
+                title="إيقاف النشر"
+                aria-label="إيقاف النشر"
+                onClick={() =>
+                  void studyApi.lessons
+                    .setStatus(id, "archived")
+                    .then(() => {
+                      toast.success("أُوقف النشر");
+                      load();
+                    })
+                    .catch((e) => toast.error(String(e)))
+                }
+              >
+                <Archive />
+              </Button>
+            </div>
+          </div>
+        </div>
+      </article>
+    );
+  };
+
+  return (
+    <>
+      <PageTitle title="المنشور" description="الدروس المنشورة بنفس أسلوب مكتبة الدروس — كل الأقسام ظاهرة">
+        <GuideButton onClick={() => setGuide(true)} />
+        <Button variant="outline" asChild>
+          <Link to="/study/creation/lessons">مكتبة الدروس</Link>
+        </Button>
+        <Button variant="outline" asChild>
+          <Link to="/study/creation/publishing">النشر والإصدارات</Link>
+        </Button>
+      </PageTitle>
+
+      <CategoryStrip
+        active={category}
+        onChange={setCategory}
+        showAll
+        allCount={baseStories.filter((l) => matchesOtherFilters(l, "category")).length}
+        counts={Object.fromEntries(
+          LIBRARY_CATEGORIES.map((c) => [c.label, countByCategoryLabel(c.label)]),
+        )}
+      />
+
+      <div className="filterbar panel mb-5" dir="rtl">
+        <input
+          className="min-w-[180px] flex-1"
+          placeholder="بحث بالعنوان أو MAD-AR…"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        <select value={category} onChange={(e) => setCategory(e.target.value)}>
+          <option value="">
+            كل الأقسام ({baseStories.filter((l) => matchesOtherFilters(l, "category")).length})
+          </option>
+          {LIBRARY_CATEGORIES.map((c) => (
+            <option key={c.id} value={c.label}>
+              {c.label} ({countByCategoryLabel(c.label)})
+            </option>
+          ))}
+        </select>
+        <select value={ageBand} onChange={(e) => setAgeBand(e.target.value)}>
+          <option value="">
+            كل الأعمار ({baseStories.filter((l) => matchesOtherFilters(l, "age_band")).length})
+          </option>
+          {AGE_BANDS.map((a) => (
+            <option key={a} value={a}>
+              {a} ({countByAge(a)})
+            </option>
+          ))}
+        </select>
+        <select value={hasCover} onChange={(e) => setHasCover(e.target.value as "all" | "yes" | "no")}>
+          <option value="all">الغلاف: الكل ({scopedForCover.length})</option>
+          <option value="yes">مع صورة ({coverYes})</option>
+          <option value="no">بدون صورة ({coverNo})</option>
+        </select>
+        <div className="ms-auto flex items-center gap-1">
+          <Button
+            size="sm"
+            variant={view === "grid" ? "default" : "outline"}
+            onClick={() => setView("grid")}
+            title="شبكة"
+          >
+            <LayoutGrid className="h-4 w-4" />
+          </Button>
+          <Button
+            size="sm"
+            variant={view === "list" ? "default" : "outline"}
+            onClick={() => setView("list")}
+            title="قائمة"
+          >
+            <List className="h-4 w-4" />
+          </Button>
+        </div>
+        <span className="text-xs text-muted-foreground whitespace-nowrap">{stories.length} درس</span>
+      </div>
+
+      <div className={`library-grid ${view === "list" ? "is-list" : ""}`}>
+        {stories.map((l) => renderLessonCard(l))}
+      </div>
+      {!stories.length ? (
+        <p className="text-sm text-muted-foreground mt-3">لا دروس منشورة مطابقة للفلاتر.</p>
+      ) : null}
+
+      <GuideDrawer open={guide} onOpenChange={setGuide} title="المنشور">
+        <ol className="list-decimal pr-5 space-y-2 text-sm">
+          <li>نفس بطاقات مكتبة الدروس، لكن للمنشور فقط.</li>
+          <li>شريط الأقسام يعرض كل الأقسام حتى الفارغة.</li>
+          <li>للتوزيع أو إيقاف النشر استخدم أزرار البطاقة.</li>
         </ol>
       </GuideDrawer>
     </>
@@ -1706,6 +2063,13 @@ export function StudioProviders() {
   const [deepgramKey, setDeepgramKey] = useState("");
   const [deepinfraKey, setDeepinfraKey] = useState("");
   const [deepinfraModel, setDeepinfraModel] = useState("ResembleAI/chatterbox-multilingual");
+  const [elevenlabsKey, setElevenlabsKey] = useState("");
+  const [elevenlabsModel, setElevenlabsModel] = useState("eleven_multilingual_v2");
+  const [elevenlabsVoiceId, setElevenlabsVoiceId] = useState("");
+  const [elevenlabsPreviewText, setElevenlabsPreviewText] = useState(
+    "مَرْحَبًا، هَذَا اخْتِبَارٌ لِصَوْتِ مُعَلِّمِ مَدْرَسَتِي بِاللُّغَةِ الْعَرَبِيَّةِ الْفُصْحَى.",
+  );
+  const [elevenlabsBusy, setElevenlabsBusy] = useState(false);
   const [guide, setGuide] = useState(false);
   const load = () => void studyApi.providers.settings().then(setSettings).catch((e) => toast.error(String(e)));
   useEffect(() => {
@@ -1716,13 +2080,63 @@ export function StudioProviders() {
   const recraft = (settings?.recraft || {}) as Record<string, unknown>;
   const deepgram = (settings?.deepgram || {}) as Record<string, unknown>;
   const deepinfra = (settings?.deepinfra || {}) as Record<string, unknown>;
+  const elevenlabs = (settings?.elevenlabs || {}) as Record<string, unknown>;
   const imageProvider = String(settings?.image_provider || "grok");
   useEffect(() => {
     if (deepinfra.tts_model) setDeepinfraModel(String(deepinfra.tts_model));
   }, [deepinfra.tts_model]);
+  useEffect(() => {
+    if (elevenlabs.tts_model) setElevenlabsModel(String(elevenlabs.tts_model));
+    if (elevenlabs.tts_voice_id != null) setElevenlabsVoiceId(String(elevenlabs.tts_voice_id || ""));
+    if (elevenlabs.preview_text_ar) setElevenlabsPreviewText(String(elevenlabs.preview_text_ar));
+  }, [elevenlabs.tts_model, elevenlabs.tts_voice_id, elevenlabs.preview_text_ar]);
+
+  const saveElevenlabsVoice = (id: string) => {
+    if (!id.trim()) {
+      toast.error("أدخل Voice ID");
+      return;
+    }
+    setElevenlabsBusy(true);
+    void studyApi.providers
+      .elevenlabsSelectVoice({
+        voice_id: id.trim(),
+        model: elevenlabsModel,
+        enable: true,
+      })
+      .then((r) => {
+        setElevenlabsVoiceId(String(r.tts_voice_id || id));
+        toast.success(r.note_ar || `حُفظ Voice ID: ${r.tts_voice_id}`);
+        load();
+      })
+      .catch((e) => toast.error(String(e)))
+      .finally(() => setElevenlabsBusy(false));
+  };
+
+  const previewElevenlabsVoice = () => {
+    if (!elevenlabsVoiceId.trim()) {
+      toast.error("اختر صوتًا أولًا");
+      return;
+    }
+    setElevenlabsBusy(true);
+    void studyApi.providers
+      .elevenlabsPreview({
+        text: elevenlabsPreviewText,
+        voice_id: elevenlabsVoiceId.trim(),
+        model: elevenlabsModel,
+      })
+      .then((r) => {
+        const src = `data:${r.mime_type};base64,${r.audio_base64}`;
+        const audio = new Audio(src);
+        void audio.play().catch(() => toast.error("تعذّر تشغيل المعاينة"));
+        toast.success(`معاينة · ${r.chars} حرف · ~$${Number(r.estimate_usd || 0).toFixed(4)}`);
+      })
+      .catch((e) => toast.error(String(e)))
+      .finally(() => setElevenlabsBusy(false));
+  };
+
   return (
     <>
-      <PageTitle title="إعدادات الذكاء الاصطناعي" description="DeepSeek · Grok (صور) · DeepInfra · Deepgram — المفاتيح على الخادم فقط">
+      <PageTitle title="إعدادات الذكاء الاصطناعي" description="DeepSeek · Grok · DeepInfra · ElevenLabs · Deepgram — المفاتيح على الخادم فقط">
         <GuideButton onClick={() => setGuide(true)} />
       </PageTitle>
       <div className="grid gap-4 md:grid-cols-2">
@@ -1901,12 +2315,129 @@ export function StudioProviders() {
           </div>
         </section>
         <section className="panel space-y-3 md:col-span-2">
+          <h2 className="font-bold">ElevenLabs — أصوات عربية</h2>
+          <p className="text-xs text-muted-foreground">
+            المفتاح: {String(elevenlabs.api_key_masked || "غير مضبوط")} · النموذج:{" "}
+            {String(elevenlabs.tts_model || elevenlabsModel || "eleven_multilingual_v2")}
+          </p>
+          <div className="rounded-md border bg-muted/40 px-3 py-2 text-sm space-y-1">
+            <div className="font-semibold">Voice ID المحدد للمدرسة</div>
+            <div className="font-mono dir-ltr" dir="ltr">
+              {String(elevenlabsVoiceId || elevenlabs.tts_voice_id || "غير محدد")}
+            </div>
+            <div className="text-xs text-muted-foreground">
+              القراءة من النص المشكّل (`recording_script_ar` / `text_vocalised`) — بدون حذف التشكيل.
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-sm">تفعيل توليد الصوت عبر ElevenLabs</span>
+            <Switch
+              checked={Boolean(elevenlabs.tts_enabled)}
+              onCheckedChange={(v) =>
+                void studyApi.providers
+                  .save({ elevenlabs_tts_enabled: v })
+                  .then(load)
+                  .catch((e) => toast.error(String(e)))
+              }
+            />
+          </div>
+          <input
+            className="w-full rounded-md border px-3 py-2 text-sm md:max-w-md"
+            type="password"
+            placeholder="ElevenLabs API key"
+            value={elevenlabsKey}
+            onChange={(e) => setElevenlabsKey(e.target.value)}
+          />
+          <div className="grid gap-3 md:grid-cols-2">
+            <label className="text-sm block">
+              النموذج
+              <select
+                className="mt-1 w-full rounded-md border px-3 py-2 text-sm bg-background"
+                value={elevenlabsModel}
+                onChange={(e) => setElevenlabsModel(e.target.value)}
+              >
+                <option value="eleven_multilingual_v2">Multilingual v2 (موصى به للعربية)</option>
+                <option value="eleven_v3">Eleven v3</option>
+                <option value="eleven_flash_v2_5">Flash v2.5 (أسرع / أرخص)</option>
+                <option value="eleven_turbo_v2_5">Turbo v2.5</option>
+              </select>
+            </label>
+            <label className="text-sm block">
+              Voice ID
+              <input
+                className="mt-1 w-full rounded-md border px-3 py-2 text-sm font-mono"
+                value={elevenlabsVoiceId}
+                onChange={(e) => setElevenlabsVoiceId(e.target.value.trim())}
+                placeholder="مثال: vRVc2UEclSTO2Z2n6vY5"
+                dir="ltr"
+              />
+            </label>
+          </div>
+          <label className="text-sm block md:max-w-xl">
+            نص معاينة الصوت
+            <textarea
+              className="mt-1 w-full rounded-md border px-3 py-2 text-sm min-h-[72px]"
+              dir="rtl"
+              value={elevenlabsPreviewText}
+              onChange={(e) => setElevenlabsPreviewText(e.target.value)}
+            />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              onClick={() =>
+                void studyApi.providers
+                  .save({
+                    elevenlabs_api_key: elevenlabsKey || undefined,
+                    elevenlabs_tts_model: elevenlabsModel,
+                    elevenlabs_tts_output_format: String(elevenlabs.tts_output_format || "mp3_44100_128"),
+                  })
+                  .then(() => {
+                    toast.success("حُفظ ElevenLabs");
+                    setElevenlabsKey("");
+                    load();
+                  })
+                  .catch((e) => toast.error(String(e)))
+              }
+            >
+              حفظ المفتاح/النموذج
+            </Button>
+            <Button
+              type="button"
+              disabled={elevenlabsBusy || !elevenlabsVoiceId.trim()}
+              onClick={() => saveElevenlabsVoice(elevenlabsVoiceId)}
+            >
+              حفظ Voice ID
+            </Button>
+            <Button
+              variant="outline"
+              disabled={elevenlabsBusy}
+              onClick={() =>
+                void studyApi.providers
+                  .testElevenlabs()
+                  .then((r) => {
+                    if (!r.ok) {
+                      toast.error(String(r.detail || JSON.stringify(r)));
+                      return;
+                    }
+                    toast.success("الاتصال ناجح");
+                  })
+                  .catch((e) => toast.error(String(e)))
+              }
+            >
+              اختبار الاتصال
+            </Button>
+            <Button variant="outline" disabled={elevenlabsBusy} onClick={previewElevenlabsVoice}>
+              معاينة الصوت
+            </Button>
+          </div>
+        </section>
+        <section className="panel space-y-3 md:col-span-2">
           <h2 className="font-bold">Deepgram (نسخ صوت → نص)</h2>
           <p className="text-xs text-muted-foreground">
             المفتاح: {String(deepgram.api_key_masked || "غير مضبوط")} · {String(deepgram.model || "nova-3")} · {String(deepgram.language || "ar")}
           </p>
           <p className="text-xs text-muted-foreground">
-            STT عربي (Nova-3). TTS عبر DeepInfra فقط. نتائج المقارنة تُسمّى «تطابق الكلمات المقروءة» وليست دقة مخارج أو تشكيل.
+            STT عربي (Nova-3). TTS عبر DeepInfra أو ElevenLabs. نتائج المقارنة تُسمّى «تطابق الكلمات المقروءة» وليست دقة مخارج أو تشكيل.
           </p>
           <div className="flex items-center gap-3">
             <span className="text-sm">تفعيل</span>
@@ -1959,6 +2490,9 @@ export function StudioProviders() {
           <p>Grok (xAI) هو مزود الرسوم الافتراضي لدفعة 01 — احفظ STUDY_XAI_API_KEY ثم فعّله كمزود صور.</p>
           <p>Recraft يبقى احتياطياً فقط إذا ضبطت STUDY_IMAGE_PROVIDER=recraft.</p>
           <p>DeepInfra يولّد أصواتاً عربية معتمدة بعد مراجعة المختبر — لا اعتماد تلقائي.</p>
+          <p>
+            ElevenLabs: الصق Voice ID ثم «حفظ Voice ID». القراءة ترسل النص المشكّل كما هو بدون حذف التشكيل. استخدم «معاينة الصوت» للتجربة.
+          </p>
           <p>Deepgram يحوّل كلام الطالب إلى نص للمقارنة. لا يُستخدم كمحرّك تقييم نطق صوتي ولا تُولَّد درجات مخارج اصطناعية.</p>
         </div>
       </GuideDrawer>

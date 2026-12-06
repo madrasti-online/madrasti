@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from datetime import date, datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -18,6 +18,7 @@ from app.models.self_study import SelfStudyLearner, SelfStudyParentLink, SelfStu
 from app.modules.registry import ModuleSpec, register_module
 from app.modules.self_study import access as ss_access
 from app.modules.self_study import entitlements as ss_ent
+from app.services import geo
 
 _optional_bearer = HTTPBearer(auto_error=False)
 
@@ -214,6 +215,7 @@ def register(router: APIRouter) -> None:
 
     @router.get("/menu-access")
     async def menu_access(
+        request: Request,
         user: User = Depends(get_current_user),
         db: AsyncSession = Depends(get_db),
     ):
@@ -242,6 +244,19 @@ def register(router: APIRouter) -> None:
         school_linked = any(m.role == MembershipRole.student for m in memberships)
 
         learner = await ss_access.learner_for_user(db, user.id)
+        # Where the student is, from the IP address. Saved on the learner so the Quran
+        # pages (which read the learner's country) agree with this menu.
+        ip_country = geo.country_for_request(request)
+        if learner is not None and ip_country and (learner.country_code or "").upper() != ip_country:
+            learner.country_code = ip_country
+            await db.commit()
+        # Address not readable (private network, blocked lookup): keep the country saved from an earlier readable address.
+        country = ip_country or ((learner.country_code if learner else None) or "").strip().upper()
+        free_quran = bool(
+            country
+            and country in await geo.free_quran_countries(db)
+            and ss_access.quran_product_enabled()
+        )
         scopes: list[str] = []
         if learner is not None:
             subs = await ss_ent.active_subscriptions_for_learner(db, learner.id)
@@ -250,11 +265,11 @@ def register(router: APIRouter) -> None:
         sub_quran = any(ss_ent.scope_includes_quran(s) for s in scopes)
 
         arabic = test_account or sub_arabic
-        quran = test_account or sub_quran
+        quran = test_account or sub_quran or free_quran
         subscribed = sub_arabic or sub_quran
         show_school = school_linked or test_account
-        # Hide self-study only for school-linked students who did not subscribe.
-        show_self_study = test_account or subscribed or not school_linked
+        # Hide self-study only for school-linked students who did not subscribe (and have no free Quran).
+        show_self_study = test_account or subscribed or free_quran or not school_linked
         return {
             "show_self_study": show_self_study,
             "show_school": show_school,
@@ -265,6 +280,8 @@ def register(router: APIRouter) -> None:
             "test_account": test_account,
             "scopes": scopes,
             "learner_id": learner.id if learner else None,
+            "free_quran": free_quran,
+            "country_code": country or None,
         }
 
     @router.get("/contexts")
@@ -296,6 +313,7 @@ def register(router: APIRouter) -> None:
     @router.post("/learners")
     async def create_learner(
         body: LearnerCreateBody,
+        request: Request,
         user: User = Depends(ss_access.require_self_study_access),
         db: AsyncSession = Depends(get_db),
     ):
@@ -329,7 +347,7 @@ def register(router: APIRouter) -> None:
             date_of_birth=body.date_of_birth,
             age_years=age_years,
             age_band=age_band,
-            country_code=(body.country_code or "").upper() or None,
+            country_code=geo.country_for_request(request),  # IP only; typed country is ignored
             preferred_language=body.preferred_language,
             parental_consent_at=(
                 datetime.now(timezone.utc) if body.parental_consent else None
@@ -344,6 +362,7 @@ def register(router: APIRouter) -> None:
     @router.post("/learners/child")
     async def create_child_learner(
         body: ChildLearnerCreateBody,
+        request: Request,
         user: User = Depends(ss_access.require_self_study_access),
         db: AsyncSession = Depends(get_db),
     ):
@@ -389,7 +408,7 @@ def register(router: APIRouter) -> None:
             date_of_birth=body.date_of_birth,
             age_years=age_years,
             age_band=age_band,
-            country_code=(body.country_code or "").upper() or None,
+            country_code=geo.country_for_request(request),  # IP only; typed country is ignored
             preferred_language=body.preferred_language,
             parental_consent_at=datetime.now(timezone.utc),
             status="active",
@@ -447,8 +466,7 @@ def register(router: APIRouter) -> None:
             learner.age_years = _years_from_dob(body.date_of_birth)
         elif body.age_years is not None:
             learner.age_years = body.age_years
-        if body.country_code is not None:
-            learner.country_code = body.country_code.upper() or None
+        # Country is never edited by hand: it comes from the visitor's IP address only (see menu-access).
         if body.preferred_language is not None:
             learner.preferred_language = body.preferred_language
         if body.status is not None:

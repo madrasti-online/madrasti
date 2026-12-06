@@ -1,0 +1,44 @@
+---
+description: Mandatory educational content architecture — stabilize MAD-AR library; no unauthorized schema/pipeline changes
+alwaysApply: true
+---
+
+# Educational content architecture (locked baseline)
+
+Official reference: `docs/EDUCATIONAL_CONTENT_ARCHITECTURE_BASELINE.md`  
+Reference snapshot: `content/baselines/mad-ar-reference-2026-12-04/`
+
+## Canonical source of truth
+
+- Educational page body lives in **`content.pages`** only.
+- `lesson.pages` / top-level `pages` are **mirrors** — never independent edits.
+- Use `ensure_canonical_pages` / integrity validation; reject `pages_content_pages_mismatch`.
+- Library lessons must carry `external_id` matching **`MAD-AR-*`**.
+
+## Hard prohibitions (require explicit human approval to change)
+
+- Changing content JSON schemas, category templates, or template registry.
+- Alternative lesson structures or a second source of truth.
+- Auto-splitting Arabic on `،` / `؛` / punctuation to “fix” layout or manufacture sentences.
+- Stripping punctuation, spaces, diacritics, or paragraph newlines.
+- Truncating explanations to fit a template; silently falling back to incompatible templates.
+- Turning story/literature prose into vocabulary-style definitions.
+- Guessing curriculum references, educational content, answers, grammar rules, or approval statuses.
+- Changing lesson/activity IDs; dropping pages, activities, images, or recordings during updates.
+- Editing duplicated fields independently (`text` vs `recording_script_ar` vs activity payloads) without sync.
+- Replacing the LLM provider or adding providers without approval.
+- Publishing without linguistic + educational approvals.
+- Regenerating or rewriting the MAD-AR baseline library “to clean up.”
+- Changing audio recording / word-sync architecture, import transforms, or DB content structures without approval.
+
+## Required behavior
+
+- Generation/import/edit → **draft** only; `linguistic_approved=false`, `educational_approved=false`.
+- Gate via `content_pipeline.gate_generated_content` (uses `blocks_generation`) + `validate_referential_integrity` + quality checks.
+- Invalid LLM output → **reject and request correction through the pipeline**; never destructive text surgery.
+- Preserve MSA, complete punctuated sentences, diacritics, category schemas, compatible templates.
+- If a task conflicts with this architecture: **stop, report conflict, ask approval** before changing.
+
+## Regression
+
+Run `python apps/api/scripts/run_content_protection_suite.py` (or at least `test_architecture_protection.py`) before claiming content/architecture work is done.

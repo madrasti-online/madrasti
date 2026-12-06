@@ -1,8 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
 import { userMessageFromError } from "../api/client";
-import { opsApi } from "../api/ops";
+import { opsApi, type TutorOffering } from "../api/ops";
 import { useTheme } from "../theme/ThemeContext";
 import { Drawer } from "./Drawer";
 import { Button, Field } from "./ui";
@@ -11,43 +11,110 @@ const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const LEVELS = ["Beginner", "Intermediate", "Advanced", "All levels"];
 const MODES = ["Online", "In person"];
 
+function dayIndexFromOffering(o: TutorOffering): number {
+  const raw = `${o.days_of_week || ""} ${o.schedule || ""}`.toLowerCase();
+  const hit = DAYS.findIndex((d) => raw.includes(d.toLowerCase()));
+  return hit >= 0 ? hit : new Date().getDay();
+}
+
+function modeLabel(mode?: string | null): string {
+  return /in[_\s-]?person/i.test(mode || "") ? "In person" : "Online";
+}
+
+function durationMins(start?: string | null, end?: string | null): string {
+  if (!start || !end) return "60";
+  const [sh, sm] = start.split(":").map((x) => Number(x) || 0);
+  const [eh, em] = end.split(":").map((x) => Number(x) || 0);
+  let mins = eh * 60 + em - (sh * 60 + sm);
+  if (mins <= 0) mins += 24 * 60;
+  return String(mins || 60);
+}
+
+function defaultsFrom(o?: TutorOffering | null) {
+  if (!o) {
+    return {
+      name: "",
+      level: LEVELS[0],
+      mode: MODES[0],
+      day: new Date().getDay(),
+      time: "17:00",
+      mins: "60",
+      price: "15",
+      seats: "8",
+      listInMarket: true,
+    };
+  }
+  return {
+    name: o.title || "",
+    level: LEVELS.includes(o.level || "") ? (o.level as string) : o.level || LEVELS[0],
+    mode: modeLabel(o.mode),
+    day: dayIndexFromOffering(o),
+    time: (o.start_time || "17:00").slice(0, 5),
+    mins: durationMins(o.start_time, o.end_time),
+    price: o.price_gbp != null ? String(o.price_gbp) : "15",
+    seats: o.capacity != null ? String(o.capacity) : "8",
+    listInMarket: o.status === "Live",
+  };
+}
+
 export function TutorCreateClassDrawer({
   open,
   onClose,
   onCreated,
+  editing = null,
 }: {
   open: boolean;
   onClose: () => void;
   onCreated?: () => void;
+  /** When set, drawer edits this offering instead of creating. */
+  editing?: TutorOffering | null;
 }) {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
-  const [name, setName] = useState("");
-  const [level, setLevel] = useState(LEVELS[0]);
-  const [mode, setMode] = useState(MODES[0]);
-  const [day, setDay] = useState(new Date().getDay());
-  const [time, setTime] = useState("17:00");
-  const [mins, setMins] = useState("60");
-  const [price, setPrice] = useState("15");
-  const [seats, setSeats] = useState("8");
-  const [listInMarket, setListInMarket] = useState(true);
+  const isEdit = Boolean(editing?.id);
+  const seed = defaultsFrom(editing);
+  const [name, setName] = useState(seed.name);
+  const [level, setLevel] = useState(seed.level);
+  const [mode, setMode] = useState(seed.mode);
+  const [day, setDay] = useState(seed.day);
+  const [time, setTime] = useState(seed.time);
+  const [mins, setMins] = useState(seed.mins);
+  const [price, setPrice] = useState(seed.price);
+  const [seats, setSeats] = useState(seed.seats);
+  const [listInMarket, setListInMarket] = useState(seed.listInMarket);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    if (!open) return;
+    const next = defaultsFrom(editing);
+    setName(next.name);
+    setLevel(next.level);
+    setMode(next.mode);
+    setDay(next.day);
+    setTime(next.time);
+    setMins(next.mins);
+    setPrice(next.price);
+    setSeats(next.seats);
+    setListInMarket(next.listInMarket);
+    setError("");
+  }, [open, editing]);
+
   const reset = () => {
-    setName("");
-    setLevel(LEVELS[0]);
-    setMode(MODES[0]);
-    setDay(new Date().getDay());
-    setTime("17:00");
-    setMins("60");
-    setPrice("15");
-    setSeats("8");
-    setListInMarket(true);
+    const next = defaultsFrom(null);
+    setName(next.name);
+    setLevel(next.level);
+    setMode(next.mode);
+    setDay(next.day);
+    setTime(next.time);
+    setMins(next.mins);
+    setPrice(next.price);
+    setSeats(next.seats);
+    setListInMarket(next.listInMarket);
     setError("");
   };
 
-  const create = async () => {
+  const save = async () => {
     const title = name.trim();
     const priceN = Number(price);
     const seatsN = Number(seats);
@@ -71,7 +138,7 @@ export function TutorCreateClassDrawer({
       const [hh, mm] = start.split(":").map((x) => Number(x) || 0);
       const endDate = new Date(2000, 0, 1, hh, mm + minsN);
       const end = `${String(endDate.getHours()).padStart(2, "0")}:${String(endDate.getMinutes()).padStart(2, "0")}`;
-      await opsApi.tutorOfferingCreate({
+      const body = {
         title: title.slice(0, 80),
         level,
         mode: mode === "In person" ? "in_person" : "online",
@@ -82,12 +149,17 @@ export function TutorCreateClassDrawer({
         end_time: end,
         schedule: `${DAYS[day]} · ${start}`,
         status: listInMarket ? "Live" : "Draft",
-      });
+      };
+      if (isEdit && editing) {
+        await opsApi.tutorOfferingPatch(editing.id, body);
+      } else {
+        await opsApi.tutorOfferingCreate(body);
+      }
       reset();
       onClose();
       onCreated?.();
     } catch (e) {
-      setError(userMessageFromError(e, "Could not create class"));
+      setError(userMessageFromError(e, isEdit ? "Could not save class" : "Could not create class"));
     } finally {
       setBusy(false);
     }
@@ -96,8 +168,12 @@ export function TutorCreateClassDrawer({
   return (
     <Drawer
       open={open}
-      title="Create class"
-      subtitle="Set it up and choose whether to sell it in the market."
+      title={isEdit ? "Edit class" : "Create class"}
+      subtitle={
+        isEdit
+          ? "Update the listing parents and students see in the market."
+          : "Set it up and choose whether to sell it in the market."
+      }
       onClose={() => {
         reset();
         onClose();
@@ -142,7 +218,11 @@ export function TutorCreateClassDrawer({
         />
       </View>
       {error ? <Text style={styles.err}>{error}</Text> : null}
-      <Button label={busy ? "Creating…" : "Create class"} loading={busy} onPress={() => void create()} />
+      <Button
+        label={busy ? (isEdit ? "Saving…" : "Creating…") : isEdit ? "Save changes" : "Create class"}
+        loading={busy}
+        onPress={() => void save()}
+      />
     </Drawer>
   );
 }

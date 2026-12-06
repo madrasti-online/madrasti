@@ -282,27 +282,165 @@ async def _self_study_planned_lesson(db: AsyncSession, user: User, lesson_id: in
     return False
 
 
+async def _user_self_study_lesson(db: AsyncSession, user: User, lesson_id: int) -> bool:
+    """True if this user has an active Self Study session / curriculum item for the lesson."""
+    import json
+
+    from sqlalchemy import select
+
+    from app.models.self_study import SelfStudyLearner
+    from app.models.self_study_curriculum import SelfStudySession
+    from app.modules.self_study import entitlements as ss_ent
+
+    learners = (
+        await db.execute(select(SelfStudyLearner).where(SelfStudyLearner.user_id == user.id))
+    ).scalars().all()
+    if not learners:
+        return False
+    from app.core.config import settings as _settings
+
+    qa_account = (user.email or "").strip().lower() in {
+        e.strip().lower() for e in (_settings.self_study_menu_both_emails or "").split(",") if e.strip()
+    }
+    for learner in learners:
+        ent = await ss_ent.entitlement_summary_for_learner(db, learner.id)
+        if not qa_account and (not ent.get("has_active_subscription") or not ent.get("arabic_access")):
+            continue
+        # Direct session pointer
+        hit = (
+            await db.execute(
+                select(SelfStudySession.id)
+                .where(
+                    SelfStudySession.learner_id == learner.id,
+                    SelfStudySession.lesson_id == int(lesson_id),
+                )
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if hit:
+            return True
+        # objectives_json may list activities / lesson_ids for the session
+        rows = (
+            await db.execute(
+                select(SelfStudySession).where(SelfStudySession.learner_id == learner.id).limit(40)
+            )
+        ).scalars().all()
+        for s in rows:
+            try:
+                obj = json.loads(s.objectives_json or "{}")
+            except json.JSONDecodeError:
+                obj = {}
+            if not isinstance(obj, dict):
+                continue
+            lids: list[int] = []
+            if obj.get("lesson_id"):
+                try:
+                    lids.append(int(obj["lesson_id"]))
+                except (TypeError, ValueError):
+                    pass
+            for x in obj.get("lesson_ids") or []:
+                try:
+                    lids.append(int(x))
+                except (TypeError, ValueError):
+                    pass
+            for a in obj.get("activities") or []:
+                if isinstance(a, dict) and a.get("lesson_id"):
+                    try:
+                        lids.append(int(a["lesson_id"]))
+                    except (TypeError, ValueError):
+                        pass
+            if int(lesson_id) in lids:
+                return True
+    return False
+
+
+async def _user_classic_homework_lesson(db: AsyncSession, user: User, lesson_id: int) -> bool:
+    """True if learning homework (study_lesson_id / interactive_items) assigns this lesson."""
+    import json
+
+    from sqlalchemy import select
+
+    from app.models.academic import Enrollment, StudentProfile
+    from app.models.learning import HomeworkAssignment
+
+    profiles = (
+        await db.execute(select(StudentProfile).where(StudentProfile.user_id == user.id))
+    ).scalars().all()
+    if not profiles:
+        return False
+    student_ids = [p.id for p in profiles]
+    class_ids = list(
+        (
+            await db.execute(
+                select(Enrollment.class_group_id).where(Enrollment.student_id.in_(student_ids))
+            )
+        ).scalars().all()
+    )
+    if not class_ids:
+        return False
+    rows = (
+        await db.execute(
+            select(HomeworkAssignment).where(
+                HomeworkAssignment.class_group_id.in_(class_ids),
+            )
+        )
+    ).scalars().all()
+    for a in rows:
+        st = str(getattr(a, "status", "") or "").strip().lower()
+        if st and st not in ("published", "assigned", "active", "open"):
+            continue
+        if getattr(a, "study_lesson_id", None) and int(a.study_lesson_id) == int(lesson_id):
+            return True
+        try:
+            items = json.loads(getattr(a, "interactive_items_json", None) or "[]")
+        except json.JSONDecodeError:
+            items = []
+        if not isinstance(items, list):
+            items = []
+        for it in items:
+            if not isinstance(it, dict):
+                continue
+            try:
+                lid = int(it.get("lesson_id") or it.get("study_lesson_id") or 0)
+            except (TypeError, ValueError):
+                lid = 0
+            if lid == int(lesson_id):
+                return True
+    return False
+
+
 async def assert_can_play_lesson(db: AsyncSession, user: User, lesson_id: int) -> None:
-    """Allow: studio allowlist, assigned homework (student/parent), or school staff + distributed."""
+    """Allow: studio allowlist, assigned homework, Self Study Arabic, or school staff + distributed."""
     if not study_module_on():
         raise HTTPException(status_code=403, detail="Interactive Learning is disabled")
     if user_on_study_allowlist(user):
         return
     if await _self_study_planned_lesson(db, user, lesson_id):
         return
-    if not school_surfaces_on():
-        raise HTTPException(status_code=403, detail="School Interactive Learning surfaces are disabled")
+
     from app.models.study import StudyLesson
 
     lesson = await db.get(StudyLesson, lesson_id)
-    if not lesson or lesson.status != "published":
+    if not lesson:
         raise HTTPException(status_code=404, detail="Published lesson not found")
     if is_tech_demo_lesson(slug=lesson.slug, title=lesson.title):
         raise HTTPException(status_code=404, detail="Published lesson not found")
 
-    # Student / parent: lesson is part of an assigned interactive homework
+    # Assigned Self Study / homework must work for curriculum drafts still in
+    # review/approved — do NOT require catalog "published" for those paths.
+    if await _user_self_study_lesson(db, user, lesson_id):
+        return
     if await _user_assigned_lesson(db, user, lesson_id):
         return
+    if await _user_classic_homework_lesson(db, user, lesson_id):
+        return
+
+    # School catalog / staff preview: published + distributed only
+    if lesson.status != "published":
+        raise HTTPException(status_code=404, detail="Published lesson not found")
+
+    if not school_surfaces_on():
+        raise HTTPException(status_code=403, detail="School Interactive Learning surfaces are disabled")
 
     # School staff: only distributed catalog lessons
     try:

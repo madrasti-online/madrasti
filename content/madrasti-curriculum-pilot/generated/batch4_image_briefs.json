@@ -1,0 +1,289 @@
+[
+  {
+    "id": "MAD-AR-0155-IM01",
+    "brief_ar": "حبة أو كوز ذرة؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "illustration",
+    "activity_id": "MAD-AR-0155",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0155-IM02",
+    "brief_ar": "أذن بشرية؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "illustration",
+    "activity_id": "MAD-AR-0155",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0155-IM03",
+    "brief_ar": "تلميذ يحمل حقيبة مدرسية؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "illustration",
+    "activity_id": "MAD-AR-0155",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0159-IM01",
+    "brief_ar": "طفل عند باب المدرسة يحمل مظلة مبتلة؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "illustration",
+    "activity_id": "MAD-AR-0159",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0160-IM01",
+    "brief_ar": "هناء، طفلة بشعر بني مربوط وحقيبة زرقاء، تبحث في حقيبتها في الفصل.؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "story_scene",
+    "activity_id": "MAD-AR-0160",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0160-IM02",
+    "brief_ar": "هناء بنفس المظهر تتلقى كتابها من أمينة المكتبة بجانب طاولة.؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "story_scene",
+    "activity_id": "MAD-AR-0160",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0161-IM01",
+    "brief_ar": "كرة أمام صندوق؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "vocabulary_card",
+    "activity_id": "MAD-AR-0161",
+    "aspect_ratio": "1:1"
+  },
+  {
+    "id": "MAD-AR-0161-IM02",
+    "brief_ar": "كرة خلف صندوق يظهر جزء منها؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "vocabulary_card",
+    "activity_id": "MAD-AR-0161",
+    "aspect_ratio": "1:1"
+  },
+  {
+    "id": "MAD-AR-0161-IM03",
+    "brief_ar": "كرة بجانب صندوق؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "vocabulary_card",
+    "activity_id": "MAD-AR-0161",
+    "aspect_ratio": "1:1"
+  },
+  {
+    "id": "MAD-AR-0161-IM04",
+    "brief_ar": "كرة فوق صندوق؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "vocabulary_card",
+    "activity_id": "MAD-AR-0161",
+    "aspect_ratio": "1:1"
+  },
+  {
+    "id": "MAD-AR-0161-IM05",
+    "brief_ar": "كرة تحت طاولة؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "vocabulary_card",
+    "activity_id": "MAD-AR-0161",
+    "aspect_ratio": "1:1"
+  },
+  {
+    "id": "MAD-AR-0168-IM01",
+    "brief_ar": "ثمرة رمان؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "illustration",
+    "activity_id": "MAD-AR-0168",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0168-IM02",
+    "brief_ar": "ورقة شجر؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "illustration",
+    "activity_id": "MAD-AR-0168",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0168-IM03",
+    "brief_ar": "قمر في السماء؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "illustration",
+    "activity_id": "MAD-AR-0168",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0172-IM01",
+    "brief_ar": "طفلة تقرأ كتابًا في مكان هادئ؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "illustration",
+    "activity_id": "MAD-AR-0172",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0173-IM01",
+    "brief_ar": "ريم، طفلة بشعر أسود قصير وثياب مدرسية، تغلق صنبورًا مفتوحًا في ساحة المدرسة.؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "story_scene",
+    "activity_id": "MAD-AR-0173",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0173-IM02",
+    "brief_ar": "ريم وصديقتها نور ذات ضفيرتين، والمعلمة تعلق لوحة مصورة بلا كتابة قرب المغسلة.؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "story_scene",
+    "activity_id": "MAD-AR-0173",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0174-IM01",
+    "brief_ar": "حافلة؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "vocabulary_card",
+    "activity_id": "MAD-AR-0174",
+    "aspect_ratio": "1:1"
+  },
+  {
+    "id": "MAD-AR-0174-IM02",
+    "brief_ar": "قطار على سكة؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "vocabulary_card",
+    "activity_id": "MAD-AR-0174",
+    "aspect_ratio": "1:1"
+  },
+  {
+    "id": "MAD-AR-0174-IM03",
+    "brief_ar": "سيارة؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "vocabulary_card",
+    "activity_id": "MAD-AR-0174",
+    "aspect_ratio": "1:1"
+  },
+  {
+    "id": "MAD-AR-0174-IM04",
+    "brief_ar": "سفينة؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "vocabulary_card",
+    "activity_id": "MAD-AR-0174",
+    "aspect_ratio": "1:1"
+  },
+  {
+    "id": "MAD-AR-0174-IM05",
+    "brief_ar": "طائرة؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "vocabulary_card",
+    "activity_id": "MAD-AR-0174",
+    "aspect_ratio": "1:1"
+  },
+  {
+    "id": "MAD-AR-0174-IM06",
+    "brief_ar": "دراجة هوائية؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "vocabulary_card",
+    "activity_id": "MAD-AR-0174",
+    "aspect_ratio": "1:1"
+  },
+  {
+    "id": "MAD-AR-0181-IM01",
+    "brief_ar": "زجاجة زيت طعام؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "illustration",
+    "activity_id": "MAD-AR-0181",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0181-IM02",
+    "brief_ar": "موزة؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "illustration",
+    "activity_id": "MAD-AR-0181",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0181-IM03",
+    "brief_ar": "رغيف خبز؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "illustration",
+    "activity_id": "MAD-AR-0181",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0185-IM01",
+    "brief_ar": "ملابس معلقة تجف على حبل في جو دافئ؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "illustration",
+    "activity_id": "MAD-AR-0185",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0186-IM01",
+    "brief_ar": "كريم ودانا وعامر، ثلاثة أطفال بملابس مختلفة ثابتة، يجمعون الأوراق في ملعب الحي.؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "story_scene",
+    "activity_id": "MAD-AR-0186",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0186-IM02",
+    "brief_ar": "الأطفال أنفسهم يضعون الكرات في صندوق ويسقون الأزهار في ملعب نظيف.؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "story_scene",
+    "activity_id": "MAD-AR-0186",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0194-IM01",
+    "brief_ar": "سمكة؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "illustration",
+    "activity_id": "MAD-AR-0194",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0194-IM02",
+    "brief_ar": "مسجد؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "illustration",
+    "activity_id": "MAD-AR-0194",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0194-IM03",
+    "brief_ar": "جرس؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "illustration",
+    "activity_id": "MAD-AR-0194",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0198-IM01",
+    "brief_ar": "مسافر يمشي بحذر على طريق جبلي مليء بالصخور والحفر؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "illustration",
+    "activity_id": "MAD-AR-0198",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0199-IM01",
+    "brief_ar": "لبنى، طفلة بمعطف بنفسجي وشعر بني، ترفع مفتاحًا فضيًا قرب شجرة، وسلّم خيالي يهبط من غيمة.؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "story_scene",
+    "activity_id": "MAD-AR-0199",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0199-IM02",
+    "brief_ar": "لبنى بنفس المظهر تفتح صندوقًا في بستان خيالي فوق الغيمة فتخرج قطرات مضيئة تسقي النباتات.؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "story_scene",
+    "activity_id": "MAD-AR-0199",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0199-IM03",
+    "brief_ar": "لبنى نفسها تعود إلى الأرض قرب الشجرة وتعتني بنبتة.؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "story_scene",
+    "activity_id": "MAD-AR-0199",
+    "aspect_ratio": "4:3"
+  },
+  {
+    "id": "MAD-AR-0200-IM01",
+    "brief_ar": "طبيب يفحص مريضًا؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "vocabulary_card",
+    "activity_id": "MAD-AR-0200",
+    "aspect_ratio": "1:1"
+  },
+  {
+    "id": "MAD-AR-0200-IM02",
+    "brief_ar": "معلم يشرح لطلاب؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "vocabulary_card",
+    "activity_id": "MAD-AR-0200",
+    "aspect_ratio": "1:1"
+  },
+  {
+    "id": "MAD-AR-0200-IM03",
+    "brief_ar": "خباز يخبز؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "vocabulary_card",
+    "activity_id": "MAD-AR-0200",
+    "aspect_ratio": "1:1"
+  },
+  {
+    "id": "MAD-AR-0200-IM04",
+    "brief_ar": "مزارع يعتني بمحصول؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "vocabulary_card",
+    "activity_id": "MAD-AR-0200",
+    "aspect_ratio": "1:1"
+  },
+  {
+    "id": "MAD-AR-0200-IM05",
+    "brief_ar": "نجار يصنع كرسيًا؛ رسم تعليمي واضح، بلا نص أو شعار.",
+    "role": "vocabulary_card",
+    "activity_id": "MAD-AR-0200",
+    "aspect_ratio": "1:1"
+  }
+]

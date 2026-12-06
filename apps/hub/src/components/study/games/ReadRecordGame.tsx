@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { Mic, Square, Volume2 } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { BookOpen, Mic, Play, RotateCcw, Send, SkipForward, Square, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 import { mediaUrl } from "@/lib/api";
 import { studyApi } from "@/lib/study-api";
@@ -21,6 +21,51 @@ function statusColor(s: WordStatus) {
   if (s === "retry") return "bg-amber-100 text-amber-900 border-amber-300";
   if (s === "miss") return "bg-slate-200 text-slate-600 border-slate-300";
   return "bg-white text-foreground border-border";
+}
+
+type Tone = "default" | "primary" | "danger";
+
+const TONE: Record<Tone, string> = {
+  default: "bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-50",
+  primary: "bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-700",
+  danger: "bg-red-600 text-white border-red-700 hover:bg-red-700",
+};
+
+/** Compact round icon button with a small caption underneath. */
+function IconBtn({
+  icon,
+  label,
+  onClick,
+  disabled,
+  tone = "default",
+}: {
+  icon: ReactNode;
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  tone?: Tone;
+}) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      onClick={onClick}
+      disabled={disabled}
+      className="flex w-[72px] flex-col items-center gap-1 disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      <span
+        className={`grid h-11 w-11 place-items-center rounded-full border-2 shadow-sm transition active:scale-95 ${TONE[tone]}`}
+      >
+        {icon}
+      </span>
+      <span className="text-[11px] font-bold leading-tight text-muted-foreground">{label}</span>
+    </button>
+  );
+}
+
+function Group({ children }: { children: ReactNode }) {
+  return <div className="flex items-start gap-2">{children}</div>;
 }
 
 export function ReadRecordGame({
@@ -48,7 +93,7 @@ export function ReadRecordGame({
   const [busy, setBusy] = useState(false);
   const [attempts, setAttempts] = useState(0);
   const [message, setMessage] = useState(ui("استمع إلى الصوت الصحيح ثم سجّل قراءتك.", "Listen to the correct audio, then record your reading."));
-  const [wordStates, setWordStates] = useState<{ word: string; status: WordStatus }[]>(() =>
+  const [wordStates] = useState<{ word: string; status: WordStatus }[]>(() =>
     textVocalised.split(/\s+/).filter(Boolean).map((word) => ({ word, status: "pending" })),
   );
   const mediaRef = useRef<MediaRecorder | null>(null);
@@ -107,8 +152,9 @@ export function ReadRecordGame({
         blobRef.current = blob;
         if (blobUrl) URL.revokeObjectURL(blobUrl);
         setBlobUrl(URL.createObjectURL(blob));
+        setAttempts((a) => a + 1);
         setPhase("review");
-        setMessage(ui("استمع إلى تسجيلك وقارنه بالصوت الصحيح.", "Listen to your recording and compare it with the correct audio."));
+        setMessage(ui("استمع إلى تسجيلك ثم أرسله إلى المعلم.", "Listen to your recording, then send it to the teacher."));
       };
       mediaRef.current = rec;
       rec.start();
@@ -150,62 +196,33 @@ export function ReadRecordGame({
       const file = new File([blobRef.current], "reading.webm", {
         type: blobRef.current.type || "audio/webm",
       });
-      const result = await studyApi.reading.analyze({
+      // Sent as-is to the teacher — no automatic comparison with the text.
+      const result = await studyApi.reading.submit({
         file,
         lesson_id: lessonId,
         activity_id: activityId ?? undefined,
-        expected_vocalised: textVocalised,
-        mime_type: file.type,
         lesson_version: lessonVersion,
       });
-      const comparison = (result.comparison || {}) as Record<string, unknown>;
-      const matching = new Set((comparison.matching as string[]) || []);
-      const missing = new Set((comparison.missing as string[]) || []);
-      const expectedNorm = ((comparison.expected_words as string[]) || []).filter(Boolean);
-      const displayWords = textVocalised.split(/\s+/).filter(Boolean);
-      const nextStates = displayWords.map((word, i) => {
-        const norm = expectedNorm[i] || word.replace(/[\u064B-\u0652\u0670\u0640]/g, "");
-        if (matching.has(norm)) return { word, status: "match" as const };
-        if (missing.has(norm)) return { word, status: "retry" as const };
-        return { word, status: "miss" as const };
+      sound.playWin();
+      setFeedback("correct");
+      setMessage(ui("تم إرسال تسجيلك إلى المعلم.", "Your recording was sent to the teacher."));
+      setPhase("done");
+      await saveGameAttempt({
+        lessonId,
+        activityId,
+        lessonVersion,
+        score: 1,
+        maxScore: 1,
+        source: "read-record-submitted",
+        result: {
+          pending_teacher_review: true,
+          recording_attempt_id: result.attempt_id,
+        },
       });
-      setWordStates(nextStates);
-      const matchCount = nextStates.filter((w) => w.status === "match").length;
-      const allOk = nextStates.every((w) => w.status === "match");
-      setAttempts((a) => a + 1);
-      if (allOk) {
-        sound.playWin();
-        setFeedback("correct");
-        setMessage(ui("أحسنت!", "Well done!"));
-        setPhase("done");
-        await saveGameAttempt({
-          lessonId,
-          activityId,
-          lessonVersion,
-          score: matchCount,
-          maxScore: Math.max(nextStates.length, 1),
-          source: "read-record-word-match",
-          result: {
-            label: "تطابق الكلمات المقروءة",
-            not_pronunciation_accuracy: true,
-            attempt_id: result.attempt_id,
-            transcript: result.transcript,
-          },
-        });
-      } else {
-        sound.playWrong();
-        setFeedback("wrong");
-        setMessage(
-          matchCount === 0
-            ? "لم يتم التعرّف على هذه الكلمة بوضوح."
-            : "حاول مرة أخرى. استمع إلى الكلمة ثم أعد قراءتها.",
-        );
-        setPhase("listen");
-      }
-      toast.message("تطابق الكلمات المقروءة — ليس تقييم مخارج أو تشكيل");
+      toast.success(ui("تم إرسال التسجيل إلى المعلم", "Recording sent to the teacher"));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
-      setMessage("حدث خطأ في الشبكة أو التعرّف — لم تُحتسب محاولة ناجحة.");
+      setMessage(ui("تعذّر إرسال التسجيل — حاول مرة أخرى.", "Could not send the recording — try again."));
     } finally {
       setBusy(false);
     }
@@ -227,6 +244,9 @@ export function ReadRecordGame({
     setPhase("done");
   };
 
+  const locked = busy || phase === "done";
+  const iconSize = 18;
+
   return (
     <KidGameCard title={title} eyebrow={ui("اقرأ وسجّل صوتك", "Read and record your voice")} icon={<Mic />}>
       <div className="space-y-4" dir="rtl">
@@ -243,65 +263,88 @@ export function ReadRecordGame({
         </div>
         <p className="text-center text-sm text-muted-foreground">{message}</p>
         <p className="text-center text-xs text-muted-foreground">
-          تطابق الكلمات المقروءة · المحاولة {attempts}/{maxAttempts}
+          {ui("المحاولة", "Attempt")} {attempts}/{maxAttempts}
         </p>
-        <div className="kid-actions flex flex-wrap justify-center gap-2">
-          <button type="button" className="kid-btn" onClick={() => void playReference()} disabled={busy}>
-            <Volume2 className="inline-block ms-1" size={16} />
-            {ui("استمع إلى القراءة الصحيحة", "Listen to the correct reading")}
-          </button>
-          <button
-            type="button"
-            className="kid-btn ghost"
-            onClick={() => {
-              setPhase("listen");
-              setMessage(ui("اقرأ بنفسك ثم سجّل صوتك.", "Read it yourself, then record your voice."));
-            }}
-            disabled={busy || phase === "done"}
-          >
-            {ui("اقرأ بنفسك", "Read it yourself")}
-          </button>
-          {!recording ? (
-            <button
-              type="button"
-              className="kid-btn primary"
-              onClick={() => void startRecording()}
-              disabled={busy || phase === "done" || attempts >= maxAttempts}
-            >
-              <Mic className="inline-block ms-1" size={16} />
-              {ui("سجّل صوتك", "Record your voice")}
-            </button>
-          ) : (
-            <button type="button" className="kid-btn" onClick={stopRecording}>
-              <Square className="inline-block ms-1" size={16} />
-              {ui("إيقاف التسجيل", "Stop recording")}
-            </button>
-          )}
-          <button type="button" className="kid-btn" onClick={() => void playMine()} disabled={!blobUrl || busy}>
-            {ui("استمع إلى تسجيلك", "Listen to your recording")}
-          </button>
-          <button type="button" className="kid-btn ghost" onClick={() => void playReference()} disabled={!blobUrl || busy}>
-            {ui("قارن التسجيلين", "Compare the two recordings")}
-          </button>
-          <button type="button" className="kid-btn primary" onClick={() => void submit()} disabled={!blobUrl || busy || phase === "done"}>
-            {ui("إرسال التسجيل للمعلم", "Send the recording to the teacher")}
-          </button>
-          <button
-            type="button"
-            className="kid-btn ghost"
-            onClick={() => {
-              setPhase("listen");
-              setMessage(ui("أعد المحاولة بعد الاستماع.", "Try again after listening."));
-            }}
-            disabled={busy || phase === "done"}
-          >
-            {ui("أعد المحاولة", "Try again")}
-          </button>
-          {!recordingRequired ? (
-            <button type="button" className="kid-btn" onClick={() => void skipWithoutRecord()} disabled={busy}>
-              {ui("التالي", "Next")}
-            </button>
-          ) : null}
+
+        <div className="flex flex-wrap items-start justify-center gap-x-4 gap-y-3 rounded-2xl border border-border bg-white/60 px-3 py-3">
+          <Group>
+            <IconBtn
+              icon={<Volume2 size={iconSize} />}
+              label={ui("شغّل", "Play")}
+              onClick={() => void playReference()}
+              disabled={busy}
+            />
+          </Group>
+
+          <span className="hidden self-center text-border sm:block">|</span>
+
+          <Group>
+            <IconBtn
+              icon={<BookOpen size={iconSize} />}
+              label={ui("اقرأ بنفسك", "Read yourself")}
+              onClick={() => {
+                setPhase("listen");
+                setMessage(ui("اقرأ بنفسك ثم سجّل صوتك.", "Read it yourself, then record your voice."));
+              }}
+              disabled={locked}
+            />
+            {!recording ? (
+              <IconBtn
+                icon={<Mic size={iconSize} />}
+                label={ui("سجّل", "Record")}
+                tone="primary"
+                onClick={() => void startRecording()}
+                disabled={locked || attempts >= maxAttempts}
+              />
+            ) : (
+              <IconBtn
+                icon={<Square size={iconSize} />}
+                label={ui("إيقاف", "Stop")}
+                tone="danger"
+                onClick={stopRecording}
+              />
+            )}
+          </Group>
+
+          <span className="hidden self-center text-border sm:block">|</span>
+
+          <Group>
+            <IconBtn
+              icon={<Play size={iconSize} />}
+              label={ui("تسجيلي", "My recording")}
+              onClick={() => void playMine()}
+              disabled={!blobUrl || busy}
+            />
+            <IconBtn
+              icon={<RotateCcw size={iconSize} />}
+              label={ui("أعد", "Retry")}
+              onClick={() => {
+                setPhase("listen");
+                setMessage(ui("أعد المحاولة بعد الاستماع.", "Try again after listening."));
+              }}
+              disabled={locked}
+            />
+          </Group>
+
+          <span className="hidden self-center text-border sm:block">|</span>
+
+          <Group>
+            <IconBtn
+              icon={<Send size={iconSize} />}
+              label={ui("أرسل للمعلم", "Send to teacher")}
+              tone="primary"
+              onClick={() => void submit()}
+              disabled={!blobUrl || locked}
+            />
+            {!recordingRequired ? (
+              <IconBtn
+                icon={<SkipForward size={iconSize} />}
+                label={ui("التالي", "Next")}
+                onClick={() => void skipWithoutRecord()}
+                disabled={busy}
+              />
+            ) : null}
+          </Group>
         </div>
         <FeedbackBanner kind={feedback} />
       </div>

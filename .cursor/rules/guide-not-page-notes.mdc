@@ -1,0 +1,13 @@
+---
+description: Put how-to content in a Guide drawer, not as notes on the page
+alwaysApply: true
+---
+
+# Guide button, not page notes
+
+- Do **not** put long how-to / setup / instructional notes, callout boxes, or step-by-step explainers directly on dashboard or settings pages.
+- Instead: add a **Guide** button in the page header (use `GuideButton` + `GuideDrawer` from `apps/hub/src/components/dash/GuideDrawer.tsx`).
+- Clicking **Guide** opens a side drawer with the full instructions.
+- Page UI should stay action-first: titles, fields, placeholders, Save/Test — short labels only.
+- Allowed on-page text: field labels, placeholders, validation errors, toast messages, and brief empty states (one line).
+- When editing an existing screen that has instructional banners or “how it works” blocks, move that content into the Guide drawer and remove the on-page note.

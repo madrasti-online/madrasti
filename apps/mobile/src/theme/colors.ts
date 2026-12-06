@@ -39,6 +39,14 @@ export function heroColors(role: AppRole, privateTutor = false): [string, string
   return [colors.brandDeep, colors.brand];
 }
 
+/** Soft page/header wash in the same family as the role hero banner. */
+export function surfaceFor(role: AppRole, privateTutor = false): string {
+  if (privateTutor) return "#F6F0F5"; // soft plum — matches freelancer hero
+  if (role === "teacher") return "#EFF3F8"; // soft blue — school teacher
+  if (role === "student") return "#EEF6F5"; // soft teal — student
+  return "#EEF5F6"; // soft brand teal — parent (not cream vs teal banner)
+}
+
 export function accentFor(_role: AppRole): string {
   return colors.select;
 }

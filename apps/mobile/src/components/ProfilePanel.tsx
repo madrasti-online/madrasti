@@ -7,7 +7,9 @@ import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import type { TeacherKind, UserOut } from "../api/auth";
 import { userMessageFromError } from "../api/client";
 import { opsApi, type TutorDoc, type TutorProfile } from "../api/ops";
+import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../i18n";
+import { mediaUrl } from "../lib/mediaUrl";
 import { type AppRole } from "../theme/colors";
 import { useTheme } from "../theme/ThemeContext";
 import { Avatar, Button, Card, Chip, Empty, Eyebrow, Field, ListItem, Title } from "./ui";
@@ -34,6 +36,7 @@ export function ProfilePanel({
   onDeleted,
 }: Props) {
   const { t } = useI18n();
+  const { patchUser } = useAuth();
   const { colors } = useTheme();
   const styles = makeStyles(colors);
   const isPrivate = teacherKind === "private";
@@ -86,7 +89,7 @@ export function ProfilePanel({
     setFullName(user?.full_name || "");
     setPhone(user?.phone || "");
     setCountry(user?.country_code || "");
-    setAvatarUri(user?.avatar_url || null);
+    setAvatarUri(mediaUrl(user?.avatar_url));
   }, [user?.id, user?.full_name, user?.phone, user?.country_code, user?.avatar_url]);
 
   const loadTutor = useCallback(async () => {
@@ -173,7 +176,17 @@ export function ProfilePanel({
       const picked = await DocumentPicker.getDocumentAsync({
         copyToCacheDirectory: true,
         multiple: false,
-        type: ["application/pdf", "image/*"],
+        type: [
+          "application/pdf",
+          "image/*",
+          "application/msword",
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "application/vnd.oasis.opendocument.text",
+          "application/rtf",
+          "text/plain",
+          "application/vnd.ms-excel",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ],
       });
       if (picked.canceled || !picked.assets?.[0]) return;
       const asset = picked.assets[0];
@@ -201,15 +214,20 @@ export function ProfilePanel({
         mediaTypes: ["images"],
         allowsEditing: true,
         aspect: [1, 1],
-        quality: 0.7,
+        quality: 0.65,
         exif: false,
       });
       if (picked.canceled || !picked.assets?.[0]) return;
       const asset = picked.assets[0];
+      if (asset.fileSize != null && asset.fileSize > 25 * 1024 * 1024) {
+        setError("Image is too large (max 25MB).");
+        return;
+      }
       setBusy(true);
       const mime = asset.mimeType || "image/jpeg";
       const name = asset.fileName || `avatar.${mime.includes("png") ? "png" : "jpg"}`;
-      // Show the local pick immediately so the UI does not look stuck.
+      // opsApi.accountUploadAvatar → prepareUploadFile materializes the ExpoCrop temp URI.
+      // Do not pre-prepare here (double copy raced the crop cache on Android).
       setAvatarUri(asset.uri);
       const out = await opsApi.accountUploadAvatar(asset.uri, name, mime);
       if (isPrivate) {
@@ -219,13 +237,19 @@ export function ProfilePanel({
           /* account avatar is enough for the header pill */
         }
       }
-      const remote = out.avatar_url || out.photo_url;
-      setAvatarUri(remote ? `${remote}${remote.includes("?") ? "&" : "?"}t=${Date.now()}` : asset.uri);
+      const savedUrl = String(out.avatar_url || out.photo_url || "").trim();
+      const remote = mediaUrl(savedUrl, Date.now());
+      if (!savedUrl || !remote) throw new Error("Could not save this photo. Try another image.");
+      setAvatarUri(remote);
+      // Refresh first, then re-apply avatar so a stale /me cannot wipe the new photo.
       await onSaved();
+      patchUser({ avatar_url: savedUrl });
+      setAvatarUri(mediaUrl(savedUrl, Date.now()));
       if (isPrivate) await loadTutor();
       setOk(t("profile.photo_updated"));
     } catch (e) {
-      setError(userMessageFromError(e, t("common.error")));
+      const msg = userMessageFromError(e, "Could not upload this photo. Try another image.");
+      setError(msg || "Could not upload this photo. Try another image.");
     } finally {
       setBusy(false);
     }
@@ -274,7 +298,11 @@ export function ProfilePanel({
 
       <Card style={{ marginTop: 12 }}>
         <View style={styles.avatarRow}>
-          <Avatar initials={initials} uri={avatarUri || tutor?.photo_url || undefined} size={72} />
+          <Avatar
+            initials={initials}
+            uri={avatarUri || mediaUrl(tutor?.photo_url) || undefined}
+            size={72}
+          />
           <View style={{ flex: 1, gap: 8 }}>
             <Text style={styles.photoName}>{fullName || user?.full_name || roleLabel}</Text>
             <Text style={styles.photoLabel}>{roleLabel}</Text>
@@ -446,11 +474,12 @@ export function ProfilePanel({
             <Text style={styles.connectText}>{t("account.connect_school")}</Text>
           </Pressable>
         ) : null}
-        <Pressable onPress={confirmDelete} style={styles.deleteBtn} disabled={busy}>
-          <Trash2 size={16} color={colors.rose} strokeWidth={2} />
-          <Text style={styles.deleteText}>{t("profile.delete_account")}</Text>
-        </Pressable>
       </View>
+
+      <Pressable onPress={confirmDelete} style={styles.deleteBtn} disabled={busy} accessibilityRole="button">
+        <Trash2 size={16} color={colors.rose} strokeWidth={2} />
+        <Text style={styles.deleteText}>{t("profile.delete_account")}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -513,11 +542,13 @@ function makeStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     },
     connectText: { fontWeight: "700", color: colors.brand, fontSize: 14 },
     deleteBtn: {
+      marginTop: 36,
+      marginBottom: 8,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
       gap: 8,
-      paddingVertical: 12,
+      paddingVertical: 14,
     },
     deleteText: { fontWeight: "700", color: colors.rose, fontSize: 13 },
   });

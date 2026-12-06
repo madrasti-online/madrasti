@@ -1,0 +1,730 @@
+{
+  "schema_version": "1.0-draft",
+  "batch": 10,
+  "status": "content_draft_for_review",
+  "activities": [
+    {
+      "id": "MAD-AR-0459",
+      "batch": 10,
+      "category_id": "letters",
+      "level_id": "L1",
+      "unit_ar": "التمييز بين الصاد والضاد",
+      "title_ar": "التمييز بين الصاد والضاد — تمييز بصري",
+      "objectives_ar": [
+        "يميّز الشكل أو الحركة الصحيحة بين بدائل متقاربة في موضوع التمييز بين الصاد والضاد."
+      ],
+      "template_hints": [
+        "multiple_choice"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "easy",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 14,
+          "section": "القراءة والحروف",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 7,
+          "section": "تمييز الحروف",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 8,
+          "section": "الخط والنسخ",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 4,
+      "age_max": 6,
+      "age_is_advisory": true,
+      "skill_id": "SK-LETTERS-7a711ad2febf",
+      "theme_tags_ar": [
+        "التمييز بين الصاد والضاد"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 8,
+      "keywords_ar": [
+        "التمييز بين الصاد والضاد"
+      ],
+      "explanation_ar": "يَتَشَابَهُ حَرْفَا «ص» وَ«ض» فِي الشَّكْلِ. لَا نُقْطَةَ عَلَى حَرْفِ الصَّادِ، وَلِحَرْفِ الضَّادِ نُقْطَةٌ وَاحِدَةٌ فَوْقَهُ. مِنَ الْأَمْثِلَةِ: «صَقْرٌ»، وَ«ضِفْدَعٌ»، وَ«عُصْفُورٌ»، وَ«خُضْرَةٌ».",
+      "passage_ar": null,
+      "instruction_ar": "تَأَمَّلِ الْأَمْثِلَةَ، ثُمَّ اخْتَرِ الْإِجَابَةَ الصَّحِيحَةَ.",
+      "questions": [
+        {
+          "id": "MAD-AR-0459-Q01",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ حَرْفٍ لَا نُقْطَةَ عَلَيْهِ؟",
+          "feedback": "حَرْفُ الصَّادِ بِلَا نُقْطَةٍ.",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "ص"
+            },
+            {
+              "id": "o2",
+              "text": "ض"
+            },
+            {
+              "id": "o3",
+              "text": "ب"
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "id": "MAD-AR-0459-Q02",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ حَرْفٍ لَهُ نُقْطَةٌ وَاحِدَةٌ فَوْقَهُ؟",
+          "feedback": "حَرْفُ الضَّادِ لَهُ نُقْطَةٌ وَاحِدَةٌ فَوْقَهُ.",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "ص"
+            },
+            {
+              "id": "o2",
+              "text": "م"
+            },
+            {
+              "id": "o3",
+              "text": "ض"
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "id": "MAD-AR-0459-Q03",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ تَبْدَأُ بِحَرْفِ الصَّادِ؟",
+          "feedback": "تَبْدَأُ «صَقْرٌ» بِحَرْفِ الصَّادِ.",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "عُصْفُورٌ"
+            },
+            {
+              "id": "o2",
+              "text": "صَقْرٌ"
+            },
+            {
+              "id": "o3",
+              "text": "ضِفْدَعٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "id": "MAD-AR-0459-Q04",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ فِيهَا حَرْفُ الضَّادِ فِي الْوَسَطِ؟",
+          "feedback": "حَرْفُ الضَّادِ فِي وَسَطِ «خُضْرَةٌ».",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "خُضْرَةٌ"
+            },
+            {
+              "id": "o2",
+              "text": "عُصْفُورٌ"
+            },
+            {
+              "id": "o3",
+              "text": "بَيْضٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "id": "MAD-AR-0459-Q05",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ تَنْتَهِي بِحَرْفِ الضَّادِ؟",
+          "feedback": "تَنْتَهِي «بَيْضٌ» بِحَرْفِ الضَّادِ.",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "قَفَصٌ"
+            },
+            {
+              "id": "o2",
+              "text": "ضِفْدَعٌ"
+            },
+            {
+              "id": "o3",
+              "text": "بَيْضٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0459-AU01",
+          "text": "تَأَمَّلِ الْأَمْثِلَةَ، ثُمَّ اخْتَرِ الْإِجَابَةَ الصَّحِيحَةَ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "088c5512bde55e1210ea89d990fdfec14f6e91c21b8fde71fbc2ed394d90790c",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0459-AU02",
+          "text": "يَتَشَابَهُ حَرْفَا «ص» وَ«ض» فِي الشَّكْلِ. لَا نُقْطَةَ عَلَى حَرْفِ الصَّادِ، وَلِحَرْفِ الضَّادِ نُقْطَةٌ وَاحِدَةٌ فَوْقَهُ. مِنَ الْأَمْثِلَةِ: «صَقْرٌ»، وَ«ضِفْدَعٌ»، وَ«عُصْفُورٌ»، وَ«خُضْرَةٌ».",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "1bc95639bf0f0b72b6ced2fe2c26d6f0ce767b1c541e527036bad955a056758a",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "automatic",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0459-Q01.prompt",
+          "questions.MAD-AR-0459-Q02.prompt",
+          "questions.MAD-AR-0459-Q03.prompt",
+          "questions.MAD-AR-0459-Q04.prompt",
+          "questions.MAD-AR-0459-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0469",
+      "batch": 10,
+      "category_id": "letters",
+      "level_id": "L1",
+      "unit_ar": "التمييز بين الطاء والظاء",
+      "title_ar": "التمييز بين الطاء والظاء — تمييز بصري",
+      "objectives_ar": [
+        "يميّز الشكل أو الحركة الصحيحة بين بدائل متقاربة في موضوع التمييز بين الطاء والظاء."
+      ],
+      "template_hints": [
+        "multiple_choice"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "easy",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 14,
+          "section": "القراءة والحروف",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 7,
+          "section": "تمييز الحروف",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 8,
+          "section": "الخط والنسخ",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 4,
+      "age_max": 6,
+      "age_is_advisory": true,
+      "skill_id": "SK-LETTERS-c3fe7fe484ce",
+      "theme_tags_ar": [
+        "التمييز بين الطاء والظاء"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 8,
+      "keywords_ar": [
+        "التمييز بين الطاء والظاء"
+      ],
+      "explanation_ar": "يَتَشَابَهُ حَرْفَا «ط» وَ«ظ» فِي الشَّكْلِ. لَا نُقْطَةَ عَلَى حَرْفِ الطَّاءِ، وَلِحَرْفِ الظَّاءِ نُقْطَةٌ وَاحِدَةٌ فَوْقَهُ. مِنَ الْأَمْثِلَةِ: «طَبْلٌ»، وَ«ظَرْفٌ»، وَ«مَطَرٌ»، وَ«نَظَرَ».",
+      "passage_ar": null,
+      "instruction_ar": "تَأَمَّلِ الْأَمْثِلَةَ، ثُمَّ اخْتَرِ الْإِجَابَةَ الصَّحِيحَةَ.",
+      "questions": [
+        {
+          "id": "MAD-AR-0469-Q01",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ حَرْفٍ لَا نُقْطَةَ عَلَيْهِ؟",
+          "feedback": "حَرْفُ الطَّاءِ بِلَا نُقْطَةٍ.",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "ظ"
+            },
+            {
+              "id": "o2",
+              "text": "ب"
+            },
+            {
+              "id": "o3",
+              "text": "ط"
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "id": "MAD-AR-0469-Q02",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ حَرْفٍ لَهُ نُقْطَةٌ وَاحِدَةٌ فَوْقَهُ؟",
+          "feedback": "حَرْفُ الظَّاءِ لَهُ نُقْطَةٌ وَاحِدَةٌ فَوْقَهُ.",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "م"
+            },
+            {
+              "id": "o2",
+              "text": "ظ"
+            },
+            {
+              "id": "o3",
+              "text": "ط"
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "id": "MAD-AR-0469-Q03",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ تَبْدَأُ بِحَرْفِ الطَّاءِ؟",
+          "feedback": "تَبْدَأُ «طَبْلٌ» بِحَرْفِ الطَّاءِ.",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "طَبْلٌ"
+            },
+            {
+              "id": "o2",
+              "text": "ظَرْفٌ"
+            },
+            {
+              "id": "o3",
+              "text": "مَطَرٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "id": "MAD-AR-0469-Q04",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ فِيهَا حَرْفُ الظَّاءِ فِي الْوَسَطِ؟",
+          "feedback": "حَرْفُ الظَّاءِ فِي وَسَطِ «نَظَرَ».",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "مَطَرٌ"
+            },
+            {
+              "id": "o2",
+              "text": "حَفِظَ"
+            },
+            {
+              "id": "o3",
+              "text": "نَظَرَ"
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "id": "MAD-AR-0469-Q05",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ تَنْتَهِي بِحَرْفِ الظَّاءِ؟",
+          "feedback": "تَنْتَهِي «حَفِظَ» بِحَرْفِ الظَّاءِ.",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "ظَرْفٌ"
+            },
+            {
+              "id": "o2",
+              "text": "حَفِظَ"
+            },
+            {
+              "id": "o3",
+              "text": "خَيْطٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0469-AU01",
+          "text": "تَأَمَّلِ الْأَمْثِلَةَ، ثُمَّ اخْتَرِ الْإِجَابَةَ الصَّحِيحَةَ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "088c5512bde55e1210ea89d990fdfec14f6e91c21b8fde71fbc2ed394d90790c",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0469-AU02",
+          "text": "يَتَشَابَهُ حَرْفَا «ط» وَ«ظ» فِي الشَّكْلِ. لَا نُقْطَةَ عَلَى حَرْفِ الطَّاءِ، وَلِحَرْفِ الظَّاءِ نُقْطَةٌ وَاحِدَةٌ فَوْقَهُ. مِنَ الْأَمْثِلَةِ: «طَبْلٌ»، وَ«ظَرْفٌ»، وَ«مَطَرٌ»، وَ«نَظَرَ».",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "be7bf6114e3f5654cba6db37f2fd983ca37243c1bd2f29cdf2424c06aaa3b389",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "automatic",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0469-Q01.prompt",
+          "questions.MAD-AR-0469-Q02.prompt",
+          "questions.MAD-AR-0469-Q03.prompt",
+          "questions.MAD-AR-0469-Q04.prompt",
+          "questions.MAD-AR-0469-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0479",
+      "batch": 10,
+      "category_id": "letters",
+      "level_id": "L1",
+      "unit_ar": "التمييز بين العين والغين",
+      "title_ar": "التمييز بين العين والغين — تمييز بصري",
+      "objectives_ar": [
+        "يميّز الشكل أو الحركة الصحيحة بين بدائل متقاربة في موضوع التمييز بين العين والغين."
+      ],
+      "template_hints": [
+        "multiple_choice"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "easy",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 14,
+          "section": "القراءة والحروف",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 7,
+          "section": "تمييز الحروف",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 8,
+          "section": "الخط والنسخ",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 4,
+      "age_max": 6,
+      "age_is_advisory": true,
+      "skill_id": "SK-LETTERS-3dbd643ac21d",
+      "theme_tags_ar": [
+        "التمييز بين العين والغين"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 8,
+      "keywords_ar": [
+        "التمييز بين العين والغين"
+      ],
+      "explanation_ar": "يَتَشَابَهُ حَرْفَا «ع» وَ«غ» فِي الشَّكْلِ. لَا نُقْطَةَ عَلَى حَرْفِ الْعَيْنِ، وَلِحَرْفِ الْغَيْنِ نُقْطَةٌ وَاحِدَةٌ فَوْقَهُ. مِنَ الْأَمْثِلَةِ: «عِنَبٌ»، وَ«غَيْمٌ»، وَ«مَلْعَبٌ»، وَ«صَغِيرٌ».",
+      "passage_ar": null,
+      "instruction_ar": "تَأَمَّلِ الْأَمْثِلَةَ، ثُمَّ اخْتَرِ الْإِجَابَةَ الصَّحِيحَةَ.",
+      "questions": [
+        {
+          "id": "MAD-AR-0479-Q01",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ حَرْفٍ لَا نُقْطَةَ عَلَيْهِ؟",
+          "feedback": "حَرْفُ الْعَيْنِ بِلَا نُقْطَةٍ.",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "ب"
+            },
+            {
+              "id": "o2",
+              "text": "ع"
+            },
+            {
+              "id": "o3",
+              "text": "غ"
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "id": "MAD-AR-0479-Q02",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ حَرْفٍ لَهُ نُقْطَةٌ وَاحِدَةٌ فَوْقَهُ؟",
+          "feedback": "حَرْفُ الْغَيْنِ لَهُ نُقْطَةٌ وَاحِدَةٌ فَوْقَهُ.",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "غ"
+            },
+            {
+              "id": "o2",
+              "text": "ع"
+            },
+            {
+              "id": "o3",
+              "text": "م"
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "id": "MAD-AR-0479-Q03",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ تَبْدَأُ بِحَرْفِ الْعَيْنِ؟",
+          "feedback": "تَبْدَأُ «عِنَبٌ» بِحَرْفِ الْعَيْنِ.",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "غَيْمٌ"
+            },
+            {
+              "id": "o2",
+              "text": "مَلْعَبٌ"
+            },
+            {
+              "id": "o3",
+              "text": "عِنَبٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "id": "MAD-AR-0479-Q04",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ فِيهَا حَرْفُ الْغَيْنِ فِي الْوَسَطِ؟",
+          "feedback": "حَرْفُ الْغَيْنِ فِي وَسَطِ «صَغِيرٌ».",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "صَمْغٌ"
+            },
+            {
+              "id": "o2",
+              "text": "صَغِيرٌ"
+            },
+            {
+              "id": "o3",
+              "text": "مَلْعَبٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "id": "MAD-AR-0479-Q05",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ تَنْتَهِي بِحَرْفِ الْغَيْنِ؟",
+          "feedback": "تَنْتَهِي «صَمْغٌ» بِحَرْفِ الْغَيْنِ.",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "صَمْغٌ"
+            },
+            {
+              "id": "o2",
+              "text": "شَمْعٌ"
+            },
+            {
+              "id": "o3",
+              "text": "غَيْمٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0479-AU01",
+          "text": "تَأَمَّلِ الْأَمْثِلَةَ، ثُمَّ اخْتَرِ الْإِجَابَةَ الصَّحِيحَةَ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "088c5512bde55e1210ea89d990fdfec14f6e91c21b8fde71fbc2ed394d90790c",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0479-AU02",
+          "text": "يَتَشَابَهُ حَرْفَا «ع» وَ«غ» فِي الشَّكْلِ. لَا نُقْطَةَ عَلَى حَرْفِ الْعَيْنِ، وَلِحَرْفِ الْغَيْنِ نُقْطَةٌ وَاحِدَةٌ فَوْقَهُ. مِنَ الْأَمْثِلَةِ: «عِنَبٌ»، وَ«غَيْمٌ»، وَ«مَلْعَبٌ»، وَ«صَغِيرٌ».",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "e3953b4c4ca40cbb4a4b8c90c4c2187787d59dfef363f047855d3a5d55a1dfa4",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "automatic",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0479-Q01.prompt",
+          "questions.MAD-AR-0479-Q02.prompt",
+          "questions.MAD-AR-0479-Q03.prompt",
+          "questions.MAD-AR-0479-Q04.prompt",
+          "questions.MAD-AR-0479-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    }
+  ]
+}

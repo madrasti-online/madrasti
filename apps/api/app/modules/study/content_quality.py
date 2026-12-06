@@ -70,6 +70,39 @@ def _page0(content: dict) -> tuple[dict, str]:
     return {}, "pages[0]"
 
 
+def _is_hidden_listening_page(
+    page: dict[str, Any],
+    *,
+    source_act: dict[str, Any] | None = None,
+    category_id: str | None = None,
+) -> bool:
+    """Listening lessons intentionally show instruction as page.text while the
+    recorded passage stays in recording_script_ar / audio_script and is hidden
+    until after submission (audio_only_before_answer).
+    """
+    cat = str(
+        category_id
+        or (source_act or {}).get("category_id")
+        or (source_act or {}).get("content_type")
+        or page.get("_category_id")
+        or ""
+    ).lower()
+    vis = str(page.get("student_transcript_visibility") or "").lower()
+    if vis in ("after_submission_only", "hidden_until_submit", "audio_only_before_answer"):
+        return True
+    if cat in ("listening", "استماع", "الاستماع والمحادثة"):
+        script = str(page.get("recording_script_ar") or page.get("audio_script") or "").strip()
+        body = str(page.get("text") or "").strip()
+        if script and body and canonical_arabic(script) != canonical_arabic(body):
+            return True
+    # Job-shaped markers sometimes mirrored onto the page
+    if str(page.get("target_ref") or "") == "hidden_listening_passage":
+        return True
+    if str(page.get("visibility") or "") == "audio_only_before_answer":
+        return True
+    return False
+
+
 def check_page(
     page: dict[str, Any],
     *,
@@ -280,20 +313,45 @@ def check_page(
                 )
             )
 
+    hidden_listening = _is_hidden_listening_page(
+        page, source_act=source_act, category_id=category_id
+    )
+    # Also treat meta.instruction match as listening-OK when category is listening
+    if not instruction and source_act:
+        instruction = str(source_act.get("instruction_ar") or "")
+
     if instruction and body_n and body_n == norm(instruction):
-        issues.append(
-            _issue(
-                code="body_equals_instruction",
-                severity="high",
-                message="متن الدرس مطابق للتعليمات فقط",
-                lesson_id=lesson_id,
-                external_id=external_id,
-                page_ref=page_ref,
+        if hidden_listening:
+            issues.append(
+                _issue(
+                    code="body_equals_instruction_listening_ok",
+                    severity="info",
+                    message="استماع: متن الصفحة = التعليمات عمداً؛ النص المسموع مخفي حتى بعد الإجابة",
+                    lesson_id=lesson_id,
+                    external_id=external_id,
+                    page_ref=page_ref,
+                    advisory=True,
+                )
             )
-        )
+        else:
+            issues.append(
+                _issue(
+                    code="body_equals_instruction",
+                    severity="high",
+                    message="متن الدرس مطابق للتعليمات فقط",
+                    lesson_id=lesson_id,
+                    external_id=external_id,
+                    page_ref=page_ref,
+                )
+            )
 
     if text and _is_imperative(text) and len(sentence_fragments(text)) <= 2 and not is_story:
-        if source_act and source_act.get("explanation_ar") and not _is_imperative(str(source_act["explanation_ar"])):
+        if (
+            not hidden_listening
+            and source_act
+            and source_act.get("explanation_ar")
+            and not _is_imperative(str(source_act["explanation_ar"]))
+        ):
             issues.append(
                 _issue(
                     code="body_is_only_imperative",
@@ -312,17 +370,32 @@ def check_page(
         if script_sha256(audio_script) != script_sha256(text.replace("\n", " ")):
             # Allow script == passage with different line breaks
             if canonical_arabic(audio_script).replace("\n", " ") != canonical_arabic(text).replace("\n", " "):
-                issues.append(
-                    _issue(
-                        code="audio_text_mismatch",
-                        severity="high",
-                        message="نص التسجيل لا يطابق النص المعتمد في الصفحة",
-                        lesson_id=lesson_id,
-                        external_id=external_id,
-                        page_ref=page_ref,
-                        field="audio_script",
+                if hidden_listening:
+                    # Expected: page shows instruction; audio carries the hidden passage.
+                    issues.append(
+                        _issue(
+                            code="audio_text_mismatch_listening_ok",
+                            severity="info",
+                            message="استماع: نص التسجيل (المقطع المخفي) يختلف عن تعليمات الصفحة — هذا صحيح",
+                            lesson_id=lesson_id,
+                            external_id=external_id,
+                            page_ref=page_ref,
+                            field="audio_script",
+                            advisory=True,
+                        )
                     )
-                )
+                else:
+                    issues.append(
+                        _issue(
+                            code="audio_text_mismatch",
+                            severity="high",
+                            message="نص التسجيل لا يطابق النص المعتمد في الصفحة",
+                            lesson_id=lesson_id,
+                            external_id=external_id,
+                            page_ref=page_ref,
+                            field="audio_script",
+                        )
+                    )
 
     align = str(page.get("alignment_status") or "")
     playback_gated = page.get("audio_playback_allowed") is False or page.get("timing_review_required") is True
@@ -416,7 +489,7 @@ def check_page(
     # Source mismatch: rendered body lost essential source content
     title = str(page.get("title") or "")
     ithbat_exception = "إثبات" in title and "نفي" in title
-    if source_act and require_teaching_chrome and not ithbat_exception:
+    if source_act and require_teaching_chrome and not ithbat_exception and not hidden_listening:
         src_body = str(source_act.get("passage_ar") or source_act.get("explanation_ar") or "").strip()
         if src_body and text:
             try:
@@ -438,6 +511,26 @@ def check_page(
                     )
             except Exception:
                 pass
+    elif hidden_listening and source_act and require_teaching_chrome:
+        # For listening, the "source body" is the hidden recording passage, not page.text.
+        src_pass = str(
+            page.get("recording_script_ar")
+            or page.get("audio_script")
+            or source_act.get("passage_ar")
+            or ""
+        ).strip()
+        if not src_pass:
+            issues.append(
+                _issue(
+                    code="listening_passage_missing",
+                    severity="high",
+                    message="درس استماع بلا مقطع مسموع مخفي (recording_script)",
+                    lesson_id=lesson_id,
+                    external_id=external_id,
+                    page_ref=page_ref,
+                    field="recording_script_ar",
+                )
+            )
 
     # Fragmented definition labels (story pieces used as labels)
     for d in page.get("definitions") or []:

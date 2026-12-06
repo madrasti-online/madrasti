@@ -1,0 +1,490 @@
+{
+  "schema_version": "1.0-draft",
+  "status": "content_draft_for_review",
+  "delivery": "letters-part-02",
+  "batch": 10,
+  "activities": [
+    {
+      "id": "MAD-AR-0488",
+      "batch": 10,
+      "category_id": "letters",
+      "level_id": "L1",
+      "unit_ar": "التمييز بين الفاء والقاف",
+      "title_ar": "التمييز بين الفاء والقاف — تمييز بصري",
+      "objectives_ar": [
+        "يميّز الشكل أو الحركة الصحيحة بين بدائل متقاربة في موضوع التمييز بين الفاء والقاف."
+      ],
+      "template_hints": [
+        "multiple_choice"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "easy",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 14,
+          "section": "القراءة والحروف",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 7,
+          "section": "تمييز الحروف",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 8,
+          "section": "الخط والنسخ",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 4,
+      "age_max": 6,
+      "age_is_advisory": true,
+      "skill_id": "SK-LETTERS-396ffe0a9918",
+      "theme_tags_ar": [
+        "التمييز بين الفاء والقاف"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 8,
+      "keywords_ar": [
+        "التمييز بين الفاء والقاف"
+      ],
+      "explanation_ar": "لِحَرْفِ الْفَاءِ نُقْطَةٌ وَاحِدَةٌ فَوْقَهُ، وَلِحَرْفِ الْقَافِ نُقْطَتَانِ فَوْقَهُ فِي الْخَطِّ الْمَشْرِقِيِّ. نَقْرَأُ: «فِيلٌ»، وَ«قَلَمٌ»، وَ«مِفْتَاحٌ»، وَ«بَقَرَةٌ».",
+      "passage_ar": null,
+      "instruction_ar": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.",
+      "questions": [
+        {
+          "id": "MAD-AR-0488-Q01",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ حَرْفٍ لَهُ نُقْطَتَانِ فَوْقَهُ؟",
+          "options": [
+            {
+              "id": "o1",
+              "text": "ق"
+            },
+            {
+              "id": "o2",
+              "text": "ف"
+            },
+            {
+              "id": "o3",
+              "text": "ن"
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ],
+          "feedback": "الْإِجَابَةُ الصَّحِيحَةُ: «ق».",
+          "grading": "automatic"
+        },
+        {
+          "id": "MAD-AR-0488-Q02",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ حَرْفٍ هُوَ الْفَاءُ؟",
+          "options": [
+            {
+              "id": "o1",
+              "text": "ق"
+            },
+            {
+              "id": "o2",
+              "text": "غ"
+            },
+            {
+              "id": "o3",
+              "text": "ف"
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ],
+          "feedback": "الْإِجَابَةُ الصَّحِيحَةُ: «ف».",
+          "grading": "automatic"
+        },
+        {
+          "id": "MAD-AR-0488-Q03",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ تَبْدَأُ بِالْقَافِ؟",
+          "options": [
+            {
+              "id": "o1",
+              "text": "مِفْتَاحٌ"
+            },
+            {
+              "id": "o2",
+              "text": "قَلَمٌ"
+            },
+            {
+              "id": "o3",
+              "text": "فِيلٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ],
+          "feedback": "الْإِجَابَةُ الصَّحِيحَةُ: «قَلَمٌ».",
+          "grading": "automatic"
+        },
+        {
+          "id": "MAD-AR-0488-Q04",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ فِيهَا فَاءٌ فِي الْوَسَطِ؟",
+          "options": [
+            {
+              "id": "o1",
+              "text": "مِفْتَاحٌ"
+            },
+            {
+              "id": "o2",
+              "text": "بَقَرَةٌ"
+            },
+            {
+              "id": "o3",
+              "text": "فِيلٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ],
+          "feedback": "الْإِجَابَةُ الصَّحِيحَةُ: «مِفْتَاحٌ».",
+          "grading": "automatic"
+        },
+        {
+          "id": "MAD-AR-0488-Q05",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ تَنْتَهِي بِالْقَافِ؟",
+          "options": [
+            {
+              "id": "o1",
+              "text": "رَفٌّ"
+            },
+            {
+              "id": "o2",
+              "text": "قَمَرٌ"
+            },
+            {
+              "id": "o3",
+              "text": "طَرِيقٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ],
+          "feedback": "الْإِجَابَةُ الصَّحِيحَةُ: «طَرِيقٌ».",
+          "grading": "automatic"
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0488-AU01",
+          "text": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "200a9b87aff3489e207526276d8de9a8f0be422cfb1beb9cb32baa91c1501604",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0488-AU02",
+          "text": "لِحَرْفِ الْفَاءِ نُقْطَةٌ وَاحِدَةٌ فَوْقَهُ، وَلِحَرْفِ الْقَافِ نُقْطَتَانِ فَوْقَهُ فِي الْخَطِّ الْمَشْرِقِيِّ. نَقْرَأُ: «فِيلٌ»، وَ«قَلَمٌ»، وَ«مِفْتَاحٌ»، وَ«بَقَرَةٌ».",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "5226bc668f39d10bd5203a1940af545d1ac49188270aa223b3c3deee1c615585",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "automatic",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0488-Q01.prompt",
+          "questions.MAD-AR-0488-Q02.prompt",
+          "questions.MAD-AR-0488-Q03.prompt",
+          "questions.MAD-AR-0488-Q04.prompt",
+          "questions.MAD-AR-0488-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0497",
+      "batch": 10,
+      "category_id": "letters",
+      "level_id": "L2",
+      "unit_ar": "التنوين بالحركات الثلاث",
+      "title_ar": "التنوين بالحركات الثلاث — تمييز بصري",
+      "objectives_ar": [
+        "يميّز الشكل أو الحركة الصحيحة بين بدائل متقاربة في موضوع التنوين بالحركات الثلاث."
+      ],
+      "template_hints": [
+        "multiple_choice"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "easy",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 14,
+          "section": "القراءة والحروف",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 7,
+          "section": "تمييز الحروف",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 8,
+          "section": "الخط والنسخ",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 6,
+      "age_max": 8,
+      "age_is_advisory": true,
+      "skill_id": "SK-LETTERS-aea099ef2c4b",
+      "theme_tags_ar": [
+        "التنوين بالحركات الثلاث"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 8,
+      "keywords_ar": [
+        "التنوين بالحركات الثلاث"
+      ],
+      "explanation_ar": "التَّنْوِينُ نُونٌ سَاكِنَةٌ زَائِدَةٌ تُنْطَقُ فِي آخِرِ الِاسْمِ عِنْدَ الْوَصْلِ، وَلَا تُكْتَبُ حَرْفَ نُونٍ. نَرَى تَنْوِينَ الضَّمِّ فِي «كِتَابٌ»، وَتَنْوِينَ الْفَتْحِ فِي «كِتَابًا»، وَتَنْوِينَ الْكَسْرِ فِي «كِتَابٍ».",
+      "passage_ar": null,
+      "instruction_ar": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.",
+      "questions": [
+        {
+          "id": "MAD-AR-0497-Q01",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ فِيهَا تَنْوِينُ ضَمٍّ؟",
+          "options": [
+            {
+              "id": "o1",
+              "text": "قَلَمًا"
+            },
+            {
+              "id": "o2",
+              "text": "قَلَمٍ"
+            },
+            {
+              "id": "o3",
+              "text": "قَلَمٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ],
+          "feedback": "الْإِجَابَةُ الصَّحِيحَةُ: «قَلَمٌ».",
+          "grading": "automatic"
+        },
+        {
+          "id": "MAD-AR-0497-Q02",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ فِيهَا تَنْوِينُ فَتْحٍ؟",
+          "options": [
+            {
+              "id": "o1",
+              "text": "بَابٍ"
+            },
+            {
+              "id": "o2",
+              "text": "بَابًا"
+            },
+            {
+              "id": "o3",
+              "text": "بَابٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ],
+          "feedback": "الْإِجَابَةُ الصَّحِيحَةُ: «بَابًا».",
+          "grading": "automatic"
+        },
+        {
+          "id": "MAD-AR-0497-Q03",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ فِيهَا تَنْوِينُ كَسْرٍ؟",
+          "options": [
+            {
+              "id": "o1",
+              "text": "وَرَقٍ"
+            },
+            {
+              "id": "o2",
+              "text": "وَرَقٌ"
+            },
+            {
+              "id": "o3",
+              "text": "وَرَقًا"
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ],
+          "feedback": "الْإِجَابَةُ الصَّحِيحَةُ: «وَرَقٍ».",
+          "grading": "automatic"
+        },
+        {
+          "id": "MAD-AR-0497-Q04",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ لَا تَحْتَوِي عَلَى تَنْوِينٍ؟",
+          "options": [
+            {
+              "id": "o1",
+              "text": "بَيْتٌ"
+            },
+            {
+              "id": "o2",
+              "text": "بَيْتٍ"
+            },
+            {
+              "id": "o3",
+              "text": "الْبَيْتُ"
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ],
+          "feedback": "الْإِجَابَةُ الصَّحِيحَةُ: «الْبَيْتُ».",
+          "grading": "automatic"
+        },
+        {
+          "id": "MAD-AR-0497-Q05",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ فِيهَا نَوْعُ التَّنْوِينِ نَفْسُهُ فِي «شَجَرَةً»؟",
+          "options": [
+            {
+              "id": "o1",
+              "text": "زَهْرَةٍ"
+            },
+            {
+              "id": "o2",
+              "text": "زَهْرَةً"
+            },
+            {
+              "id": "o3",
+              "text": "زَهْرَةٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ],
+          "feedback": "الْإِجَابَةُ الصَّحِيحَةُ: «زَهْرَةً».",
+          "grading": "automatic"
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0497-AU01",
+          "text": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "200a9b87aff3489e207526276d8de9a8f0be422cfb1beb9cb32baa91c1501604",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0497-AU02",
+          "text": "التَّنْوِينُ نُونٌ سَاكِنَةٌ زَائِدَةٌ تُنْطَقُ فِي آخِرِ الِاسْمِ عِنْدَ الْوَصْلِ، وَلَا تُكْتَبُ حَرْفَ نُونٍ. نَرَى تَنْوِينَ الضَّمِّ فِي «كِتَابٌ»، وَتَنْوِينَ الْفَتْحِ فِي «كِتَابًا»، وَتَنْوِينَ الْكَسْرِ فِي «كِتَابٍ».",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "9c6f55dae9b48e3eb3b9fb0de20134f4784bf645aa24ec62543515dc9004b82f",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "automatic",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0497-Q01.prompt",
+          "questions.MAD-AR-0497-Q02.prompt",
+          "questions.MAD-AR-0497-Q03.prompt",
+          "questions.MAD-AR-0497-Q04.prompt",
+          "questions.MAD-AR-0497-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    }
+  ]
+}

@@ -34,7 +34,9 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
-.cursor/
+.cursor/*
+!.cursor/rules/
+content/madrasti-curriculum-pilot/generated/**/*.jpg
 _tmp_design/
 _tmp_*
 demo-test-accounts.pdf

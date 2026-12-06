@@ -82,12 +82,19 @@ export function LetterOrderGame({
           <p>{instruction}</p>
         </aside>
       ) : null}
-      <div className="kid-letter-target" aria-label={ui("الكلمة المطلوبة", "Target word")}>
-        {built.length ? built.map((b) => <span key={b.id}>{b.ch}</span>) : <em>{ui("اسحب الحروف هنا", "Drag the letters here")}</em>}
+      <div className="kid-order-slots" dir="rtl" aria-label={ui("الكلمة المطلوبة", "Target word")}>
+        {letters.map((_, i) => {
+          const item = built[i];
+          return (
+            <div key={`slot-${i}`} className={`kid-order-slot is-letter ${item ? "filled" : ""}`}>
+              {item ? item.ch : i + 1}
+            </div>
+          );
+        })}
       </div>
-      <div className="kid-letter-pool">
+      <div className="kid-letter-pool kid-order-pool" dir="rtl">
         {pool.map((p) => (
-          <button key={p.id} type="button" className="kid-letter-tile" onClick={() => pick(p.id)}>
+          <button key={p.id} type="button" className="kid-letter-tile" onClick={() => pick(p.id)} disabled={done}>
             {p.ch}
           </button>
         ))}

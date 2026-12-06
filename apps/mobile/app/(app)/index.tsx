@@ -1,4 +1,3 @@
-import * as DocumentPicker from "expo-document-picker";
 import { router, type Href } from "expo-router";
 import {
   BookOpen,
@@ -15,7 +14,6 @@ const CONNECT_SCHOOL = "/(auth)/connect-school" as Href;
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BackHandler,
-  Linking,
   Platform,
   Pressable,
   RefreshControl,
@@ -43,6 +41,8 @@ import { BottomNav, type TabId } from "../../src/components/BottomNav";
 import { Drawer } from "../../src/components/Drawer";
 import { SwipeAttendanceRow } from "../../src/components/SwipeAttendanceRow";
 import { FreelancerClassesPanel } from "../../src/components/FreelancerClassesPanel";
+import { KidsBackdrop } from "../../src/components/kids/KidsBackdrop";
+import { KidsHero } from "../../src/components/kids/KidsHero";
 import { LiveClassroomPanel } from "../../src/components/LiveClassroomPanel";
 import { MoreMenu } from "../../src/components/MoreMenu";
 import { AvailabilityEditor } from "../../src/components/AvailabilityEditor";
@@ -51,7 +51,11 @@ import { TutorCalendar } from "../../src/components/TutorCalendar";
 import { TutorClassesPanel } from "../../src/components/TutorClassesPanel";
 import { TutorCreateClassDrawer } from "../../src/components/TutorCreateClassDrawer";
 import { TutorSessionCards } from "../../src/components/TutorSessionCards";
+import { QuranTeacherMarkPanel } from "../../src/components/quran/QuranTeacherMarkPanel";
+import { StudentHomeworkPanel } from "../../src/components/StudentHomeworkPanel";
 import { TeacherTasksPanel } from "../../src/components/TeacherTasksPanel";
+import { TabletSplit } from "../../src/layout/TabletSplit";
+import { useTabletLayout } from "../../src/layout/useTabletLayout";
 import {
   Avatar,
   Button,
@@ -69,7 +73,10 @@ import {
   Title,
 } from "../../src/components/ui";
 import { useI18n } from "../../src/i18n";
+import { mediaUrl } from "../../src/lib/mediaUrl";
 import { colors as palette } from "../../src/theme/colors";
+import { useKidsTheme } from "../../src/theme/KidsThemeContext";
+import { useSurfaceBg } from "../../src/theme/useSurfaceBg";
 import { useTheme } from "../../src/theme/ThemeContext";
 
 function initials(name: string) {
@@ -91,6 +98,9 @@ export default function AppHome() {
 function AppHomeSession() {
   const { user, role, setRole, availableRoles, teacherKind, logout, refreshUser } = useAuth();
   const { colors } = useTheme();
+  const kids = useKidsTheme();
+  const surfaceBg = useSurfaceBg();
+  const { isTablet, gap } = useTabletLayout();
   const { t, locale, setLocale } = useI18n();
   /** Only explicit private tutors get freelancer screens — never call tutor APIs for school teachers. */
   const isPrivateTutor = role === "teacher" && teacherKind === "private";
@@ -100,7 +110,6 @@ function AppHomeSession() {
   const [refreshing, setRefreshing] = useState(false);
   const [liveRefreshKey, setLiveRefreshKey] = useState(0);
   const [error, setError] = useState("");
-  const [busyHw, setBusyHw] = useState<number | null>(null);
   const [tutorProfit, setTutorProfit] = useState<TutorProfit | null>(null);
   const [tutorClassCount, setTutorClassCount] = useState(0);
   const [tutorStudentCount, setTutorStudentCount] = useState(0);
@@ -268,45 +277,17 @@ function AppHomeSession() {
 
   const unreadCount = useMemo(() => notifications.filter((n) => !n.read).length, [notifications]);
 
-  const submitWithFile = async (h: Homework) => {
-    setBusyHw(h.id);
-    setError("");
-    try {
-      const picked = await DocumentPicker.getDocumentAsync({
-        copyToCacheDirectory: true,
-        multiple: false,
-      });
-      if (picked.canceled || !picked.assets?.[0]) return;
-      const asset = picked.assets[0];
-      const uploaded = await learningApi.uploadHomeworkFile(
-        h.id,
-        asset.uri,
-        asset.name || "homework.bin",
-        asset.mimeType || undefined,
-      );
-      await learningApi.submitHomework(h.id, {
-        comment: "Submitted from Madrasti app",
-        file_name: uploaded.file_name,
-        file_url: uploaded.file_url,
-      });
-      await load();
-    } catch (e) {
-      setError(userMessageFromError(e, t("common.error")));
-    } finally {
-      setBusyHw(null);
-    }
-  };
-
-  const openFile = async (url?: string | null) => {
-    if (!url) return;
-    await Linking.openURL(url);
-  };
-
   const dueCount = homework.filter((h) => !h.my_submission || h.my_submission.status === "submitted").length;
   const unpaid = invoices.filter((i) => i.status === "Due" || i.status === "Overdue");
+  const returnedStars = homework.filter((h) => h.my_submission?.status === "returned").length;
+
+  useEffect(() => {
+    if (role === "student") kids.setStarCount(returnedStars);
+  }, [role, returnedStars, kids.setStarCount]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <KidsBackdrop>
+      <View style={{ flex: 1, backgroundColor: kids.enabled ? "transparent" : surfaceBg }}>
       <AppHeader
         unreadCount={unreadCount}
         teacherKind={isPrivateTutor ? "private" : teacherKind}
@@ -329,8 +310,8 @@ function AppHomeSession() {
 
           {tab === "home" && role === "parent" && (
             <View>
-              <Eyebrow>Family dashboard</Eyebrow>
-              <Title>{`Welcome, ${user?.full_name?.split(" ")[0] || t("role.parent")}`}</Title>
+              <Text style={[styles.welcomeLine, { color: colors.muted }]}>Welcome</Text>
+              <Title>{user?.full_name?.split(" ")[0] || t("role.parent")}</Title>
 
               {!children.length ? (
                 <Card style={{ marginTop: 14 }}>
@@ -522,43 +503,55 @@ function AppHomeSession() {
           {tab === "home" && isPrivateTutor && (
             <View>
               <View style={styles.greetingRow}>
+                <Avatar
+                  initials={initials(user?.full_name || "T")}
+                  uri={mediaUrl(user?.avatar_url) || undefined}
+                  size={48}
+                />
                 <View style={{ flex: 1 }}>
-                  <Eyebrow>Freelance tutor</Eyebrow>
-                  <Title>{`Welcome, ${user?.full_name || t("profile.kind_private")}`}</Title>
+                  <Text style={[styles.welcomeLine, { color: colors.muted }]}>Welcome</Text>
+                  <Title>{user?.full_name || t("profile.kind_private")}</Title>
                 </View>
                 <Button label="+ Class" onPress={() => setTutorCreateOpen(true)} />
               </View>
-              <View style={{ marginTop: 16 }}>
-                <Hero
-                  role="teacher"
-                  privateTutor
-                  eyebrow="Expected this week"
-                  title={`${tutorProfit?.currency || "GBP"} ${Number(tutorProfit?.estimated_total ?? 0).toFixed(2)}`}
-                  subtitle={`${tutorClassCount} classes · ${tutorStudentCount} students booked`}
-                >
-                  <View style={styles.heroActions}>
-                    <Button label="View profit" variant="onHero" onPress={() => setTab("progress")} />
-                    <Button label={t("nav.calendar")} variant="ghostHero" onPress={() => setTab("availability")} />
+              <TabletSplit
+                style={{ marginTop: 16 }}
+                left={
+                  <View style={{ gap: isTablet ? gap : 0 }}>
+                    <Hero
+                      role="teacher"
+                      privateTutor
+                      eyebrow="Expected this week"
+                      title={`${tutorProfit?.currency || "GBP"} ${Number(tutorProfit?.estimated_total ?? 0).toFixed(2)}`}
+                      subtitle={`${tutorClassCount} classes · ${tutorStudentCount} students booked`}
+                    >
+                      <View style={styles.heroActions}>
+                        <Button label="View profit" variant="onHero" onPress={() => setTab("progress")} />
+                        <Button label={t("nav.calendar")} variant="ghostHero" onPress={() => setTab("availability")} />
+                      </View>
+                    </Hero>
+                    <View style={[styles.quickGrid, isTablet && styles.quickGridTablet]}>
+                      <QuickTile
+                        title={t("freelancer.my_classes")}
+                        subtitle={`${tutorClassCount} active`}
+                        Icon={BookOpen}
+                        onPress={() => setTab("classes")}
+                      />
+                      <QuickTile
+                        title={t("nav.market")}
+                        subtitle={`${tutorSubjectCount || 0} listed`}
+                        Icon={Wallet}
+                        onPress={() => setTab("market")}
+                      />
+                    </View>
                   </View>
-                </Hero>
-              </View>
-              <View style={styles.quickGrid}>
-                <QuickTile
-                  title={t("freelancer.my_classes")}
-                  subtitle={`${tutorClassCount} active`}
-                  Icon={BookOpen}
-                  onPress={() => setTab("classes")}
-                />
-                <QuickTile
-                  title={t("nav.market")}
-                  subtitle={`${tutorSubjectCount || 0} listed`}
-                  Icon={Wallet}
-                  onPress={() => setTab("market")}
-                />
-              </View>
-              <View style={{ marginTop: 22 }}>
-                <TutorSessionCards todayOnly refreshKey={liveRefreshKey} />
-              </View>
+                }
+                right={
+                  <View style={{ marginTop: isTablet ? 0 : 22 }}>
+                    <TutorSessionCards todayOnly refreshKey={liveRefreshKey} />
+                  </View>
+                }
+              />
               <TutorCreateClassDrawer
                 open={tutorCreateOpen}
                 onClose={() => setTutorCreateOpen(false)}
@@ -572,60 +565,102 @@ function AppHomeSession() {
 
           {tab === "home" && isSchoolTeacher && (
             <View>
-              <Eyebrow>Teacher workspace</Eyebrow>
-              <Title>{`Welcome, ${user?.full_name?.split(" ")[0] || t("role.teacher")}`}</Title>
-              <View style={{ marginTop: 16 }}>
-                <Hero
-                  role="teacher"
-                  eyebrow="Next class"
-                  title={classes[0]?.name || `${classes.length} classes`}
-                  subtitle={`${classes[0]?.student_count ?? 0} students · ${classes[0]?.room || "—"}`}
-                >
-                  <View style={styles.heroActions}>
-                    <Button label="Take attendance" variant="onHero" onPress={() => setTab("attendance")} />
-                    <Button label="Open class" variant="ghostHero" onPress={() => setTab("classes")} />
+              <Text style={[styles.welcomeLine, { color: colors.muted }]}>Welcome</Text>
+              <Title>{user?.full_name?.split(" ")[0] || t("role.teacher")}</Title>
+              <TabletSplit
+                style={{ marginTop: 16 }}
+                left={
+                  <View style={{ gap: isTablet ? gap : 0 }}>
+                    <Hero
+                      role="teacher"
+                      eyebrow="Next class"
+                      title={classes[0]?.name || `${classes.length} classes`}
+                      subtitle={`${classes[0]?.student_count ?? 0} students · ${classes[0]?.room || "—"}`}
+                    >
+                      <View style={styles.heroActions}>
+                        <Button label="Take attendance" variant="onHero" onPress={() => setTab("attendance")} />
+                        <Button label="Open class" variant="ghostHero" onPress={() => setTab("classes")} />
+                      </View>
+                    </Hero>
+                    <View style={[styles.kpiRow, isTablet && { marginTop: 4 }]}>
+                      <Kpi label="Classes" value={String(classes.length)} Icon={BookOpen} />
+                      <Kpi label="To review" value={String(homework.length)} tone="saffron" Icon={FileText} />
+                      <Kpi label="Messages" value={String(messages.length)} tone="sky" Icon={MessageCircle} />
+                    </View>
+                    <View style={[styles.quickGrid, isTablet && styles.quickGridTablet]}>
+                      <QuickTile title="Attendance" subtitle="Log today's class" Icon={CheckSquare} onPress={() => setTab("attendance")} />
+                      <QuickTile title="Assign" subtitle="Create homework" Icon={FileText} onPress={() => setTab("homework")} />
+                      <QuickTile title="Review" subtitle={`${homework.length} tasks`} Icon={BookOpen} onPress={() => setTab("homework")} />
+                      <QuickTile title="Message" subtitle="Class conversations" Icon={MessageCircle} onPress={() => setTab("messages")} />
+                    </View>
                   </View>
-                </Hero>
-              </View>
-              <View style={styles.kpiRow}>
-                <Kpi label="Classes" value={String(classes.length)} Icon={BookOpen} />
-                <Kpi label="To review" value={String(homework.length)} tone="saffron" Icon={FileText} />
-                <Kpi label="Messages" value={String(messages.length)} tone="sky" Icon={MessageCircle} />
-              </View>
-              <View style={{ marginTop: 22 }}>
-                <SectionHead title="Today" actionLabel="Full schedule" onAction={() => setTab("classes")} />
-                <Card>
-                  {classes.slice(0, 5).map((c) => (
-                    <ListItem key={c.id} title={c.name} subtitle={`${c.student_count} students · ${c.room || "—"}`} right={<Chip>{c.status}</Chip>} />
-                  ))}
-                  {!classes.length ? <Empty text={t("common.empty")} /> : null}
-                </Card>
-              </View>
-              <View style={styles.quickGrid}>
-                <QuickTile title="Attendance" subtitle="Log today's class" Icon={CheckSquare} onPress={() => setTab("attendance")} />
-                <QuickTile title="Assign" subtitle="Create homework" Icon={FileText} onPress={() => setTab("homework")} />
-                <QuickTile title="Review" subtitle={`${homework.length} tasks`} Icon={BookOpen} onPress={() => setTab("homework")} />
-                <QuickTile title="Message" subtitle="Class conversations" Icon={MessageCircle} onPress={() => setTab("messages")} />
-              </View>
+                }
+                right={
+                  <View style={{ marginTop: isTablet ? 0 : 22 }}>
+                    <SectionHead title="Today" actionLabel="Full schedule" onAction={() => setTab("classes")} />
+                    <Card>
+                      {classes.slice(0, isTablet ? 8 : 5).map((c) => (
+                        <ListItem
+                          key={c.id}
+                          title={c.name}
+                          subtitle={`${c.student_count} students · ${c.room || "—"}`}
+                          right={<Chip>{c.status}</Chip>}
+                        />
+                      ))}
+                      {!classes.length ? <Empty text={t("common.empty")} /> : null}
+                    </Card>
+                  </View>
+                }
+              />
             </View>
           )}
 
           {tab === "home" && role === "student" && (
             <View>
-              <Eyebrow>Student</Eyebrow>
-              <Title>{`Hi ${user?.full_name?.split(" ")[0] || t("role.student")}`}</Title>
-              <View style={{ marginTop: 16 }}>
-                <Hero
-                  role="student"
-                  eyebrow="Next lesson"
-                  title={classes[0]?.name || t("nav.classes")}
-                  subtitle={`${homework.length} homework assigned`}
+              {kids.enabled ? (
+                <KidsHero
+                  title={user?.full_name?.split(" ")[0] || t("role.student")}
+                  subtitle={`Welcome · ${classes[0]?.name || t("nav.classes")}`}
+                  chips={[
+                    `${homework.length} homework`,
+                    `${classes.length} classes`,
+                    kids.band !== "adult" ? kids.band : "",
+                  ].filter(Boolean)}
+                  initials={initials(user?.full_name || "S")}
+                  avatarUri={mediaUrl(user?.avatar_url)}
                 >
                   <View style={styles.heroActions}>
-                    <Button label="Calendar" variant="onHero" onPress={() => setTab("more")} />
+                    <Button label="Open homework" variant="onHero" onPress={() => setTab("homework")} />
+                    <Button label="Classes" variant="ghostHero" onPress={() => setTab("classes")} />
                   </View>
-                </Hero>
-              </View>
+                </KidsHero>
+              ) : (
+                <>
+                  <View style={styles.nameWithAvatar}>
+                    <Avatar
+                      initials={initials(user?.full_name || "S")}
+                      uri={mediaUrl(user?.avatar_url) || undefined}
+                      size={52}
+                    />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={[styles.welcomeLine, { color: colors.muted }]}>Welcome</Text>
+                      <Title>{user?.full_name?.split(" ")[0] || t("role.student")}</Title>
+                    </View>
+                  </View>
+                  <View style={{ marginTop: 16 }}>
+                    <Hero
+                      role="student"
+                      eyebrow="Next lesson"
+                      title={classes[0]?.name || t("nav.classes")}
+                      subtitle={`${homework.length} homework assigned`}
+                    >
+                      <View style={styles.heroActions}>
+                        <Button label="Calendar" variant="onHero" onPress={() => setTab("more")} />
+                      </View>
+                    </Hero>
+                  </View>
+                </>
+              )}
               <View style={styles.kpiRow}>
                 <Kpi label="Classes" value={String(classes.length)} Icon={BookOpen} />
                 <Kpi label="Homework" value={String(homework.length)} tone="saffron" Icon={FileText} />
@@ -656,7 +691,7 @@ function AppHomeSession() {
               </View>
               <View style={styles.quickGrid}>
                 <QuickTile title="Homework" subtitle={`${homework.length} open`} Icon={FileText} onPress={() => setTab("homework")} />
-                <QuickTile title="Classes" subtitle={`${classes.length} enrolled`} Icon={BookOpen} onPress={() => setTab("classes")} />
+                <QuickTile title="Classes" subtitle={`${classes.length} classes`} Icon={BookOpen} onPress={() => setTab("classes")} />
                 <QuickTile title="Progress" subtitle="Results and scores" Icon={ChartColumn} onPress={() => setTab("progress")} />
                 <QuickTile title="Messages" subtitle="School and class" Icon={MessageCircle} onPress={() => setTab("messages")} />
               </View>
@@ -928,42 +963,19 @@ function AppHomeSession() {
 
           {tab === "homework" && (
             <View>
-              <Eyebrow>{role === "teacher" ? t("nav.tasks") : t("nav.homework")}</Eyebrow>
-              <Title>{role === "teacher" ? t("nav.tasks") : t("nav.homework")}</Title>
               {role === "teacher" ? (
-                <TeacherTasksPanel classes={classes} homework={homework} onChanged={load} />
-              ) : (
-                <Card style={{ marginTop: 14 }}>
-                  {homework.map((h) => (
-                    <View key={h.id} style={styles.hwBlock}>
-                      <Text style={styles.cardTitle} numberOfLines={2}>
-                        {h.title}
-                      </Text>
-                      <Text style={styles.childSub} numberOfLines={2}>
-                        {[h.class_name, h.due_on].filter(Boolean).join(" · ")}
-                      </Text>
-                      <Chip tone={h.my_submission?.status === "returned" ? "good" : "amber"}>
-                        {h.my_submission?.status || "Open"}
-                      </Chip>
-                      <View style={styles.hwActions}>
-                        <Button
-                          label={busyHw === h.id ? t("common.loading") : t("homework.upload")}
-                          variant="soft"
-                          loading={busyHw === h.id}
-                          onPress={() => void submitWithFile(h)}
-                        />
-                        {h.my_submission?.file_url ? (
-                          <Button
-                            label={t("homework.download")}
-                            variant="secondary"
-                            onPress={() => void openFile(h.my_submission?.file_url)}
-                          />
-                        ) : null}
-                      </View>
+                <>
+                  <Eyebrow>{t("nav.tasks")}</Eyebrow>
+                  <Title>{t("nav.tasks")}</Title>
+                  <TeacherTasksPanel classes={classes} homework={homework} onChanged={load} />
+                  {!isPrivateTutor ? (
+                    <View style={{ marginTop: 22 }}>
+                      <QuranTeacherMarkPanel />
                     </View>
-                  ))}
-                  {!homework.length ? <Empty text={t("common.empty")} /> : null}
-                </Card>
+                  ) : null}
+                </>
+              ) : (
+                <StudentHomeworkPanel homework={homework} onChanged={load} />
               )}
             </View>
           )}
@@ -1019,7 +1031,8 @@ function AppHomeSession() {
         ))}
         {!notifications.length ? <Empty text={t("notifications.empty")} /> : null}
       </Drawer>
-    </View>
+      </View>
+    </KidsBackdrop>
   );
 }
 
@@ -1046,8 +1059,11 @@ const styles = StyleSheet.create({
   childName: { fontSize: 13, fontWeight: "700", color: palette.ink },
   childSub: { fontSize: 10, color: palette.muted, marginTop: 2 },
   greetingRow: { flexDirection: "row", alignItems: "flex-end", gap: 10 },
+  nameWithAvatar: { flexDirection: "row", alignItems: "center", gap: 12 },
+  welcomeLine: { fontSize: 13, fontWeight: "600", marginBottom: 2 },
   heroActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
   quickGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 16 },
+  quickGridTablet: { marginTop: 12, gap: 12 },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   cardTitle: { fontSize: 14, fontWeight: "700", color: palette.ink },
   lang: {

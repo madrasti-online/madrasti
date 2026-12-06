@@ -15,7 +15,13 @@ import { opsApi } from "../api/ops";
 import { userMessageFromError } from "../api/client";
 import { Button, Card, Chip, Field, Title } from "./ui";
 import { useTheme } from "../theme/ThemeContext";
-import type { LiveSessionCreds } from "./LiveClassRoomNative";
+
+type LiveSessionCreds = {
+  token: string;
+  url: string;
+  title?: string;
+  classroom_url?: string | null;
+};
 
 type Session = {
   id: number;
@@ -31,14 +37,21 @@ type Session = {
 const SHOW_BEFORE_MS = 10 * 60 * 1000;
 const JOIN_BEFORE_MS = 1 * 60 * 1000;
 
+/** Do not require('@livekit/react-native') here — that loads WebRTC at panel mount and can crash boot. */
 function nativeLiveKitAvailable() {
-  if (Platform.OS === "web") return false;
+  return Platform.OS !== "web";
+}
+
+function loadNativeRoom(): React.ComponentType<{
+  open: boolean;
+  session: LiveSessionCreds | null;
+  onClose: () => void;
+}> | null {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    require("@livekit/react-native");
-    return true;
+    return require("./LiveClassRoomNative").LiveClassRoomNative;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -102,20 +115,6 @@ export function LiveClassroomPanel({
   const [now, setNow] = useState(() => Date.now());
   const canNative = useMemo(() => nativeLiveKitAvailable(), []);
 
-  const NativeRoom = useMemo(() => {
-    if (!canNative) return null;
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      return require("./LiveClassRoomNative").LiveClassRoomNative as React.ComponentType<{
-        open: boolean;
-        session: LiveSessionCreds | null;
-        onClose: () => void;
-      }>;
-    } catch {
-      return null;
-    }
-  }, [canNative]);
-
   const load = useCallback(async () => {
     try {
       setErr(null);
@@ -130,23 +129,30 @@ export function LiveClassroomPanel({
     void load();
   }, [load, refreshKey]);
 
+  // Pause list timers while the live room Modal is open — otherwise 1Hz parent
+  // re-renders thrash LiveKit and dock buttons stop responding.
   useEffect(() => {
+    if (room) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [room]);
 
   // Poll often so Join appears as soon as a class goes live.
   useEffect(() => {
+    if (room) return;
     const id = setInterval(() => void load(), 8000);
     return () => clearInterval(id);
-  }, [load]);
+  }, [load, room]);
 
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") void load();
+      if (state === "active" && !room) void load();
     });
     return () => sub.remove();
-  }, [load]);
+  }, [load, room]);
+
+  const closeRoom = useCallback(() => setRoom(null), []);
+  const NativeRoom = useMemo(() => (canNative ? loadNativeRoom() : null), [canNative]);
 
   const onPull = async () => {
     setRefreshing(true);
@@ -168,14 +174,17 @@ export function LiveClassroomPanel({
     classroom_url?: string;
     title?: string;
   }) => {
-    if (NativeRoom && data.token && data.url) {
-      setRoom({
-        token: data.token,
-        url: data.url,
-        classroom_url: data.classroom_url,
-        title: data.title || title,
-      });
-      return;
+    if (canNative && data.token && data.url) {
+      const NativeRoom = loadNativeRoom();
+      if (NativeRoom) {
+        setRoom({
+          token: data.token,
+          url: data.url,
+          classroom_url: data.classroom_url,
+          title: data.title || title,
+        });
+        return;
+      }
     }
     if (!data.classroom_url) throw new Error("No classroom URL");
     await openBrowser(data.classroom_url);
@@ -222,9 +231,8 @@ export function LiveClassroomPanel({
     }
   };
 
-  const roomModal = NativeRoom ? (
-    <NativeRoom open={!!room} session={room} onClose={() => setRoom(null)} />
-  ) : null;
+  const roomModal =
+    room && NativeRoom ? <NativeRoom open session={room} onClose={closeRoom} /> : null;
 
   // Students: hide the whole block when nothing is live / starting soon.
   if (mode === "student" && visible.length === 0 && !err) {
@@ -262,24 +270,26 @@ export function LiveClassroomPanel({
                 <Chip tone={live ? "good" : "amber"}>{live ? "Live" : "Soon"}</Chip>
               </View>
               {s.host_name ? <Text style={styles.meta}>{s.host_name}</Text> : null}
-              {countdown ? (
-                <Text style={styles.countdown}>Starts in {countdown}</Text>
-              ) : live ? (
-                <Text style={styles.liveNow}>Live now</Text>
-              ) : null}
-              {joinReady ? (
-                <Pressable disabled={busy} onPress={() => void join(s.id, s.title)} style={styles.join}>
-                  <Text style={styles.joinText}>
-                    {mode === "tutor"
-                      ? "Enter as teacher"
-                      : live
-                        ? "Join"
-                        : "Join · test audio & video"}
-                  </Text>
-                </Pressable>
-              ) : (
-                <Text style={styles.wait}>Join opens 1 min before start</Text>
-              )}
+              <View style={styles.statusRow}>
+                {countdown ? (
+                  <Text style={styles.countdown}>Starts in {countdown}</Text>
+                ) : live ? (
+                  <Text style={styles.liveNow}>Live now</Text>
+                ) : (
+                  <Text style={styles.wait}>Join opens 1 min before start</Text>
+                )}
+                {joinReady ? (
+                  <Pressable disabled={busy} onPress={() => void join(s.id, s.title)} style={styles.join}>
+                    <Text style={styles.joinText}>
+                      {mode === "tutor"
+                        ? "Enter as teacher"
+                        : live
+                          ? "Join"
+                          : "Join · test audio & video"}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
             </View>
           </Card>
         );
@@ -307,13 +317,18 @@ function makeStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     wrap: { gap: 12, paddingBottom: 24 },
     cardInner: { gap: 10 },
     row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+    statusRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      gap: 10,
+    },
     title: { flex: 1, fontSize: 16, fontWeight: "700", color: colors.ink },
     meta: { color: colors.muted, fontSize: 13 },
-    countdown: { color: colors.brand, fontSize: 15, fontWeight: "700" },
-    liveNow: { color: colors.good, fontSize: 13, fontWeight: "700" },
-    wait: { color: colors.muted, fontSize: 13 },
+    countdown: { flex: 1, color: colors.brand, fontSize: 15, fontWeight: "700" },
+    liveNow: { flex: 1, color: colors.good, fontSize: 13, fontWeight: "700" },
+    wait: { flex: 1, color: colors.muted, fontSize: 13 },
     join: {
-      alignSelf: "flex-start",
       backgroundColor: colors.brand,
       borderRadius: 12,
       paddingHorizontal: 14,

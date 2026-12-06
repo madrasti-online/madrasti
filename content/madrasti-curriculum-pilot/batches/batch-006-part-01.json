@@ -1,0 +1,5220 @@
+{
+  "schema_version": "1.0-draft",
+  "batch": 6,
+  "status": "content_draft_for_review",
+  "activities": [
+    {
+      "id": "MAD-AR-0251",
+      "batch": 6,
+      "category_id": "stories",
+      "level_id": "L4",
+      "unit_ar": "قصة: صوت في المكتبة",
+      "title_ar": "قصة: صوت في المكتبة — قصة وفهم",
+      "objectives_ar": [
+        "يقرأ قصة أصلية ويجيب عن أسئلة الشخصيات والمكان والأحداث في موضوع قصة: صوت في المكتبة."
+      ],
+      "template_hints": [
+        "multiple_choice",
+        "sentence_order",
+        "teacher_review"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "medium",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 14,
+          "section": "القراءة والقصص",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 9,
+          "section": "تسلسل الأحداث",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 22,
+          "section": "عناصر السرد",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 10,
+      "age_max": 12,
+      "age_is_advisory": true,
+      "skill_id": "SK-STORIES-b6fba2b0d817",
+      "theme_tags_ar": [
+        "قصة: صوت في المكتبة"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "story",
+      "estimated_minutes": 10,
+      "keywords_ar": [
+        "قصة: صوت في المكتبة"
+      ],
+      "explanation_ar": "تَتَكَوَّنُ الْقِصَّةُ مِنْ شَخْصِيَّاتٍ وَمَكَانٍ وَأَحْدَاثٍ مُتَرَابِطَةٍ. نَسْتَدِلُّ عَلَى سَبَبِ الْحَدَثِ مِنْ تَفَاصِيلِ النَّصِّ.",
+      "passage_ar": "جَلَسَ نَادِرٌ فِي الْمَكْتَبَةِ يَقْرَأُ كِتَابًا. سَمِعَ صَوْتًا خَافِتًا قُرْبَ النَّافِذَةِ، فَنَهَضَ بِهُدُوءٍ وَتَتَبَّعَ مَصْدَرَهُ. رَأَى وَرَقَةً تُحَرِّكُهَا الرِّيحُ فَوْقَ الطَّاوِلَةِ. أَخْبَرَ أَمِينَةَ الْمَكْتَبَةِ، فَأَغْلَقَتِ النَّافِذَةَ وَثَبَّتَتِ الْوَرَقَةَ. تَوَقَّفَ الصَّوْتُ، وَعَادَ نَادِرٌ إِلَى قِرَاءَتِهِ.",
+      "instruction_ar": "اقْرَأِ النَّصَّ وَالشَّرْحَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيْنَ سَمِعَ نَادِرٌ الصَّوْتَ؟",
+          "feedback": "كَانَ نَادِرٌ فِي الْمَكْتَبَةِ.",
+          "id": "MAD-AR-0251-Q01",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "فِي الْمَكْتَبَةِ."
+            },
+            {
+              "id": "o2",
+              "text": "فِي الْمَلْعَبِ."
+            },
+            {
+              "id": "o3",
+              "text": "فِي الْمَنْزِلِ."
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا مَصْدَرُ الصَّوْتِ؟",
+          "feedback": "حَرَّكَتِ الرِّيحُ الْوَرَقَةَ.",
+          "id": "MAD-AR-0251-Q02",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "طَائِرٌ يُغَرِّدُ."
+            },
+            {
+              "id": "o2",
+              "text": "وَرَقَةٌ تُحَرِّكُهَا الرِّيحُ."
+            },
+            {
+              "id": "o3",
+              "text": "هَاتِفٌ يَرِنُّ."
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "لِمَاذَا أَغْلَقَتْ أَمِينَةُ الْمَكْتَبَةِ النَّافِذَةَ؟",
+          "feedback": "تَوَقَّفَ الصَّوْتُ بَعْدَ إِغْلَاقِ النَّافِذَةِ.",
+          "id": "MAD-AR-0251-Q03",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "لِتُطْفِئَ الْمِصْبَاحَ."
+            },
+            {
+              "id": "o2",
+              "text": "لِتَفْتَحَ الْبَابَ."
+            },
+            {
+              "id": "o3",
+              "text": "لِتَمْنَعَ الرِّيحَ مِنْ تَحْرِيكِ الْوَرَقَةِ."
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "sentence_order",
+          "prompt": "رَتِّبِ الْأَحْدَاثَ وَفْقَ الْقِصَّةِ.",
+          "id": "MAD-AR-0251-Q04",
+          "grading": "automatic",
+          "tokens": [
+            {
+              "id": "t2",
+              "text": "تَتَبَّعَ مَصْدَرَهُ."
+            },
+            {
+              "id": "t3",
+              "text": "أَغْلَقَتِ الْأَمِينَةُ النَّافِذَةَ."
+            },
+            {
+              "id": "t4",
+              "text": "عَادَ نَادِرٌ إِلَى قِرَاءَتِهِ."
+            },
+            {
+              "id": "t1",
+              "text": "سَمِعَ نَادِرٌ صَوْتًا."
+            }
+          ],
+          "correct_token_ids": [
+            "t1",
+            "t2",
+            "t3",
+            "t4"
+          ],
+          "feedback": "التَّرْتِيبُ الصَّحِيحُ: سَمِعَ نَادِرٌ صَوْتًا. تَتَبَّعَ مَصْدَرَهُ. أَغْلَقَتِ الْأَمِينَةُ النَّافِذَةَ. عَادَ نَادِرٌ إِلَى قِرَاءَتِهِ."
+        },
+        {
+          "kind": "teacher_review",
+          "prompt": "صِفْ تَصَرُّفَ نَادِرٍ فِي جُمْلَةٍ وَاحِدَةٍ.",
+          "model_answer": "تَصَرَّفَ نَادِرٌ بِهُدُوءٍ، وَبَحَثَ عَنْ مَصْدَرِ الصَّوْتِ.",
+          "id": "MAD-AR-0251-Q05",
+          "grading": "teacher_review",
+          "rubric": [
+            {
+              "criterion": "صِحَّةُ الْمَعْنَى.",
+              "points": 1
+            },
+            {
+              "criterion": "سَلَامَةُ الْجُمْلَةِ.",
+              "points": 1
+            }
+          ],
+          "rubric_max_points": 2,
+          "model_answer_policy": "illustrative_not_exclusive",
+          "feedback": "يُرَاجِعُ الْمُعَلِّمُ إِجَابَتَكَ وَفْقَ الْمَعَايِيرِ الْمُحَدَّدَةِ."
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0251-AU01",
+          "text": "اقْرَأِ النَّصَّ وَالشَّرْحَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "a4f239b5c55bfccde5debc417722d3477dd0285ff50fd335ec2d6d426e0e4aaa",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0251-AU02",
+          "text": "تَتَكَوَّنُ الْقِصَّةُ مِنْ شَخْصِيَّاتٍ وَمَكَانٍ وَأَحْدَاثٍ مُتَرَابِطَةٍ. نَسْتَدِلُّ عَلَى سَبَبِ الْحَدَثِ مِنْ تَفَاصِيلِ النَّصِّ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "322b8eb3a8e5f97d4242dc5e89984729b828b583cb5e30bc3969f712cc6b3b6a",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0251-AU03",
+          "text": "جَلَسَ نَادِرٌ فِي الْمَكْتَبَةِ يَقْرَأُ كِتَابًا. سَمِعَ صَوْتًا خَافِتًا قُرْبَ النَّافِذَةِ، فَنَهَضَ بِهُدُوءٍ وَتَتَبَّعَ مَصْدَرَهُ. رَأَى وَرَقَةً تُحَرِّكُهَا الرِّيحُ فَوْقَ الطَّاوِلَةِ. أَخْبَرَ أَمِينَةَ الْمَكْتَبَةِ، فَأَغْلَقَتِ النَّافِذَةَ وَثَبَّتَتِ الْوَرَقَةَ. تَوَقَّفَ الصَّوْتُ، وَعَادَ نَادِرٌ إِلَى قِرَاءَتِهِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "passage_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "d7c2b57934cb876c42adbeebb43b68dcbef0c08ddffebb4bd22e5846076f7674",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [
+        {
+          "id": "MAD-AR-0251-IM01",
+          "brief_ar": "رَسْمٌ تَعْلِيمِيٌّ لِطِفْلٍ يَقْرَأُ فِي مَكْتَبَةٍ، وَوَرَقَةٍ تَتَحَرَّكُ قُرْبَ نَافِذَةٍ مَفْتُوحَةٍ، بِدُونِ نُصُوصٍ أَوْ شِعَارَاتٍ.",
+          "role": "illustration",
+          "aspect_ratio": "4:3",
+          "required": false,
+          "status": "not_generated",
+          "display_index": 1,
+          "source": "to_be_generated_or_licensed",
+          "review_required": true,
+          "quality_profile": "lesson_illustration",
+          "copyright_status": "pending_provenance_review",
+          "alt_text_ar": "نَادِرٌ فِي الْمَكْتَبَةِ."
+        }
+      ],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "pending",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "teacher_or_mixed",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0251-Q01.prompt",
+          "questions.MAD-AR-0251-Q02.prompt",
+          "questions.MAD-AR-0251-Q03.prompt",
+          "questions.MAD-AR-0251-Q04.prompt",
+          "questions.MAD-AR-0251-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0252",
+      "batch": 6,
+      "category_id": "vocabulary",
+      "level_id": "L3",
+      "unit_ar": "المترادفات",
+      "title_ar": "المترادفات — تمييز المعنى",
+      "objectives_ar": [
+        "يحدد معنى المفردة في سياق مناسب في موضوع المترادفات."
+      ],
+      "template_hints": [
+        "multiple_choice",
+        "word_match",
+        "teacher_review"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "medium",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 14,
+          "section": "القراءة والمفردات",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 9,
+          "section": "إثراء المفردات",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 29,
+          "section": "الحقول المعجمية",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 8,
+      "age_max": 10,
+      "age_is_advisory": true,
+      "skill_id": "SK-VOCABULARY-4b00bff880d2",
+      "theme_tags_ar": [
+        "المترادفات"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 10,
+      "keywords_ar": [
+        "المترادفات"
+      ],
+      "explanation_ar": "الْمُتَرَادِفَاتُ كَلِمَاتٌ تَتَقَارَبُ فِي الْمَعْنَى. نَخْتَارُ الْمُرَادِفَ الَّذِي يُنَاسِبُ السِّيَاقَ؛ فَكَلِمَةُ «عَادَ» تَقْرُبُ مِنْ «رَجَعَ»، وَكَلِمَةُ «بَدَأَ» تَقْرُبُ مِنْ «شَرَعَ».",
+      "passage_ar": null,
+      "instruction_ar": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ نَفِّذِ التَّمَارِينَ.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا مُرَادِفُ «عَادَ» فِي «عَادَ الْمُسَافِرُ»؟",
+          "feedback": "رَجَعَ الْمُسَافِرُ، أَيْ عَادَ.",
+          "id": "MAD-AR-0252-Q01",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "نَامَ"
+            },
+            {
+              "id": "o2",
+              "text": "رَجَعَ"
+            },
+            {
+              "id": "o3",
+              "text": "رَحَلَ"
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا مُرَادِفُ «خَافِتٌ» فِي «صَوْتٌ خَافِتٌ»؟",
+          "feedback": "الصَّوْتُ الْخَافِتُ صَوْتٌ مُنْخَفِضٌ.",
+          "id": "MAD-AR-0252-Q02",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "مُرْتَفِعٌ"
+            },
+            {
+              "id": "o2",
+              "text": "سَرِيعٌ"
+            },
+            {
+              "id": "o3",
+              "text": "مُنْخَفِضٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "word_match",
+          "prompt": "صِلْ كُلَّ كَلِمَةٍ بِمُرَادِفِهَا.",
+          "pairs": [
+            {
+              "left": "فَرِحَ",
+              "right": "ابْتَهَجَ"
+            },
+            {
+              "left": "شَرَعَ",
+              "right": "بَدَأَ"
+            },
+            {
+              "left": "أَبْصَرَ",
+              "right": "رَأَى"
+            }
+          ],
+          "feedback": "رَاجِعْ مَعْنَى كُلِّ عُنْصُرٍ وَمَا يُنَاسِبُهُ.",
+          "id": "MAD-AR-0252-Q03",
+          "grading": "automatic"
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ تَحُلُّ مَحَلَّ «سَارَ» فِي «سَارَ الطِّفْلُ إِلَى الْبَابِ»؟",
+          "feedback": "مَشَى تُنَاسِبُ السِّيَاقَ.",
+          "id": "MAD-AR-0252-Q04",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "وَقَفَ"
+            },
+            {
+              "id": "o2",
+              "text": "مَشَى"
+            },
+            {
+              "id": "o3",
+              "text": "جَلَسَ"
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "teacher_review",
+          "prompt": "اكْتُبْ جُمْلَةً تَسْتَعْمِلُ فِيهَا «رَجَعَ».",
+          "model_answer": "رَجَعَ أَخِي مِنَ الْمَدْرَسَةِ.",
+          "id": "MAD-AR-0252-Q05",
+          "grading": "teacher_review",
+          "rubric": [
+            {
+              "criterion": "صِحَّةُ الْمَعْنَى.",
+              "points": 1
+            },
+            {
+              "criterion": "سَلَامَةُ التَّرْكِيبِ.",
+              "points": 1
+            }
+          ],
+          "rubric_max_points": 2,
+          "model_answer_policy": "illustrative_not_exclusive",
+          "feedback": "يُرَاجِعُ الْمُعَلِّمُ إِجَابَتَكَ وَفْقَ الْمَعَايِيرِ الْمُحَدَّدَةِ."
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0252-AU01",
+          "text": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ نَفِّذِ التَّمَارِينَ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "7beeced423982e19bd0c99123d6856ca12e2dcfdcc30b7736661b458bbc149d4",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0252-AU02",
+          "text": "الْمُتَرَادِفَاتُ كَلِمَاتٌ تَتَقَارَبُ فِي الْمَعْنَى. نَخْتَارُ الْمُرَادِفَ الَّذِي يُنَاسِبُ السِّيَاقَ؛ فَكَلِمَةُ «عَادَ» تَقْرُبُ مِنْ «رَجَعَ»، وَكَلِمَةُ «بَدَأَ» تَقْرُبُ مِنْ «شَرَعَ».",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "de39360f4e1088265fd8a48b3a1a811866366e42ee37fcb3b5abcb3ab49c9467",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "teacher_or_mixed",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0252-Q01.prompt",
+          "questions.MAD-AR-0252-Q02.prompt",
+          "questions.MAD-AR-0252-Q03.prompt",
+          "questions.MAD-AR-0252-Q04.prompt",
+          "questions.MAD-AR-0252-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0253",
+      "batch": 6,
+      "category_id": "syntax",
+      "level_id": "L5",
+      "unit_ar": "التقديم والتأخير",
+      "title_ar": "التقديم والتأخير — اختيار التركيب",
+      "objectives_ar": [
+        "يميز التركيب الملائم للمعنى المحدد في موضوع التقديم والتأخير."
+      ],
+      "template_hints": [
+        "multiple_choice",
+        "teacher_review"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "medium",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 16,
+          "section": "الأنماط اللغوية",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 8,
+          "section": "ترتيب الجملة",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 29,
+          "section": "أساليب الجملة",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 12,
+      "age_max": 15,
+      "age_is_advisory": true,
+      "skill_id": "SK-SYNTAX-159639600ecb",
+      "theme_tags_ar": [
+        "التقديم والتأخير"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 10,
+      "keywords_ar": [
+        "التقديم والتأخير"
+      ],
+      "explanation_ar": "قَدْ يَتَقَدَّمُ بَعْضُ أَجْزَاءِ الْجُمْلَةِ لِلْعِنَايَةِ بِهِ. فِي «وَضَعَ سَامِرٌ الْكِتَابَ عَلَى الرَّفِّ» جَاءَ الْمَكَانُ فِي آخِرِ الْجُمْلَةِ. وَفِي «عَلَى الرَّفِّ وَضَعَ سَامِرٌ الْكِتَابَ» تَقَدَّمَ الْمَكَانُ. يَبْقَى الْفَاعِلُ مَرْفُوعًا وَالْمَفْعُولُ بِهِ مَنْصُوبًا فِي الْمِثَالَيْنِ.",
+      "passage_ar": null,
+      "instruction_ar": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ نَفِّذِ التَّمَارِينَ.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ جُمْلَةٍ بَدَأَتْ بِمَا يَدُلُّ عَلَى الْمَكَانِ؟",
+          "feedback": "تَقَدَّمَ شِبْهُ الْجُمْلَةِ «فِي الْحَدِيقَةِ».",
+          "id": "MAD-AR-0253-Q01",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "لَعِبَ الطِّفْلُ فِي الْحَدِيقَةِ."
+            },
+            {
+              "id": "o2",
+              "text": "الطِّفْلُ لَعِبَ فِي الْحَدِيقَةِ."
+            },
+            {
+              "id": "o3",
+              "text": "فِي الْحَدِيقَةِ لَعِبَ الطِّفْلُ."
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا إِعْرَابُ «سَامِرٌ» فِي «عَلَى الرَّفِّ وَضَعَ سَامِرٌ الْكِتَابَ»؟",
+          "feedback": "سَامِرٌ هُوَ الَّذِي وَضَعَ الْكِتَابَ.",
+          "id": "MAD-AR-0253-Q02",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "فَاعِلٌ مَرْفُوعٌ."
+            },
+            {
+              "id": "o2",
+              "text": "مَفْعُولٌ بِهِ مَنْصُوبٌ."
+            },
+            {
+              "id": "o3",
+              "text": "اسْمٌ مَجْرُورٌ."
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ جُمْلَةٍ تَقَدَّمَ فِيهَا الْمَفْعُولُ بِهِ عَلَى الْفَاعِلِ؟",
+          "feedback": "الْقِصَّةَ مَفْعُولٌ بِهِ مُقَدَّمٌ عَلَى الْفَاعِلِ.",
+          "id": "MAD-AR-0253-Q03",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "قَرَأَ خَالِدٌ فِي الْبَيْتِ."
+            },
+            {
+              "id": "o2",
+              "text": "قَرَأَ الْقِصَّةَ خَالِدٌ."
+            },
+            {
+              "id": "o3",
+              "text": "قَرَأَ خَالِدٌ الْقِصَّةَ."
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "هَلْ تَتَغَيَّرُ عَلَامَةُ رَفْعِ الْفَاعِلِ لِمُجَرَّدِ تَأَخُّرِهِ عَنِ الْمَفْعُولِ بِهِ؟",
+          "feedback": "يَبْقَى الْفَاعِلُ مَرْفُوعًا.",
+          "id": "MAD-AR-0253-Q04",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "نَعَمْ، تَصِيرُ فَتْحَةً."
+            },
+            {
+              "id": "o2",
+              "text": "نَعَمْ، تَصِيرُ كَسْرَةً."
+            },
+            {
+              "id": "o3",
+              "text": "لَا."
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "teacher_review",
+          "prompt": "أَعِدْ كِتَابَةَ «جَلَسَ عَادِلٌ تَحْتَ الشَّجَرَةِ» بِتَقْدِيمِ الْمَكَانِ.",
+          "model_answer": "تَحْتَ الشَّجَرَةِ جَلَسَ عَادِلٌ.",
+          "id": "MAD-AR-0253-Q05",
+          "grading": "teacher_review",
+          "rubric": [
+            {
+              "criterion": "تَقْدِيمُ الْمَكَانِ.",
+              "points": 1
+            },
+            {
+              "criterion": "الْمُحَافَظَةُ عَلَى الْمَعْنَى.",
+              "points": 1
+            }
+          ],
+          "rubric_max_points": 2,
+          "model_answer_policy": "illustrative_not_exclusive",
+          "feedback": "يُرَاجِعُ الْمُعَلِّمُ إِجَابَتَكَ وَفْقَ الْمَعَايِيرِ الْمُحَدَّدَةِ."
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0253-AU01",
+          "text": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ نَفِّذِ التَّمَارِينَ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "7beeced423982e19bd0c99123d6856ca12e2dcfdcc30b7736661b458bbc149d4",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0253-AU02",
+          "text": "قَدْ يَتَقَدَّمُ بَعْضُ أَجْزَاءِ الْجُمْلَةِ لِلْعِنَايَةِ بِهِ. فِي «وَضَعَ سَامِرٌ الْكِتَابَ عَلَى الرَّفِّ» جَاءَ الْمَكَانُ فِي آخِرِ الْجُمْلَةِ. وَفِي «عَلَى الرَّفِّ وَضَعَ سَامِرٌ الْكِتَابَ» تَقَدَّمَ الْمَكَانُ. يَبْقَى الْفَاعِلُ مَرْفُوعًا وَالْمَفْعُولُ بِهِ مَنْصُوبًا فِي الْمِثَالَيْنِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "02c862f1c7c5323c2e23d63afdaca44fbf95c6949ef562882d4de06821230179",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "teacher_or_mixed",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0253-Q01.prompt",
+          "questions.MAD-AR-0253-Q02.prompt",
+          "questions.MAD-AR-0253-Q03.prompt",
+          "questions.MAD-AR-0253-Q04.prompt",
+          "questions.MAD-AR-0253-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0254",
+      "batch": 6,
+      "category_id": "writing",
+      "level_id": "L5",
+      "unit_ar": "كتابة مراجعة كتاب",
+      "title_ar": "كتابة مراجعة كتاب — تخطيط وتنظيم",
+      "objectives_ar": [
+        "ينظم الأفكار أو العناصر اللازمة للنمط الكتابي في موضوع كتابة مراجعة كتاب."
+      ],
+      "template_hints": [
+        "multiple_choice",
+        "sentence_order",
+        "teacher_review"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "medium",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 15,
+          "section": "الكتابة والتعبير",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 10,
+          "section": "التعبير الكتابي",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 29,
+          "section": "المقالة",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 12,
+      "age_max": 15,
+      "age_is_advisory": true,
+      "skill_id": "SK-WRITING-05233ab19765",
+      "theme_tags_ar": [
+        "كتابة مراجعة كتاب"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 10,
+      "keywords_ar": [
+        "كتابة مراجعة كتاب"
+      ],
+      "explanation_ar": "تَتَضَمَّنُ مُرَاجَعَةُ الْكِتَابِ عُنْوَانَهُ وَاسْمَ مُؤَلِّفِهِ، وَمُلَخَّصًا قَصِيرًا لِمَوْضُوعِهِ، وَرَأْيًا مُعَلَّلًا فِيهِ. نُفَرِّقُ بَيْنَ مَعْلُومَاتِ الْكِتَابِ وَرَأْيِ الْقَارِئِ. النَّمُوذَجُ الْآتِي تَدْرِيبِيٌّ عَنْ كِتَابٍ مُتَخَيَّلٍ.",
+      "passage_ar": "الْعُنْوَانُ: رِحْلَةُ قَطْرَةٍ. الْمُؤَلِّفَةُ: سَلْمَى نَجِيبٌ (اسْمٌ مُتَخَيَّلٌ). يَتَنَاوَلُ الْكِتَابُ دَوْرَةَ الْمَاءِ. أَعْجَبَنِي وُضُوحُ الرُّسُومِ؛ لِأَنَّهَا تُبَيِّنُ مَرَاحِلَ الدَّوْرَةِ. أَنْصَحُ بِقِرَاءَتِهِ لِمَنْ يُرِيدُ فَهْمَ هَذَا الْمَوْضُوعِ.",
+      "instruction_ar": "اقْرَأِ النَّصَّ وَالشَّرْحَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا عُنْوَانُ الْكِتَابِ فِي النَّمُوذَجِ؟",
+          "feedback": "ذَكَرَ الْمُرَاجِعُ عُنْوَانَ «رِحْلَةُ قَطْرَةٍ».",
+          "id": "MAD-AR-0254-Q01",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "رِحْلَةُ قَطْرَةٍ."
+            },
+            {
+              "id": "o2",
+              "text": "عَالَمُ الطُّيُورِ."
+            },
+            {
+              "id": "o3",
+              "text": "حِكَايَةُ شَجَرَةٍ."
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ عِبَارَةٍ تُعَبِّرُ عَنْ رَأْيِ الْمُرَاجِعِ؟",
+          "feedback": "«أَعْجَبَنِي» تَدُلُّ عَلَى رَأْيٍ شَخْصِيٍّ.",
+          "id": "MAD-AR-0254-Q02",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "يَتَنَاوَلُ دَوْرَةَ الْمَاءِ."
+            },
+            {
+              "id": "o2",
+              "text": "أَعْجَبَنِي وُضُوحُ الرُّسُومِ."
+            },
+            {
+              "id": "o3",
+              "text": "عُنْوَانُهُ رِحْلَةُ قَطْرَةٍ."
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا سَبَبُ إِعْجَابِ الْمُرَاجِعِ بِالرُّسُومِ؟",
+          "feedback": "رَبَطَ الْمُرَاجِعُ رَأْيَهُ بِسَبَبٍ.",
+          "id": "MAD-AR-0254-Q03",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "لِأَنَّهَا تُخْفِي الْمَعْلُومَاتِ."
+            },
+            {
+              "id": "o2",
+              "text": "لِأَنَّهَا بِلَا فَائِدَةٍ."
+            },
+            {
+              "id": "o3",
+              "text": "لِأَنَّهَا تُوَضِّحُ مَرَاحِلَ دَوْرَةِ الْمَاءِ."
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "sentence_order",
+          "prompt": "رَتِّبْ عَنَاصِرَ الْمُرَاجَعَةِ وَفْقَ هَذَا النَّمُوذَجِ.",
+          "id": "MAD-AR-0254-Q04",
+          "grading": "automatic",
+          "tokens": [
+            {
+              "id": "t2",
+              "text": "أُلَخِّصُ مَوْضُوعَهُ."
+            },
+            {
+              "id": "t3",
+              "text": "أَذْكُرُ رَأْيِي مَعَ السَّبَبِ."
+            },
+            {
+              "id": "t4",
+              "text": "أُقَدِّمُ تَوْصِيَتِي."
+            },
+            {
+              "id": "t1",
+              "text": "أُقَدِّمُ بَيَانَاتِ الْكِتَابِ."
+            }
+          ],
+          "correct_token_ids": [
+            "t1",
+            "t2",
+            "t3",
+            "t4"
+          ],
+          "feedback": "التَّرْتِيبُ الصَّحِيحُ: أُقَدِّمُ بَيَانَاتِ الْكِتَابِ. أُلَخِّصُ مَوْضُوعَهُ. أَذْكُرُ رَأْيِي مَعَ السَّبَبِ. أُقَدِّمُ تَوْصِيَتِي."
+        },
+        {
+          "kind": "teacher_review",
+          "prompt": "اكْتُبْ رَأْيًا مُعَلَّلًا فِي كِتَابٍ قَرَأْتَهُ.",
+          "model_answer": "أَعْجَبَنِي كِتَابُ الْحِكَايَاتِ؛ لِأَنَّ أَحْدَاثَهُ مُشَوِّقَةٌ.",
+          "id": "MAD-AR-0254-Q05",
+          "grading": "teacher_review",
+          "rubric": [
+            {
+              "criterion": "ذِكْرُ الرَّأْيِ.",
+              "points": 1
+            },
+            {
+              "criterion": "ذِكْرُ سَبَبٍ مُنَاسِبٍ.",
+              "points": 1
+            },
+            {
+              "criterion": "سَلَامَةُ اللُّغَةِ.",
+              "points": 1
+            }
+          ],
+          "rubric_max_points": 3,
+          "model_answer_policy": "illustrative_not_exclusive",
+          "feedback": "يُرَاجِعُ الْمُعَلِّمُ إِجَابَتَكَ وَفْقَ الْمَعَايِيرِ الْمُحَدَّدَةِ."
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0254-AU01",
+          "text": "اقْرَأِ النَّصَّ وَالشَّرْحَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "a4f239b5c55bfccde5debc417722d3477dd0285ff50fd335ec2d6d426e0e4aaa",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0254-AU02",
+          "text": "تَتَضَمَّنُ مُرَاجَعَةُ الْكِتَابِ عُنْوَانَهُ وَاسْمَ مُؤَلِّفِهِ، وَمُلَخَّصًا قَصِيرًا لِمَوْضُوعِهِ، وَرَأْيًا مُعَلَّلًا فِيهِ. نُفَرِّقُ بَيْنَ مَعْلُومَاتِ الْكِتَابِ وَرَأْيِ الْقَارِئِ. النَّمُوذَجُ الْآتِي تَدْرِيبِيٌّ عَنْ كِتَابٍ مُتَخَيَّلٍ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "f626e2c2f43cc394a0a6010b3143daf2aafa67aa5b9a459023868b11aa446b16",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0254-AU03",
+          "text": "الْعُنْوَانُ: رِحْلَةُ قَطْرَةٍ. الْمُؤَلِّفَةُ: سَلْمَى نَجِيبٌ (اسْمٌ مُتَخَيَّلٌ). يَتَنَاوَلُ الْكِتَابُ دَوْرَةَ الْمَاءِ. أَعْجَبَنِي وُضُوحُ الرُّسُومِ؛ لِأَنَّهَا تُبَيِّنُ مَرَاحِلَ الدَّوْرَةِ. أَنْصَحُ بِقِرَاءَتِهِ لِمَنْ يُرِيدُ فَهْمَ هَذَا الْمَوْضُوعِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "passage_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "2d50c492b09a5da0c16963d5ff3389fa55129421ca01555e3ab0fe7aa4b84b34",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "teacher_or_mixed",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0254-Q01.prompt",
+          "questions.MAD-AR-0254-Q02.prompt",
+          "questions.MAD-AR-0254-Q03.prompt",
+          "questions.MAD-AR-0254-Q04.prompt",
+          "questions.MAD-AR-0254-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0255",
+      "batch": 6,
+      "category_id": "rhetoric",
+      "level_id": "L6",
+      "unit_ar": "الإطناب",
+      "title_ar": "الإطناب — اكتشاف الأسلوب",
+      "objectives_ar": [
+        "يميز الصورة أو الأسلوب البلاغي في مثال واضح في موضوع الإطناب."
+      ],
+      "template_hints": [
+        "multiple_choice",
+        "teacher_review"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "hard",
+      "source_context": [
+        {
+          "source_id": "LB2026",
+          "pdf_page": 29,
+          "section": "علم البلاغة",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 15,
+      "age_max": null,
+      "age_is_advisory": true,
+      "skill_id": "SK-RHETORIC-1b09921ddbef",
+      "theme_tags_ar": [
+        "الإطناب"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 10,
+      "keywords_ar": [
+        "الإطناب"
+      ],
+      "explanation_ar": "الْإِطْنَابُ زِيَادَةُ اللَّفْظِ عَلَى أَصْلِ الْمَعْنَى لِفَائِدَةٍ. مِنْ صُوَرِهِ التَّكْرَارُ لِلتَّوْكِيدِ، وَذِكْرُ الْخَاصِّ بَعْدَ الْعَامِّ لِإِبْرَازِ أَهَمِّيَّتِهِ. فِي «احْفَظْ وَقْتَكَ، احْفَظْ وَقْتَكَ» تَكْرَارٌ لِلتَّوْكِيدِ. وَفِي «أُحِبُّ الْأَزْهَارَ وَالْوُرُودَ» ذِكْرٌ لِلْخَاصِّ بَعْدَ الْعَامِّ؛ لِأَنَّ الْوُرُودَ نَوْعٌ مِنَ الْأَزْهَارِ.",
+      "passage_ar": null,
+      "instruction_ar": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ نَفِّذِ التَّمَارِينَ.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَتَى تَكُونُ الزِّيَادَةُ إِطْنَابًا بَلَاغِيًّا؟",
+          "feedback": "الْفَائِدَةُ شَرْطٌ فِي الْإِطْنَابِ.",
+          "id": "MAD-AR-0255-Q01",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "عِنْدَمَا يُحْذَفُ الْمَعْنَى."
+            },
+            {
+              "id": "o2",
+              "text": "عِنْدَمَا تُحَقِّقُ فَائِدَةً."
+            },
+            {
+              "id": "o3",
+              "text": "عِنْدَمَا تَكُونُ بِلَا فَائِدَةٍ."
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا فَائِدَةُ التَّكْرَارِ فِي «احْفَظْ وَقْتَكَ، احْفَظْ وَقْتَكَ»؟",
+          "feedback": "التَّكْرَارُ يُؤَكِّدُ النَّصِيحَةَ.",
+          "id": "MAD-AR-0255-Q02",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "النَّفْيُ."
+            },
+            {
+              "id": "o2",
+              "text": "الِاسْتِفْهَامُ."
+            },
+            {
+              "id": "o3",
+              "text": "التَّوْكِيدُ."
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ مِثَالٍ فِيهِ تَكْرَارٌ لِلتَّوْكِيدِ؟",
+          "feedback": "تَكَرَّرَ لَفْظُ «الصَّبْرَ» لِلتَّوْكِيدِ.",
+          "id": "MAD-AR-0255-Q03",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "الصَّبْرَ الصَّبْرَ عِنْدَ الشَّدَائِدِ!"
+            },
+            {
+              "id": "o2",
+              "text": "هَلْ حَضَرْتَ؟"
+            },
+            {
+              "id": "o3",
+              "text": "جَلَسَ عَلِيٌّ."
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا صُورَةُ الْإِطْنَابِ فِي «أُحِبُّ الْأَزْهَارَ وَالْوُرُودَ»؟",
+          "feedback": "ذُكِرَتِ الْوُرُودُ بَعْدَ الْأَزْهَارِ لِلْعِنَايَةِ بِهَا.",
+          "id": "MAD-AR-0255-Q04",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "الِاسْتِفْهَامُ."
+            },
+            {
+              "id": "o2",
+              "text": "ذِكْرُ الْخَاصِّ بَعْدَ الْعَامِّ."
+            },
+            {
+              "id": "o3",
+              "text": "النِّدَاءُ."
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "teacher_review",
+          "prompt": "اكْتُبْ مِثَالًا عَلَى التَّكْرَارِ لِلتَّوْكِيدِ.",
+          "model_answer": "لَا تُهْمِلْ دَرْسَكَ، لَا تُهْمِلْ دَرْسَكَ.",
+          "id": "MAD-AR-0255-Q05",
+          "grading": "teacher_review",
+          "rubric": [
+            {
+              "criterion": "وُجُودُ تَكْرَارٍ.",
+              "points": 1
+            },
+            {
+              "criterion": "وُضُوحُ فَائِدَتِهِ.",
+              "points": 1
+            }
+          ],
+          "rubric_max_points": 2,
+          "model_answer_policy": "illustrative_not_exclusive",
+          "feedback": "يُرَاجِعُ الْمُعَلِّمُ إِجَابَتَكَ وَفْقَ الْمَعَايِيرِ الْمُحَدَّدَةِ."
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0255-AU01",
+          "text": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ نَفِّذِ التَّمَارِينَ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "7beeced423982e19bd0c99123d6856ca12e2dcfdcc30b7736661b458bbc149d4",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0255-AU02",
+          "text": "الْإِطْنَابُ زِيَادَةُ اللَّفْظِ عَلَى أَصْلِ الْمَعْنَى لِفَائِدَةٍ. مِنْ صُوَرِهِ التَّكْرَارُ لِلتَّوْكِيدِ، وَذِكْرُ الْخَاصِّ بَعْدَ الْعَامِّ لِإِبْرَازِ أَهَمِّيَّتِهِ. فِي «احْفَظْ وَقْتَكَ، احْفَظْ وَقْتَكَ» تَكْرَارٌ لِلتَّوْكِيدِ. وَفِي «أَكْرَمْتُ الضُّيُوفَ وَالطِّفْلَ الصَّغِيرَ» يَكُونُ ذِكْرُ الْخَاصِّ بَعْدَ الْعَامِّ إِذَا كَانَ الطِّفْلُ مِنَ الضُّيُوفِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "b568043a210f9fa0722b2a7bd7188b65cc899e6fb5354656d68c11750f6f9495",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "teacher_or_mixed",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0255-Q01.prompt",
+          "questions.MAD-AR-0255-Q02.prompt",
+          "questions.MAD-AR-0255-Q03.prompt",
+          "questions.MAD-AR-0255-Q04.prompt",
+          "questions.MAD-AR-0255-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0256",
+      "batch": 6,
+      "category_id": "literature",
+      "level_id": "L6",
+      "unit_ar": "القراءة النقدية المقارنة",
+      "title_ar": "القراءة النقدية المقارنة — تمييز السمات",
+      "objectives_ar": [
+        "يحدد سمة أدبية أو عروضية مستهدفة في مثال موثق أو أصلي في موضوع القراءة النقدية المقارنة."
+      ],
+      "template_hints": [
+        "multiple_choice",
+        "teacher_review"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "hard",
+      "source_context": [
+        {
+          "source_id": "LB2026",
+          "pdf_page": 28,
+          "section": "محاور الأدب",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 31,
+          "section": "الأدب المهجري",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 36,
+          "section": "الأدب الحديث",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "PS2019",
+          "pdf_page": 8,
+          "section": "الأدب والعروض ضمن المهارات",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 15,
+      "age_max": null,
+      "age_is_advisory": true,
+      "skill_id": "SK-LITERATURE-9852ccd550d8",
+      "theme_tags_ar": [
+        "القراءة النقدية المقارنة"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 10,
+      "keywords_ar": [
+        "القراءة النقدية المقارنة"
+      ],
+      "explanation_ar": "نُقَارِنُ بَيْنَ نَصَّيْنِ بِالنَّظَرِ إِلَى الْفِكْرَةِ وَالْأُسْلُوبِ وَالدَّلِيلِ. قَدْ يَصِفُ نَصَّانِ الْمَكَانَ نَفْسَهُ، لَكِنَّ أَحَدَهُمَا يَعْتَمِدُ الْمَعْلُومَاتِ، وَالْآخَرَ يَعْتَمِدُ الصُّوَرَ الْفَنِّيَّةَ. النَّصَّانِ الْآتِيَانِ أَصْلِيَّانِ لِهَذَا التَّدْرِيبِ.",
+      "passage_ar": "النَّصُّ الْأَوَّلُ: يَمُرُّ النَّهْرُ بَيْنَ حَقْلَيْنِ، وَيَعْبُرُهُ جِسْرٌ خَشَبِيٌّ.\nالنَّصُّ الثَّانِي: يَلْمَعُ النَّهْرُ كَشَرِيطٍ فِضِّيٍّ بَيْنَ الْحُقُولِ، وَتَرْقُصُ فَوْقَهُ أَشِعَّةُ الشَّمْسِ.",
+      "instruction_ar": "اقْرَأِ النَّصَّ وَالشَّرْحَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا الْمَوْضُوعُ الْمُشْتَرَكُ بَيْنَ النَّصَّيْنِ؟",
+          "feedback": "يَصِفُ النَّصَّانِ نَهْرًا.",
+          "id": "MAD-AR-0256-Q01",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "الْجَبَلُ."
+            },
+            {
+              "id": "o2",
+              "text": "الْمَدْرَسَةُ."
+            },
+            {
+              "id": "o3",
+              "text": "النَّهْرُ."
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ النَّصَّيْنِ يَسْتَعْمِلُ التَّشْبِيهَ؟",
+          "feedback": "شَبَّهَ الثَّانِي النَّهْرَ بِشَرِيطٍ فِضِّيٍّ.",
+          "id": "MAD-AR-0256-Q02",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "النَّصُّ الثَّانِي."
+            },
+            {
+              "id": "o2",
+              "text": "النَّصُّ الْأَوَّلُ."
+            },
+            {
+              "id": "o3",
+              "text": "لَا وَاحِدَ مِنْهُمَا."
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ عِبَارَةٍ تُمَثِّلُ مَعْلُومَةً صَرِيحَةً فِي النَّصِّ الْأَوَّلِ؟",
+          "feedback": "وَرَدَتْ هَذِهِ الْمَعْلُومَةُ فِي النَّصِّ الْأَوَّلِ.",
+          "id": "MAD-AR-0256-Q03",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "تَرْقُصُ فَوْقَهُ أَشِعَّةُ الشَّمْسِ."
+            },
+            {
+              "id": "o2",
+              "text": "يَمُرُّ بَيْنَ حَقْلَيْنِ."
+            },
+            {
+              "id": "o3",
+              "text": "يَلْمَعُ كَشَرِيطٍ فِضِّيٍّ."
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا الْفَرْقُ الْأَسْلُوبِيُّ الْأَبْرَزُ؟",
+          "feedback": "يَعْتَمِدُ الثَّانِي الصُّوَرَ الْفَنِّيَّةَ.",
+          "id": "MAD-AR-0256-Q04",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "كِلَاهُمَا حِوَارٌ."
+            },
+            {
+              "id": "o2",
+              "text": "كِلَاهُمَا قَائِمَةُ تَعْلِيمَاتٍ."
+            },
+            {
+              "id": "o3",
+              "text": "الْأَوَّلُ مُبَاشِرٌ، وَالثَّانِي تَصْوِيرِيٌّ."
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "teacher_review",
+          "prompt": "أَيُّ النَّصَّيْنِ تُفَضِّلُ لِوَصْفِ جَمَالِ النَّهْرِ؟ عَلِّلْ بِدَلِيلٍ.",
+          "model_answer": "أُفَضِّلُ الثَّانِيَ؛ لِأَنَّ التَّشْبِيهَ بِشَرِيطٍ فِضِّيٍّ يُبْرِزُ لَمَعَانَ النَّهْرِ.",
+          "id": "MAD-AR-0256-Q05",
+          "grading": "teacher_review",
+          "rubric": [
+            {
+              "criterion": "رَأْيٌ وَاضِحٌ.",
+              "points": 1
+            },
+            {
+              "criterion": "دَلِيلٌ مِنَ النَّصِّ.",
+              "points": 1
+            }
+          ],
+          "rubric_max_points": 2,
+          "model_answer_policy": "illustrative_not_exclusive",
+          "feedback": "يُرَاجِعُ الْمُعَلِّمُ إِجَابَتَكَ وَفْقَ الْمَعَايِيرِ الْمُحَدَّدَةِ."
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0256-AU01",
+          "text": "اقْرَأِ النَّصَّ وَالشَّرْحَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "a4f239b5c55bfccde5debc417722d3477dd0285ff50fd335ec2d6d426e0e4aaa",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0256-AU02",
+          "text": "نُقَارِنُ بَيْنَ نَصَّيْنِ بِالنَّظَرِ إِلَى الْفِكْرَةِ وَالْأُسْلُوبِ وَالدَّلِيلِ. قَدْ يَصِفُ نَصَّانِ الْمَكَانَ نَفْسَهُ، لَكِنَّ أَحَدَهُمَا يَعْتَمِدُ الْمَعْلُومَاتِ، وَالْآخَرَ يَعْتَمِدُ الصُّوَرَ الْفَنِّيَّةَ. النَّصَّانِ الْآتِيَانِ أَصْلِيَّانِ لِهَذَا التَّدْرِيبِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "98f60f8bd4dec3c906bf933fd6129a385751a6e90e4e2ed6463e434d1281db52",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0256-AU03",
+          "text": "النَّصُّ الْأَوَّلُ: يَمُرُّ النَّهْرُ بَيْنَ حَقْلَيْنِ، وَيَعْبُرُهُ جِسْرٌ خَشَبِيٌّ.\nالنَّصُّ الثَّانِي: يَلْمَعُ النَّهْرُ كَشَرِيطٍ فِضِّيٍّ بَيْنَ الْحُقُولِ، وَتَرْقُصُ فَوْقَهُ أَشِعَّةُ الشَّمْسِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "passage_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "dd258242e111029d35357f78df859566cc36a543052be1b9f2618f20b298a2e3",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "teacher_or_mixed",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0256-Q01.prompt",
+          "questions.MAD-AR-0256-Q02.prompt",
+          "questions.MAD-AR-0256-Q03.prompt",
+          "questions.MAD-AR-0256-Q04.prompt",
+          "questions.MAD-AR-0256-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0257",
+      "batch": 6,
+      "category_id": "listening",
+      "level_id": "L4",
+      "unit_ar": "الاستماع إلى إعلان ومواعيد",
+      "title_ar": "الاستماع إلى إعلان ومواعيد — استماع وفهم",
+      "objectives_ar": [
+        "يستخرج أو يميز العنصر المسموع من تسجيل بشري معتمد في موضوع الاستماع إلى إعلان ومواعيد."
+      ],
+      "template_hints": [
+        "multiple_choice"
+      ],
+      "audio_required": true,
+      "recording_plan": "approved_human_audio_required",
+      "difficulty": "medium",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 12,
+          "section": "الاستماع",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "PS2019",
+          "pdf_page": 13,
+          "section": "المحادثة",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 7,
+          "section": "الفهم الشفوي",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 21,
+          "section": "النص المسموع",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 10,
+      "age_max": 12,
+      "age_is_advisory": true,
+      "skill_id": "SK-LISTENING-0e6b1444f9d6",
+      "theme_tags_ar": [
+        "الاستماع إلى إعلان ومواعيد"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "listening",
+      "estimated_minutes": 10,
+      "keywords_ar": [
+        "الاستماع إلى إعلان ومواعيد"
+      ],
+      "explanation_ar": "عِنْدَ سَمَاعِ إِعْلَانٍ، نَنْتَبِهُ إِلَى الْحَدَثِ وَالْمَكَانِ وَالْيَوْمِ وَالسَّاعَةِ وَشُرُوطِ الْمُشَارَكَةِ. اسْتَمِعْ إِلَى التَّسْجِيلِ قَبْلَ اخْتِيَارِ الْإِجَابَةِ.",
+      "passage_ar": null,
+      "instruction_ar": "اسْتَمِعْ إِلَى الْإِعْلَانِ، ثُمَّ اخْتَرِ الْإِجَابَةَ الصَّحِيحَةَ لِكُلِّ سُؤَالٍ.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا الْحَدَثُ الْمُعْلَنُ عَنْهُ؟",
+          "feedback": "ذَكَرَ الْإِعْلَانُ مَعْرِضَ الْكُتُبِ.",
+          "id": "MAD-AR-0257-Q01",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "مَعْرِضٌ لِلْكُتُبِ."
+            },
+            {
+              "id": "o2",
+              "text": "مُبَارَاةٌ رِيَاضِيَّةٌ."
+            },
+            {
+              "id": "o3",
+              "text": "رِحْلَةٌ مَدْرَسِيَّةٌ."
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ],
+          "audio_job_id": "MAD-AR-0257-AU01"
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَتَى يُقَامُ الْمَعْرِضُ؟",
+          "feedback": "الْمَوْعِدُ يَوْمُ الْخَمِيسِ.",
+          "id": "MAD-AR-0257-Q02",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "يَوْمَ السَّبْتِ."
+            },
+            {
+              "id": "o2",
+              "text": "يَوْمَ الْخَمِيسِ."
+            },
+            {
+              "id": "o3",
+              "text": "يَوْمَ الْجُمُعَةِ."
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ],
+          "audio_job_id": "MAD-AR-0257-AU02"
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "فِي أَيِّ سَاعَةٍ يَبْدَأُ الْمَعْرِضُ؟",
+          "feedback": "يَبْدَأُ فِي السَّاعَةِ التَّاسِعَةِ.",
+          "id": "MAD-AR-0257-Q03",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "فِي السَّاعَةِ الْعَاشِرَةِ."
+            },
+            {
+              "id": "o2",
+              "text": "فِي السَّاعَةِ الثَّامِنَةِ."
+            },
+            {
+              "id": "o3",
+              "text": "فِي السَّاعَةِ التَّاسِعَةِ."
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ],
+          "audio_job_id": "MAD-AR-0257-AU03"
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيْنَ يُقَامُ الْمَعْرِضُ؟",
+          "feedback": "الْمَكَانُ هُوَ قَاعَةُ الْمَدْرَسَةِ.",
+          "id": "MAD-AR-0257-Q04",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "فِي قَاعَةِ الْمَدْرَسَةِ."
+            },
+            {
+              "id": "o2",
+              "text": "فِي الْحَدِيقَةِ."
+            },
+            {
+              "id": "o3",
+              "text": "فِي الْمَكْتَبَةِ الْعَامَّةِ."
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ],
+          "audio_job_id": "MAD-AR-0257-AU04"
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَاذَا يَجِبُ أَنْ يُحْضِرَ الطَّالِبُ؟",
+          "feedback": "طَلَبَ الْإِعْلَانُ إِحْضَارَ الْبِطَاقَةِ الْمَدْرَسِيَّةِ.",
+          "id": "MAD-AR-0257-Q05",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "كُرَةً."
+            },
+            {
+              "id": "o2",
+              "text": "بِطَاقَتَهُ الْمَدْرَسِيَّةَ."
+            },
+            {
+              "id": "o3",
+              "text": "حَقِيبَةَ السَّفَرِ."
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ],
+          "audio_job_id": "MAD-AR-0257-AU05"
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0257-AU01",
+          "text": "تُعْلِنُ الْمَدْرَسَةُ عَنْ مَعْرِضٍ لِلْكُتُبِ يَوْمَ الْخَمِيسِ، فِي قَاعَةِ الْمَدْرَسَةِ. يَبْدَأُ الْمَعْرِضُ فِي السَّاعَةِ التَّاسِعَةِ صَبَاحًا. يُرْجَى إِحْضَارُ الْبِطَاقَةِ الْمَدْرَسِيَّةِ.",
+          "mode": "continuous",
+          "visibility": "audio_only_before_answer",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "MAD-AR-0257-Q01",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": true,
+          "must_review_before_recording": true,
+          "script_sha256": "94f134ea4f8ea24aa6bdf9a512f458ff1b0062ccdfecb6ba8a61b6d6bbfb632f",
+          "publish_audio_button_only_if_approved": true,
+          "student_transcript_visibility": "after_submission_only",
+          "student_word_highlight_before_answer": false
+        },
+        {
+          "id": "MAD-AR-0257-AU02",
+          "text": "تُعْلِنُ الْمَدْرَسَةُ عَنْ مَعْرِضٍ لِلْكُتُبِ يَوْمَ الْخَمِيسِ، فِي قَاعَةِ الْمَدْرَسَةِ. يَبْدَأُ الْمَعْرِضُ فِي السَّاعَةِ التَّاسِعَةِ صَبَاحًا. يُرْجَى إِحْضَارُ الْبِطَاقَةِ الْمَدْرَسِيَّةِ.",
+          "mode": "continuous",
+          "visibility": "audio_only_before_answer",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "MAD-AR-0257-Q02",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": true,
+          "must_review_before_recording": true,
+          "script_sha256": "94f134ea4f8ea24aa6bdf9a512f458ff1b0062ccdfecb6ba8a61b6d6bbfb632f",
+          "publish_audio_button_only_if_approved": true,
+          "student_transcript_visibility": "after_submission_only",
+          "student_word_highlight_before_answer": false
+        },
+        {
+          "id": "MAD-AR-0257-AU03",
+          "text": "تُعْلِنُ الْمَدْرَسَةُ عَنْ مَعْرِضٍ لِلْكُتُبِ يَوْمَ الْخَمِيسِ، فِي قَاعَةِ الْمَدْرَسَةِ. يَبْدَأُ الْمَعْرِضُ فِي السَّاعَةِ التَّاسِعَةِ صَبَاحًا. يُرْجَى إِحْضَارُ الْبِطَاقَةِ الْمَدْرَسِيَّةِ.",
+          "mode": "continuous",
+          "visibility": "audio_only_before_answer",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "MAD-AR-0257-Q03",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": true,
+          "must_review_before_recording": true,
+          "script_sha256": "94f134ea4f8ea24aa6bdf9a512f458ff1b0062ccdfecb6ba8a61b6d6bbfb632f",
+          "publish_audio_button_only_if_approved": true,
+          "student_transcript_visibility": "after_submission_only",
+          "student_word_highlight_before_answer": false
+        },
+        {
+          "id": "MAD-AR-0257-AU04",
+          "text": "تُعْلِنُ الْمَدْرَسَةُ عَنْ مَعْرِضٍ لِلْكُتُبِ يَوْمَ الْخَمِيسِ، فِي قَاعَةِ الْمَدْرَسَةِ. يَبْدَأُ الْمَعْرِضُ فِي السَّاعَةِ التَّاسِعَةِ صَبَاحًا. يُرْجَى إِحْضَارُ الْبِطَاقَةِ الْمَدْرَسِيَّةِ.",
+          "mode": "continuous",
+          "visibility": "audio_only_before_answer",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "MAD-AR-0257-Q04",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": true,
+          "must_review_before_recording": true,
+          "script_sha256": "94f134ea4f8ea24aa6bdf9a512f458ff1b0062ccdfecb6ba8a61b6d6bbfb632f",
+          "publish_audio_button_only_if_approved": true,
+          "student_transcript_visibility": "after_submission_only",
+          "student_word_highlight_before_answer": false
+        },
+        {
+          "id": "MAD-AR-0257-AU05",
+          "text": "تُعْلِنُ الْمَدْرَسَةُ عَنْ مَعْرِضٍ لِلْكُتُبِ يَوْمَ الْخَمِيسِ، فِي قَاعَةِ الْمَدْرَسَةِ. يَبْدَأُ الْمَعْرِضُ فِي السَّاعَةِ التَّاسِعَةِ صَبَاحًا. يُرْجَى إِحْضَارُ الْبِطَاقَةِ الْمَدْرَسِيَّةِ.",
+          "mode": "continuous",
+          "visibility": "audio_only_before_answer",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "MAD-AR-0257-Q05",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": true,
+          "must_review_before_recording": true,
+          "script_sha256": "94f134ea4f8ea24aa6bdf9a512f458ff1b0062ccdfecb6ba8a61b6d6bbfb632f",
+          "publish_audio_button_only_if_approved": true,
+          "student_transcript_visibility": "after_submission_only",
+          "student_word_highlight_before_answer": false
+        },
+        {
+          "id": "MAD-AR-0257-AU06",
+          "text": "اسْتَمِعْ إِلَى الْإِعْلَانِ، ثُمَّ اخْتَرِ الْإِجَابَةَ الصَّحِيحَةَ لِكُلِّ سُؤَالٍ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "76020eb8a4440b65200afc9efb0199e543c0844fc31c192b79bd887871fd910e",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0257-AU07",
+          "text": "عِنْدَ سَمَاعِ إِعْلَانٍ، نَنْتَبِهُ إِلَى الْحَدَثِ وَالْمَكَانِ وَالْيَوْمِ وَالسَّاعَةِ وَشُرُوطِ الْمُشَارَكَةِ. اسْتَمِعْ إِلَى التَّسْجِيلِ قَبْلَ اخْتِيَارِ الْإِجَابَةِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "d7bee1559cfaed8beb990c4443f5d2b5e1c09f78b7157e08bff62eb4fe3076ad",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "automatic",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0257-Q01.prompt",
+          "questions.MAD-AR-0257-Q02.prompt",
+          "questions.MAD-AR-0257-Q03.prompt",
+          "questions.MAD-AR-0257-Q04.prompt",
+          "questions.MAD-AR-0257-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0258",
+      "batch": 6,
+      "category_id": "assessment",
+      "level_id": "L6",
+      "unit_ar": "تقييم البلاغة",
+      "title_ar": "تقييم البلاغة — تقييم مركب",
+      "objectives_ar": [
+        "يطبق مجموعة المهارات الموثقة في بنود جديدة دون عرض الحلول قبل التسليم في موضوع تقييم البلاغة."
+      ],
+      "template_hints": [
+        "multiple_choice"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "hard",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 6,
+          "section": "التقويم",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 15,
+      "age_max": null,
+      "age_is_advisory": true,
+      "skill_id": "SK-ASSESSMENT-0481fa936d6a",
+      "theme_tags_ar": [
+        "تقييم البلاغة"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 10,
+      "keywords_ar": [
+        "تقييم البلاغة"
+      ],
+      "explanation_ar": "فِي هَذَا التَّقْيِيمِ تُطَبِّقُ مَا تَعَلَّمْتَهُ عَنِ التَّشْبِيهِ وَالطِّبَاقِ وَالِاسْتِعَارَةِ وَالْكِنَايَةِ وَالْإِطْنَابِ. اقْرَأْ كُلَّ مِثَالٍ فِي سِيَاقِهِ، وَاخْتَرِ التَّحْلِيلَ الْأَدَقَّ.",
+      "passage_ar": null,
+      "instruction_ar": "حَلِّلِ الْأَمْثِلَةَ الْبَلَاغِيَّةَ، ثُمَّ اخْتَرِ الْإِجَابَةَ الْأَدَقَّ.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا نَوْعُ الصُّورَةِ فِي «الْجُنْدِيُّ كَالْأَسَدِ فِي الشَّجَاعَةِ»؟",
+          "feedback": "ذُكِرَ الْمُشَبَّهُ وَالْمُشَبَّهُ بِهِ وَالْأَدَاةُ وَوَجْهُ الشَّبَهِ.",
+          "id": "MAD-AR-0258-Q01",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "كِنَايَةٌ."
+            },
+            {
+              "id": "o2",
+              "text": "تَشْبِيهٌ تَامُّ الْأَرْكَانِ."
+            },
+            {
+              "id": "o3",
+              "text": "طِبَاقٌ."
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ عِبَارَةٍ تَحْتَوِي عَلَى طِبَاقٍ؟",
+          "feedback": "فِي الْعِبَارَةِ طِبَاقٌ بَيْنَ «يَعْلَمُ» وَ«يَجْهَلُ».",
+          "id": "MAD-AR-0258-Q02",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "يُشْرِقُ الصَّبَاحُ."
+            },
+            {
+              "id": "o2",
+              "text": "تَفَتَّحَتِ الزُّهُورُ."
+            },
+            {
+              "id": "o3",
+              "text": "يَعْلَمُ أَحْمَدُ الْجَوَابَ وَيَجْهَلُهُ خَالِدٌ."
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "فِي «ابْتَسَمَ الصَّبَاحُ»، مَا التَّحْلِيلُ الْأَدَقُّ؟",
+          "feedback": "أُسْنِدَ الِابْتِسَامُ إِلَى الصَّبَاحِ كَأَنَّهُ إِنْسَانٌ.",
+          "id": "MAD-AR-0258-Q03",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "اسْتِعَارَةٌ مَكْنِيَّةٌ."
+            },
+            {
+              "id": "o2",
+              "text": "تَشْبِيهٌ تَامٌّ."
+            },
+            {
+              "id": "o3",
+              "text": "طِبَاقٌ."
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "إِذَا أُرِيدَ بِقَوْلِنَا «فُلَانٌ كَثِيرُ الرَّمَادِ» وَصْفُهُ بِالْكَرَمِ، فَمَا الْأُسْلُوبُ؟",
+          "feedback": "كَثْرَةُ الرَّمَادِ تُشِيرُ فِي السِّيَاقِ التُّرَاثِيِّ إِلَى كَثْرَةِ الطَّهْيِ لِلضُّيُوفِ.",
+          "id": "MAD-AR-0258-Q04",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "اسْتِفْهَامٌ."
+            },
+            {
+              "id": "o2",
+              "text": "كِنَايَةٌ عَنْ صِفَةٍ."
+            },
+            {
+              "id": "o3",
+              "text": "طِبَاقٌ."
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا فَائِدَةُ تَكْرَارِ «تَأَنَّ» فِي «تَأَنَّ، تَأَنَّ قَبْلَ الْحُكْمِ»؟",
+          "feedback": "التَّكْرَارُ هُنَا لِتَوْكِيدِ النَّصِيحَةِ.",
+          "id": "MAD-AR-0258-Q05",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "نَفْيُ النَّصِيحَةِ."
+            },
+            {
+              "id": "o2",
+              "text": "طَلَبُ مَعْلُومَةٍ."
+            },
+            {
+              "id": "o3",
+              "text": "تَوْكِيدُ النَّصِيحَةِ."
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0258-AU01",
+          "text": "حَلِّلِ الْأَمْثِلَةَ الْبَلَاغِيَّةَ، ثُمَّ اخْتَرِ الْإِجَابَةَ الْأَدَقَّ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "beaaa5ec23260278713e02a9007f00cec5b9defd17af8e1166b3eedbe850b604",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0258-AU02",
+          "text": "فِي هَذَا التَّقْيِيمِ تُطَبِّقُ مَا تَعَلَّمْتَهُ عَنِ التَّشْبِيهِ وَالطِّبَاقِ وَالِاسْتِعَارَةِ وَالْكِنَايَةِ وَالْإِطْنَابِ. اقْرَأْ كُلَّ مِثَالٍ فِي سِيَاقِهِ، وَاخْتَرِ التَّحْلِيلَ الْأَدَقَّ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "077fdb04d895b002029479047ca844c95d7dac85e91e4a4ba713ce3d1dbb7502",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "automatic",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0258-Q01.prompt",
+          "questions.MAD-AR-0258-Q02.prompt",
+          "questions.MAD-AR-0258-Q03.prompt",
+          "questions.MAD-AR-0258-Q04.prompt",
+          "questions.MAD-AR-0258-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0259",
+      "batch": 6,
+      "category_id": "letters",
+      "level_id": "L1",
+      "unit_ar": "الحروف المفردة",
+      "title_ar": "الظاء: التدريب على الكتابة والموضع",
+      "objectives_ar": [
+        "يرسم حرف الظاء (ظ) ويحدده في مواضع مناسبة للكلمة، مع سماع نموذج اسمه وصوته حين ينطبق ذلك."
+      ],
+      "template_hints": [
+        "multiple_choice",
+        "tracing"
+      ],
+      "audio_required": false,
+      "recording_plan": "standalone_letter_name_and_approved_phonetic_examples",
+      "difficulty": "easy",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 14,
+          "section": "القراءة والحروف",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 7,
+          "section": "تمييز الحروف",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 8,
+          "section": "الخط والنسخ",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 4,
+      "age_max": 6,
+      "age_is_advisory": true,
+      "skill_id": "SK-LETTERS-044efbbcbd93",
+      "theme_tags_ar": [
+        "الحروف المفردة"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 10,
+      "keywords_ar": [
+        "الحروف المفردة"
+      ],
+      "explanation_ar": "حَرْفُ الظَّاءِ (ظ) لَهُ نُقْطَةٌ وَاحِدَةٌ فَوْقَهُ. نَجِدُهُ فِي أَوَّلِ «ظَرْفٌ»، وَوَسَطِ «نَظَرَ»، وَآخِرِ «حَفِظَ».",
+      "passage_ar": null,
+      "instruction_ar": "تَأَمَّلْ حَرْفَ الظَّاءِ، ثُمَّ اخْتَرْ وَاكْتُبْ.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيْنَ حَرْفُ الظَّاءِ؟",
+          "feedback": "لِلظَّاءِ نُقْطَةٌ وَاحِدَةٌ فَوْقَهُ.",
+          "id": "MAD-AR-0259-Q01",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "ط"
+            },
+            {
+              "id": "o2",
+              "text": "ض"
+            },
+            {
+              "id": "o3",
+              "text": "ظ"
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ تَبْدَأُ بِظَاءٍ؟",
+          "feedback": "الْحَرْفُ الْأَوَّلُ فِي «ظَرْفٌ» هُوَ الظَّاءُ.",
+          "id": "MAD-AR-0259-Q02",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "ظَرْفٌ"
+            },
+            {
+              "id": "o2",
+              "text": "طَبْلٌ"
+            },
+            {
+              "id": "o3",
+              "text": "ضِفْدَعٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ فِيهَا ظَاءٌ فِي الْوَسَطِ؟",
+          "feedback": "الظَّاءُ فِي وَسَطِ «نَظَرَ».",
+          "id": "MAD-AR-0259-Q03",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "حَفِظَ"
+            },
+            {
+              "id": "o2",
+              "text": "نَظَرَ"
+            },
+            {
+              "id": "o3",
+              "text": "ظِلٌّ"
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ تَنْتَهِي بِظَاءٍ؟",
+          "feedback": "آخِرُ حَرْفٍ فِي «حَفِظَ» هُوَ الظَّاءُ.",
+          "id": "MAD-AR-0259-Q04",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "ظَهْرٌ"
+            },
+            {
+              "id": "o2",
+              "text": "نَظَرَ"
+            },
+            {
+              "id": "o3",
+              "text": "حَفِظَ"
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "tracing",
+          "prompt": "تَتَبَّعْ حَرْفَ الظَّاءِ، ثُمَّ اكْتُبْهُ.",
+          "model_answer": "ظ",
+          "letter": "ظ",
+          "rubric": [
+            {
+              "criterion": "شَكْلُ الْحَرْفِ.",
+              "points": 1
+            },
+            {
+              "criterion": "مَوْضِعُ النُّقْطَةِ.",
+              "points": 1
+            }
+          ],
+          "rubric_max_points": 2,
+          "model_answer_policy": "illustrative_not_exclusive",
+          "feedback": "يُرَاجِعُ الْمُعَلِّمُ شَكْلَ الْحَرْفِ وَمَوْضِعَ نُقْطَتِهِ.",
+          "id": "MAD-AR-0259-Q05",
+          "grading": "teacher_review"
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0259-AU01",
+          "text": "تَأَمَّلْ حَرْفَ الظَّاءِ، ثُمَّ اخْتَرْ وَاكْتُبْ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "0e99b6709ad5d7453a1488375be4372248f4c47af1872a0b6507c95f9798b91f",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0259-AU02",
+          "text": "حَرْفُ الظَّاءِ (ظ) لَهُ نُقْطَةٌ وَاحِدَةٌ فَوْقَهُ. نَجِدُهُ فِي أَوَّلِ «ظَرْفٌ»، وَوَسَطِ «نَظَرَ»، وَآخِرِ «حَفِظَ».",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "3f6fe0ae449ab0e3b8530039e0ed7a30d3ad3ac94328cb69e68ce101646224f5",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0259-AU03",
+          "text": "ظَاءٌ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "b440c521cdf9d580f053073a8bc9983dd95e626e39d39d81ac211e5c67284207",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "ظَاءٌ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0259-AU04",
+          "text": "ظَ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "84e9e184b660cddc81a75e63d9dd2c77fe7ef13b0d61d8f73f3f3b68f33eab66",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "ظَ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0259-AU05",
+          "text": "ظَرْفٌ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "00c1e4f6ef15e007b169644ed12990e068c535ae1b709a94c7e52156bb818271",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "ظَرْفٌ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0259-AU06",
+          "text": "نَظَرَ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "ae4a175a3e1363e9c9e0c03caf021505679665dd203a9bdcc735933998ae13ed",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "نَظَرَ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0259-AU07",
+          "text": "حَفِظَ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "257659278e7077d404ea63f119f7f1fbad760f430e24422a5533073c7c072724",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "حَفِظَ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "teacher_or_mixed",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0259-Q01.prompt",
+          "questions.MAD-AR-0259-Q02.prompt",
+          "questions.MAD-AR-0259-Q03.prompt",
+          "questions.MAD-AR-0259-Q04.prompt",
+          "questions.MAD-AR-0259-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0260",
+      "batch": 6,
+      "category_id": "grammar",
+      "level_id": "L4",
+      "unit_ar": "الفاعل الظاهر والمضمر",
+      "title_ar": "الفاعل الظاهر والمضمر — تحديد الوظيفة",
+      "objectives_ar": [
+        "يحدد المفهوم أو الوظيفة النحوية في جمل ذات سياق واضح في موضوع الفاعل الظاهر والمضمر."
+      ],
+      "template_hints": [
+        "multiple_choice",
+        "word_match",
+        "teacher_review"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "medium",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 16,
+          "section": "الأنماط اللغوية",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 13,
+          "section": "القواعد",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 19,
+          "section": "القواعد",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 10,
+      "age_max": 12,
+      "age_is_advisory": true,
+      "skill_id": "SK-GRAMMAR-d86aba3b477e",
+      "theme_tags_ar": [
+        "الفاعل الظاهر والمضمر"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 10,
+      "keywords_ar": [
+        "الفاعل الظاهر والمضمر"
+      ],
+      "explanation_ar": "الْفَاعِلُ اسْمٌ مَرْفُوعٌ أَوْ ضَمِيرٌ فِي مَحَلِّ رَفْعٍ، يَدُلُّ عَلَى مَنْ قَامَ بِالْفِعْلِ أَوْ مَنْ اتَّصَفَ بِهِ. فِي «قَرَأَ زَيْدٌ» الْفَاعِلُ اسْمٌ ظَاهِرٌ. وَفِي «قَرَأْتُ» تَاءُ الْفَاعِلِ ضَمِيرٌ مُتَّصِلٌ. وَفِي «أَقْرَأُ» الْفَاعِلُ ضَمِيرٌ مُسْتَتِرٌ تَقْدِيرُهُ أَنَا.",
+      "passage_ar": null,
+      "instruction_ar": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ نَفِّذِ التَّمَارِينَ.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا الْفَاعِلُ فِي «كَتَبَ سَعِيدٌ الدَّرْسَ»؟",
+          "feedback": "سَعِيدٌ هُوَ مَنْ كَتَبَ.",
+          "id": "MAD-AR-0260-Q01",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "سَعِيدٌ"
+            },
+            {
+              "id": "o2",
+              "text": "الدَّرْسَ"
+            },
+            {
+              "id": "o3",
+              "text": "كَتَبَ"
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا الْفَاعِلُ فِي «رَسَمْتُ»؟",
+          "feedback": "التَّاءُ ضَمِيرٌ مُتَّصِلٌ فِي مَحَلِّ رَفْعِ فَاعِلٍ.",
+          "id": "MAD-AR-0260-Q02",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "الرَّاءُ."
+            },
+            {
+              "id": "o2",
+              "text": "تَاءُ الْفَاعِلِ."
+            },
+            {
+              "id": "o3",
+              "text": "ضَمِيرٌ مُسْتَتِرٌ."
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا تَقْدِيرُ الْفَاعِلِ الْمُسْتَتِرِ فِي «أَكْتُبُ»؟",
+          "feedback": "الْهَمْزَةُ فِي أَوَّلِ الْمُضَارِعِ تَدُلُّ هُنَا عَلَى الْمُتَكَلِّمِ الْمُفْرَدِ.",
+          "id": "MAD-AR-0260-Q03",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "هُوَ"
+            },
+            {
+              "id": "o2",
+              "text": "نَحْنُ"
+            },
+            {
+              "id": "o3",
+              "text": "أَنَا"
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "word_match",
+          "prompt": "صِلْ كُلَّ جُمْلَةٍ بِنَوْعِ فَاعِلِهَا.",
+          "pairs": [
+            {
+              "left": "وَصَلَ الْقِطَارُ.",
+              "right": "اسْمٌ ظَاهِرٌ."
+            },
+            {
+              "left": "وَصَلْنَا.",
+              "right": "ضَمِيرٌ مُتَّصِلٌ."
+            },
+            {
+              "left": "نَصِلُ.",
+              "right": "ضَمِيرٌ مُسْتَتِرٌ."
+            }
+          ],
+          "feedback": "رَاجِعْ مَعْنَى كُلِّ عُنْصُرٍ وَمَا يُنَاسِبُهُ.",
+          "id": "MAD-AR-0260-Q04",
+          "grading": "automatic"
+        },
+        {
+          "kind": "teacher_review",
+          "prompt": "اكْتُبْ جُمْلَةً فِعْلِيَّةً فَاعِلُهَا ضَمِيرٌ مُتَّصِلٌ.",
+          "model_answer": "رَسَمْتُ شَجَرَةً.",
+          "id": "MAD-AR-0260-Q05",
+          "grading": "teacher_review",
+          "rubric": [
+            {
+              "criterion": "جُمْلَةٌ فِعْلِيَّةٌ.",
+              "points": 1
+            },
+            {
+              "criterion": "فَاعِلٌ ضَمِيرٌ مُتَّصِلٌ.",
+              "points": 1
+            }
+          ],
+          "rubric_max_points": 2,
+          "model_answer_policy": "illustrative_not_exclusive",
+          "feedback": "يُرَاجِعُ الْمُعَلِّمُ إِجَابَتَكَ وَفْقَ الْمَعَايِيرِ الْمُحَدَّدَةِ."
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0260-AU01",
+          "text": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ نَفِّذِ التَّمَارِينَ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "7beeced423982e19bd0c99123d6856ca12e2dcfdcc30b7736661b458bbc149d4",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0260-AU02",
+          "text": "الْفَاعِلُ اسْمٌ مَرْفُوعٌ أَوْ ضَمِيرٌ فِي مَحَلِّ رَفْعٍ، يَدُلُّ عَلَى مَنْ قَامَ بِالْفِعْلِ أَوْ مَنْ اتَّصَفَ بِهِ. فِي «قَرَأَ زَيْدٌ» الْفَاعِلُ اسْمٌ ظَاهِرٌ. وَفِي «قَرَأْتُ» تَاءُ الْفَاعِلِ ضَمِيرٌ مُتَّصِلٌ. وَفِي «أَقْرَأُ» الْفَاعِلُ ضَمِيرٌ مُسْتَتِرٌ تَقْدِيرُهُ أَنَا.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "234bb128ea0a5571e50688c48a23ee8ba9d9db69ac3fdb8f6dbcb2b8a8dbc715",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "teacher_or_mixed",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0260-Q01.prompt",
+          "questions.MAD-AR-0260-Q02.prompt",
+          "questions.MAD-AR-0260-Q03.prompt",
+          "questions.MAD-AR-0260-Q04.prompt",
+          "questions.MAD-AR-0260-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0261",
+      "batch": 6,
+      "category_id": "morphology",
+      "level_id": "L5",
+      "unit_ar": "مصادر الأفعال الثلاثية",
+      "title_ar": "مصادر الأفعال الثلاثية — تمييز الصيغة",
+      "objectives_ar": [
+        "يميز الصيغة الصرفية المستهدفة في أمثلة واضحة في موضوع مصادر الأفعال الثلاثية."
+      ],
+      "template_hints": [
+        "multiple_choice",
+        "word_match",
+        "teacher_review"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "medium",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 16,
+          "section": "الأنماط اللغوية",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 13,
+          "section": "صيغ الفعل",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 19,
+          "section": "القواعد",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 12,
+      "age_max": 15,
+      "age_is_advisory": true,
+      "skill_id": "SK-MORPHOLOGY-2f80bdc87d9e",
+      "theme_tags_ar": [
+        "مصادر الأفعال الثلاثية"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 10,
+      "keywords_ar": [
+        "مصادر الأفعال الثلاثية"
+      ],
+      "explanation_ar": "الْمَصْدَرُ اسْمٌ يَدُلُّ عَلَى الْحَدَثِ مِنْ غَيْرِ اقْتِرَانٍ بِزَمَنٍ. مَصْدَرُ «كَتَبَ» كِتَابَةٌ، وَمَصْدَرُ «جَلَسَ» جُلُوسٌ، وَمَصْدَرُ «فَرِحَ» فَرَحٌ. تَتَنَوَّعُ أَوْزَانُ مَصَادِرِ الْأَفْعَالِ الثُّلَاثِيَّةِ، وَلَا يُقَاسُ جَمِيعُهَا عَلَى وَزْنٍ وَاحِدٍ.",
+      "passage_ar": null,
+      "instruction_ar": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ نَفِّذِ التَّمَارِينَ.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا مَصْدَرُ «كَتَبَ»؟",
+          "feedback": "كِتَابَةٌ تَدُلُّ عَلَى حَدَثِ الْكِتَابَةِ.",
+          "id": "MAD-AR-0261-Q01",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "مَكْتُوبٌ"
+            },
+            {
+              "id": "o2",
+              "text": "كِتَابَةٌ"
+            },
+            {
+              "id": "o3",
+              "text": "كَاتِبٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا مَصْدَرُ «جَلَسَ»؟",
+          "feedback": "جُلُوسٌ مَصْدَرُ «جَلَسَ».",
+          "id": "MAD-AR-0261-Q02",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "جَالِسٌ"
+            },
+            {
+              "id": "o2",
+              "text": "جَلِيسٌ"
+            },
+            {
+              "id": "o3",
+              "text": "جُلُوسٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "word_match",
+          "prompt": "صِلِ الْفِعْلَ بِمَصْدَرِهِ.",
+          "pairs": [
+            {
+              "left": "فَرِحَ",
+              "right": "فَرَحٌ"
+            },
+            {
+              "left": "دَخَلَ",
+              "right": "دُخُولٌ"
+            },
+            {
+              "left": "خَرَجَ",
+              "right": "خُرُوجٌ"
+            }
+          ],
+          "feedback": "رَاجِعْ مَعْنَى كُلِّ عُنْصُرٍ وَمَا يُنَاسِبُهُ.",
+          "id": "MAD-AR-0261-Q03",
+          "grading": "automatic"
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ تَدُلُّ عَلَى حَدَثٍ دُونَ زَمَنٍ؟",
+          "feedback": "نَوْمٌ مَصْدَرٌ.",
+          "id": "MAD-AR-0261-Q04",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "يَنَامُ"
+            },
+            {
+              "id": "o2",
+              "text": "نَوْمٌ"
+            },
+            {
+              "id": "o3",
+              "text": "نَامَ"
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "teacher_review",
+          "prompt": "ضَعْ مَصْدَرَ «قَرَأَ» فِي جُمْلَةٍ.",
+          "model_answer": "أُحِبُّ قِرَاءَةَ الْقِصَصِ.",
+          "id": "MAD-AR-0261-Q05",
+          "grading": "teacher_review",
+          "rubric": [
+            {
+              "criterion": "صِحَّةُ الْمَصْدَرِ.",
+              "points": 1
+            },
+            {
+              "criterion": "سَلَامَةُ الْجُمْلَةِ.",
+              "points": 1
+            }
+          ],
+          "rubric_max_points": 2,
+          "model_answer_policy": "illustrative_not_exclusive",
+          "feedback": "يُرَاجِعُ الْمُعَلِّمُ إِجَابَتَكَ وَفْقَ الْمَعَايِيرِ الْمُحَدَّدَةِ."
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0261-AU01",
+          "text": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ نَفِّذِ التَّمَارِينَ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "7beeced423982e19bd0c99123d6856ca12e2dcfdcc30b7736661b458bbc149d4",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0261-AU02",
+          "text": "الْمَصْدَرُ اسْمٌ يَدُلُّ عَلَى الْحَدَثِ مِنْ غَيْرِ اقْتِرَانٍ بِزَمَنٍ. مَصْدَرُ «كَتَبَ» كِتَابَةٌ، وَمَصْدَرُ «جَلَسَ» جُلُوسٌ، وَمَصْدَرُ «فَرِحَ» فَرَحٌ. تَتَنَوَّعُ أَوْزَانُ مَصَادِرِ الْأَفْعَالِ الثُّلَاثِيَّةِ، وَلَا يُقَاسُ جَمِيعُهَا عَلَى وَزْنٍ وَاحِدٍ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "95c4c5f825db8f6e7d5971775a2a21e10c214a0f455b3fc4d8aae05c373ce365",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "teacher_or_mixed",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0261-Q01.prompt",
+          "questions.MAD-AR-0261-Q02.prompt",
+          "questions.MAD-AR-0261-Q03.prompt",
+          "questions.MAD-AR-0261-Q04.prompt",
+          "questions.MAD-AR-0261-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0262",
+      "batch": 6,
+      "category_id": "spelling",
+      "level_id": "L5",
+      "unit_ar": "الألف اللينة في الأسماء",
+      "title_ar": "الألف اللينة في الأسماء — اختيار الرسم الصحيح",
+      "objectives_ar": [
+        "يميز الرسم الإملائي الصحيح بين بدائل في موضوع الألف اللينة في الأسماء."
+      ],
+      "template_hints": [
+        "multiple_choice",
+        "word_match"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "medium",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 15,
+          "section": "الكتابة والإملاء",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 10,
+          "section": "الإملاء",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 29,
+          "section": "قواعد اللغة",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 12,
+      "age_max": 15,
+      "age_is_advisory": true,
+      "skill_id": "SK-SPELLING-81b721c6c5c9",
+      "theme_tags_ar": [
+        "الألف اللينة في الأسماء"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 10,
+      "keywords_ar": [
+        "الألف اللينة في الأسماء"
+      ],
+      "explanation_ar": "الْأَلِفُ اللَّيِّنَةُ فِي آخِرِ الِاسْمِ تُكْتَبُ «ا» أَوْ «ى». فِي الِاسْمِ الثُّلَاثِيِّ نَسْتَدِلُّ عَلَى أَصْلِهَا بِالتَّثْنِيَةِ: عَصَا ← عَصَوَانِ، فَتًى ← فَتَيَانِ. وَفِي الِاسْمِ الزَّائِدِ عَلَى ثَلَاثَةِ أَحْرُفٍ تُكْتَبُ «ى» غَالِبًا، مِثْلَ «مُسْتَشْفًى»، وَتُكْتَبُ «ا» إِذَا سَبَقَتْهَا يَاءٌ، مِثْلَ «دُنْيَا». لِبَعْضِ الْأَسْمَاءِ رَسْمٌ مَحْفُوظٌ.",
+      "passage_ar": null,
+      "instruction_ar": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ نَفِّذِ التَّمَارِينَ.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ رَسْمٍ صَحِيحٌ لِاسْمِ الشَّابِّ الصَّغِيرِ؟",
+          "feedback": "أَصْلُ الْأَلِفِ يَاءٌ، كَمَا فِي «فَتَيَانِ».",
+          "id": "MAD-AR-0262-Q01",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "فَتًا"
+            },
+            {
+              "id": "o2",
+              "text": "فَتَي"
+            },
+            {
+              "id": "o3",
+              "text": "فَتًى"
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ رَسْمٍ صَحِيحٌ لِاسْمِ الْعُودِ الَّذِي يُتَّكَأُ عَلَيْهِ؟",
+          "feedback": "أَصْلُ الْأَلِفِ وَاوٌ، كَمَا فِي «عَصَوَانِ».",
+          "id": "MAD-AR-0262-Q02",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "عَصَا"
+            },
+            {
+              "id": "o2",
+              "text": "عَصَى"
+            },
+            {
+              "id": "o3",
+              "text": "عَصَي"
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ رَسْمٍ صَحِيحٌ؟",
+          "feedback": "تُكْتَبُ الْأَلِفُ فِي «مُسْتَشْفًى» عَلَى صُورَةِ يَاءٍ غَيْرِ مَنْقُوطَةٍ.",
+          "id": "MAD-AR-0262-Q03",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "مُسْتَشْفَي"
+            },
+            {
+              "id": "o2",
+              "text": "مُسْتَشْفًى"
+            },
+            {
+              "id": "o3",
+              "text": "مُسْتَشْفًا"
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ رَسْمٍ صَحِيحٌ؟",
+          "feedback": "سَبَقَتِ الْأَلِفَ يَاءٌ فِي «دُنْيَا».",
+          "id": "MAD-AR-0262-Q04",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "دُنْيَى"
+            },
+            {
+              "id": "o2",
+              "text": "دُنْيَ"
+            },
+            {
+              "id": "o3",
+              "text": "دُنْيَا"
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "word_match",
+          "prompt": "صِلِ الِاسْمَ بِمُثَنَّاهُ.",
+          "pairs": [
+            {
+              "left": "عَصَا",
+              "right": "عَصَوَانِ"
+            },
+            {
+              "left": "فَتًى",
+              "right": "فَتَيَانِ"
+            },
+            {
+              "left": "رَحًى",
+              "right": "رَحَيَانِ"
+            }
+          ],
+          "feedback": "رَاجِعْ مَعْنَى كُلِّ عُنْصُرٍ وَمَا يُنَاسِبُهُ.",
+          "id": "MAD-AR-0262-Q05",
+          "grading": "automatic"
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0262-AU01",
+          "text": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ نَفِّذِ التَّمَارِينَ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "7beeced423982e19bd0c99123d6856ca12e2dcfdcc30b7736661b458bbc149d4",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0262-AU02",
+          "text": "الْأَلِفُ اللَّيِّنَةُ فِي آخِرِ الِاسْمِ تُكْتَبُ «ا» أَوْ «ى». فِي الِاسْمِ الثُّلَاثِيِّ نَسْتَدِلُّ عَلَى أَصْلِهَا بِالتَّثْنِيَةِ: عَصَا ← عَصَوَانِ، فَتًى ← فَتَيَانِ. وَفِي الِاسْمِ الزَّائِدِ عَلَى ثَلَاثَةِ أَحْرُفٍ تُكْتَبُ «ى» غَالِبًا، مِثْلَ «مُسْتَشْفًى»، وَتُكْتَبُ «ا» إِذَا سَبَقَتْهَا يَاءٌ، مِثْلَ «دُنْيَا». لِبَعْضِ الْأَسْمَاءِ رَسْمٌ مَحْفُوظٌ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "3e4ed96e770e3cbf02caab24f4b6964366fb3c0f01f1fb854b66a14b290b7c27",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "automatic",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0262-Q01.prompt",
+          "questions.MAD-AR-0262-Q02.prompt",
+          "questions.MAD-AR-0262-Q03.prompt",
+          "questions.MAD-AR-0262-Q04.prompt",
+          "questions.MAD-AR-0262-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0263",
+      "batch": 6,
+      "category_id": "reading",
+      "level_id": "L5",
+      "unit_ar": "قراءة تقرير موجز",
+      "title_ar": "قراءة تقرير موجز — فهم مباشر",
+      "objectives_ar": [
+        "يستخرج معلومات صريحة من نص أصلي مناسب للمستوى في موضوع قراءة تقرير موجز."
+      ],
+      "template_hints": [
+        "multiple_choice",
+        "teacher_review"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "medium",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 14,
+          "section": "القراءة",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 19,
+          "section": "فهم النص",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 29,
+          "section": "تحليل النص",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 12,
+      "age_max": 15,
+      "age_is_advisory": true,
+      "skill_id": "SK-READING-9ce78b7c5846",
+      "theme_tags_ar": [
+        "قراءة تقرير موجز"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "reading",
+      "estimated_minutes": 10,
+      "keywords_ar": [
+        "قراءة تقرير موجز"
+      ],
+      "explanation_ar": "يَعْرِضُ التَّقْرِيرُ مَعْلُومَاتٍ مُحَدَّدَةً عَنْ نَشَاطٍ أَوْ حَدَثٍ. نَقْرَأُ التَّارِيخَ وَالْمَكَانَ وَالْأَعْدَادَ وَالنَّتِيجَةَ بِدِقَّةٍ.",
+      "passage_ar": "تَقْرِيرٌ عَنْ نَشَاطِ التَّشْجِيرِ: نُفِّذَ النَّشَاطُ يَوْمَ الثُّلَاثَاءِ فِي سَاحَةِ الْمَدْرَسَةِ. شَارَكَ عِشْرُونَ طَالِبًا، وَزَرَعُوا خَمْسَ عَشْرَةَ شَتْلَةً. وَفِي نِهَايَةِ النَّشَاطِ، اتُّفِقَ عَلَى أَنْ يُتَابِعَ فَرِيقُ الْبِيئَةِ رَيَّ الشَّتَلَاتِ.",
+      "instruction_ar": "اقْرَأِ النَّصَّ وَالشَّرْحَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَتَى نُفِّذَ النَّشَاطُ؟",
+          "feedback": "ذَكَرَ التَّقْرِيرُ يَوْمَ الثُّلَاثَاءِ.",
+          "id": "MAD-AR-0263-Q01",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "يَوْمَ الثُّلَاثَاءِ."
+            },
+            {
+              "id": "o2",
+              "text": "يَوْمَ الْأَحَدِ."
+            },
+            {
+              "id": "o3",
+              "text": "يَوْمَ الْجُمُعَةِ."
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "كَمْ طَالِبًا شَارَكَ؟",
+          "feedback": "شَارَكَ عِشْرُونَ طَالِبًا.",
+          "id": "MAD-AR-0263-Q02",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "ثَلَاثُونَ طَالِبًا."
+            },
+            {
+              "id": "o2",
+              "text": "عِشْرُونَ طَالِبًا."
+            },
+            {
+              "id": "o3",
+              "text": "عَشَرَةُ طُلَّابٍ."
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "كَمْ شَتْلَةً زَرَعَ الطُّلَّابُ؟",
+          "feedback": "زَرَعَ الطُّلَّابُ خَمْسَ عَشْرَةَ شَتْلَةً.",
+          "id": "MAD-AR-0263-Q03",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "خَمْسَ شَتَلَاتٍ."
+            },
+            {
+              "id": "o2",
+              "text": "عِشْرِينَ شَتْلَةً."
+            },
+            {
+              "id": "o3",
+              "text": "خَمْسَ عَشْرَةَ شَتْلَةً."
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَنْ سَيُتَابِعُ الرَّيَّ؟",
+          "feedback": "تَوَلَّى فَرِيقُ الْبِيئَةِ مُتَابَعَةَ الرَّيِّ.",
+          "id": "MAD-AR-0263-Q04",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "فَرِيقُ الْبِيئَةِ."
+            },
+            {
+              "id": "o2",
+              "text": "فَرِيقُ الْمَسْرَحِ."
+            },
+            {
+              "id": "o3",
+              "text": "فَرِيقُ الرِّيَاضَةِ."
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "kind": "teacher_review",
+          "prompt": "لَخِّصْ نَتِيجَةَ النَّشَاطِ فِي جُمْلَةٍ.",
+          "model_answer": "زَرَعَ الطُّلَّابُ خَمْسَ عَشْرَةَ شَتْلَةً فِي سَاحَةِ الْمَدْرَسَةِ.",
+          "id": "MAD-AR-0263-Q05",
+          "grading": "teacher_review",
+          "rubric": [
+            {
+              "criterion": "صِحَّةُ الْمَعْلُومَةِ.",
+              "points": 1
+            },
+            {
+              "criterion": "الْإِيجَازُ.",
+              "points": 1
+            }
+          ],
+          "rubric_max_points": 2,
+          "model_answer_policy": "illustrative_not_exclusive",
+          "feedback": "يُرَاجِعُ الْمُعَلِّمُ إِجَابَتَكَ وَفْقَ الْمَعَايِيرِ الْمُحَدَّدَةِ."
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0263-AU01",
+          "text": "اقْرَأِ النَّصَّ وَالشَّرْحَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "a4f239b5c55bfccde5debc417722d3477dd0285ff50fd335ec2d6d426e0e4aaa",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0263-AU02",
+          "text": "يَعْرِضُ التَّقْرِيرُ مَعْلُومَاتٍ مُحَدَّدَةً عَنْ نَشَاطٍ أَوْ حَدَثٍ. نَقْرَأُ التَّارِيخَ وَالْمَكَانَ وَالْأَعْدَادَ وَالنَّتِيجَةَ بِدِقَّةٍ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "0104225f48678ff03ce300744ead300de92d88454bca5fdde821dbf9341e8ceb",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0263-AU03",
+          "text": "تَقْرِيرٌ عَنْ نَشَاطِ التَّشْجِيرِ: نُفِّذَ النَّشَاطُ يَوْمَ الثُّلَاثَاءِ فِي سَاحَةِ الْمَدْرَسَةِ. شَارَكَ عِشْرُونَ طَالِبًا، وَزَرَعُوا خَمْسَ عَشْرَةَ شَتْلَةً. وَفِي نِهَايَةِ النَّشَاطِ، اتُّفِقَ عَلَى أَنْ يُتَابِعَ فَرِيقُ الْبِيئَةِ رَيَّ الشَّتَلَاتِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "passage_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "a791f165f23ad06264804e1f406d8222c3d9615aa986ae2ac11d2dadb9c846bc",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "teacher_or_mixed",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0263-Q01.prompt",
+          "questions.MAD-AR-0263-Q02.prompt",
+          "questions.MAD-AR-0263-Q03.prompt",
+          "questions.MAD-AR-0263-Q04.prompt",
+          "questions.MAD-AR-0263-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0264",
+      "batch": 6,
+      "category_id": "stories",
+      "level_id": "L5",
+      "unit_ar": "قصة: بين طريقين",
+      "title_ar": "قصة: بين طريقين — قصة وفهم",
+      "objectives_ar": [
+        "يقرأ قصة أصلية ويجيب عن أسئلة الشخصيات والمكان والأحداث في موضوع قصة: بين طريقين."
+      ],
+      "template_hints": [
+        "multiple_choice",
+        "sentence_order",
+        "teacher_review"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "medium",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 14,
+          "section": "القراءة والقصص",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 9,
+          "section": "تسلسل الأحداث",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 22,
+          "section": "عناصر السرد",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 12,
+      "age_max": 15,
+      "age_is_advisory": true,
+      "skill_id": "SK-STORIES-c0543dbdf8d6",
+      "theme_tags_ar": [
+        "قصة: بين طريقين"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "story",
+      "estimated_minutes": 10,
+      "keywords_ar": [
+        "قصة: بين طريقين"
+      ],
+      "explanation_ar": "يُسَاعِدُنَا تَتَبُّعُ قَرَارَاتِ الشَّخْصِيَّاتِ وَنَتَائِجِهَا عَلَى فَهْمِ الْقِصَّةِ. نَقْرَأُ الْأَحْدَاثَ بِتَرْتِيبِهَا، وَنَسْتَدِلُّ عَلَى سَبَبِ كُلِّ قَرَارٍ مِنَ النَّصِّ.",
+      "passage_ar": "خَرَجَتْ مَرْيَمُ مَعَ وَالِدَتِهَا لِحُضُورِ وَرْشَةٍ فِي الْمَرْكَزِ الثَّقَافِيِّ. عِنْدَ مُفْتَرَقِ الطَّرِيقِ، رَأَتْ لَافِتَةً تُشِيرُ إِلَى أَنَّ الطَّرِيقَ الْقَصِيرَ مُغْلَقٌ لِلصِّيَانَةِ. أَشَارَتْ وَالِدَتُهَا إِلَى طَرِيقٍ آخَرَ يَمُرُّ بِالْحَدِيقَةِ. سَلَكَتَاهُ، وَوَصَلَتَا قَبْلَ بَدْءِ الْوَرْشَةِ. أَدْرَكَتْ مَرْيَمُ أَنَّ اخْتِيَارَ الطَّرِيقِ الْآمِنِ أَهَمُّ مِنَ اخْتِيَارِ الطَّرِيقِ الْأَقْصَرِ.",
+      "instruction_ar": "اقْرَأِ النَّصَّ وَالشَّرْحَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "إِلَى أَيْنَ كَانَتْ مَرْيَمُ ذَاهِبَةً؟",
+          "feedback": "ذَهَبَتْ لِحُضُورِ وَرْشَةٍ فِي الْمَرْكَزِ الثَّقَافِيِّ.",
+          "id": "MAD-AR-0264-Q01",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "إِلَى الْمَتْجَرِ."
+            },
+            {
+              "id": "o2",
+              "text": "إِلَى الْمَرْكَزِ الثَّقَافِيِّ."
+            },
+            {
+              "id": "o3",
+              "text": "إِلَى الْمَحَطَّةِ."
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "لِمَاذَا لَمْ تَسْلُكِ الطَّرِيقَ الْقَصِيرَ؟",
+          "feedback": "رَأَتْ لَافِتَةَ إِغْلَاقِ الطَّرِيقِ.",
+          "id": "MAD-AR-0264-Q02",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "لِأَنَّهُ كَانَ مُزْدَحِمًا بِالطُّلَّابِ."
+            },
+            {
+              "id": "o2",
+              "text": "لِأَنَّهُ كَانَ طَوِيلًا."
+            },
+            {
+              "id": "o3",
+              "text": "لِأَنَّهُ كَانَ مُغْلَقًا."
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَنْ سَاعَدَهَا فِي مَعْرِفَةِ الطَّرِيقِ؟",
+          "feedback": "أَشَارَتْ وَالِدَتُهَا إِلَى الطَّرِيقِ الْآخَرِ.",
+          "id": "MAD-AR-0264-Q03",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "وَالِدَتُهَا."
+            },
+            {
+              "id": "o2",
+              "text": "مُعَلِّمُهَا."
+            },
+            {
+              "id": "o3",
+              "text": "صَدِيقَتُهَا."
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "kind": "sentence_order",
+          "prompt": "رَتِّبِ الْأَحْدَاثَ وَفْقَ النَّصِّ.",
+          "id": "MAD-AR-0264-Q04",
+          "grading": "automatic",
+          "tokens": [
+            {
+              "id": "t2",
+              "text": "رَأَتْ لَافِتَةَ الْإِغْلَاقِ."
+            },
+            {
+              "id": "t3",
+              "text": "سَلَكَتَا الطَّرِيقَ الْآخَرَ."
+            },
+            {
+              "id": "t4",
+              "text": "وَصَلَتَا قَبْلَ بَدْءِ الْوَرْشَةِ."
+            },
+            {
+              "id": "t1",
+              "text": "خَرَجَتْ مَرْيَمُ مَعَ وَالِدَتِهَا."
+            }
+          ],
+          "correct_token_ids": [
+            "t1",
+            "t2",
+            "t3",
+            "t4"
+          ],
+          "feedback": "التَّرْتِيبُ الصَّحِيحُ: خَرَجَتْ مَرْيَمُ مَعَ وَالِدَتِهَا. رَأَتْ لَافِتَةَ الْإِغْلَاقِ. سَلَكَتَا الطَّرِيقَ الْآخَرَ. وَصَلَتَا قَبْلَ بَدْءِ الْوَرْشَةِ."
+        },
+        {
+          "kind": "teacher_review",
+          "prompt": "مَاذَا تَعَلَّمَتْ مَرْيَمُ مِنَ الْمَوْقِفِ؟",
+          "model_answer": "تَعَلَّمَتْ أَنَّ الطَّرِيقَ الْآمِنَ أَفْضَلُ مِنَ الطَّرِيقِ الْقَصِيرِ الْمُغْلَقِ.",
+          "id": "MAD-AR-0264-Q05",
+          "grading": "teacher_review",
+          "rubric": [
+            {
+              "criterion": "اسْتِنْتَاجٌ مُرْتَبِطٌ بِالنَّصِّ.",
+              "points": 1
+            },
+            {
+              "criterion": "جُمْلَةٌ سَلِيمَةٌ.",
+              "points": 1
+            }
+          ],
+          "rubric_max_points": 2,
+          "model_answer_policy": "illustrative_not_exclusive",
+          "feedback": "يُرَاجِعُ الْمُعَلِّمُ إِجَابَتَكَ وَفْقَ الْمَعَايِيرِ الْمُحَدَّدَةِ."
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0264-AU01",
+          "text": "اقْرَأِ النَّصَّ وَالشَّرْحَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "a4f239b5c55bfccde5debc417722d3477dd0285ff50fd335ec2d6d426e0e4aaa",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0264-AU02",
+          "text": "يُسَاعِدُنَا تَتَبُّعُ قَرَارَاتِ الشَّخْصِيَّاتِ وَنَتَائِجِهَا عَلَى فَهْمِ الْقِصَّةِ. نَقْرَأُ الْأَحْدَاثَ بِتَرْتِيبِهَا، وَنَسْتَدِلُّ عَلَى سَبَبِ كُلِّ قَرَارٍ مِنَ النَّصِّ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "7ecb23e64ab65b2ec9c6e0ab8c0a642f7a757baeefd4889ba7e72f82c4b39c89",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0264-AU03",
+          "text": "خَرَجَتْ مَرْيَمُ مَعَ وَالِدَتِهَا لِحُضُورِ وَرْشَةٍ فِي الْمَرْكَزِ الثَّقَافِيِّ. عِنْدَ مُفْتَرَقِ الطَّرِيقِ، رَأَتْ لَافِتَةً تُشِيرُ إِلَى أَنَّ الطَّرِيقَ الْقَصِيرَ مُغْلَقٌ لِلصِّيَانَةِ. أَشَارَتْ وَالِدَتُهَا إِلَى طَرِيقٍ آخَرَ يَمُرُّ بِالْحَدِيقَةِ. سَلَكَتَاهُ، وَوَصَلَتَا قَبْلَ بَدْءِ الْوَرْشَةِ. أَدْرَكَتْ مَرْيَمُ أَنَّ اخْتِيَارَ الطَّرِيقِ الْآمِنِ أَهَمُّ مِنَ اخْتِيَارِ الطَّرِيقِ الْأَقْصَرِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "passage_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "d17536702d702f828b852efec166b6dd4dcc6de49ba28dfb2b252edf325543d6",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [
+        {
+          "id": "MAD-AR-0264-IM01",
+          "brief_ar": "رَسْمٌ تَعْلِيمِيٌّ لِطِفْلَةٍ مَعَ وَالِدَتِهَا عِنْدَ مُفْتَرَقِ طَرِيقَيْنِ، أَحَدُهُمَا مُغْلَقٌ بِحَاجِزِ صِيَانَةٍ، بِدُونِ نُصُوصٍ أَوْ شِعَارَاتٍ.",
+          "role": "illustration",
+          "aspect_ratio": "4:3",
+          "required": false,
+          "status": "not_generated",
+          "display_index": 1,
+          "source": "to_be_generated_or_licensed",
+          "review_required": true,
+          "quality_profile": "lesson_illustration",
+          "copyright_status": "pending_provenance_review",
+          "alt_text_ar": "مَرْيَمُ وَوَالِدَتُهَا عِنْدَ مُفْتَرَقِ الطَّرِيقِ."
+        }
+      ],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "pending",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "teacher_or_mixed",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0264-Q01.prompt",
+          "questions.MAD-AR-0264-Q02.prompt",
+          "questions.MAD-AR-0264-Q03.prompt",
+          "questions.MAD-AR-0264-Q04.prompt",
+          "questions.MAD-AR-0264-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0265",
+      "batch": 6,
+      "category_id": "vocabulary",
+      "level_id": "L3",
+      "unit_ar": "المتضادات",
+      "title_ar": "المتضادات — تمييز المعنى",
+      "objectives_ar": [
+        "يحدد معنى المفردة في سياق مناسب في موضوع المتضادات."
+      ],
+      "template_hints": [
+        "multiple_choice",
+        "word_match",
+        "teacher_review"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "medium",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 14,
+          "section": "القراءة والمفردات",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 9,
+          "section": "إثراء المفردات",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 29,
+          "section": "الحقول المعجمية",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 8,
+      "age_max": 10,
+      "age_is_advisory": true,
+      "skill_id": "SK-VOCABULARY-60f5b0ab7a3b",
+      "theme_tags_ar": [
+        "المتضادات"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 10,
+      "keywords_ar": [
+        "المتضادات"
+      ],
+      "explanation_ar": "الْمُتَضَادَّاتُ كَلِمَاتٌ تَتَقَابَلُ فِي الْمَعْنَى، مِثْلُ «قَرِيبٌ» وَ«بَعِيدٌ». نَنْتَبِهُ إِلَى السِّيَاقِ؛ فَضِدُّ «خَفِيفٌ» فِي وَصْفِ الْحَقِيبَةِ هُوَ «ثَقِيلٌ».",
+      "passage_ar": null,
+      "instruction_ar": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ نَفِّذِ التَّمَارِينَ.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا ضِدُّ «قَرِيبٌ»؟",
+          "feedback": "الْبُعْدُ ضِدُّ الْقُرْبِ.",
+          "id": "MAD-AR-0265-Q01",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "مُجَاوِرٌ"
+            },
+            {
+              "id": "o2",
+              "text": "صَغِيرٌ"
+            },
+            {
+              "id": "o3",
+              "text": "بَعِيدٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا ضِدُّ «خَفِيفَةٌ» فِي «حَقِيبَةٌ خَفِيفَةٌ»؟",
+          "feedback": "الْحَقِيبَةُ الثَّقِيلَةُ ضِدُّ الْحَقِيبَةِ الْخَفِيفَةِ فِي الْوَزْنِ.",
+          "id": "MAD-AR-0265-Q02",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "ثَقِيلَةٌ"
+            },
+            {
+              "id": "o2",
+              "text": "صَغِيرَةٌ"
+            },
+            {
+              "id": "o3",
+              "text": "جَدِيدَةٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "kind": "word_match",
+          "prompt": "صِلْ كُلَّ كَلِمَةٍ بِضِدِّهَا.",
+          "pairs": [
+            {
+              "left": "مَفْتُوحٌ",
+              "right": "مُغْلَقٌ"
+            },
+            {
+              "left": "رَطْبٌ",
+              "right": "جَافٌّ"
+            },
+            {
+              "left": "مُمْتَلِئٌ",
+              "right": "فَارِغٌ"
+            }
+          ],
+          "feedback": "رَاجِعْ مَعْنَى كُلِّ عُنْصُرٍ وَمَا يُنَاسِبُهُ.",
+          "id": "MAD-AR-0265-Q03",
+          "grading": "automatic"
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ جُمْلَةٍ تَتَضَمَّنُ كَلِمَتَيْنِ مُتَضَادَّتَيْنِ؟",
+          "feedback": "بَارِدٌ وَسَاخِنٌ مُتَضَادَّانِ.",
+          "id": "MAD-AR-0265-Q04",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "الْكِتَابُ جَدِيدٌ وَنَظِيفٌ."
+            },
+            {
+              "id": "o2",
+              "text": "الْقَلَمُ طَوِيلٌ وَأَزْرَقُ."
+            },
+            {
+              "id": "o3",
+              "text": "الْمَاءُ بَارِدٌ وَالشَّايُ سَاخِنٌ."
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "teacher_review",
+          "prompt": "اكْتُبْ جُمْلَتَيْنِ تَسْتَعْمِلُ فِيهِمَا «فَارِغٌ» وَ«مُمْتَلِئٌ».",
+          "model_answer": "الْكُوبُ فَارِغٌ. الْإِبْرِيقُ مُمْتَلِئٌ.",
+          "id": "MAD-AR-0265-Q05",
+          "grading": "teacher_review",
+          "rubric": [
+            {
+              "criterion": "صِحَّةُ اسْتِعْمَالِ الْكَلِمَتَيْنِ.",
+              "points": 1
+            },
+            {
+              "criterion": "سَلَامَةُ الْجُمْلَتَيْنِ.",
+              "points": 1
+            }
+          ],
+          "rubric_max_points": 2,
+          "model_answer_policy": "illustrative_not_exclusive",
+          "feedback": "يُرَاجِعُ الْمُعَلِّمُ إِجَابَتَكَ وَفْقَ الْمَعَايِيرِ الْمُحَدَّدَةِ."
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0265-AU01",
+          "text": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ نَفِّذِ التَّمَارِينَ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "7beeced423982e19bd0c99123d6856ca12e2dcfdcc30b7736661b458bbc149d4",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0265-AU02",
+          "text": "الْمُتَضَادَّاتُ كَلِمَاتٌ تَتَقَابَلُ فِي الْمَعْنَى، مِثْلُ «قَرِيبٌ» وَ«بَعِيدٌ». نَنْتَبِهُ إِلَى السِّيَاقِ؛ فَضِدُّ «خَفِيفٌ» فِي وَصْفِ الْحَقِيبَةِ هُوَ «ثَقِيلٌ».",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "8f74b98681c748709f9936824d7e5938b7fc20d8e7609581a9d897a21bb729d3",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "teacher_or_mixed",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0265-Q01.prompt",
+          "questions.MAD-AR-0265-Q02.prompt",
+          "questions.MAD-AR-0265-Q03.prompt",
+          "questions.MAD-AR-0265-Q04.prompt",
+          "questions.MAD-AR-0265-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0266",
+      "batch": 6,
+      "category_id": "syntax",
+      "level_id": "L5",
+      "unit_ar": "الربط بالاستدراك",
+      "title_ar": "الربط بالاستدراك — اختيار التركيب",
+      "objectives_ar": [
+        "يميز التركيب الملائم للمعنى المحدد في موضوع الربط بالاستدراك."
+      ],
+      "template_hints": [
+        "multiple_choice",
+        "teacher_review"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "medium",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 16,
+          "section": "الأنماط اللغوية",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 8,
+          "section": "ترتيب الجملة",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 29,
+          "section": "أساليب الجملة",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 12,
+      "age_max": 15,
+      "age_is_advisory": true,
+      "skill_id": "SK-SYNTAX-310a36d9e1b5",
+      "theme_tags_ar": [
+        "الربط بالاستدراك"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 10,
+      "keywords_ar": [
+        "الربط بالاستدراك"
+      ],
+      "explanation_ar": "الِاسْتِدْرَاكُ يَرْفَعُ تَوَهُّمًا قَدْ يَنْشَأُ مِنَ الْكَلَامِ السَّابِقِ. فِي «كَانَ الطَّرِيقُ طَوِيلًا، لَكِنَّ الرِّحْلَةَ كَانَتْ مُمْتِعَةً» رَبَطْنَا مَعْنَيَيْنِ بَيْنَهُمَا تَقَابُلٌ فِي التَّوَقُّعِ. تَنْصِبُ «لَكِنَّ» اسْمَهَا وَتَرْفَعُ خَبَرَهَا. وَتَأْتِي «لَكِنْ» غَيْرُ الْمُشَدَّدَةِ لِلِاسْتِدْرَاكِ أَيْضًا، وَلَا تَعْمَلُ عَمَلَ «لَكِنَّ».",
+      "passage_ar": null,
+      "instruction_ar": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ نَفِّذِ التَّمَارِينَ.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ أَدَاةٍ تُفِيدُ الِاسْتِدْرَاكَ فِي «الطَّرِيقُ طَوِيلٌ، لَكِنَّ الرِّحْلَةَ مُمْتِعَةٌ»؟",
+          "feedback": "لَكِنَّ تَرْبِطُ الْمَعْنَيَيْنِ بِالِاسْتِدْرَاكِ.",
+          "id": "MAD-AR-0266-Q01",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "لَكِنَّ"
+            },
+            {
+              "id": "o2",
+              "text": "ثُمَّ"
+            },
+            {
+              "id": "o3",
+              "text": "إِلَى"
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ جُمْلَةٍ سَلِيمَةٌ بَعْدَ «لَكِنَّ»؟",
+          "feedback": "الْجَوَّ اسْمُ لَكِنَّ مَنْصُوبٌ، وَلَطِيفٌ خَبَرُهَا مَرْفُوعٌ.",
+          "id": "MAD-AR-0266-Q02",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "لَكِنَّ الْجَوِّ لَطِيفٌ."
+            },
+            {
+              "id": "o2",
+              "text": "لَكِنَّ الْجَوَّ لَطِيفٌ."
+            },
+            {
+              "id": "o3",
+              "text": "لَكِنَّ الْجَوُّ لَطِيفٌ."
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ تَكْمِلَةٍ تُنَاسِبُ الِاسْتِدْرَاكَ بَعْدَ «كَانَ السُّؤَالُ صَعْبًا»؟",
+          "feedback": "تُخَالِفُ الْإِجَابَةُ التَّوَقُّعَ النَّاشِئَ عَنْ صُعُوبَةِ السُّؤَالِ.",
+          "id": "MAD-AR-0266-Q03",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "لِأَنَّهُ كَانَ صَعْبًا."
+            },
+            {
+              "id": "o2",
+              "text": "وَكَانَ السُّؤَالُ صَعْبًا."
+            },
+            {
+              "id": "o3",
+              "text": "لَكِنَّنِي أَجَبْتُ عَنْهُ."
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا إِعْرَابُ «الرِّحْلَةَ» فِي «لَكِنَّ الرِّحْلَةَ مُمْتِعَةٌ»؟",
+          "feedback": "دَخَلَتْ لَكِنَّ عَلَى الْجُمْلَةِ الِاسْمِيَّةِ فَنَصَبَتِ اسْمَهَا.",
+          "id": "MAD-AR-0266-Q04",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "اسْمُ لَكِنَّ مَنْصُوبٌ."
+            },
+            {
+              "id": "o2",
+              "text": "خَبَرُ لَكِنَّ مَرْفُوعٌ."
+            },
+            {
+              "id": "o3",
+              "text": "اسْمٌ مَجْرُورٌ."
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "kind": "teacher_review",
+          "prompt": "ارْبِطْ بَيْنَ «الْحَقِيبَةُ ثَقِيلَةٌ» وَ«أَسْتَطِيعُ حَمْلَهَا» بِأَدَاةِ اسْتِدْرَاكٍ.",
+          "model_answer": "الْحَقِيبَةُ ثَقِيلَةٌ، لَكِنَّنِي أَسْتَطِيعُ حَمْلَهَا.",
+          "id": "MAD-AR-0266-Q05",
+          "grading": "teacher_review",
+          "rubric": [
+            {
+              "criterion": "صِحَّةُ الرَّبْطِ.",
+              "points": 1
+            },
+            {
+              "criterion": "سَلَامَةُ اللُّغَةِ.",
+              "points": 1
+            }
+          ],
+          "rubric_max_points": 2,
+          "model_answer_policy": "illustrative_not_exclusive",
+          "feedback": "يُرَاجِعُ الْمُعَلِّمُ إِجَابَتَكَ وَفْقَ الْمَعَايِيرِ الْمُحَدَّدَةِ."
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0266-AU01",
+          "text": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ نَفِّذِ التَّمَارِينَ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "7beeced423982e19bd0c99123d6856ca12e2dcfdcc30b7736661b458bbc149d4",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0266-AU02",
+          "text": "الِاسْتِدْرَاكُ يَرْفَعُ تَوَهُّمًا قَدْ يَنْشَأُ مِنَ الْكَلَامِ السَّابِقِ. فِي «كَانَ الطَّرِيقُ طَوِيلًا، لَكِنَّ الرِّحْلَةَ كَانَتْ مُمْتِعَةً» رَبَطْنَا مَعْنَيَيْنِ بَيْنَهُمَا تَقَابُلٌ فِي التَّوَقُّعِ. تَنْصِبُ «لَكِنَّ» اسْمَهَا وَتَرْفَعُ خَبَرَهَا. وَتَأْتِي «لَكِنْ» غَيْرُ الْمُشَدَّدَةِ لِلِاسْتِدْرَاكِ أَيْضًا، وَلَا تَعْمَلُ عَمَلَ «لَكِنَّ».",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "a153ded03eb57d7c4c25c6c312a08320c1891072a5de2b56ef7654e5573719b0",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "teacher_or_mixed",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0266-Q01.prompt",
+          "questions.MAD-AR-0266-Q02.prompt",
+          "questions.MAD-AR-0266-Q03.prompt",
+          "questions.MAD-AR-0266-Q04.prompt",
+          "questions.MAD-AR-0266-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0267",
+      "batch": 6,
+      "category_id": "writing",
+      "level_id": "L5",
+      "unit_ar": "عرض وجهة نظر مدعمة",
+      "title_ar": "عرض وجهة نظر مدعمة — تخطيط وتنظيم",
+      "objectives_ar": [
+        "ينظم الأفكار أو العناصر اللازمة للنمط الكتابي في موضوع عرض وجهة نظر مدعمة."
+      ],
+      "template_hints": [
+        "multiple_choice",
+        "sentence_order",
+        "teacher_review"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "medium",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 15,
+          "section": "الكتابة والتعبير",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 10,
+          "section": "التعبير الكتابي",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 29,
+          "section": "المقالة",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 12,
+      "age_max": 15,
+      "age_is_advisory": true,
+      "skill_id": "SK-WRITING-6c140209c06f",
+      "theme_tags_ar": [
+        "عرض وجهة نظر مدعمة"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 10,
+      "keywords_ar": [
+        "عرض وجهة نظر مدعمة"
+      ],
+      "explanation_ar": "عِنْدَ عَرْضِ وَجْهَةِ نَظَرٍ، نَذْكُرُ رَأْيًا وَاضِحًا، وَنَدْعَمُهُ بِسَبَبٍ أَوْ دَلِيلٍ مُنَاسِبٍ، ثُمَّ نَخْتِمُ بِخُلَاصَةٍ. لَا يَكْفِي أَنْ نَقُولَ «أُوَافِقُ» مِنْ غَيْرِ تَعْلِيلٍ.",
+      "passage_ar": "أَرَى أَنَّ تَخْصِيصَ وَقْتٍ يَوْمِيٍّ لِلْقِرَاءَةِ فِكْرَةٌ جَيِّدَةٌ؛ لِأَنَّ الْقِرَاءَةَ تُسَاعِدُ عَلَى اكْتِسَابِ مُفْرَدَاتٍ جَدِيدَةٍ. فَمَثَلًا، يُمْكِنُنَا تَعَلُّمُ كَلِمَاتٍ عَنْ حَيَاةِ الطُّيُورِ مِنْ كِتَابٍ مُصَوَّرٍ. لِذَلِكَ أَقْتَرِحُ أَنْ نَجْعَلَ الْقِرَاءَةَ عَادَةً يَوْمِيَّةً.",
+      "instruction_ar": "اقْرَأِ النَّصَّ وَالشَّرْحَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا رَأْيُ الْكَاتِبِ فِي النَّمُوذَجِ؟",
+          "feedback": "يَقْتَرِحُ الْكَاتِبُ وَقْتًا يَوْمِيًّا لِلْقِرَاءَةِ.",
+          "id": "MAD-AR-0267-Q01",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "زِيَادَةُ وَقْتِ اللَّعِبِ فَقَطْ."
+            },
+            {
+              "id": "o2",
+              "text": "تَخْصِيصُ وَقْتٍ يَوْمِيٍّ لِلْقِرَاءَةِ."
+            },
+            {
+              "id": "o3",
+              "text": "إِلْغَاءُ الْقِرَاءَةِ."
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ سَبَبٍ ذَكَرَهُ الْكَاتِبُ؟",
+          "feedback": "هَذَا السَّبَبُ يَدْعَمُ الرَّأْيَ الْمَذْكُورَ.",
+          "id": "MAD-AR-0267-Q02",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "تَمْنَعُ الْقِرَاءَةُ الْمُتْعَةَ."
+            },
+            {
+              "id": "o2",
+              "text": "لَا حَاجَةَ إِلَى الْمُفْرَدَاتِ."
+            },
+            {
+              "id": "o3",
+              "text": "تَسَاعِدُ الْقِرَاءَةُ عَلَى اكْتِسَابِ مُفْرَدَاتٍ جَدِيدَةٍ."
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ عِبَارَةٍ تُمَثِّلُ خُلَاصَةً؟",
+          "feedback": "الْخُلَاصَةُ تُؤَكِّدُ الْمَوْقِفَ مِنْ جَدِيدٍ.",
+          "id": "MAD-AR-0267-Q03",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "لِذَلِكَ أَقْتَرِحُ أَنْ نَجْعَلَ الْقِرَاءَةَ عَادَةً يَوْمِيَّةً."
+            },
+            {
+              "id": "o2",
+              "text": "أَيْنَ الْكِتَابُ؟"
+            },
+            {
+              "id": "o3",
+              "text": "مَا لَوْنُ الْغِلَافِ؟"
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "kind": "sentence_order",
+          "prompt": "رَتِّبْ عَنَاصِرَ عَرْضِ الرَّأْيِ وَفْقَ النَّمُوذَجِ.",
+          "id": "MAD-AR-0267-Q04",
+          "grading": "automatic",
+          "tokens": [
+            {
+              "id": "t2",
+              "text": "تَقْدِيمُ السَّبَبِ."
+            },
+            {
+              "id": "t3",
+              "text": "تَقْدِيمُ الْمِثَالِ."
+            },
+            {
+              "id": "t4",
+              "text": "الْخَاتِمَةُ."
+            },
+            {
+              "id": "t1",
+              "text": "ذِكْرُ الرَّأْيِ."
+            }
+          ],
+          "correct_token_ids": [
+            "t1",
+            "t2",
+            "t3",
+            "t4"
+          ],
+          "feedback": "التَّرْتِيبُ الصَّحِيحُ: ذِكْرُ الرَّأْيِ. تَقْدِيمُ السَّبَبِ. تَقْدِيمُ الْمِثَالِ. الْخَاتِمَةُ."
+        },
+        {
+          "kind": "teacher_review",
+          "prompt": "اكْتُبْ رَأْيَكَ فِي تَنْظِيمِ وَقْتِ اسْتِخْدَامِ الْأَجْهِزَةِ، وَاذْكُرْ سَبَبًا.",
+          "model_answer": "أَرَى أَنَّ تَنْظِيمَ وَقْتِ اسْتِخْدَامِ الْأَجْهِزَةِ مُهِمٌّ؛ لِأَنَّهُ يُتِيحُ وَقْتًا لِلدِّرَاسَةِ وَالرَّاحَةِ.",
+          "id": "MAD-AR-0267-Q05",
+          "grading": "teacher_review",
+          "rubric": [
+            {
+              "criterion": "رَأْيٌ وَاضِحٌ.",
+              "points": 1
+            },
+            {
+              "criterion": "سَبَبٌ مُرْتَبِطٌ بِالرَّأْيِ.",
+              "points": 1
+            },
+            {
+              "criterion": "سَلَامَةُ اللُّغَةِ.",
+              "points": 1
+            }
+          ],
+          "rubric_max_points": 3,
+          "model_answer_policy": "illustrative_not_exclusive",
+          "feedback": "يُرَاجِعُ الْمُعَلِّمُ إِجَابَتَكَ وَفْقَ الْمَعَايِيرِ الْمُحَدَّدَةِ."
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0267-AU01",
+          "text": "اقْرَأِ النَّصَّ وَالشَّرْحَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "a4f239b5c55bfccde5debc417722d3477dd0285ff50fd335ec2d6d426e0e4aaa",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0267-AU02",
+          "text": "عِنْدَ عَرْضِ وَجْهَةِ نَظَرٍ، نَذْكُرُ رَأْيًا وَاضِحًا، وَنَدْعَمُهُ بِسَبَبٍ أَوْ دَلِيلٍ مُنَاسِبٍ، ثُمَّ نَخْتِمُ بِخُلَاصَةٍ. لَا يَكْفِي أَنْ نَقُولَ «أُوَافِقُ» مِنْ غَيْرِ تَعْلِيلٍ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "62d3ad33e7c0f639fe75d0c1cf785fac99b55f8960d9923d0bd35a75b804dcc9",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0267-AU03",
+          "text": "أَرَى أَنَّ تَخْصِيصَ وَقْتٍ يَوْمِيٍّ لِلْقِرَاءَةِ فِكْرَةٌ جَيِّدَةٌ؛ لِأَنَّ الْقِرَاءَةَ تُسَاعِدُ عَلَى اكْتِسَابِ مُفْرَدَاتٍ جَدِيدَةٍ. فَمَثَلًا، يُمْكِنُنَا تَعَلُّمُ كَلِمَاتٍ عَنْ حَيَاةِ الطُّيُورِ مِنْ كِتَابٍ مُصَوَّرٍ. لِذَلِكَ أَقْتَرِحُ أَنْ نَجْعَلَ الْقِرَاءَةَ عَادَةً يَوْمِيَّةً.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "passage_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "7baa010a0a1fdf1fb11958ddc9e43e5cf05feb1a7b901f8e7de8f310f1649e5b",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "teacher_or_mixed",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0267-Q01.prompt",
+          "questions.MAD-AR-0267-Q02.prompt",
+          "questions.MAD-AR-0267-Q03.prompt",
+          "questions.MAD-AR-0267-Q04.prompt",
+          "questions.MAD-AR-0267-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0268",
+      "batch": 6,
+      "category_id": "rhetoric",
+      "level_id": "L6",
+      "unit_ar": "الصورة الفنية في السياق",
+      "title_ar": "الصورة الفنية في السياق — اكتشاف الأسلوب",
+      "objectives_ar": [
+        "يميز الصورة أو الأسلوب البلاغي في مثال واضح في موضوع الصورة الفنية في السياق."
+      ],
+      "template_hints": [
+        "multiple_choice",
+        "teacher_review"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "hard",
+      "source_context": [
+        {
+          "source_id": "LB2026",
+          "pdf_page": 29,
+          "section": "علم البلاغة",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 15,
+      "age_max": null,
+      "age_is_advisory": true,
+      "skill_id": "SK-RHETORIC-5f00202be31d",
+      "theme_tags_ar": [
+        "الصورة الفنية في السياق"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 10,
+      "keywords_ar": [
+        "الصورة الفنية في السياق"
+      ],
+      "explanation_ar": "تُسَاعِدُ الصُّورَةُ الْفَنِّيَّةُ عَلَى تَقْرِيبِ الْمَعْنَى وَإِثَارَةِ الْخَيَالِ. فِي «الْبَحْرُ كَالْمِرْآةِ فِي صَفَائِهِ» تَشْبِيهٌ، وَفِي «هَمَسَتِ الرِّيحُ» اسْتِعَارَةٌ مَكْنِيَّةٌ؛ إِذْ أُسْنِدَ الْهَمْسُ إِلَى الرِّيحِ كَأَنَّهَا إِنْسَانٌ. نَفْهَمُ الصُّورَةَ مِنَ السِّيَاقِ.",
+      "passage_ar": null,
+      "instruction_ar": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ نَفِّذِ التَّمَارِينَ.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "بِمَ شُبِّهَ الْبَحْرُ فِي الْمِثَالِ؟",
+          "feedback": "الْمِرْآةُ هِيَ الْمُشَبَّهُ بِهِ.",
+          "id": "MAD-AR-0268-Q01",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "بِالْجَبَلِ."
+            },
+            {
+              "id": "o2",
+              "text": "بِالشَّجَرَةِ."
+            },
+            {
+              "id": "o3",
+              "text": "بِالْمِرْآةِ."
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا وَجْهُ الشَّبَهِ الْمَذْكُورُ؟",
+          "feedback": "ذَكَرَ الْمِثَالُ الصَّفَاءَ صَرَاحَةً.",
+          "id": "MAD-AR-0268-Q02",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "الصَّفَاءُ."
+            },
+            {
+              "id": "o2",
+              "text": "الطُّولُ."
+            },
+            {
+              "id": "o3",
+              "text": "الصَّوْتُ."
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا نَوْعُ الصُّورَةِ فِي «هَمَسَتِ الرِّيحُ»؟",
+          "feedback": "حُذِفَ الْمُشَبَّهُ بِهِ، وَذُكِرَ شَيْءٌ مِنْ لَوَازِمِهِ، وَهُوَ الْهَمْسُ.",
+          "id": "MAD-AR-0268-Q03",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "تَشْبِيهٌ ذُكِرَتْ أَدَاتُهُ."
+            },
+            {
+              "id": "o2",
+              "text": "اسْتِعَارَةٌ مَكْنِيَّةٌ."
+            },
+            {
+              "id": "o3",
+              "text": "طِبَاقٌ."
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ عِبَارَةٍ تَصِفُ الْمَشْهَدَ وَصْفًا مُبَاشِرًا دُونَ تَشْبِيهٍ؟",
+          "feedback": "«كَانَ سَطْحُ الْبَحْرِ هَادِئًا» وَصْفٌ مُبَاشِرٌ لِلْهُدُوءِ.",
+          "id": "MAD-AR-0268-Q04",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "الْبَحْرُ كَالْمِرْآةِ."
+            },
+            {
+              "id": "o2",
+              "text": "الْمَوْجُ كَالْجِبَالِ."
+            },
+            {
+              "id": "o3",
+              "text": "كَانَ سَطْحُ الْبَحْرِ هَادِئًا."
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "teacher_review",
+          "prompt": "اكْتُبْ تَشْبِيهًا يَصِفُ لَوْنَ الثَّلْجِ.",
+          "model_answer": "الثَّلْجُ كَالْقُطْنِ فِي بَيَاضِهِ.",
+          "id": "MAD-AR-0268-Q05",
+          "grading": "teacher_review",
+          "rubric": [
+            {
+              "criterion": "وُضُوحُ طَرَفَيِ التَّشْبِيهِ.",
+              "points": 1
+            },
+            {
+              "criterion": "مُلَاءَمَةُ وَجْهِ الشَّبَهِ.",
+              "points": 1
+            }
+          ],
+          "rubric_max_points": 2,
+          "model_answer_policy": "illustrative_not_exclusive",
+          "feedback": "يُرَاجِعُ الْمُعَلِّمُ إِجَابَتَكَ وَفْقَ الْمَعَايِيرِ الْمُحَدَّدَةِ."
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0268-AU01",
+          "text": "اقْرَأِ الشَّرْحَ وَالْأَمْثِلَةَ، ثُمَّ نَفِّذِ التَّمَارِينَ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "7beeced423982e19bd0c99123d6856ca12e2dcfdcc30b7736661b458bbc149d4",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0268-AU02",
+          "text": "تُسَاعِدُ الصُّورَةُ الْفَنِّيَّةُ عَلَى تَقْرِيبِ الْمَعْنَى وَإِثَارَةِ الْخَيَالِ. فِي «الْبَحْرُ كَالْمِرْآةِ فِي صَفَائِهِ» تَشْبِيهٌ، وَفِي «هَمَسَتِ الرِّيحُ» اسْتِعَارَةٌ مَكْنِيَّةٌ؛ إِذْ أُسْنِدَ الْهَمْسُ إِلَى الرِّيحِ كَأَنَّهَا إِنْسَانٌ. نَفْهَمُ الصُّورَةَ مِنَ السِّيَاقِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "eb27884396e25c782953f418a44d6b03b74a63f23b451bdff62e45544fcc3abe",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "teacher_or_mixed",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0268-Q01.prompt",
+          "questions.MAD-AR-0268-Q02.prompt",
+          "questions.MAD-AR-0268-Q03.prompt",
+          "questions.MAD-AR-0268-Q04.prompt",
+          "questions.MAD-AR-0268-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0269",
+      "batch": 6,
+      "category_id": "literature",
+      "level_id": "L5",
+      "unit_ar": "النثر والشعر",
+      "title_ar": "النثر والشعر — تحليل موثق",
+      "objectives_ar": [
+        "يحلل مثالاً بدليل من النص مع توثيق مصدره عند الاقتباس في موضوع النثر والشعر."
+      ],
+      "template_hints": [
+        "multiple_choice",
+        "teacher_review"
+      ],
+      "audio_required": false,
+      "recording_plan": "optional_reviewed_script",
+      "difficulty": "medium",
+      "source_context": [
+        {
+          "source_id": "LB2026",
+          "pdf_page": 28,
+          "section": "محاور الأدب",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 31,
+          "section": "الأدب المهجري",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 36,
+          "section": "الأدب الحديث",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "PS2019",
+          "pdf_page": 8,
+          "section": "الأدب والعروض ضمن المهارات",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 12,
+      "age_max": 15,
+      "age_is_advisory": true,
+      "skill_id": "SK-LITERATURE-e2038297e912",
+      "theme_tags_ar": [
+        "النثر والشعر"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 10,
+      "keywords_ar": [
+        "النثر والشعر"
+      ],
+      "explanation_ar": "فِي الشِّعْرِ الْعَمُودِيِّ يَنْتَظِمُ الْكَلَامُ فِي أَبْيَاتٍ مَوْزُونَةٍ، وَتَلْتَزِمُ الْقَصِيدَةُ عَادَةً قَافِيَةً وَاحِدَةً. أَمَّا النَّثْرُ فَلَا يَلْتَزِمُ وَزْنَ الْبَحْرِ الشِّعْرِيِّ. وَقَدْ يَشْتَرِكُ الشِّعْرُ وَالنَّثْرُ فِي الْخَيَالِ وَجَمَالِ اللُّغَةِ. الْمِثَالُ الشِّعْرِيُّ الْآتِي لِلْمُتَنَبِّي، وَالْمِثَالُ النَّثْرِيُّ نَصٌّ أَصْلِيٌّ لِهَذَا الدَّرْسِ.",
+      "passage_ar": "الْمِثَالُ الْأَوَّلُ (نَثْرٌ أَصْلِيٌّ): بِالْعَزْمِ وَالْمُثَابَرَةِ يَسْتَطِيعُ الْإِنْسَانُ مُوَاجَهَةَ الصُّعُوبَاتِ.\nالْمِثَالُ الثَّانِي (شِعْرٌ):\nعَلَى قَدْرِ أَهْلِ الْعَزْمِ تَأْتِي الْعَزَائِمُ\nوَتَأْتِي عَلَى قَدْرِ الْكِرَامِ الْمَكَارِمُ\nالْمَصْدَرُ: دِيوَانُ الْمُتَنَبِّي، مَطْلَعُ قَصِيدَةِ «عَلَى قَدْرِ أَهْلِ الْعَزْمِ تَأْتِي الْعَزَائِمُ».",
+      "instruction_ar": "اقْرَأِ النَّصَّ وَالشَّرْحَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ الْمِثَالَيْنِ بَيْتٌ شِعْرِيٌّ؟",
+          "feedback": "الْمِثَالُ الثَّانِي بَيْتٌ لِلْمُتَنَبِّي.",
+          "id": "MAD-AR-0269-Q01",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "الْمِثَالُ الثَّانِي."
+            },
+            {
+              "id": "o2",
+              "text": "الْمِثَالُ الْأَوَّلُ."
+            },
+            {
+              "id": "o3",
+              "text": "كِلَاهُمَا تَقْرِيرٌ."
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا الْفِكْرَةُ الْمُشْتَرَكَةُ بَيْنَ الْمِثَالَيْنِ؟",
+          "feedback": "يَتَنَاوَلُ النَّصَّانِ الْعَزْمَ وَالْهِمَّةَ.",
+          "id": "MAD-AR-0269-Q02",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "تَعَلُّمُ الْحِسَابِ."
+            },
+            {
+              "id": "o2",
+              "text": "أَهَمِّيَّةُ الْعَزْمِ."
+            },
+            {
+              "id": "o3",
+              "text": "وَصْفُ الْبَحْرِ."
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا الَّذِي يُمَيِّزُ الشِّعْرَ الْعَمُودِيَّ عَنِ النَّثْرِ؟",
+          "feedback": "الْوَزْنُ الشِّعْرِيُّ خَاصِّيَّةٌ لِلشِّعْرِ الْعَمُودِيِّ.",
+          "id": "MAD-AR-0269-Q03",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "وُجُودُ مَعْنًى."
+            },
+            {
+              "id": "o2",
+              "text": "اسْتِعْمَالُ الْكَلِمَاتِ."
+            },
+            {
+              "id": "o3",
+              "text": "الِالْتِزَامُ بِالْوَزْنِ الشِّعْرِيِّ."
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "teacher_review",
+          "prompt": "اسْتَخْرِجْ مِنَ الْبَيْتِ كَلِمَتَيْنِ تَدُلَّانِ عَلَى الْهِمَّةِ.",
+          "model_answer": "الْعَزْمِ، وَالْعَزَائِمُ.",
+          "id": "MAD-AR-0269-Q04",
+          "grading": "teacher_review",
+          "rubric": [
+            {
+              "criterion": "النَّقْلُ الصَّحِيحُ مِنَ الْبَيْتِ.",
+              "points": 1
+            },
+            {
+              "criterion": "الِارْتِبَاطُ بِالْمَعْنَى.",
+              "points": 1
+            }
+          ],
+          "rubric_max_points": 2,
+          "model_answer_policy": "illustrative_not_exclusive",
+          "feedback": "يُرَاجِعُ الْمُعَلِّمُ إِجَابَتَكَ وَفْقَ الْمَعَايِيرِ الْمُحَدَّدَةِ."
+        },
+        {
+          "kind": "teacher_review",
+          "prompt": "قَارِنْ بَيْنَ الْمِثَالَيْنِ فِي جُمْلَتَيْنِ، وَاسْتَشْهِدْ بِكَلِمَةٍ مِنْ كُلٍّ مِنْهُمَا.",
+          "model_answer": "يُؤَكِّدُ النَّصُّ النَّثْرِيُّ أَهَمِّيَّةَ «الْعَزْمِ» بِأُسْلُوبٍ مُبَاشِرٍ. وَيُعَبِّرُ الْبَيْتُ عَنِ الْمَعْنَى بِأُسْلُوبٍ مَوْزُونٍ، وَمِنْ أَلْفَاظِهِ «الْعَزَائِمُ».",
+          "id": "MAD-AR-0269-Q05",
+          "grading": "teacher_review",
+          "rubric": [
+            {
+              "criterion": "مُقَارَنَةٌ صَحِيحَةٌ.",
+              "points": 1
+            },
+            {
+              "criterion": "دَلِيلٌ مِنْ كُلِّ نَصٍّ.",
+              "points": 1
+            },
+            {
+              "criterion": "سَلَامَةُ اللُّغَةِ.",
+              "points": 1
+            }
+          ],
+          "rubric_max_points": 3,
+          "model_answer_policy": "illustrative_not_exclusive",
+          "feedback": "يُرَاجِعُ الْمُعَلِّمُ إِجَابَتَكَ وَفْقَ الْمَعَايِيرِ الْمُحَدَّدَةِ."
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0269-AU01",
+          "text": "اقْرَأِ النَّصَّ وَالشَّرْحَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "a4f239b5c55bfccde5debc417722d3477dd0285ff50fd335ec2d6d426e0e4aaa",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0269-AU02",
+          "text": "فِي الشِّعْرِ الْعَمُودِيِّ يَنْتَظِمُ الْكَلَامُ فِي أَبْيَاتٍ مَوْزُونَةٍ، وَتَلْتَزِمُ الْقَصِيدَةُ عَادَةً قَافِيَةً وَاحِدَةً. أَمَّا النَّثْرُ فَلَا يَلْتَزِمُ وَزْنَ الْبَحْرِ الشِّعْرِيِّ. وَقَدْ يَشْتَرِكُ الشِّعْرُ وَالنَّثْرُ فِي الْخَيَالِ وَجَمَالِ اللُّغَةِ. الْمِثَالُ الشِّعْرِيُّ الْآتِي لِلْمُتَنَبِّي، وَالْمِثَالُ النَّثْرِيُّ نَصٌّ أَصْلِيٌّ لِهَذَا الدَّرْسِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "37a06b71cb137943d0c1fc5fef8511cb824e70c2b89f3a4a8a1458f4fe00774e",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0269-AU03",
+          "text": "الْمِثَالُ الْأَوَّلُ (نَثْرٌ أَصْلِيٌّ): بِالْعَزْمِ وَالْمُثَابَرَةِ يَسْتَطِيعُ الْإِنْسَانُ مُوَاجَهَةَ الصُّعُوبَاتِ.\nالْمِثَالُ الثَّانِي (شِعْرٌ):\nعَلَى قَدْرِ أَهْلِ الْعَزْمِ تَأْتِي الْعَزَائِمُ\nوَتَأْتِي عَلَى قَدْرِ الْكِرَامِ الْمَكَارِمُ\nالْمَصْدَرُ: دِيوَانُ الْمُتَنَبِّي، مَطْلَعُ قَصِيدَةِ «عَلَى قَدْرِ أَهْلِ الْعَزْمِ تَأْتِي الْعَزَائِمُ».",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "passage_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "419566b9376a51ecefe7beb9d4fcbba69dd1a28600702c3ad023b1fe63a3c6a1",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "teacher_or_mixed",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0269-Q01.prompt",
+          "questions.MAD-AR-0269-Q02.prompt",
+          "questions.MAD-AR-0269-Q03.prompt",
+          "questions.MAD-AR-0269-Q04.prompt",
+          "questions.MAD-AR-0269-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0270",
+      "batch": 6,
+      "category_id": "listening",
+      "level_id": "L4",
+      "unit_ar": "استخراج فكرة رئيسة من المسموع",
+      "title_ar": "استخراج فكرة رئيسة من المسموع — استماع وفهم",
+      "objectives_ar": [
+        "يستخرج أو يميز العنصر المسموع من تسجيل بشري معتمد في موضوع استخراج فكرة رئيسة من المسموع."
+      ],
+      "template_hints": [
+        "multiple_choice"
+      ],
+      "audio_required": true,
+      "recording_plan": "approved_human_audio_required",
+      "difficulty": "medium",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 12,
+          "section": "الاستماع",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "PS2019",
+          "pdf_page": 13,
+          "section": "المحادثة",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 7,
+          "section": "الفهم الشفوي",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 21,
+          "section": "النص المسموع",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 10,
+      "age_max": 12,
+      "age_is_advisory": true,
+      "skill_id": "SK-LISTENING-8de0a01e557e",
+      "theme_tags_ar": [
+        "استخراج فكرة رئيسة من المسموع"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "listening",
+      "estimated_minutes": 10,
+      "keywords_ar": [
+        "استخراج فكرة رئيسة من المسموع"
+      ],
+      "explanation_ar": "الْفِكْرَةُ الرَّئِيسَةُ هِيَ الْمَعْنَى الْعَامُّ الَّذِي يَجْمَعُ تَفَاصِيلَ النَّصِّ. عِنْدَ الِاسْتِمَاعِ، نُفَرِّقُ بَيْنَ الْمَوْضُوعِ الْعَامِّ وَمَعْلُومَةٍ وَاحِدَةٍ مِنَ التَّفَاصِيلِ.",
+      "passage_ar": null,
+      "instruction_ar": "اسْتَمِعْ إِلَى التَّسْجِيلِ الْمُرْتَبِطِ بِكُلِّ سُؤَالٍ، ثُمَّ اخْتَرِ الْإِجَابَةَ الصَّحِيحَةَ.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا الْفِكْرَةُ الرَّئِيسَةُ لِلتَّسْجِيلِ؟",
+          "feedback": "تَجْتَمِعُ التَّفَاصِيلُ حَوْلَ تَرْشِيدِ اسْتِخْدَامِ الْوَرَقِ.",
+          "id": "MAD-AR-0270-Q01",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "تَعَلُّمُ الرَّسْمِ."
+            },
+            {
+              "id": "o2",
+              "text": "أَهَمِّيَّةُ تَرْشِيدِ اسْتِخْدَامِ الْوَرَقِ."
+            },
+            {
+              "id": "o3",
+              "text": "صِنَاعَةُ الْأَقْلَامِ."
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ],
+          "audio_job_id": "MAD-AR-0270-AU01"
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ تَفْصِيلٍ وَرَدَ فِي التَّسْجِيلِ؟",
+          "feedback": "ذَكَرَ التَّسْجِيلُ اسْتِخْدَامَ وَجْهَيِ الْوَرَقَةِ.",
+          "id": "MAD-AR-0270-Q02",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "تَرْكُ الْوَرَقِ فِي السَّاحَةِ."
+            },
+            {
+              "id": "o2",
+              "text": "شِرَاءُ أَقْلَامٍ جَدِيدَةٍ."
+            },
+            {
+              "id": "o3",
+              "text": "اسْتِخْدَامُ وَجْهَيِ الْوَرَقَةِ."
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ],
+          "audio_job_id": "MAD-AR-0270-AU02"
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ عُنْوَانٍ يُلَخِّصُ التَّسْجِيلَ؟",
+          "feedback": "الْعُنْوَانُ الْمُنَاسِبُ يَجْمَعُ التَّفَاصِيلَ.",
+          "id": "MAD-AR-0270-Q03",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "كَيْفَ نُقَلِّلُ هَدْرَ الْوَرَقِ؟"
+            },
+            {
+              "id": "o2",
+              "text": "أَلْوَانُ الْأَقْلَامِ."
+            },
+            {
+              "id": "o3",
+              "text": "رِحْلَةٌ إِلَى الْمَكْتَبَةِ."
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ],
+          "audio_job_id": "MAD-AR-0270-AU03"
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "مَا الْفِكْرَةُ الرَّئِيسَةُ لِهَذَا التَّسْجِيلِ الْآخَرِ؟",
+          "feedback": "يَدُورُ التَّسْجِيلُ حَوْلَ تَنْظِيمِ وَقْتِ الْوَاجِبَاتِ.",
+          "id": "MAD-AR-0270-Q04",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "تَرْتِيبُ الْكُتُبِ فِي الْمَكْتَبَةِ."
+            },
+            {
+              "id": "o2",
+              "text": "تَنْظِيمُ وَقْتِ الْوَاجِبَاتِ."
+            },
+            {
+              "id": "o3",
+              "text": "شِرَاءُ سَاعَةٍ."
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ],
+          "audio_job_id": "MAD-AR-0270-AU04"
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ تَفْصِيلٍ يَدْعَمُ الْفِكْرَةَ الرَّئِيسَةَ فِي التَّسْجِيلِ الْآخَرِ؟",
+          "feedback": "تَخْصِيصُ الْوَقْتِ يُسَاعِدُ عَلَى التَّنْظِيمِ.",
+          "id": "MAD-AR-0270-Q05",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "تَأْجِيلُ جَمِيعِ الْوَاجِبَاتِ."
+            },
+            {
+              "id": "o2",
+              "text": "إِضَاعَةُ الْوَقْتِ."
+            },
+            {
+              "id": "o3",
+              "text": "تَخْصِيصُ وَقْتٍ لِكُلِّ وَاجِبٍ."
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ],
+          "audio_job_id": "MAD-AR-0270-AU05"
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0270-AU01",
+          "text": "يُمْكِنُنَا تَقْلِيلُ هَدْرِ الْوَرَقِ فِي الْمَدْرَسَةِ. نَسْتَخْدِمُ وَجْهَيِ الْوَرَقَةِ، وَنُعِيدُ اسْتِخْدَامَ الْأَوْرَاقِ الصَّالِحَةِ، وَنَضَعُ الْوَرَقَ الْمُسْتَعْمَلَ فِي صُنْدُوقِ إِعَادَةِ التَّدْوِيرِ.",
+          "mode": "continuous",
+          "visibility": "audio_only_before_answer",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "MAD-AR-0270-Q01",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": true,
+          "must_review_before_recording": true,
+          "script_sha256": "69669ee40d13295f232b758eccd5b5f38bf927cefdce9becb46d842495a9fc6f",
+          "publish_audio_button_only_if_approved": true,
+          "student_transcript_visibility": "after_submission_only",
+          "student_word_highlight_before_answer": false
+        },
+        {
+          "id": "MAD-AR-0270-AU02",
+          "text": "يُمْكِنُنَا تَقْلِيلُ هَدْرِ الْوَرَقِ فِي الْمَدْرَسَةِ. نَسْتَخْدِمُ وَجْهَيِ الْوَرَقَةِ، وَنُعِيدُ اسْتِخْدَامَ الْأَوْرَاقِ الصَّالِحَةِ، وَنَضَعُ الْوَرَقَ الْمُسْتَعْمَلَ فِي صُنْدُوقِ إِعَادَةِ التَّدْوِيرِ.",
+          "mode": "continuous",
+          "visibility": "audio_only_before_answer",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "MAD-AR-0270-Q02",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": true,
+          "must_review_before_recording": true,
+          "script_sha256": "69669ee40d13295f232b758eccd5b5f38bf927cefdce9becb46d842495a9fc6f",
+          "publish_audio_button_only_if_approved": true,
+          "student_transcript_visibility": "after_submission_only",
+          "student_word_highlight_before_answer": false
+        },
+        {
+          "id": "MAD-AR-0270-AU03",
+          "text": "يُمْكِنُنَا تَقْلِيلُ هَدْرِ الْوَرَقِ فِي الْمَدْرَسَةِ. نَسْتَخْدِمُ وَجْهَيِ الْوَرَقَةِ، وَنُعِيدُ اسْتِخْدَامَ الْأَوْرَاقِ الصَّالِحَةِ، وَنَضَعُ الْوَرَقَ الْمُسْتَعْمَلَ فِي صُنْدُوقِ إِعَادَةِ التَّدْوِيرِ.",
+          "mode": "continuous",
+          "visibility": "audio_only_before_answer",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "MAD-AR-0270-Q03",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": true,
+          "must_review_before_recording": true,
+          "script_sha256": "69669ee40d13295f232b758eccd5b5f38bf927cefdce9becb46d842495a9fc6f",
+          "publish_audio_button_only_if_approved": true,
+          "student_transcript_visibility": "after_submission_only",
+          "student_word_highlight_before_answer": false
+        },
+        {
+          "id": "MAD-AR-0270-AU04",
+          "text": "يُسَاعِدُنَا تَنْظِيمُ وَقْتِ الْوَاجِبَاتِ عَلَى إِنْجَازِهَا. نُحَدِّدُ مَا يَجِبُ إِنْجَازُهُ، وَنُخَصِّصُ وَقْتًا لِكُلِّ وَاجِبٍ، وَنَأْخُذُ فَتَرَةَ رَاحَةٍ عِنْدَ الْحَاجَةِ.",
+          "mode": "continuous",
+          "visibility": "audio_only_before_answer",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "MAD-AR-0270-Q04",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": true,
+          "must_review_before_recording": true,
+          "script_sha256": "40ac53228b326d89c2bf24d506e2deb91ecf01e60e172cffdbe974a0efb0e1b9",
+          "publish_audio_button_only_if_approved": true,
+          "student_transcript_visibility": "after_submission_only",
+          "student_word_highlight_before_answer": false
+        },
+        {
+          "id": "MAD-AR-0270-AU05",
+          "text": "يُسَاعِدُنَا تَنْظِيمُ وَقْتِ الْوَاجِبَاتِ عَلَى إِنْجَازِهَا. نُحَدِّدُ مَا يَجِبُ إِنْجَازُهُ، وَنُخَصِّصُ وَقْتًا لِكُلِّ وَاجِبٍ، وَنَأْخُذُ فَتَرَةَ رَاحَةٍ عِنْدَ الْحَاجَةِ.",
+          "mode": "continuous",
+          "visibility": "audio_only_before_answer",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "MAD-AR-0270-Q05",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": true,
+          "must_review_before_recording": true,
+          "script_sha256": "40ac53228b326d89c2bf24d506e2deb91ecf01e60e172cffdbe974a0efb0e1b9",
+          "publish_audio_button_only_if_approved": true,
+          "student_transcript_visibility": "after_submission_only",
+          "student_word_highlight_before_answer": false
+        },
+        {
+          "id": "MAD-AR-0270-AU06",
+          "text": "اسْتَمِعْ إِلَى التَّسْجِيلِ الْمُرْتَبِطِ بِكُلِّ سُؤَالٍ، ثُمَّ اخْتَرِ الْإِجَابَةَ الصَّحِيحَةَ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "e8a2d281bae72ab3c7fd4cfb97c56895f4e496b675b090d2afc3f3ed36aef141",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0270-AU07",
+          "text": "الْفِكْرَةُ الرَّئِيسَةُ هِيَ الْمَعْنَى الْعَامُّ الَّذِي يَجْمَعُ تَفَاصِيلَ النَّصِّ. عِنْدَ الِاسْتِمَاعِ، نُفَرِّقُ بَيْنَ الْمَوْضُوعِ الْعَامِّ وَمَعْلُومَةٍ وَاحِدَةٍ مِنَ التَّفَاصِيلِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "cf10accdafa318b49035d4b3b1a7d6e5d13d0485e40fc33f33bcec5a1a0ff2df",
+          "publish_audio_button_only_if_approved": true
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "automatic",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0270-Q01.prompt",
+          "questions.MAD-AR-0270-Q02.prompt",
+          "questions.MAD-AR-0270-Q03.prompt",
+          "questions.MAD-AR-0270-Q04.prompt",
+          "questions.MAD-AR-0270-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    }
+  ]
+}

@@ -22,6 +22,19 @@ export type ClassRow = {
   status: string;
 };
 
+export type HomeworkInteractiveItem = {
+  key?: string;
+  kind?: string;
+  title?: string;
+  instructions?: string;
+  lesson_id?: number | null;
+  activity_id?: number | null;
+  required?: boolean;
+  prompt?: string;
+  question?: string;
+  type?: string;
+};
+
 export type Homework = {
   id: number;
   title: string;
@@ -32,6 +45,9 @@ export type Homework = {
   submission_count?: number;
   student_ids?: number[] | null;
   attachments?: { type?: string; url?: string; name?: string }[];
+  interactive_items?: HomeworkInteractiveItem[];
+  study_lesson_id?: number | null;
+  submission_type?: string | null;
   my_submission?: {
     id: number;
     status: string;
@@ -39,6 +55,7 @@ export type Homework = {
     feedback?: string | null;
     file_name?: string | null;
     file_url?: string | null;
+    comment?: string | null;
   } | null;
 };
 

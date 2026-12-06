@@ -77,10 +77,16 @@ export function TeacherTasksPanel({ classes, homework, onChanged }: Props) {
     }
     const res = await ImagePicker.launchImageLibraryAsync({
       allowsMultipleSelection: true,
-      quality: 0.85,
+      quality: 0.65,
       mediaTypes: ["images"],
+      exif: false,
     });
     if (res.canceled || !res.assets?.length) return;
+    const tooBig = res.assets.find((a) => a.fileSize != null && a.fileSize > 8 * 1024 * 1024);
+    if (tooBig) {
+      setErr("One image is too large (max 25MB).");
+      return;
+    }
     setFiles((prev) => [
       ...prev,
       ...res.assets.map((a, i) => ({

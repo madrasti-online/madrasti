@@ -58,12 +58,25 @@ export type VisualTeachingContent = {
   audio_approved?: boolean | null;
   audio_playback_allowed?: boolean | null;
   timing_review_required?: boolean | null;
-  word_timings?: WordTiming[] | null;
+  word_timings?: WordTiming[] | { words?: WordTiming[] } | null;
   alignment_status?: string | null;
   text?: string;
+  recording_script_ar?: string | null;
+  student_transcript_visibility?: string | null;
   /** paragraph | fact_lines | step_lines — per-lesson student-friendly layout */
   text_display?: string | null;
 };
+
+function normalizeWordTimings(
+  raw: VisualTeachingContent["word_timings"],
+): WordTiming[] | undefined {
+  if (!raw) return undefined;
+  if (Array.isArray(raw)) return raw.length ? raw : undefined;
+  if (typeof raw === "object" && Array.isArray(raw.words)) {
+    return raw.words.length ? raw.words : undefined;
+  }
+  return undefined;
+}
 
 function roleStyle(role: string) {
   const meta = GRAMMAR_ROLE_COLORS[role] || { label: role || "—", color: "#475569", kind: "unknown" };
@@ -93,7 +106,24 @@ function norm(s: string) {
   return s.replace(/\s+/g, " ").trim();
 }
 
-export function VisualTeachingPage({ page }: { page: VisualTeachingContent }) {
+/** Image-generation briefs must never appear as student-facing text/captions. */
+function isImageStudioBrief(s: string) {
+  const t = String(s || "").trim();
+  if (!t) return false;
+  return /بلا\s*نص\s*أو\s*شعار|رسم\s*تعليمي\s*واضح|studio\s*brief/i.test(t);
+}
+
+export function VisualTeachingPage({
+  page,
+  revealListeningScript = false,
+  autoPlayAudio = false,
+}: {
+  page: VisualTeachingContent;
+  /** Studio/preview: show hidden listening passage for QA + word highlighting */
+  revealListeningScript?: boolean;
+  /** Start narration audio when remounting after «اقرأ من جديد» */
+  autoPlayAudio?: boolean;
+}) {
   const [selected, setSelected] = useState<number | null>(null);
   const [objOpen, setObjOpen] = useState(false);
   const image = mediaUrl(page.image_url || page.image) || undefined;
@@ -102,9 +132,19 @@ export function VisualTeachingPage({ page }: { page: VisualTeachingContent }) {
   const objectives = definitions.filter(isObjectiveDef);
   const instructionText = definitions.filter(isInstructionDef).map((d) => String(d.text || "").trim()).find(Boolean);
 
-  const sentenceOnly = String(page.sentence || "").trim();
-  const rawBody = String(page.text || page.sentence || "").trim();
+  const sentenceOnlyRaw = String(page.sentence || "").trim();
+  const textOnlyRaw = String(page.text || "").trim();
+  const sentenceOnly = isImageStudioBrief(sentenceOnlyRaw) ? "" : sentenceOnlyRaw;
+  const textOnly = isImageStudioBrief(textOnlyRaw) ? "" : textOnlyRaw;
+  const rawBody = String(textOnly || sentenceOnly || "").trim();
+  const recordingScript = String(page.recording_script_ar || "").trim();
   const displayMode = String(page.text_display || "paragraph");
+  const hideTranscript =
+    String(page.student_transcript_visibility || "") === "after_submission_only" ||
+    (Boolean(recordingScript) &&
+      Boolean(instructionText) &&
+      norm(rawBody) === norm(instructionText) &&
+      norm(recordingScript) !== norm(instructionText));
   // Prefer short sentence as hero when longer text just appends teaching notes.
   // NEVER do this for fact_lines / step_lines — those multi-line bodies are intentional.
   let bodyText = rawBody;
@@ -122,10 +162,26 @@ export function VisualTeachingPage({ page }: { page: VisualTeachingContent }) {
       bodyText = sentenceOnly;
     }
   }
+  // Instruction belongs in the start-line chip — not as the narration body.
   if (bodyText && instructionText && norm(bodyText) === norm(instructionText)) {
     bodyText = "";
   }
-  const bodyNorm = norm(bodyText);
+  // Never treat the instruction itself as the readable/narrated passage.
+  const scriptIsInstruction =
+    Boolean(recordingScript) &&
+    ((instructionText && norm(recordingScript) === norm(instructionText)) ||
+      (/^(اقْ?رَ?أ|اِقْرَأ|اقرأ|اسْ?تَمِع|استمع)/.test(recordingScript) &&
+        recordingScript.length < 80 &&
+        Boolean(bodyText) &&
+        norm(recordingScript) !== norm(bodyText)));
+  // Narration for WHN: use vocalized recording script when available (and allowed),
+  // but fall back to educational body if script is only an instruction line.
+  const showScript =
+    Boolean(recordingScript) && !scriptIsInstruction && (!hideTranscript || revealListeningScript);
+  const narrationText = showScript ? recordingScript : bodyText;
+  const listenOnly = Boolean((page.audio || page.audio_url) && !narrationText && !tokens.length);
+  const wordTimings = normalizeWordTimings(page.word_timings);
+  const bodyNorm = norm(narrationText || bodyText);
 
   // Teaching cards AFTER the main read — never repeat body / instruction / objective
   const teachingDefs = definitions.filter((d) => {
@@ -138,10 +194,12 @@ export function VisualTeachingPage({ page }: { page: VisualTeachingContent }) {
     return true;
   });
 
+  const imageAltRaw = String(page.image_alt || "").trim();
+  const imageAltSafe = isImageStudioBrief(imageAltRaw) ? "" : imageAltRaw;
   const showCaption =
-    Boolean(page.image_alt) &&
-    norm(String(page.image_alt)) !== norm(String(page.title || "")) &&
-    norm(String(page.image_alt)) !== bodyNorm;
+    Boolean(imageAltSafe) &&
+    norm(imageAltSafe) !== norm(String(page.title || "")) &&
+    norm(imageAltSafe) !== bodyNorm;
 
   // Color legend only when colored tokens exist (otherwise it confuses kids)
   const legend = useMemo(() => {
@@ -151,10 +209,18 @@ export function VisualTeachingPage({ page }: { page: VisualTeachingContent }) {
     return Array.from(ids);
   }, [tokens]);
 
-  const showBody = Boolean(tokens.length || bodyText || page.audio || page.audio_url);
+  const showBody = Boolean(tokens.length || narrationText || page.audio || page.audio_url);
+  const audioApproved =
+    page.audio_playback_allowed !== false &&
+    (page.audio_status === "approved" ||
+      page.audio_approved === true ||
+      (page.audio_status == null &&
+        page.audio_approved == null &&
+        page.timing_review_required !== true &&
+        (page.alignment_status === "aligned" || page.alignment_status === "review")));
 
   return (
-    <article className="vt-page" dir="rtl">
+    <article className="vt-page" dir="rtl" lang="ar" translate="no">
       <header className="vt-head">
         <h2 className="vt-title">{page.title || ui("شرح", "Explanation")}</h2>
         <div className="vt-head-tools">
@@ -189,13 +255,13 @@ export function VisualTeachingPage({ page }: { page: VisualTeachingContent }) {
         <figure className="vt-figure">
           <img
             src={image}
-            alt={page.image_alt || page.title || ""}
+            alt={imageAltSafe || page.title || ""}
             onError={(e) => {
               const fig = e.currentTarget.closest("figure");
               if (fig) fig.style.display = "none";
             }}
           />
-          {showCaption ? <figcaption>{page.image_alt}</figcaption> : null}
+          {showCaption ? <figcaption>{imageAltSafe}</figcaption> : null}
         </figure>
       ) : null}
 
@@ -232,25 +298,19 @@ export function VisualTeachingPage({ page }: { page: VisualTeachingContent }) {
                 </button>
               );
             })
-          ) : page.template_id === "reading" || page.audio || page.audio_url ? (
+          ) : page.template_id === "reading" || page.audio || page.audio_url || showScript ? (
             <WordHighlightNarration
-              text={String(bodyText)}
+              text={String(narrationText)}
               audioUrl={page.audio || page.audio_url}
-              wordTimings={page.word_timings || undefined}
+              wordTimings={wordTimings}
               alignmentStatus={page.alignment_status}
-              audioApproved={
-                page.audio_playback_allowed !== false &&
-                (page.audio_status === "approved" ||
-                  page.audio_approved === true ||
-                  (page.audio_status == null &&
-                    page.audio_approved == null &&
-                    page.timing_review_required !== true &&
-                    (page.alignment_status === "aligned" || page.alignment_status === "review")))
-              }
+              audioApproved={audioApproved}
+              listenOnly={listenOnly}
+              autoPlay={autoPlayAudio}
               className={`whn-display-${page.text_display || "paragraph"}`}
             />
           ) : (
-            <p className={`vt-sentence-plain vt-display-${page.text_display || "paragraph"}`}>{bodyText}</p>
+            <p className={`vt-sentence-plain vt-display-${page.text_display || "paragraph"}`}>{narrationText}</p>
           )}
         </div>
       ) : null}

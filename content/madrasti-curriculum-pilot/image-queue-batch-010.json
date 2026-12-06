@@ -1,0 +1,82 @@
+{
+  "status": "generated",
+  "batch": 10,
+  "provider": "cursor",
+  "jobs": [
+    {
+      "id": "MAD-AR-0459-IM01",
+      "activity_id": "MAD-AR-0459",
+      "activity_title_ar": "التمييز بين الصاد والضاد — تمييز بصري",
+      "role": "illustration",
+      "display_index": 1,
+      "brief_en": "falcon, frog, sparrow, green vegetables",
+      "alt_text_ar": "صَقْرٌ، ضِفْدَعٌ، عُصْفُورٌ، خُضْرَةٌ",
+      "status": "generated",
+      "source": "cursor",
+      "approval": "pending",
+      "public_url": "https://api.madrasti.online/uploads/study/images/batch-010/MAD-AR-0459-IM01.jpg",
+      "local_path": "/www/madrasti/content/madrasti-curriculum-pilot/generated/batch-010/MAD-AR-0459-IM01.jpg",
+      "delivery": "letters-part-01"
+    },
+    {
+      "id": "MAD-AR-0469-IM01",
+      "activity_id": "MAD-AR-0469",
+      "activity_title_ar": "التمييز بين الطاء والظاء — تمييز بصري",
+      "role": "illustration",
+      "display_index": 1,
+      "brief_en": "drum, envelope, child in the rain looking up",
+      "alt_text_ar": "طَبْلٌ، ظَرْفٌ، مَطَرٌ، نَظَرَ",
+      "status": "generated",
+      "source": "cursor",
+      "approval": "pending",
+      "public_url": "https://api.madrasti.online/uploads/study/images/batch-010/MAD-AR-0469-IM01.jpg",
+      "local_path": "/www/madrasti/content/madrasti-curriculum-pilot/generated/batch-010/MAD-AR-0469-IM01.jpg",
+      "delivery": "letters-part-01"
+    },
+    {
+      "id": "MAD-AR-0479-IM01",
+      "activity_id": "MAD-AR-0479",
+      "activity_title_ar": "التمييز بين العين والغين — تمييز بصري",
+      "role": "illustration",
+      "display_index": 1,
+      "brief_en": "grapes, clouds, playground, small chick",
+      "alt_text_ar": "عِنَبٌ، غَيْمٌ، مَلْعَبٌ، صَغِيرٌ",
+      "status": "generated",
+      "source": "cursor",
+      "approval": "pending",
+      "public_url": "https://api.madrasti.online/uploads/study/images/batch-010/MAD-AR-0479-IM01.jpg",
+      "local_path": "/www/madrasti/content/madrasti-curriculum-pilot/generated/batch-010/MAD-AR-0479-IM01.jpg",
+      "delivery": "letters-part-01"
+    },
+    {
+      "id": "MAD-AR-0488-IM01",
+      "activity_id": "MAD-AR-0488",
+      "activity_title_ar": "التمييز بين الفاء والقاف — تمييز بصري",
+      "role": "illustration",
+      "display_index": 1,
+      "brief_en": "elephant, pencil, golden key, cow",
+      "alt_text_ar": "فِيلٌ، قَلَمٌ، مِفْتَاحٌ، بَقَرَةٌ",
+      "status": "generated",
+      "source": "cursor",
+      "approval": "pending",
+      "public_url": "https://api.madrasti.online/uploads/study/images/batch-010/MAD-AR-0488-IM01.jpg",
+      "local_path": "/www/madrasti/content/madrasti-curriculum-pilot/generated/batch-010/MAD-AR-0488-IM01.jpg",
+      "delivery": "letters-part-02"
+    },
+    {
+      "id": "MAD-AR-0497-IM01",
+      "activity_id": "MAD-AR-0497",
+      "activity_title_ar": "التنوين بالحركات الثلاث — تمييز بصري",
+      "role": "illustration",
+      "display_index": 1,
+      "brief_en": "open picture book, pencil, potted flower, wooden door",
+      "alt_text_ar": "كِتَابٌ، قَلَمٌ، زَهْرَةٌ، بَابٌ",
+      "status": "generated",
+      "source": "cursor",
+      "approval": "pending",
+      "public_url": "https://api.madrasti.online/uploads/study/images/batch-010/MAD-AR-0497-IM01.jpg",
+      "local_path": "/www/madrasti/content/madrasti-curriculum-pilot/generated/batch-010/MAD-AR-0497-IM01.jpg",
+      "delivery": "letters-part-02"
+    }
+  ]
+}

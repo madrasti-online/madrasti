@@ -1,56 +1,40 @@
-import * as Linking from "expo-linking";
-import React, { useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React from "react";
+import { Platform, StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "../theme/ThemeContext";
-import { Button, Card, Chip, Eyebrow, Title } from "./ui";
-
-const HUB = "https://madrasti.online";
+import { Card, Chip, Eyebrow, Title } from "./ui";
 
 /**
  * Run 01 mobile surface for Interactive Learning / Arabic library.
- * Opens hub draft previews in the system browser (native player is a follow-up pass).
+ * Homework and Quran open inside the app (Homework + Quran tabs) — not the browser.
  */
 export function StudyLibraryPanel() {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
-  const [note] = useState(
-    "Run 01: import 50 drafts in studio; school app sees only published+distributed items.",
-  );
-
-  const open = async (path: string) => {
-    const url = path.startsWith("http") ? path : `${HUB}${path}`;
-    await Linking.openURL(url);
-  };
 
   return (
-    <ScrollView contentContainerStyle={styles.wrap}>
+    <View style={styles.wrap}>
       <Card style={styles.card}>
         <Eyebrow>Interactive Learning</Eyebrow>
-        <Title>Arabic library (Run 01)</Title>
-        <Text style={styles.text}>{note}</Text>
+        <Title>Inside the app</Title>
         <Text style={styles.text}>
-          Platform: {Platform.OS} · Filters supported in studio: age, level, category, unit, topic, skills,
-          objectives, difficulty, content/interaction type, curriculum ref, duration, audio.
+          Students open class homework and Quran from the bottom tabs. Tap any Quran word to hear it —
+          no browser required.
+        </Text>
+        <Text style={styles.text}>
+          Platform: {Platform.OS} · Published school library items appear when your school assigns them.
         </Text>
         <View style={styles.chips}>
-          {["level", "category", "unit", "audio", "duration"].map((c) => (
+          {["Homework tab", "Quran tab", "Word sync", "Submit in app"].map((c) => (
             <Chip key={c}>{c}</Chip>
           ))}
         </View>
-        <View style={styles.actions}>
-          <Button label="Open homework" onPress={() => void open("/study/homework")} />
-          <Button label="School library (web)" onPress={() => void open("/dashboard/ilLibrary")} />
-        </View>
         <Text style={styles.muted}>
-          Illustration/audio validation on device: open a published lesson preview and confirm images use
-          object-fit contain and speaker buttons only when approved audio exists.
+          Tip: use Homework for class + interactive tasks, and Quran for school assignments and personal
+          memorisation sessions.
         </Text>
       </Card>
-      <Pressable onPress={() => void open("/study/creation/arabic-library")}>
-        <Text style={styles.link}>Studio Arabic library (allowlisted accounts)</Text>
-      </Pressable>
-    </ScrollView>
+    </View>
   );
 }
 
@@ -61,7 +45,5 @@ function makeStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     text: { color: colors.muted, fontSize: 14, lineHeight: 20 },
     muted: { color: colors.muted, fontSize: 12, lineHeight: 18, marginTop: 8 },
     chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-    actions: { gap: 8, marginTop: 8 },
-    link: { color: colors.brand, fontSize: 14, textAlign: "center", marginTop: 8 },
   });
 }

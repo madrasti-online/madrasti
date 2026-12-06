@@ -2,7 +2,6 @@ import { Link, Redirect, router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useState } from "react";
 import {
-  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -13,6 +12,7 @@ import {
 
 import { userMessageFromError } from "../../src/api/client";
 import { useAuth } from "../../src/auth/AuthContext";
+import { BrandWordmark } from "../../src/components/BrandWordmark";
 import { SocialAuthButtons } from "../../src/components/SocialAuthButtons";
 import { Button, Field } from "../../src/components/ui";
 import { LinearGradient } from "../../src/components/LinearGradient";
@@ -67,12 +67,7 @@ export default function LoginScreen() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <LinearGradient colors={[colors.brandDeep, colors.brand]} style={styles.hero}>
-          <Image
-            source={require("../../assets/madrasti-logo-white.png")}
-            style={styles.logo}
-            resizeMode="contain"
-            accessibilityLabel="Madrasti"
-          />
+          <BrandWordmark light align="center" />
           <Text style={styles.h1}>{t("auth.welcome_back")}</Text>
           <Text style={styles.sub}>{t("auth.welcome_sub")}</Text>
         </LinearGradient>
@@ -110,7 +105,6 @@ const styles = StyleSheet.create({
     paddingBottom: 36,
     alignItems: "center",
   },
-  logo: { width: 180, height: 72 },
   h1: {
     marginTop: 22,
     fontFamily: "BricolageGrotesque_700Bold",

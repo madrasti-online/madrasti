@@ -7,15 +7,24 @@ from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.deps import get_current_user
 from app.db.session import get_db
 from app.models import User
 from app.models.study import StudyAudioClip, StudyAttempt
-from app.modules.study.access import require_study_access, require_study_admin
+from app.modules.study.access import (
+    assert_can_play_lesson,
+    require_study_access,
+    require_study_admin,
+    user_on_study_allowlist,
+)
+from app.modules.study.student_recordings import absolute_path as student_recording_path
+from app.modules.study.student_recordings import save_student_recording
 from app.modules.study import providers as provider_clients
 from app.modules.study.audio_lab import (
     APPROVAL_CATEGORIES,
@@ -110,22 +119,41 @@ def register_audio_routes(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(require_study_admin),
     ) -> dict:
-        if not settings.study_deepinfra_tts_enabled:
+        provider = (getattr(settings, "study_tts_provider", None) or "deepinfra").strip().lower()
+        eleven_on = bool(settings.study_elevenlabs_tts_enabled and settings.study_elevenlabs_api_key)
+        deep_on = bool(settings.study_deepinfra_tts_enabled and settings.study_deepinfra_api_key)
+        if provider == "elevenlabs" and not eleven_on:
+            provider = "deepinfra" if deep_on else "elevenlabs"
+        if provider == "deepinfra" and not deep_on and eleven_on:
+            provider = "elevenlabs"
+        if provider == "elevenlabs" and not eleven_on:
+            raise HTTPException(400, "ElevenLabs TTS معطّل — فعّله واختر صوتًا من إعدادات الذكاء الاصطناعي")
+        if provider == "deepinfra" and not deep_on:
             raise HTTPException(400, "DeepInfra TTS معطّل — فعّله من إعدادات الذكاء الاصطناعي")
         if not settings.study_paid_generation_enabled and not body.force_new:
             # Still allow generate when admin explicitly confirms and TTS enabled —
             # but require confirm_spend to avoid silent spend
             pass
+        # Keep تشكيل: send vocalised Arabic as-is to TTS (do not strip diacritics).
         tts = (body.tts_input or body.text_vocalised).strip()
         if not body.confirm_spend:
-            est = provider_clients.estimate_deepinfra_tts_cost_usd(tts)
+            if provider == "elevenlabs":
+                est = provider_clients.estimate_elevenlabs_tts_cost_usd(
+                    tts, body.model or settings.study_elevenlabs_tts_model
+                )
+                model = body.model or settings.study_elevenlabs_tts_model
+            else:
+                est = provider_clients.estimate_deepinfra_tts_cost_usd(tts)
+                model = body.model or settings.study_deepinfra_tts_model
             return {
                 "needs_confirmation": True,
                 "estimate_usd": est,
                 "chars": len(tts),
                 "display_text": body.display_text or body.text_vocalised,
                 "tts_input": tts,
-                "model": body.model or settings.study_deepinfra_tts_model,
+                "model": model,
+                "provider": provider,
+                "keeps_tashkeel": True,
             }
         if not settings.study_paid_generation_enabled:
             raise HTTPException(400, "التوليد المدفوع متوقف — فعّل STUDY_PAID_GENERATION_ENABLED")
@@ -354,6 +382,75 @@ def register_audio_routes(router: APIRouter) -> None:
             "not_pronunciation_accuracy": True,
         }
 
+    @router.post("/reading/submit")
+    async def reading_submit(
+        file: UploadFile = File(...),
+        lesson_id: int = Form(...),
+        activity_id: int | None = Form(None),
+        lesson_version: int = Form(1),
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        """Student sends a read-and-record take to the teacher.
+
+        Stores the audio privately and records a pending teacher-review attempt.
+        No speech recognition and no comparison with the text happens here.
+        """
+        await assert_can_play_lesson(db, user, lesson_id)
+        rel, mime, size, original = await save_student_recording(
+            lesson_id=lesson_id, user_id=user.id, file=file
+        )
+        attempt = StudyAttempt(
+            lesson_id=lesson_id,
+            activity_id=activity_id,
+            user_id=user.id,
+            lesson_version=lesson_version,
+            score=None,
+            max_score=None,
+            passed=None,
+            result_json=json.dumps(
+                {
+                    "kind": "reading_recording_submitted",
+                    "recording_path": rel,
+                    "mime": mime,
+                    "byte_size": size,
+                    "original_filename": original,
+                    "teacher_review_status": "pending",
+                    "compared_with_text": False,
+                    "submitted_at": datetime.now(timezone.utc).isoformat(),
+                },
+                ensure_ascii=False,
+            ),
+        )
+        db.add(attempt)
+        await db.commit()
+        await db.refresh(attempt)
+        return {"ok": True, "attempt_id": attempt.id, "teacher_review_status": "pending"}
+
+    @router.get("/reading/submissions/{attempt_id}/audio")
+    async def reading_submission_audio(
+        attempt_id: int,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> FileResponse:
+        """Private audio of a submitted take — the student who sent it or an allowlisted study admin."""
+        row = await db.get(StudyAttempt, attempt_id)
+        if not row:
+            raise HTTPException(404, "التسجيل غير موجود")
+        if row.user_id != user.id and not user_on_study_allowlist(user):
+            raise HTTPException(403, "غير مسموح")
+        try:
+            payload = json.loads(row.result_json or "{}")
+        except Exception:
+            payload = {}
+        rel = payload.get("recording_path")
+        if payload.get("kind") != "reading_recording_submitted" or not rel:
+            raise HTTPException(404, "لا يوجد تسجيل لهذه المحاولة")
+        path = student_recording_path(str(rel))
+        if not path.is_file():
+            raise HTTPException(404, "ملف التسجيل غير موجود")
+        return FileResponse(path, media_type=str(payload.get("mime") or "audio/webm"))
+
     @router.get("/reading/attempts")
     async def list_reading_attempts(
         lesson_id: int = Query(...),
@@ -376,8 +473,15 @@ def register_audio_routes(router: APIRouter) -> None:
                 payload = json.loads(r.result_json or "{}")
             except Exception:
                 payload = {}
-            if payload.get("kind") not in ("reading_word_match",) and "comparison" not in payload:
+            if (
+                payload.get("kind") not in ("reading_word_match", "reading_recording_submitted")
+                and "comparison" not in payload
+            ):
                 continue
+            if payload.get("kind") == "reading_recording_submitted":
+                # Never expose the private storage path in listings.
+                payload = {k: v for k, v in payload.items() if k != "recording_path"}
+                payload["audio_endpoint"] = f"/reading/submissions/{r.id}/audio"
             items.append(
                 {
                     "id": r.id,

@@ -9,7 +9,9 @@ import {
   Sparkles,
   Trophy,
 } from "lucide-react";
+import { KidsStudyShell, resolveLearnerBand } from "@/components/kids/KidsStudyShell";
 import { Button } from "@/components/ui/button";
+import { kidsThemeFor } from "@/lib/kids-themes";
 import { getAccessToken } from "@/lib/api-auth";
 
 const API_BASE =
@@ -120,18 +122,27 @@ export function SelfStudyStudentHome() {
   const ssContexts = contexts.filter((c) => c.kind === "self_study");
   const today = todayQ.data;
   const primary = today?.primary;
+  const band = resolveLearnerBand(learner as Record<string, unknown> | null | undefined);
+  const kids = kidsThemeFor(band);
+  const cardStyle =
+    band === "adult"
+      ? undefined
+      : {
+          borderColor: kids.cardBorder,
+          background: "rgba(255,255,255,0.92)",
+          borderRadius: band === "4-6" ? 22 : band === "13-16" ? 16 : 20,
+        };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 p-6" dir="rtl">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-bold">لوحة التعلم الذاتي</h1>
-        <p className="text-sm text-muted-foreground">
-          محتوى المدرسة والاشتراك الشخصي منفصلان. يمكنك التبديل بين السياقات عند توفرهما.
-        </p>
-      </header>
+    <KidsStudyShell
+      band={band}
+      title="لوحة التعلم الذاتي"
+      subtitle="محتوى المدرسة والاشتراك الشخصي منفصلان. يمكنك التبديل بين السياقات عند توفرهما."
+    >
+      <div className="space-y-8" dir="rtl">
 
       {(schoolContexts.length > 0 || ssContexts.length > 0) && (
-        <section className="rounded-lg border border-border p-4">
+        <section className="rounded-lg border border-border p-4" style={cardStyle}>
           <h2 className="mb-2 font-semibold">سياقات التعلم</h2>
           <ul className="space-y-1 text-sm">
             {schoolContexts.map((c) => (
@@ -147,7 +158,7 @@ export function SelfStudyStudentHome() {
       )}
 
       {!learner ? (
-        <section className="rounded-lg border border-dashed border-border p-6 text-center">
+        <section className="rounded-lg border border-dashed border-border p-6 text-center" style={cardStyle}>
           <p className="text-sm text-muted-foreground">لا يوجد ملف متعلم ذاتي بعد.</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Button asChild>
@@ -159,7 +170,7 @@ export function SelfStudyStudentHome() {
           </div>
         </section>
       ) : !ent?.has_active_subscription ? (
-        <section className="space-y-3 rounded-lg border border-border p-6">
+        <section className="space-y-3 rounded-lg border border-border p-6" style={cardStyle}>
           <div className="flex items-center gap-2 font-semibold">
             <CreditCard className="h-5 w-5" /> خطط الاشتراك
           </div>
@@ -172,7 +183,7 @@ export function SelfStudyStudentHome() {
         </section>
       ) : (
         <>
-          <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+          <section className="space-y-4 rounded-xl border border-border bg-card p-5" style={cardStyle}>
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-lg font-semibold">جلسة اليوم</h2>
               {today?.session_minutes ? (
@@ -213,7 +224,19 @@ export function SelfStudyStudentHome() {
                   </ol>
                 ) : null}
                 {primary.lesson_id ? (
-                  <Button asChild className="gap-2">
+                  <Button
+                    asChild
+                    className="gap-2"
+                    style={
+                      band === "adult"
+                        ? undefined
+                        : {
+                            background: kids.cta,
+                            color: kids.ctaInk,
+                            boxShadow: `0 5px 0 ${kids.ctaShadow}`,
+                          }
+                    }
+                  >
                     <a href={`/study/lesson/${primary.lesson_id}?from=self_study&ss_session=${primary.id}`}>
                       <span className="inline-flex items-center gap-2">
                         <Play className="h-4 w-4" />
@@ -245,7 +268,7 @@ export function SelfStudyStudentHome() {
           </section>
 
           {ent.quran_access ? (
-            <section className="space-y-2 rounded-xl border border-border p-5">
+            <section className="space-y-2 rounded-xl border border-border p-5" style={cardStyle}>
               <h2 className="text-lg font-semibold">قرآن — جلسة اليوم</h2>
               {dailyQ.data?.quran?.bound ? (
                 <div className="space-y-1 text-sm text-muted-foreground">
@@ -283,7 +306,8 @@ export function SelfStudyStudentHome() {
       <p className="text-xs text-muted-foreground">
         استوديو الإنشاء يبقى محميًا لصلاحيات الإدارة ولا يُمنح لمشتركي الدراسة الذاتية.
       </p>
-    </div>
+      </div>
+    </KidsStudyShell>
   );
 }
 
@@ -299,12 +323,17 @@ function DashCard({
   sub: string;
 }) {
   return (
-    <Link to={to} className="rounded-lg border border-border p-4 transition hover:border-primary">
-      <div className="flex items-center gap-2 font-semibold">
-        <Icon className="h-5 w-5 text-primary" />
+    <Link
+      to={to}
+      className="rounded-2xl border border-[var(--kids-card-border,#E4E0D6)] bg-white/90 p-4 transition hover:border-primary md:p-5"
+    >
+      <div className="flex items-center gap-2 font-semibold" style={{ color: "var(--kids-ink, inherit)" }}>
+        <Icon className="h-5 w-5" style={{ color: "var(--kids-hero1, var(--primary))" }} />
         {title}
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">{sub}</p>
+      <p className="mt-1 text-sm" style={{ color: "var(--kids-muted, var(--muted-foreground))" }}>
+        {sub}
+      </p>
     </Link>
   );
 }

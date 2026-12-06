@@ -17,6 +17,48 @@ const ar: Record<string, string> = {
   "Live classes": "الحصص المباشرة",
   "Account": "الحساب",
   "More": "المزيد",
+  // Menu labels added for design-ready pass
+  "AI Learning Coach": "مدرب التعلم الذكي",
+  "API & integrations": "الواجهات والتكاملات",
+  "Activity log": "سجل النشاط",
+  "Approvals": "الموافقات",
+  "Assessment Rules & Results": "قواعد التقييم والنتائج",
+  "Currency ledger": "سجل العملات",
+  "Customers": "العملاء",
+  "Email templates": "قوالب البريد",
+  "Family Discounts": "خصومات العائلة",
+  "Finance": "المالية",
+  "Frappe integration": "تكامل Frappe",
+  "Free Content": "المحتوى المجاني",
+  "Free Quran by country": "القرآن المجاني حسب البلد",
+  "Growth": "النمو",
+  "HR & Finance management": "إدارة الموارد البشرية والمالية",
+  "Learner Questionnaires": "استبيانات المتعلمين",
+  "Learners": "المتعلمون",
+  "Learning Paths": "المسارات التعليمية",
+  "Learning Studio": "استوديو التعلم",
+  "Moderation": "الإشراف",
+  "Module administration": "إدارة الوحدات",
+  "Orders": "الطلبات",
+  "Placement Test Bank": "بنك اختبارات تحديد المستوى",
+  "Plans & Pricing": "الخطط والأسعار",
+  "Platform settings": "إعدادات المنصة",
+  "Products": "المنتجات",
+  "Quran Memorisation": "حفظ القرآن",
+  "Reports & Analytics": "التقارير والتحليلات",
+  "Risk & trust": "المخاطر والثقة",
+  "SEO & indexing": "تحسين محركات البحث والفهرسة",
+  "Scheduling & Reviews": "الجدولة والمراجعات",
+  "School invites": "دعوات المدارس",
+  "Skills Map": "خريطة المهارات",
+  "Student payments": "مدفوعات الطلاب",
+  "Subscriptions": "الاشتراكات",
+  "System": "النظام",
+  "Teaching catalog": "كتالوج التدريس",
+  "Tutor cashouts": "سحوبات المعلمين",
+  "Tutor verification": "توثيق المعلمين",
+  "Tutor work": "أعمال المعلم الخاص",
+  "Users": "المستخدمون",
   "Student home": "الرئيسية",
   "Your learning home.": "بيتك التعليمي.",
   "Refresh": "تحديث",
@@ -426,10 +468,16 @@ export const STORAGE_KEY = "madrasti-lang";
 let uiLang: Lang = "en";
 
 /** Inline bilingual copy: ui(arabic, english). Components that use it should read useLang() so they re-render. */
-export const ui = (arabic: string, english: string): string => (uiLang === "ar" ? arabic : english);
+/** Lesson player forces Arabic regardless of the site language (set on mount, cleared on unmount). */
+let uiLangOverride: Lang | null = null;
+export const setUiLangOverride = (l: Lang | null) => {
+  uiLangOverride = l;
+};
+
+export const ui = (arabic: string, english: string): string => ((uiLangOverride ?? uiLang) === "ar" ? arabic : english);
 
 /** Same as ui() with English first, for English-authored screens: tx(english, arabic). */
-export const tx = (english: string, arabic: string): string => (uiLang === "ar" ? arabic : english);
+export const tx = (english: string, arabic: string): string => ((uiLangOverride ?? uiLang) === "ar" ? arabic : english);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");

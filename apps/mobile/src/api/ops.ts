@@ -1,4 +1,5 @@
-import { api } from "./client";
+import { ApiError, api, getApiAuthToken } from "./client";
+import { getApiBaseUrl } from "./config";
 
 export type ParentBooking = {
   id: number;
@@ -141,24 +142,60 @@ export const opsApi = {
       method: "DELETE",
     }),
   accountUploadAvatar: async (uri: string, name: string, mimeType?: string) => {
-    const { prepareUploadFile, appendUploadFile } = await import("./upload");
+    const { prepareUploadFile, uploadMultipartNative } = await import("./upload");
     const file = await prepareUploadFile(uri, name, mimeType || "image/jpeg");
-    const form = new FormData();
-    appendUploadFile(form, "file", file);
-    return api<{ ok: boolean; avatar_url: string; photo_url?: string }>("/modules/ops/account/avatar", {
-      method: "POST",
-      body: form,
-    });
+    const token = await getApiAuthToken();
+    const headers: Record<string, string> = {};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const url = `${getApiBaseUrl()}/modules/ops/account/avatar`;
+    let result: { status: number; body: string };
+    try {
+      result = await uploadMultipartNative(url, file, headers);
+    } catch {
+      throw new ApiError(0, "Could not read this photo after crop. Try another image.");
+    }
+    let data: { ok?: boolean; avatar_url?: string; photo_url?: string; detail?: string } = {};
+    try {
+      data = result.body ? JSON.parse(result.body) : {};
+    } catch {
+      data = { detail: result.body || "Request failed" };
+    }
+    if (result.status < 200 || result.status >= 300) {
+      throw new ApiError(result.status, String(data.detail || "Could not upload this file. Try another photo or document."));
+    }
+    return {
+      ok: true as const,
+      avatar_url: String(data.avatar_url || ""),
+      photo_url: data.photo_url,
+    };
   },
   tutorUploadPhoto: async (uri: string, name: string, mimeType?: string) => {
-    const { prepareUploadFile, appendUploadFile } = await import("./upload");
+    const { prepareUploadFile, uploadMultipartNative } = await import("./upload");
     const file = await prepareUploadFile(uri, name, mimeType || "image/jpeg");
-    const form = new FormData();
-    appendUploadFile(form, "file", file);
-    return api<{ ok: boolean; url: string; photo_url?: string | null }>("/modules/ops/tutor/media?kind=photo", {
-      method: "POST",
-      body: form,
-    });
+    const token = await getApiAuthToken();
+    const headers: Record<string, string> = {};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const url = `${getApiBaseUrl()}/modules/ops/tutor/media?kind=photo`;
+    let result: { status: number; body: string };
+    try {
+      result = await uploadMultipartNative(url, file, headers);
+    } catch {
+      throw new ApiError(0, "Could not read this photo after crop. Try another image.");
+    }
+    let data: { ok?: boolean; url?: string; photo_url?: string | null; detail?: string } = {};
+    try {
+      data = result.body ? JSON.parse(result.body) : {};
+    } catch {
+      data = { detail: result.body || "Request failed" };
+    }
+    if (result.status < 200 || result.status >= 300) {
+      throw new ApiError(result.status, String(data.detail || "Could not upload this file. Try another photo or document."));
+    }
+    return {
+      ok: true as const,
+      url: String(data.url || data.photo_url || ""),
+      photo_url: data.photo_url ?? null,
+    };
   },
   tutorProfile: () => api<TutorProfile>("/modules/ops/tutor/profile"),
   tutorProfilePatch: (body: Record<string, unknown>) =>

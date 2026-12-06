@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Check, X, Sparkles, Volume2 } from "lucide-react";
+import { Check, X, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { mediaUrl } from "@/lib/api";
 import { FeedbackBanner, KidGameCard, useAutoClearFeedback, useKidSound } from "./KidGameChrome";
+import { KidSpeakButton } from "./KidSpeakButton";
 import { saveGameAttempt } from "./game-utils";
 
 import { ui } from "@/lib/i18n";
@@ -44,10 +44,10 @@ export function TrueFalseGame({
     setPicked(val);
     const ok = val === q.correct;
     const nextScore = score + (ok ? 1 : 0);
+    setScore(nextScore);
     if (ok) {
       sound.playCorrect();
       setFeedback("correct");
-      setScore(nextScore);
     } else {
       sound.playWrong();
       setFeedback("wrong");
@@ -56,7 +56,7 @@ export function TrueFalseGame({
       const next = index + 1;
       if (next >= questions.length) {
         setDone(true);
-        sound.playWin();
+        if (ok || nextScore > 0) sound.playWin();
         try {
           await saveGameAttempt({
             lessonId,
@@ -65,9 +65,13 @@ export function TrueFalseGame({
             score: nextScore,
             maxScore: questions.length,
             source: "kid-true-false",
-            result: { total: questions.length },
+            result: { total: questions.length, last_correct: ok },
           });
-          toast.success(`${ui("تم حفظ النتيجة", "Score saved")} ${nextScore}/${questions.length}`);
+          toast.message(
+            nextScore >= questions.length
+              ? `${ui("تم حفظ النتيجة", "Score saved")} ${nextScore}/${questions.length}`
+              : `${ui("سُجّل في التقرير", "Recorded in your report")} ${nextScore}/${questions.length} — ${ui("يمكنك المتابعة", "you can continue")}`,
+          );
         } catch (e) {
           toast.error(e instanceof Error ? e.message : String(e));
         }
@@ -78,27 +82,12 @@ export function TrueFalseGame({
     }, 900);
   };
 
-  const playInstruction = () => {
-    const url = mediaUrl(instructionAudioUrl || "") || instructionAudioUrl;
-    if (!url) {
-      toast.message(ui("لا يوجد صوت تعليمات بعد", "No instruction audio yet"));
-      return;
-    }
-    void new Audio(url).play().catch(() => toast.error(ui("تعذّر تشغيل التعليمات", "Could not play the instructions")));
-  };
-
   return (
     <KidGameCard title={title || ui("صح أم خطأ", "True or false")} eyebrow={ui("لعبة تفاعلية", "Interactive game")} icon={<Sparkles />}>
-      {instructionText || instructionAudioUrl ? (
-        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-          {instructionText ? <p className="m-0 flex-1">{instructionText}</p> : null}
-          {instructionAudioUrl ? (
-            <button type="button" className="kid-btn" onClick={playInstruction}>
-              <Volume2 size={16} /> {ui("استمع للتعليمات", "Listen to the instructions")}
-            </button>
-          ) : null}
-        </div>
+      {instructionAudioUrl ? (
+        <KidSpeakButton audioUrl={instructionAudioUrl} label={ui("استمع للتعليمات", "Listen to the instructions")} size="md" />
       ) : null}
+      {instructionText ? <p className="kid-select-hint">{instructionText}</p> : null}
       <div className="kid-progress">
         <span>
           {ui("سؤال", "Question")} {Math.min(index + 1, questions.length)} / {questions.length}

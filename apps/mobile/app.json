@@ -1,13 +1,17 @@
 {
   "expo": {
-    "name": "Madrasti",
+    "name": "مدرستي Madrasti",
     "slug": "madrasti-mobile",
-    "version": "1.0.8",
+    "version": "1.0.15",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "madrasti",
     "userInterfaceStyle": "light",
     "newArchEnabled": false,
+    "locales": {
+      "ar": "./locales/ar.json",
+      "en": "./locales/en.json"
+    },
     "splash": {
       "image": "./assets/splash/logo-lockup-boot.png",
       "resizeMode": "contain",
@@ -19,6 +23,15 @@
       "expo-font",
       "expo-localization",
       "expo-status-bar",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow Madrasti to use your microphone for live classes and Quran recitation recordings.",
+          "recordAudioAndroid": true,
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
+      ],
       [
         "expo-notifications",
         {
@@ -88,7 +101,7 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "Allow Madrasti to use your camera for live classes.",
-        "NSMicrophoneUsageDescription": "Allow Madrasti to use your microphone for live classes.",
+        "NSMicrophoneUsageDescription": "Allow Madrasti to use your microphone for live classes and Quran recitation recordings.",
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true,
           "NSAllowsLocalNetworking": true
@@ -104,7 +117,7 @@
       },
       "package": "online.madrasti.app",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 9,
+      "versionCode": 16,
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.CAMERA",

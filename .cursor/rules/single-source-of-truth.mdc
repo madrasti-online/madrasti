@@ -1,0 +1,29 @@
+---
+description: One copy of the code — GitHub branch is the source of truth; server and Lovable must always match it
+alwaysApply: true
+---
+
+# One copy of the code (GitHub ⇄ server ⇄ Lovable)
+
+**Approved branch:** `feat/arabic-library-run-01` on GitHub (`origin`). It is the only source of truth.
+`main` is fast-forwarded to it so Lovable (which follows `main`) builds the same code.
+
+## Always
+
+- Every code change is committed and pushed to the approved branch **before or together with** deploying it.
+- Deploy the live server (`voxbulk.com:/www/madrasti`, not a git repo) **from that commit** — never from an uncommitted working tree.
+- Before deploying, check the server for files changed since the last deploy (`find apps -newer <marker>`); if any exist, bring them into git first instead of overwriting them.
+- After any hot-fix made directly on the server, copy the same change into the repo, commit and push it in the same session.
+- Keep `main` = approved branch (fast-forward only) so Lovable stays in sync; never force-push or rewrite pushed history.
+- New features go to the same approved branch — do not open parallel long-lived branches unless the user asks.
+
+## Never
+
+- Never leave a change only on the server, only on this PC, or only in Lovable.
+- Never copy an older file over a newer one on the server (compare first; a stale copy silently deletes features).
+- Never keep source the app needs (imports, test helpers) as untracked files.
+- Never deploy one-off `_*.py` / `_*.sh` helper scripts or `.bak*` copies as part of the app.
+
+## Keep this rule current
+
+If the approved branch, server path, or Lovable branch changes, update this file in the same commit.

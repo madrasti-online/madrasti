@@ -1,0 +1,36 @@
+{
+  "delivery": "letters-part-02",
+  "source_file": "Madrasti-Letters-Part-02 (1).json",
+  "orthography_fix_applied": "MAD-AR-0565-Q05.options[o1]: حَوْتٌ -> حُوتٌ",
+  "lesson_count": 20,
+  "question_count": 100,
+  "recording_count": 40,
+  "original_batches": {
+    "10": 2,
+    "11": 6,
+    "12": 6,
+    "13": 6
+  },
+  "ids": [
+    "MAD-AR-0488",
+    "MAD-AR-0497",
+    "MAD-AR-0506",
+    "MAD-AR-0515",
+    "MAD-AR-0524",
+    "MAD-AR-0533",
+    "MAD-AR-0541",
+    "MAD-AR-0549",
+    "MAD-AR-0557",
+    "MAD-AR-0565",
+    "MAD-AR-0573",
+    "MAD-AR-0581",
+    "MAD-AR-0589",
+    "MAD-AR-0597",
+    "MAD-AR-0605",
+    "MAD-AR-0612",
+    "MAD-AR-0618",
+    "MAD-AR-0624",
+    "MAD-AR-0630",
+    "MAD-AR-0636"
+  ]
+}

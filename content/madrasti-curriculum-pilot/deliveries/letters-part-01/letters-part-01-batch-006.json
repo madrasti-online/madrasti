@@ -1,0 +1,1102 @@
+{
+  "schema_version": "1.0-draft",
+  "batch": 6,
+  "status": "content_draft_for_review",
+  "activities": [
+    {
+      "id": "MAD-AR-0272",
+      "batch": 6,
+      "category_id": "letters",
+      "level_id": "L1",
+      "unit_ar": "الحروف المفردة",
+      "title_ar": "العين: التدريب على الكتابة والموضع",
+      "objectives_ar": [
+        "يرسم حرف العين (ع) ويحدده في مواضع مناسبة للكلمة، مع سماع نموذج اسمه وصوته حين ينطبق ذلك."
+      ],
+      "template_hints": [
+        "multiple_choice",
+        "tracing"
+      ],
+      "audio_required": false,
+      "recording_plan": "standalone_letter_name_and_approved_phonetic_examples",
+      "difficulty": "easy",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 14,
+          "section": "القراءة والحروف",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 7,
+          "section": "تمييز الحروف",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 8,
+          "section": "الخط والنسخ",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 4,
+      "age_max": 6,
+      "age_is_advisory": true,
+      "skill_id": "SK-LETTERS-044efbbcbd93",
+      "theme_tags_ar": [
+        "الحروف المفردة"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 8,
+      "keywords_ar": [
+        "الحروف المفردة"
+      ],
+      "explanation_ar": "هَذَا حَرْفٌ: ع. اسْمُهُ عَيْنٌ. لَا نُقْطَةَ عَلَى حَرْفِ الْعَيْنِ. أَمْثِلَةٌ عَلَى مَوْضِعِهِ: أَوَّلُ الْكَلِمَةِ «عَيْنٌ»، وَوَسَطُ الْكَلِمَةِ «مَلْعَبٌ»، وَآخِرُ الْكَلِمَةِ «شَمْعٌ». مِنْ أَشْكَالِهِ فِي الْكِتَابَةِ: عـ، ـعـ، ـع.",
+      "passage_ar": null,
+      "instruction_ar": "تَأَمَّلْ حَرْفَ الْعَيْنِ، ثُمَّ اخْتَرِ الْإِجَابَةَ الصَّحِيحَةَ وَتَدَرَّبْ عَلَى كِتَابَتِهِ.",
+      "questions": [
+        {
+          "id": "MAD-AR-0272-Q01",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ حَرْفٍ اسْمُهُ عَيْنٌ؟",
+          "feedback": "حَرْفُ الْعَيْنِ هُوَ «ع».",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "غ"
+            },
+            {
+              "id": "o2",
+              "text": "ح"
+            },
+            {
+              "id": "o3",
+              "text": "ع"
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "id": "MAD-AR-0272-Q02",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ فِيهَا حَرْفُ الْعَيْنِ فِي أَوَّلِ الْكَلِمَةِ؟",
+          "feedback": "حَرْفُ الْعَيْنِ فِي أَوَّلِ «عَيْنٌ».",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "شَمْعٌ"
+            },
+            {
+              "id": "o2",
+              "text": "عَيْنٌ"
+            },
+            {
+              "id": "o3",
+              "text": "مَلْعَبٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "id": "MAD-AR-0272-Q03",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ فِيهَا حَرْفُ الْعَيْنِ فِي وَسَطِ الْكَلِمَةِ؟",
+          "feedback": "حَرْفُ الْعَيْنِ فِي وَسَطِ «مَلْعَبٌ».",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "مَلْعَبٌ"
+            },
+            {
+              "id": "o2",
+              "text": "شَمْعٌ"
+            },
+            {
+              "id": "o3",
+              "text": "عَيْنٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "id": "MAD-AR-0272-Q04",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ فِيهَا حَرْفُ الْعَيْنِ فِي آخِرِ الْكَلِمَةِ؟",
+          "feedback": "حَرْفُ الْعَيْنِ فِي آخِرِ «شَمْعٌ».",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "عَيْنٌ"
+            },
+            {
+              "id": "o2",
+              "text": "مَلْعَبٌ"
+            },
+            {
+              "id": "o3",
+              "text": "شَمْعٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "kind": "tracing",
+          "prompt": "تَتَبَّعْ حَرْفَ الْعَيْنِ، ثُمَّ اكْتُبْهُ.",
+          "model_answer": "ع",
+          "letter": "ع",
+          "rubric": [
+            {
+              "criterion": "شَكْلُ الْحَرْفِ.",
+              "points": 1
+            },
+            {
+              "criterion": "وُضُوحُ الرَّسْمِ دُونَ إِضَافَةِ نُقَطٍ.",
+              "points": 1
+            }
+          ],
+          "rubric_max_points": 2,
+          "model_answer_policy": "illustrative_not_exclusive",
+          "feedback": "يُرَاجِعُ الْمُعَلِّمُ شَكْلَ الْحَرْفِ وَوُضُوحَهُ.",
+          "id": "MAD-AR-0272-Q05",
+          "grading": "teacher_review"
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0272-AU01",
+          "text": "تَأَمَّلْ حَرْفَ الْعَيْنِ، ثُمَّ اخْتَرِ الْإِجَابَةَ الصَّحِيحَةَ وَتَدَرَّبْ عَلَى كِتَابَتِهِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "d4c2c49b6789ee648f8d68e4cff24a96fcf97787aa66014ed7ddfd58fa7d2dae",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0272-AU02",
+          "text": "هَذَا حَرْفٌ: ع. اسْمُهُ عَيْنٌ. لَا نُقْطَةَ عَلَى حَرْفِ الْعَيْنِ. أَمْثِلَةٌ عَلَى مَوْضِعِهِ: أَوَّلُ الْكَلِمَةِ «عَيْنٌ»، وَوَسَطُ الْكَلِمَةِ «مَلْعَبٌ»، وَآخِرُ الْكَلِمَةِ «شَمْعٌ». مِنْ أَشْكَالِهِ فِي الْكِتَابَةِ: عـ، ـعـ، ـع.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "f04fe071b1232bd0c221ab43a6bfc43b42afefaeaba0c08092ba83df26f3f153",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0272-AU03",
+          "text": "عَيْنٌ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "d95d9accf7898400a02a2e62aa99f2e3b69634481877acd32600d18164f3bff0",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "عَيْنٌ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0272-AU04",
+          "text": "عَ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "470dbb77d4df236c919778f8504a1454201a98b011701d69f25f9c5818d33893",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "عَ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0272-AU05",
+          "text": "عُ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "76bad5b506e75cfe142310b1f234264028e4ea577c96682bc34c6a634c5f1197",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "عُ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0272-AU06",
+          "text": "عِ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "36a1e7188648b6318e18597d7db771e967cea5e57fe91e0764963446c9cff4fb",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "عِ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0272-AU07",
+          "text": "عَيْنٌ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "d95d9accf7898400a02a2e62aa99f2e3b69634481877acd32600d18164f3bff0",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "عَيْنٌ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0272-AU08",
+          "text": "مَلْعَبٌ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "fc9fa93e37779f56bcaf32a7fa9710c60caf446abe1ab378cf1c755ad89b6cd9",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "مَلْعَبٌ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0272-AU09",
+          "text": "شَمْعٌ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "b744fdafa9b2a206aab78d75ce18e013c8679096302eb70cbc1c5e0e98e53c86",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "شَمْعٌ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "teacher_or_mixed",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0272-Q01.prompt",
+          "questions.MAD-AR-0272-Q02.prompt",
+          "questions.MAD-AR-0272-Q03.prompt",
+          "questions.MAD-AR-0272-Q04.prompt",
+          "questions.MAD-AR-0272-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0285",
+      "batch": 6,
+      "category_id": "letters",
+      "level_id": "L1",
+      "unit_ar": "الحروف المفردة",
+      "title_ar": "الغين: التدريب على الكتابة والموضع",
+      "objectives_ar": [
+        "يرسم حرف الغين (غ) ويحدده في مواضع مناسبة للكلمة، مع سماع نموذج اسمه وصوته حين ينطبق ذلك."
+      ],
+      "template_hints": [
+        "multiple_choice",
+        "tracing"
+      ],
+      "audio_required": false,
+      "recording_plan": "standalone_letter_name_and_approved_phonetic_examples",
+      "difficulty": "easy",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 14,
+          "section": "القراءة والحروف",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 7,
+          "section": "تمييز الحروف",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 8,
+          "section": "الخط والنسخ",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 4,
+      "age_max": 6,
+      "age_is_advisory": true,
+      "skill_id": "SK-LETTERS-044efbbcbd93",
+      "theme_tags_ar": [
+        "الحروف المفردة"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 8,
+      "keywords_ar": [
+        "الحروف المفردة"
+      ],
+      "explanation_ar": "هَذَا حَرْفٌ: غ. اسْمُهُ غَيْنٌ. لِحَرْفِ الْغَيْنِ نُقْطَةٌ وَاحِدَةٌ فَوْقَهُ. أَمْثِلَةٌ عَلَى مَوْضِعِهِ: أَوَّلُ الْكَلِمَةِ «غَيْمٌ»، وَوَسَطُ الْكَلِمَةِ «صَغِيرٌ»، وَآخِرُ الْكَلِمَةِ «صَمْغٌ». مِنْ أَشْكَالِهِ فِي الْكِتَابَةِ: غـ، ـغـ، ـغ.",
+      "passage_ar": null,
+      "instruction_ar": "تَأَمَّلْ حَرْفَ الْغَيْنِ، ثُمَّ اخْتَرِ الْإِجَابَةَ الصَّحِيحَةَ وَتَدَرَّبْ عَلَى كِتَابَتِهِ.",
+      "questions": [
+        {
+          "id": "MAD-AR-0285-Q01",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ حَرْفٍ اسْمُهُ غَيْنٌ؟",
+          "feedback": "حَرْفُ الْغَيْنِ هُوَ «غ».",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "خ"
+            },
+            {
+              "id": "o2",
+              "text": "غ"
+            },
+            {
+              "id": "o3",
+              "text": "ع"
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "id": "MAD-AR-0285-Q02",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ فِيهَا حَرْفُ الْغَيْنِ فِي أَوَّلِ الْكَلِمَةِ؟",
+          "feedback": "حَرْفُ الْغَيْنِ فِي أَوَّلِ «غَيْمٌ».",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "غَيْمٌ"
+            },
+            {
+              "id": "o2",
+              "text": "صَغِيرٌ"
+            },
+            {
+              "id": "o3",
+              "text": "صَمْغٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "id": "MAD-AR-0285-Q03",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ فِيهَا حَرْفُ الْغَيْنِ فِي وَسَطِ الْكَلِمَةِ؟",
+          "feedback": "حَرْفُ الْغَيْنِ فِي وَسَطِ «صَغِيرٌ».",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "صَمْغٌ"
+            },
+            {
+              "id": "o2",
+              "text": "غَيْمٌ"
+            },
+            {
+              "id": "o3",
+              "text": "صَغِيرٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "id": "MAD-AR-0285-Q04",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ فِيهَا حَرْفُ الْغَيْنِ فِي آخِرِ الْكَلِمَةِ؟",
+          "feedback": "حَرْفُ الْغَيْنِ فِي آخِرِ «صَمْغٌ».",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "صَغِيرٌ"
+            },
+            {
+              "id": "o2",
+              "text": "صَمْغٌ"
+            },
+            {
+              "id": "o3",
+              "text": "غَيْمٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "kind": "tracing",
+          "prompt": "تَتَبَّعْ حَرْفَ الْغَيْنِ، ثُمَّ اكْتُبْهُ.",
+          "model_answer": "غ",
+          "letter": "غ",
+          "rubric": [
+            {
+              "criterion": "شَكْلُ الْحَرْفِ.",
+              "points": 1
+            },
+            {
+              "criterion": "مَوْضِعُ النُّقَطِ وَعَدَدُهَا.",
+              "points": 1
+            }
+          ],
+          "rubric_max_points": 2,
+          "model_answer_policy": "illustrative_not_exclusive",
+          "feedback": "يُرَاجِعُ الْمُعَلِّمُ شَكْلَ الْحَرْفِ وَوُضُوحَهُ.",
+          "id": "MAD-AR-0285-Q05",
+          "grading": "teacher_review"
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0285-AU01",
+          "text": "تَأَمَّلْ حَرْفَ الْغَيْنِ، ثُمَّ اخْتَرِ الْإِجَابَةَ الصَّحِيحَةَ وَتَدَرَّبْ عَلَى كِتَابَتِهِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "3a2563e87a8073bdb6851561dfe88bd371560281af36886be0df4839d2d75f96",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0285-AU02",
+          "text": "هَذَا حَرْفٌ: غ. اسْمُهُ غَيْنٌ. لِحَرْفِ الْغَيْنِ نُقْطَةٌ وَاحِدَةٌ فَوْقَهُ. أَمْثِلَةٌ عَلَى مَوْضِعِهِ: أَوَّلُ الْكَلِمَةِ «غَيْمٌ»، وَوَسَطُ الْكَلِمَةِ «صَغِيرٌ»، وَآخِرُ الْكَلِمَةِ «صَمْغٌ». مِنْ أَشْكَالِهِ فِي الْكِتَابَةِ: غـ، ـغـ، ـغ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "1312107ea62b8cebfec7e899c23b1f62304b26fd813eb67f53f2ee24a6d932c7",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0285-AU03",
+          "text": "غَيْنٌ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "fcdc608ba94cb5e73c2834db13d6dc86e182ab31ad30baa67efde55467b6775c",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "غَيْنٌ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0285-AU04",
+          "text": "غَ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "f6bfae64253ce9c0ee97dd0864ec366967f4cdd004545ac1170ce394ed359096",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "غَ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0285-AU05",
+          "text": "غُ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "b03e507decd76ff683b7876813a6993b9473ea5524f8d084639759cb86982df8",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "غُ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0285-AU06",
+          "text": "غِ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "3b8732d73847a0f9e4ff429e9afe01944138f5f63b1333736b3ee6be6829ddd7",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "غِ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0285-AU07",
+          "text": "غَيْمٌ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "7e80096ce53f325df0cba7cd5ecf4133c8cf01c594170d4f0dfc656514012350",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "غَيْمٌ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0285-AU08",
+          "text": "صَغِيرٌ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "28d540d594c9e25152a03a325ae889fa811d83277d0bb39b75ab5b343f2a58be",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "صَغِيرٌ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0285-AU09",
+          "text": "صَمْغٌ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "5fdeeb9831a9b80a8889b4d0af30288157d19aaf512b6d7d6d0a3bf56e88113a",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "صَمْغٌ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "teacher_or_mixed",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0285-Q01.prompt",
+          "questions.MAD-AR-0285-Q02.prompt",
+          "questions.MAD-AR-0285-Q03.prompt",
+          "questions.MAD-AR-0285-Q04.prompt",
+          "questions.MAD-AR-0285-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    },
+    {
+      "id": "MAD-AR-0296",
+      "batch": 6,
+      "category_id": "letters",
+      "level_id": "L1",
+      "unit_ar": "الحروف المفردة",
+      "title_ar": "الفاء: التدريب على الكتابة والموضع",
+      "objectives_ar": [
+        "يرسم حرف الفاء (ف) ويحدده في مواضع مناسبة للكلمة، مع سماع نموذج اسمه وصوته حين ينطبق ذلك."
+      ],
+      "template_hints": [
+        "multiple_choice",
+        "tracing"
+      ],
+      "audio_required": false,
+      "recording_plan": "standalone_letter_name_and_approved_phonetic_examples",
+      "difficulty": "easy",
+      "source_context": [
+        {
+          "source_id": "PS2019",
+          "pdf_page": 14,
+          "section": "القراءة والحروف",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 7,
+          "section": "تمييز الحروف",
+          "relationship": "domain_context_only"
+        },
+        {
+          "source_id": "LB2026",
+          "pdf_page": 8,
+          "section": "الخط والنسخ",
+          "relationship": "domain_context_only"
+        }
+      ],
+      "mapping_status": "pending_educator_exact_mapping",
+      "grade_mappings": [],
+      "age_min": 4,
+      "age_max": 6,
+      "age_is_advisory": true,
+      "skill_id": "SK-LETTERS-044efbbcbd93",
+      "theme_tags_ar": [
+        "الحروف المفردة"
+      ],
+      "learner_profile": "both_review_required",
+      "publication_allowed": false,
+      "revision": 1,
+      "origin": "original_madrasti_draft",
+      "prerequisite_skills_ar": [],
+      "content_type": "exercise",
+      "estimated_minutes": 8,
+      "keywords_ar": [
+        "الحروف المفردة"
+      ],
+      "explanation_ar": "هَذَا حَرْفٌ: ف. اسْمُهُ فَاءٌ. لِحَرْفِ الْفَاءِ نُقْطَةٌ وَاحِدَةٌ فَوْقَهُ. أَمْثِلَةٌ عَلَى مَوْضِعِهِ: أَوَّلُ الْكَلِمَةِ «فِيلٌ»، وَوَسَطُ الْكَلِمَةِ «مِفْتَاحٌ»، وَآخِرُ الْكَلِمَةِ «كَفٌّ». مِنْ أَشْكَالِهِ فِي الْكِتَابَةِ: فـ، ـفـ، ـف.",
+      "passage_ar": null,
+      "instruction_ar": "تَأَمَّلْ حَرْفَ الْفَاءِ، ثُمَّ اخْتَرِ الْإِجَابَةَ الصَّحِيحَةَ وَتَدَرَّبْ عَلَى كِتَابَتِهِ.",
+      "questions": [
+        {
+          "id": "MAD-AR-0296-Q01",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ حَرْفٍ اسْمُهُ فَاءٌ؟",
+          "feedback": "حَرْفُ الْفَاءِ هُوَ «ف».",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "ف"
+            },
+            {
+              "id": "o2",
+              "text": "ق"
+            },
+            {
+              "id": "o3",
+              "text": "ب"
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "id": "MAD-AR-0296-Q02",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ فِيهَا حَرْفُ الْفَاءِ فِي أَوَّلِ الْكَلِمَةِ؟",
+          "feedback": "حَرْفُ الْفَاءِ فِي أَوَّلِ «فِيلٌ».",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "مِفْتَاحٌ"
+            },
+            {
+              "id": "o2",
+              "text": "كَفٌّ"
+            },
+            {
+              "id": "o3",
+              "text": "فِيلٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o3"
+          ]
+        },
+        {
+          "id": "MAD-AR-0296-Q03",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ فِيهَا حَرْفُ الْفَاءِ فِي وَسَطِ الْكَلِمَةِ؟",
+          "feedback": "حَرْفُ الْفَاءِ فِي وَسَطِ «مِفْتَاحٌ».",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "فِيلٌ"
+            },
+            {
+              "id": "o2",
+              "text": "مِفْتَاحٌ"
+            },
+            {
+              "id": "o3",
+              "text": "كَفٌّ"
+            }
+          ],
+          "correct_option_ids": [
+            "o2"
+          ]
+        },
+        {
+          "id": "MAD-AR-0296-Q04",
+          "kind": "multiple_choice",
+          "prompt": "أَيُّ كَلِمَةٍ فِيهَا حَرْفُ الْفَاءِ فِي آخِرِ الْكَلِمَةِ؟",
+          "feedback": "حَرْفُ الْفَاءِ فِي آخِرِ «كَفٌّ».",
+          "grading": "automatic",
+          "options": [
+            {
+              "id": "o1",
+              "text": "كَفٌّ"
+            },
+            {
+              "id": "o2",
+              "text": "فِيلٌ"
+            },
+            {
+              "id": "o3",
+              "text": "مِفْتَاحٌ"
+            }
+          ],
+          "correct_option_ids": [
+            "o1"
+          ]
+        },
+        {
+          "kind": "tracing",
+          "prompt": "تَتَبَّعْ حَرْفَ الْفَاءِ، ثُمَّ اكْتُبْهُ.",
+          "model_answer": "ف",
+          "letter": "ف",
+          "rubric": [
+            {
+              "criterion": "شَكْلُ الْحَرْفِ.",
+              "points": 1
+            },
+            {
+              "criterion": "مَوْضِعُ النُّقَطِ وَعَدَدُهَا.",
+              "points": 1
+            }
+          ],
+          "rubric_max_points": 2,
+          "model_answer_policy": "illustrative_not_exclusive",
+          "feedback": "يُرَاجِعُ الْمُعَلِّمُ شَكْلَ الْحَرْفِ وَوُضُوحَهُ.",
+          "id": "MAD-AR-0296-Q05",
+          "grading": "teacher_review"
+        }
+      ],
+      "recording_jobs": [
+        {
+          "id": "MAD-AR-0296-AU01",
+          "text": "تَأَمَّلْ حَرْفَ الْفَاءِ، ثُمَّ اخْتَرِ الْإِجَابَةَ الصَّحِيحَةَ وَتَدَرَّبْ عَلَى كِتَابَتِهِ.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "instruction_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "99eaa3c9af39e46c56d2222b54e43acf35ac3d06a214815d2563ebd8d05f94b9",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0296-AU02",
+          "text": "هَذَا حَرْفٌ: ف. اسْمُهُ فَاءٌ. لِحَرْفِ الْفَاءِ نُقْطَةٌ وَاحِدَةٌ فَوْقَهُ. أَمْثِلَةٌ عَلَى مَوْضِعِهِ: أَوَّلُ الْكَلِمَةِ «فِيلٌ»، وَوَسَطُ الْكَلِمَةِ «مِفْتَاحٌ»، وَآخِرُ الْكَلِمَةِ «كَفٌّ». مِنْ أَشْكَالِهِ فِي الْكِتَابَةِ: فـ، ـفـ، ـف.",
+          "mode": "continuous",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "explanation_ar",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "e9aaae2f708a82d37b30c6c9f68832b25c5346bec80b4de6a07c21c5e1c980a3",
+          "publish_audio_button_only_if_approved": true
+        },
+        {
+          "id": "MAD-AR-0296-AU03",
+          "text": "فَاءٌ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "c1939e1087bc8056ef456496cc5adeb3ade9f7fc498d01e895d74a79ce148069",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "فَاءٌ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0296-AU04",
+          "text": "فَ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "139a6ba5cae19dcaffc392678350d410e237207ab08483ece8b922e304014008",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "فَ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0296-AU05",
+          "text": "فُ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "ea02a7a1f92ea9fa13b25b267290c6242316b0f097db3b6cc0839d750acef93f",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "فُ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0296-AU06",
+          "text": "فِ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "390d2843328ddca3ed36df0602a64bf87ffad00c8bab733d9d2969b0078acb00",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "فِ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0296-AU07",
+          "text": "فِيلٌ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "631bd896f52b36fbc8bfb59800dd0b5915b6d57d9070765190b200175b090f4d",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "فِيلٌ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0296-AU08",
+          "text": "مِفْتَاحٌ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "2edce30a3a89a6b20a15fa3244527816b880712c7e7a2b0a38b7513250bf8887",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "مِفْتَاحٌ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        },
+        {
+          "id": "MAD-AR-0296-AU09",
+          "text": "كَفٌّ",
+          "mode": "isolated",
+          "visibility": "optional_playback",
+          "recording_status": "not_recorded",
+          "alignment_status": "not_started",
+          "text_revision": 1,
+          "target_ref": "lexical_audio_card",
+          "script_status": "pending_human_vocalization_approval",
+          "source": "human_recorder_only",
+          "required_for_activity": false,
+          "must_review_before_recording": true,
+          "script_sha256": "41b48dd1e947c14f896d2fc41967691c91a0742c715b645122ef610abe5526a8",
+          "publish_audio_button_only_if_approved": true,
+          "card_label_ar": "كَفٌّ",
+          "recording_note_ar": "نطق مستقل وفق النص المحدد؛ تُراجع الحركات قبل التسجيل."
+        }
+      ],
+      "image_jobs": [],
+      "status": "draft_pending_pedagogical_review",
+      "source_mapping_note": "مرجع المجال لا يعني مطابقة هدف صف محدد؛ يحتاج المراجع التربوي إلى تحديد الهدف والصف والصفحة الفعلية أو اعتماد النشاط كإضافة Madrasti.",
+      "review_gates": {
+        "linguistic": "pending",
+        "pedagogical": "pending",
+        "source_mapping": "pending",
+        "media": "not_required_for_text_preview",
+        "publication": "blocked"
+      },
+      "curriculum_review_required_before_publication": true,
+      "grading": "teacher_or_mixed",
+      "recording_text_preparation": {
+        "status": "pending_vocalization_review",
+        "fields": [
+          "explanation_ar",
+          "questions.MAD-AR-0296-Q01.prompt",
+          "questions.MAD-AR-0296-Q02.prompt",
+          "questions.MAD-AR-0296-Q03.prompt",
+          "questions.MAD-AR-0296-Q04.prompt",
+          "questions.MAD-AR-0296-Q05.prompt"
+        ],
+        "rule": "create separate optional prompt/word tasks after human tashkeel approval; never expose answer readout before submission",
+        "note": "النصوص الصوتية الموجودة مسودات جاهزة للمراجعة البشرية؛ تُراجع الحركات والوقف قبل التسجيل. لا ينشر أي نص مخصص للاستماع ضمن بيانات الطالب قبل الإجابة."
+      },
+      "source_evidence": []
+    }
+  ]
+}

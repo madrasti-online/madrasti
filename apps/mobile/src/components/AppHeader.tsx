@@ -5,8 +5,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { TeacherKind } from "../api/auth";
 import { useAuth } from "../auth/AuthContext";
+import { useTabletLayout } from "../layout/useTabletLayout";
+import { BrandWordmark } from "./BrandWordmark";
 import { useI18n } from "../i18n";
+import { mediaUrl } from "../lib/mediaUrl";
 import { type AppRole } from "../theme/colors";
+import { useSurfaceBg } from "../theme/useSurfaceBg";
 import { useTheme } from "../theme/ThemeContext";
 
 const roleLabelKey: Record<AppRole, string> = {
@@ -29,23 +33,30 @@ export function AppHeader({
   const insets = useSafeAreaInsets();
   const { role, user } = useAuth();
   const { t } = useI18n();
-  const { colors, resolved } = useTheme();
+  const { colors } = useTheme();
+  const surfaceBg = useSurfaceBg();
+  const { isTablet, pagePad, contentMax } = useTabletLayout();
   const isPrivateTutor = role === "teacher" && teacherKind === "private";
-  const pillLabel = isPrivateTutor ? "Tutor" : t(roleLabelKey[role]);
+  // Avatar + role on one pill: Freelancer | Teacher | Student | Parent
+  const pillLabel = isPrivateTutor ? "Freelancer" : t(roleLabelKey[role]);
   const initial = (user?.full_name || pillLabel).trim().charAt(0).toUpperCase() || "?";
   const badgeLabel = unreadCount > 99 ? "99+" : String(unreadCount);
-  const avatarUri = user?.avatar_url
-    ? `${user.avatar_url}${user.avatar_url.includes("?") ? "&" : "?"}v=${encodeURIComponent(user.avatar_url)}`
-    : null;
-  const logoSource =
-    resolved === "dark"
-      ? require("../../assets/madrasti-logo-white.png")
-      : require("../../assets/madrasti-logo.png");
+  const avatarUri = mediaUrl(user?.avatar_url);
 
   return (
-    <View style={[styles.wrap, { paddingTop: Math.max(insets.top, 8), backgroundColor: colors.bg }]}>
+    <View
+      style={[
+        styles.wrap,
+        {
+          paddingTop: Math.max(insets.top, 8),
+          backgroundColor: surfaceBg,
+          paddingHorizontal: isTablet ? pagePad : 16,
+        },
+      ]}
+    >
+      <View style={[styles.inner, isTablet && { maxWidth: contentMax, alignSelf: "center", width: "100%" }]}>
       <View style={styles.brand}>
-        <Image source={logoSource} style={styles.logo} resizeMode="contain" />
+        <BrandWordmark compact={!isTablet} />
       </View>
       <Pressable
         onPress={onOpenProfile}
@@ -81,20 +92,21 @@ export function AppHeader({
           </View>
         ) : null}
       </Pressable>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: {
-    paddingHorizontal: 16,
     paddingBottom: 12,
+  },
+  inner: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
   },
   brand: { flex: 1, flexDirection: "row", alignItems: "center", minWidth: 0 },
-  logo: { height: 34, width: 72 },
   pill: {
     height: 40,
     borderRadius: 14,

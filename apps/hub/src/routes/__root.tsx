@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -122,6 +123,13 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Studio / lesson player: toasts on the right-bottom so they never cover top action buttons. */
+function AppToaster() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const inStudy = pathname.startsWith("/study");
+  return <Toaster position={inStudy ? "bottom-right" : "top-center"} richColors />;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
@@ -144,7 +152,7 @@ function RootComponent() {
         <SeoBootstrap />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
-        <Toaster position="top-center" richColors />
+        <AppToaster />
       </LanguageProvider>
     </QueryClientProvider>
   );

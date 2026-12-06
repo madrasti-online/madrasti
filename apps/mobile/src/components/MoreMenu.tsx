@@ -3,6 +3,7 @@ import {
   BookMarked,
   Bell,
   Calendar,
+  ChartColumn,
   FileText,
   LogOut,
   MessageCircle,
@@ -10,9 +11,9 @@ import {
   SlidersHorizontal,
   Users,
   Video,
-  BookOpen,
   Wallet,
   ChevronRight,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react-native";
 import React, { useState } from "react";
@@ -26,11 +27,10 @@ import type { TabId } from "./BottomNav";
 import { DocumentsPanel } from "./DocumentsPanel";
 import { FreelancerClassesPanel } from "./FreelancerClassesPanel";
 import { PreferencesPanel } from "./PreferencesPanel";
+import { RecordingsPanel } from "./RecordingsPanel";
 import { SelfStudyHomePanel } from "./SelfStudyHomePanel";
-import { StudyLibraryPanel } from "./StudyLibraryPanel";
 import { TutorCalendar } from "./TutorCalendar";
 import { Eyebrow, Title } from "./ui";
-import { Sparkles } from "lucide-react-native";
 
 type IconTone = "brand" | "amber" | "blue" | "rose";
 
@@ -39,7 +39,6 @@ type ScreenId =
   | "recordings"
   | "preferences"
   | "privacy"
-  | "study"
   | "self_study"
   | "profit"
   | "cashout"
@@ -60,7 +59,6 @@ const SHARED_ROWS: RowAction[] = [
   { kind: "notifications", labelKey: "account.notifications", hintKey: "more.hint.announcements", Icon: Bell },
   { kind: "screen", id: "preferences", labelKey: "more.preferences", hintKey: "more.hint.preferences", Icon: SlidersHorizontal },
   { kind: "screen", id: "calendar", labelKey: "nav.calendar", hintKey: "more.hint.calendar", Icon: Calendar },
-  { kind: "screen", id: "study", labelKey: "more.study", hintKey: "more.hint.study", Icon: BookOpen, tone: "amber" },
   { kind: "screen", id: "self_study", labelKey: "more.self_study", hintKey: "more.hint.self_study", Icon: Sparkles, tone: "brand" },
 ];
 
@@ -75,6 +73,11 @@ const QURAN_ROW: RowAction = {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   image: require("../../assets/quran-icon.jpg") as ImageSourcePropType,
 };
+
+const STUDENT_EXTRA: RowAction[] = [
+  { kind: "tab", id: "progress", labelKey: "nav.progress", hintKey: "more.hint.progress_student", Icon: ChartColumn, tone: "blue" },
+  { kind: "tab", id: "homework", labelKey: "nav.homework", hintKey: "more.hint.homework_student", Icon: FileText, tone: "amber" },
+];
 
 const TEACHER_EXTRA: RowAction[] = [
   { kind: "tab", id: "classes", labelKey: "more.assigned_students", hintKey: "more.hint.assigned_students", Icon: Users, tone: "amber" },
@@ -91,7 +94,6 @@ const TUTOR_EXTRA: RowAction[] = [
 
 const TAIL: RowAction[] = [
   { kind: "screen", id: "privacy", labelKey: "more.privacy", hintKey: "more.hint.privacy", Icon: Shield },
-  { kind: "logout", labelKey: "auth.logout", hintKey: "more.hint.privacy", Icon: LogOut, tone: "rose" },
 ];
 
 function useIconColors(tone: IconTone = "brand") {
@@ -174,6 +176,7 @@ export function MoreMenu({
   const isPrivate = role === "teacher" && teacherKind === "private";
   const rows = [
     ...(role === "student" || role === "parent" ? [QURAN_ROW] : []),
+    ...(role === "student" ? STUDENT_EXTRA : []),
     ...SHARED_ROWS,
     ...(role === "teacher" && !isPrivate ? TEACHER_EXTRA : []),
     ...(isPrivate ? TUTOR_EXTRA : []),
@@ -192,13 +195,6 @@ export function MoreMenu({
         {screen === "profit" || screen === "cashout" || screen === "bank" ? (
           <FreelancerClassesPanel mode={screen === "profit" ? "profit" : screen === "cashout" ? "cashout" : "bank"} />
         ) : null}
-        {screen === "study" ? (
-          <View>
-            <Eyebrow>{t("nav.more")}</Eyebrow>
-            <Title>{t("more.study")}</Title>
-            <StudyLibraryPanel />
-          </View>
-        ) : null}
         {screen === "self_study" ? (
           <View>
             <Eyebrow>{t("nav.more")}</Eyebrow>
@@ -206,28 +202,17 @@ export function MoreMenu({
             <SelfStudyHomePanel />
           </View>
         ) : null}
-        {screen === "recordings" ? (
-          <View>
-            <Eyebrow>{t("nav.more")}</Eyebrow>
-            <Title>{t("more.recordings")}</Title>
-            <View style={styles.emptyBox}>
-              <Text style={[styles.emptyTitle, { color: colors.ink }]}>{t("more.no_recordings")}</Text>
-              <Text style={[styles.emptyBody, { color: colors.muted }]}>{t("more.no_recordings_body")}</Text>
-            </View>
-          </View>
-        ) : null}
+        {screen === "recordings" ? <RecordingsPanel role={role} teacherKind={teacherKind} /> : null}
         {screen === "privacy" ? (
           <View>
             <Eyebrow>{t("nav.more")}</Eyebrow>
             <Title>{t("more.privacy")}</Title>
-            <MenuRow
-              label={t("auth.logout")}
-              hint={t("more.hint.privacy")}
-              Icon={LogOut}
-              tone="rose"
-              onPress={onLogout}
-              last
-            />
+            <Text style={[styles.emptyBody, { color: colors.muted, marginTop: 10 }]}>
+              {t("more.hint.privacy")}
+            </Text>
+            <Text style={[styles.emptyBody, { color: colors.muted, marginTop: 8 }]}>
+              {t("more.privacy_delete_hint")}
+            </Text>
           </View>
         ) : null}
       </View>
@@ -266,11 +251,13 @@ export function MoreMenu({
         })}
       </View>
       <Pressable
-        onPress={() => onTab("account")}
-        style={[styles.deleteBtn, { borderColor: colors.rose }]}
+        onPress={onLogout}
+        style={[styles.logoutBtn, { borderColor: colors.line, backgroundColor: colors.panel }]}
         accessibilityRole="button"
+        accessibilityLabel={t("auth.logout")}
       >
-        <Text style={[styles.deleteText, { color: colors.rose }]}>{t("more.delete")}</Text>
+        <LogOut size={18} color={colors.rose} strokeWidth={2} />
+        <Text style={[styles.logoutText, { color: colors.rose }]}>{t("auth.logout")}</Text>
       </Pressable>
     </View>
   );
@@ -303,12 +290,16 @@ const styles = StyleSheet.create({
   rowBody: { flex: 1, minWidth: 0 },
   rowTitle: { fontSize: 14, fontWeight: "700" },
   rowHint: { marginTop: 2, fontSize: 11, lineHeight: 16 },
-  deleteBtn: {
-    marginTop: 16,
+  logoutBtn: {
+    marginTop: 22,
     borderRadius: 16,
     borderWidth: 1,
     paddingVertical: 14,
+    paddingHorizontal: 16,
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
   },
-  deleteText: { fontWeight: "800" },
+  logoutText: { fontWeight: "800", fontSize: 15 },
 });

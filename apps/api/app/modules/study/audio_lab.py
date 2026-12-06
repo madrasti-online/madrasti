@@ -566,28 +566,70 @@ async def generate_lab_audio(
     pronunciation_context: str | None = None,
 ) -> dict[str, Any]:
     # Educational display/vocalised text stay intact; only tts_input is sent to the provider.
+    # IMPORTANT: keep diacritics (تشكيل) — never strip tashkeel before TTS.
     tts = (tts_input or text_vocalised or "").strip()
+    provider = (getattr(settings, "study_tts_provider", None) or "deepinfra").strip().lower()
+    if provider == "elevenlabs" and not settings.study_elevenlabs_tts_enabled:
+        provider = "deepinfra"
+    if provider == "deepinfra" and not settings.study_deepinfra_tts_enabled and settings.study_elevenlabs_tts_enabled:
+        provider = "elevenlabs"
+
+    active_voice = (
+        voice_id
+        or (settings.study_elevenlabs_tts_voice_id if provider == "elevenlabs" else settings.study_deepinfra_tts_voice_id)
+    )
+    active_model = (
+        model
+        or (settings.study_elevenlabs_tts_model if provider == "elevenlabs" else settings.study_deepinfra_tts_model)
+    )
+
     if not force_new:
         reused = await find_reusable_audio(
             db,
             text_vocalised=text_vocalised,
-            voice_id=voice_id or settings.study_deepinfra_tts_voice_id,
-            model=model or settings.study_deepinfra_tts_model,
+            voice_id=active_voice,
+            model=active_model,
             purpose=purpose,
         )
         if reused:
             return {"reused": True, "clip": clip_out(reused), "estimate_usd": 0.0}
 
-    estimate = provider_clients.estimate_deepinfra_tts_cost_usd(tts)
-    result = await provider_clients.deepinfra_tts_generate(
-        text=tts,
-        model=model,
-        voice_id=voice_id,
-        output_format=output_format,
-        exaggeration=exaggeration,
-        cfg=cfg,
-        temperature=temperature,
-    )
+    if provider == "elevenlabs":
+        estimate = provider_clients.estimate_elevenlabs_tts_cost_usd(tts, active_model)
+        result = await provider_clients.elevenlabs_tts_generate(
+            text=tts,
+            model=active_model,
+            voice_id=active_voice,
+            output_format=output_format,
+            require_enabled=True,
+        )
+        provider_name = "elevenlabs"
+        settings_obj = {
+            "output_format": output_format or settings.study_elevenlabs_tts_output_format,
+            "voice_name": settings.study_elevenlabs_tts_voice_name,
+            "keeps_tashkeel": True,
+        }
+    else:
+        estimate = provider_clients.estimate_deepinfra_tts_cost_usd(tts)
+        result = await provider_clients.deepinfra_tts_generate(
+            text=tts,
+            model=model,
+            voice_id=voice_id,
+            output_format=output_format,
+            exaggeration=exaggeration,
+            cfg=cfg,
+            temperature=temperature,
+        )
+        provider_name = "deepinfra"
+        settings_obj = {
+            "language_code": result.get("language_code") or result.get("language_id"),
+            "output_format": output_format or settings.study_deepinfra_tts_output_format,
+            "exaggeration": exaggeration,
+            "cfg": cfg,
+            "temperature": temperature,
+            "keeps_tashkeel": True,
+        }
+
     clip = await persist_audio_clip(
         db,
         audio_bytes=result["audio_bytes"],
@@ -600,16 +642,10 @@ async def generate_lab_audio(
         pronunciation_context=pronunciation_context,
         category=category,
         purpose=purpose,
-        provider="deepinfra",
+        provider=provider_name,
         model=result["model"],
-        voice_id=voice_id or settings.study_deepinfra_tts_voice_id,
-        settings_obj={
-            "language_code": result.get("language_code") or result.get("language_id"),
-            "output_format": output_format or settings.study_deepinfra_tts_output_format,
-            "exaggeration": exaggeration,
-            "cfg": cfg,
-            "temperature": temperature,
-        },
+        voice_id=active_voice,
+        settings_obj=settings_obj,
         mime_type=result["mime_type"],
         ext=result["ext"],
         cost_usd=float(result["actual_cost_usd"]),
@@ -619,7 +655,7 @@ async def generate_lab_audio(
     )
     await log_usage(
         db,
-        provider="deepinfra",
+        provider=provider_name,
         operation="tts",
         cost_usd=float(result["actual_cost_usd"]),
         meta={"audio_uid": clip.audio_uid, "chars": result["chars"], "model": result["model"]},
@@ -634,6 +670,7 @@ async def generate_lab_audio(
         "estimate_usd": estimate,
         "actual_cost_usd": float(result["actual_cost_usd"]),
         "chars": result["chars"],
+        "provider": provider_name,
     }
 
 
