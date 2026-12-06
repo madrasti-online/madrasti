@@ -202,6 +202,41 @@ class AttemptIn(BaseModel):
     result: dict[str, Any] | None = None
 
 
+class AnswerCheckIn(BaseModel):
+    question_id: str = Field(min_length=1, max_length=128)
+    choice_id: str = Field(min_length=1, max_length=128)
+
+
+def _correct_choice_ids(q: dict[str, Any]) -> list[str]:
+    """Correct option ids using the same id and answer-key rules as the hub's normalizeChoices."""
+    raw = q.get("choices") or q.get("options") or []
+    if not isinstance(raw, list):
+        return []
+    ids: list[str] = []
+    labels: list[str] = []
+    correct: set[str] = set()
+    for j, c in enumerate(raw):
+        if isinstance(c, dict):
+            cid = str(c.get("id") or j)
+            labels.append(str(c.get("label") or c.get("text") or ""))
+            if c.get("correct"):
+                correct.add(cid)
+        else:
+            cid = str(j)
+            labels.append(str(c))
+        ids.append(cid)
+    for key in ("correct_index", "answer_index", "answer"):
+        v = q.get(key)
+        if isinstance(v, int) and not isinstance(v, bool) and 0 <= v < len(ids):
+            correct.add(ids[v])
+    wanted = {str(x) for x in (q.get("correct_option_ids") or [])}
+    correct.update(i for i in ids if i in wanted)
+    answer = q.get("answer")
+    if isinstance(answer, str):
+        correct.update(ids[j] for j, label in enumerate(labels) if label == answer)
+    return [i for i in ids if i in correct]
+
+
 class ProgressIn(BaseModel):
     lesson_id: int
     lesson_version: int = 1
@@ -1969,6 +2004,43 @@ def register(router: APIRouter) -> None:
         await db.commit()
         await db.refresh(row)
         return {"ok": True, "id": row.id}
+
+    @router.post("/activities/{activity_id}/check-answer")
+    async def check_answer(
+        activity_id: int,
+        body: AnswerCheckIn,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        """Mark one multiple-choice answer on the server (students never receive the answer key)."""
+        act = await db.get(StudyActivity, activity_id)
+        if not act:
+            raise HTTPException(status_code=404, detail="Activity not found")
+        await assert_can_play_lesson(db, user, act.lesson_id)
+        try:
+            payload = json.loads(act.payload_json or "{}")
+        except json.JSONDecodeError:
+            payload = {}
+        if not isinstance(payload, dict):
+            payload = {}
+        questions = payload.get("questions") or payload.get("items") or []
+        if not questions and payload.get("prompt") and (payload.get("options") or payload.get("choices")):
+            questions = [payload]
+        question = None
+        for i, q in enumerate(questions if isinstance(questions, list) else []):
+            if isinstance(q, dict) and str(q.get("id") or i) == body.question_id:
+                question = q
+                break
+        if question is None:
+            raise HTTPException(status_code=404, detail="Question not found")
+        correct_ids = _correct_choice_ids(question)
+        if not correct_ids:
+            raise HTTPException(status_code=422, detail="This question has no automatic answer")
+        return {
+            "correct": body.choice_id in correct_ids,
+            "correct_choice_ids": correct_ids,
+            "explanation": str(question.get("explanation") or "").strip() or None,
+        }
 
     @router.post("/progress")
     async def save_progress(

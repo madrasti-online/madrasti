@@ -553,6 +553,11 @@ export const studyApi = {
   attempts: {
     save: (body: Record<string, unknown>) =>
       studyFetch<{ ok: boolean; id: number }>("/attempts", { method: "POST", body: JSON.stringify(body) }),
+    checkAnswer: (activityId: number, body: { question_id: string; choice_id: string }) =>
+      studyFetch<{ correct: boolean; correct_choice_ids: string[]; explanation: string | null }>(
+        `/activities/${activityId}/check-answer`,
+        { method: "POST", body: JSON.stringify(body) },
+      ),
   },
   progress: {
     save: (body: Record<string, unknown>) =>

@@ -3,6 +3,7 @@ import { CircleHelp } from "lucide-react";
 import { toast } from "sonner";
 import { FeedbackBanner, KidGameCard, useAutoClearFeedback, useKidSound } from "./KidGameChrome";
 import { saveGameAttempt } from "./game-utils";
+import { studyApi } from "@/lib/study-api";
 
 import { ui } from "@/lib/i18n";
 type Choice = { id: string; label: string; correct: boolean };
@@ -29,14 +30,26 @@ export function MultipleChoiceGame({
   const [score, setScore] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [serverRight, setServerRight] = useState<Record<string, string[]>>({});
   const q = questions[index];
   if (!q) return null;
+  const isRight = (c: Choice) => c.correct || (serverRight[q.id] || []).includes(c.id);
 
   const choose = async (choiceId: string) => {
     if (picked || done) return;
     setPicked(choiceId);
     const choice = q.choices.find((c) => c.id === choiceId);
-    const ok = Boolean(choice?.correct);
+    let ok = Boolean(choice?.correct);
+    // Student lessons arrive without the answer key, so the server marks the answer.
+    if (!q.choices.some((c) => c.correct) && activityId != null) {
+      try {
+        const res = await studyApi.attempts.checkAnswer(activityId, { question_id: q.id, choice_id: choiceId });
+        ok = res.correct;
+        setServerRight((m) => ({ ...m, [q.id]: res.correct_choice_ids }));
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : String(e));
+      }
+    }
     const nextScore = score + (ok ? 1 : 0);
     if (ok) {
       sound.playCorrect();
@@ -93,7 +106,7 @@ export function MultipleChoiceGame({
               <button
                 key={c.id}
                 type="button"
-                className={`kid-choice-card ${picked === c.id ? (c.correct ? "right" : "wrong") : ""}`}
+                className={`kid-choice-card ${picked === c.id ? (isRight(c) ? "right" : "wrong") : ""}`}
                 disabled={Boolean(picked)}
                 onClick={() => void choose(c.id)}
               >
