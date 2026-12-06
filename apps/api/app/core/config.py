@@ -98,6 +98,12 @@ class Settings(BaseSettings):
     study_generation_budget_usd: float = 0.0
     study_duplicate_similarity_threshold: float = 0.86
 
+    # Quran Foundation Content API — dedicated credential encryption key (NOT jwt_secret)
+    quran_qf_credentials_key: str | None = None  # Fernet key or long secret → QURAN_QF_CREDENTIALS_KEY
+    quran_qf_environment: str = "production"  # production | prelive
+    quran_qf_client_id: str | None = None
+    quran_qf_client_secret: str | None = None  # prefer admin UI encrypted storage
+
 
 @lru_cache
 def get_settings() -> Settings:

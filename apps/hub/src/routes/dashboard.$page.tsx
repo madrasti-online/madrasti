@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { dashboards } from "@/data/dashboards";
 import { SchoolTheme } from "@/components/dash/SchoolTheme";
 import { RegistrationDetails } from "@/components/dash/RegistrationDetails";
@@ -24,6 +25,7 @@ import { AdminSeo } from "@/components/dash/AdminSeo";
 import { AdminOps } from "@/components/dash/AdminOps";
 import { TutorOps } from "@/components/dash/TutorOps";
 import { TutorHome } from "@/components/dash/TutorHome";
+import { TutorArabicLevel } from "@/components/dash/TutorArabicLevel";
 import { SchoolHome } from "@/components/dash/SchoolHome";
 import { ParentExtras } from "@/components/dash/ParentExtras";
 import { SchoolStaff } from "@/components/dash/SchoolStaff";
@@ -47,10 +49,26 @@ import { AdminMonitor } from "@/components/dash/AdminMonitor";
 import { AdminCashouts } from "@/components/dash/AdminCashouts";
 import { AdminBookingPayments } from "@/components/dash/AdminBookingPayments";
 import { AdminCurrencyLedger } from "@/components/dash/AdminCurrencyLedger";
+import { QuranPlatform } from "@/components/dash/QuranPlatform";
+import { SchoolQuran } from "@/components/dash/SchoolQuran";
+import { ParentQuran } from "@/components/dash/ParentQuran";
+import { StudentQuran, type QuranTab } from "@/components/dash/StudentQuran";
+
+const QURAN_TABS = new Set(["overview", "today", "plan", "progress", "homework"]);
 
 export const Route = createFileRoute("/dashboard/$page")({
-  validateSearch: (search: Record<string, unknown>): { drawer?: "settings" } =>
-    search["drawer"] === "settings" ? { drawer: "settings" } : {},
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { drawer?: "settings"; qtab?: QuranTab; sid?: number } => {
+    const out: { drawer?: "settings"; qtab?: QuranTab; sid?: number } = {};
+    if (search["drawer"] === "settings") out.drawer = "settings";
+    const qtab = String(search["qtab"] || "");
+    if (QURAN_TABS.has(qtab)) out.qtab = qtab as QuranTab;
+    const sidRaw = search["sid"];
+    const sid = typeof sidRaw === "number" ? sidRaw : Number(sidRaw);
+    if (Number.isFinite(sid) && sid > 0) out.sid = sid;
+    return out;
+  },
   head: ({ params }) => ({
     meta: [
       { title: `${params.page} — Madrasti dashboard` },
@@ -67,12 +85,31 @@ export const Route = createFileRoute("/dashboard/$page")({
 function PageView() {
   const { page } = Route.useParams();
   const { user } = Route.useRouteContext();
+  const search = Route.useSearch();
+  const navigate = useNavigate();
+
+  // Soft-nav into Studio so the JWT session stays in the same SPA context.
+  useEffect(() => {
+    if (page === "studyStudio") {
+      void navigate({ to: "/study/creation" });
+    }
+  }, [page, navigate]);
+
+  if (page === "studyStudio") {
+    return <div className="p-8 text-sm text-muted-foreground">Opening Learning Studio…</div>;
+  }
 
   if (user.role === "admin") {
     if (page === "dashboard") return <AdminMonitor />;
-    if (page === "studyStudio") {
-      if (typeof window !== "undefined") window.location.assign("/study/creation");
-      return <div className="p-8 text-sm text-muted-foreground">Opening Learning Studio…</div>;
+    if (
+      page === "quranOverview" ||
+      page === "quranLibrary" ||
+      page === "quranReciters" ||
+      page === "quranMemorisation" ||
+      page === "quranSettings" ||
+      page === "quranMonitor"
+    ) {
+      return <QuranPlatform page={page} />;
     }
     if (page === "cashouts") return <AdminCashouts />;
     if (page === "bookingPayments") return <AdminBookingPayments />;
@@ -133,6 +170,9 @@ function PageView() {
     if (page === "ilMonitor") return <SchoolInteractiveLearning page="monitor" fullNav />;
     if (page === "ilReports") return <SchoolInteractiveLearning page="reports" fullNav />;
     if (page === "ilSubscription") return <SchoolInteractiveLearning page="subscription" fullNav />;
+    if (page === "quranSchool" || page === "quranAssign" || page === "quranHomework" || page === "quranReview") {
+      return <SchoolQuran page={page} fullNav />;
+    }
   }
 
   if (user.role === "school_teacher") {
@@ -147,6 +187,9 @@ function PageView() {
     if (page === "ilBuilder") return <SchoolInteractiveLearning page="builder" />;
     if (page === "ilHomework") return <SchoolInteractiveLearning page="homework" />;
     if (page === "ilMonitor") return <SchoolInteractiveLearning page="monitor" />;
+    if (page === "quranAssign" || page === "quranHomework" || page === "quranReview") {
+      return <SchoolQuran page={page} />;
+    }
   }
 
   if (user.role === "school_assistant") {
@@ -159,6 +202,7 @@ function PageView() {
   if (user.role === "tutor") {
     if (page === "home") return <TutorHome />;
     if (page === "live") return <TutorLive />;
+    if (page === "arabicLevel") return <TutorArabicLevel />;
     if (page === "registration") return <RegistrationDetails role="tutor" />;
     if (page === "availability") return <ParentMeetingsPanel mode="tutor" />;
     if (page === "classes" || page === "bookings" || page === "students" || page === "profile" || page === "profit") {
@@ -168,12 +212,44 @@ function PageView() {
     if (page === "account") return <ParentExtras page="account" />;
   }
 
+  if (user.role === "student") {
+    if (page === "home") {
+      return (
+        <RoleOverview
+          title="Student home"
+          subtitle="Open Quran for memorisation, revision and school homework."
+        />
+      );
+    }
+    if (page === "quran") {
+      return (
+        <StudentQuran
+          initialTab={search.qtab || "overview"}
+          initialSessionId={search.sid ?? null}
+        />
+      );
+    }
+    if (page === "homework") {
+      return <StudentQuran initialTab="homework" />;
+    }
+    if (page === "live") return <ParentLiveClasses />;
+    if (page === "account") return <ParentExtras page="account" />;
+  }
+
   if (user.role === "parent") {
     if (page === "dashboard") return <RoleOverview title="Family dashboard" />;
     if (page === "payments") return <ParentFees />;
     if (page === "live") return <ParentLiveClasses />;
     if (page === "updates") return <ParentUpdates />;
     if (page === "children" || page === "attendance") return <ParentLive page={page} />;
+    if (
+      page === "quranParent" ||
+      page === "quranParentHomework" ||
+      page === "quranParentProgress" ||
+      page === "quranParentFeedback"
+    ) {
+      return <ParentQuran page={page} />;
+    }
     if (page === "myschools" || page === "courses" || page === "messages" || page === "account") {
       return <ParentExtras page={page} />;
     }

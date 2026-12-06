@@ -259,3 +259,6 @@ html[dir="rtl"] .hero-promise { font-size: 34px; }
   html[dir="rtl"] .hero-brand span { font-size: 26px; }
   html[dir="rtl"] .hero-promise { font-size: 30px; }
 }
+
+/* Quran studio content (Lovable reference, content-only) */
+@import "./styles/quran-studio.css";

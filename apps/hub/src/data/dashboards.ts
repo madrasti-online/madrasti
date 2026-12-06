@@ -29,10 +29,22 @@ const parent: PageSpec[] = [
   P("Learning", "courses", "Courses & classes", "BookOpen"),
   P("Learning", "attendance", "Attendance", "CheckCircle2"),
   P("Learning", "live", "Live classes", "Radio"),
+  P("Quran", "quranParent", "Overview", "BookMarked", { desc: "Children Quran overview." }),
+  P("Quran", "quranParentHomework", "Homework", "ClipboardList", { desc: "Quran homework (read-only)." }),
+  P("Quran", "quranParentProgress", "Progress", "ChartBar", { desc: "Memorisation progress." }),
+  P("Quran", "quranParentFeedback", "Feedback", "ClipboardCheck", { desc: "Teacher assessments." }),
   P("School", "myschools", "My schools", "School"),
   P("School", "updates", "School updates", "Megaphone"),
   P("Communication", "messages", "Messages", "MessageSquare"),
   P("Money", "payments", "Payments", "CreditCard"),
+  P("More", "account", "Account", "UserCircle"),
+];
+
+const student: PageSpec[] = [
+  P("Overview", "home", "Home", "LayoutDashboard", { desc: "Your learning home." }),
+  P("Learning", "quran", "Quran", "BookMarked", { desc: "Memorisation, revision and homework." }),
+  P("Learning", "homework", "Homework", "ClipboardList", { desc: "School and Quran homework." }),
+  P("Learning", "live", "Live classes", "Radio"),
   P("More", "account", "Account", "UserCircle"),
 ];
 
@@ -41,6 +53,9 @@ const tutor: PageSpec[] = [
   P("Teaching", "classes", "My classes", "BookOpen"),
   P("Teaching", "bookings", "Bookings", "CalendarCheck"),
   P("Teaching", "students", "Students", "Users"),
+  P("Teaching", "arabicLevel", "Arabic level", "ClipboardList", {
+    desc: "Discover Your Child’s Arabic Level — share the placement assessment.",
+  }),
   P("Teaching", "profit", "Profit", "PoundSterling"),
   P("Content", "live", "Live classroom", "Radio"),
   P("Communication", "messages", "Messages", "MessageSquare"),
@@ -67,6 +82,10 @@ const school: PageSpec[] = [
   P("Interactive Learning", "ilMonitor", "Homework monitor", "ChartBar"),
   P("Interactive Learning", "ilReports", "Student reports", "ClipboardCheck"),
   P("Interactive Learning", "ilSubscription", "Subscription", "CreditCard"),
+  P("Quran", "quranSchool", "Overview", "BookMarked", { desc: "Quran homework overview." }),
+  P("Quran", "quranAssign", "Assign ayah", "ListPlus", { desc: "Assign Surah/ayah ranges." }),
+  P("Quran", "quranHomework", "Homework", "ClipboardList", { desc: "School Quran homework list." }),
+  P("Quran", "quranReview", "Review", "ClipboardCheck", { desc: "Assess memorisation recordings." }),
   P("Communication", "announcements", "Announcements", "Megaphone"),
   P("Communication", "messages", "Messages", "MessageSquare"),
   P("Communication", "enquiries", "Enquiries", "Inbox"),
@@ -97,6 +116,9 @@ const school_teacher: PageSpec[] = [
   P("Interactive Learning", "ilBuilder", "Homework builder", "ListPlus"),
   P("Interactive Learning", "ilHomework", "School homework", "ClipboardList"),
   P("Interactive Learning", "ilMonitor", "Homework monitor", "ChartBar"),
+  P("Quran", "quranAssign", "Assign ayah", "ListPlus", { desc: "Assign Surah/ayah ranges." }),
+  P("Quran", "quranHomework", "Homework", "ClipboardList", { desc: "Quran homework list." }),
+  P("Quran", "quranReview", "Review", "ClipboardCheck", { desc: "Assess memorisation recordings." }),
   P("Communication", "announcements", "Announcements", "Megaphone"),
   P("Communication", "messages", "Messages", "MessageSquare"),
   P("Schedule", "availability", "Availability", "Clock"),
@@ -115,6 +137,7 @@ const school_assistant: PageSpec[] = [
 const admin: PageSpec[] = [
   P("Overview", "dashboard", "Dashboard", "LayoutDashboard", { desc: "Platform health." }),
   P("Learning", "studyStudio", "Learning Studio", "BookOpen", { desc: "Interactive Learning Studio." }),
+  P("Learning", "quranOverview", "Quran", "BookMarked", { desc: "Quran Foundation integration and memorisation." }),
   P("Finance", "cashouts", "Tutor cashouts", "Wallet", { desc: "Wire and mark paid." }),
   P("Finance", "bookingPayments", "Student payments", "CreditCard", { desc: "Who paid / unpaid." }),
   P("Finance", "currencyLedger", "Currency ledger", "Coins", { desc: "Totals by currency." }),
@@ -142,6 +165,7 @@ const admin: PageSpec[] = [
 
 export const dashboards: Record<Role, PageSpec[]> = {
   parent,
+  student,
   tutor,
   school,
   school_teacher,

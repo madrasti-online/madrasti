@@ -11,12 +11,17 @@ import { Eye, EyeOff, Mail, Lock, User, ArrowLeft, CheckCircle2 } from "lucide-r
 import { BrandLogo } from "@/components/BrandLogo";
 import { API_BASE } from "@/lib/api";
 import { SocialLogo } from "@/components/auth/SocialLogos";
+import { selfStudyApi } from "@/lib/self-study-api";
 
 type Mode = "signin" | "register" | "forgot";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>): { mode?: Mode | undefined } => ({
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { mode?: Mode | undefined; claim?: string | undefined; ref?: string | undefined } => ({
     mode: s["mode"] === "register" || s["mode"] === "forgot" ? (s["mode"] as Mode) : undefined,
+    claim: typeof s["claim"] === "string" ? s["claim"] : undefined,
+    ref: typeof s["ref"] === "string" ? s["ref"] : undefined,
   }),
   head: () => ({
     meta: [
@@ -34,12 +39,38 @@ export const Route = createFileRoute("/auth")({
 const roles = ["Parent", "Student", "Tutor", "School"] as const;
 const allowDemoLogin = import.meta.env.VITE_ALLOW_DEMO_LOGIN !== "false";
 
+async function claimAssessmentIfPresent(claim?: string, ref?: string) {
+  const storedClaim =
+    claim ||
+    (typeof window !== "undefined"
+      ? window.sessionStorage.getItem("madrasti_self_study_claim_token") ||
+        window.localStorage.getItem("madrasti_self_study_claim_token")
+      : null);
+  const storedRef =
+    ref ||
+    (typeof window !== "undefined"
+      ? window.sessionStorage.getItem("madrasti_self_study_reference_code") ||
+        window.localStorage.getItem("madrasti_self_study_reference_code")
+      : null);
+  if (!storedClaim && !storedRef) return;
+  try {
+    await selfStudyApi.claim({
+      ...(storedClaim ? { claim_token: storedClaim } : {}),
+      ...(storedRef ? { reference_code: storedRef } : {}),
+      create_adult_learner: true,
+    });
+    toast.success("Assessment result saved to your account");
+  } catch {
+    /* claim optional — user can retry with reference later */
+  }
+}
+
 function AuthPage() {
   const search = Route.useSearch();
   const [mode, setMode] = useState<Mode>(search.mode ?? "signin");
   const [show, setShow] = useState(false);
   const [role, setRole] = useState<(typeof roles)[number]>("Parent");
-  const [form, setForm] = useState({ name: "", email: "", password: "", terms: false });
+  const [form, setForm] = useState({ name: "", email: "", password: "", terms: false, reference: search.ref || "" });
   const [err, setErr] = useState<Record<string, string>>({});
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -93,28 +124,41 @@ function AuthPage() {
       return;
     }
     if (mode === "signin") {
-      const u = findDemoUser(form.email, form.password);
       setBusy(true);
       try {
-        if (u) {
-          clearTokens();
-          try { await supabase.auth.signOut(); } catch { /* optional */ }
-          setDemoUser(u);
-          toast.success(`Welcome, ${u.name}`);
-          void navigate({ to: "/dashboard" });
-          return;
-        }
-        // MariaDB JWT (Phase 2)
+        // Real API JWT first. Demo emails (e.g. student@… / Demo1234!) also exist in
+        // MariaDB — matching the demo panel first cleared tokens and broke Quran/API.
         try {
           clearDemoUser();
           const tokens = await apiLogin(form.email.trim(), form.password);
           setTokens(tokens);
-          try { await supabase.auth.signOut(); } catch { /* optional */ }
+          try {
+            await supabase.auth.signOut();
+          } catch {
+            /* optional */
+          }
           await getDashboardUser();
+          await claimAssessmentIfPresent(search.claim, form.reference.trim() || search.ref);
           toast.success("Welcome back");
           void navigate({ to: "/dashboard" });
           return;
         } catch (apiErr) {
+          // Offline / UI-only demo fallback (no JWT) — only if API rejected credentials.
+          if (allowDemoLogin) {
+            const u = findDemoUser(form.email, form.password);
+            if (u) {
+              clearTokens();
+              try {
+                await supabase.auth.signOut();
+              } catch {
+                /* optional */
+              }
+              setDemoUser(u);
+              toast.success(`Welcome, ${u.name} (demo — limited)`);
+              void navigate({ to: "/dashboard" });
+              return;
+            }
+          }
           // Legacy Supabase fallback
           const { error } = await supabase.auth.signInWithPassword({
             email: form.email.trim(),
@@ -156,6 +200,7 @@ function AuthPage() {
         preferred_language: "en",
       });
       setTokens(tokens);
+      await claimAssessmentIfPresent(search.claim, form.reference.trim() || search.ref);
       toast.success(`Welcome! Your ${role} account is ready.`);
       void navigate({ to: "/dashboard" });
     } catch (error) {
@@ -253,6 +298,14 @@ function AuthPage() {
                     <button type="button" aria-label="Show password" onClick={() => setShow((s) => !s)} className="absolute end-3 top-3 text-muted-foreground">{show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</button>
                   </div>
                 )}
+                {mode !== "forgot" ? (
+                  <Input
+                    icon={CheckCircle2}
+                    placeholder="Assessment reference (optional, e.g. MS-7K2P)"
+                    value={form.reference}
+                    onChange={(v) => set("reference", v.toUpperCase())}
+                  />
+                ) : null}
                 {mode === "signin" && <div className="text-end"><button type="button" onClick={() => setMode("forgot")} className="text-sm font-semibold text-primary">Forgot password?</button></div>}
                 {mode === "register" && (
                   <label className="flex items-start gap-2 text-sm">
@@ -286,10 +339,14 @@ function AuthPage() {
                     </div>
                   </div>
                   <div className="rounded-2xl border border-dashed p-4 text-xs text-muted-foreground">
-                    <b className="text-foreground">MariaDB API accounts</b> (real JWT) · password{" "}
-                    <code className="rounded bg-muted px-1">Password123!</code>
+                    <b className="text-foreground">Live API sign-in</b> (required for Quran / metrics)
                     <div className="mt-1">
-                      parent@madrasti.online · teacher@madrasti.online · tutor@madrasti.online · admin@madrasti.online
+                      Student: <code className="rounded bg-muted px-1">student@madrasti.online</code> /{" "}
+                      <code className="rounded bg-muted px-1">{DEMO_PASSWORD}</code>
+                    </div>
+                    <div className="mt-1">
+                      Admin: <code className="rounded bg-muted px-1">admin@madrasti.online</code> /{" "}
+                      <code className="rounded bg-muted px-1">Password123!</code>
                     </div>
                   </div>
                 </div>

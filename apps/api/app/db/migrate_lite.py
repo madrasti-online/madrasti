@@ -79,6 +79,8 @@ async def ensure_invite_columns(conn: AsyncConnection) -> None:
             hr_org_alters.append("ADD COLUMN il_expiry_notified VARCHAR(64) NULL")
         if "teacher_pay_months_json" not in org_cols:
             hr_org_alters.append("ADD COLUMN teacher_pay_months_json TEXT NULL")
+        if "parent_link_password_hash" not in org_cols:
+            hr_org_alters.append("ADD COLUMN parent_link_password_hash VARCHAR(255) NULL")
         for clause in hr_org_alters:
             await conn.execute(text(f"ALTER TABLE organisations {clause}"))
         org_profile_alters: list[str] = []
@@ -415,9 +417,28 @@ async def ensure_invite_columns(conn: AsyncConnection) -> None:
             ("difficulty", "VARCHAR(32) NULL"),
             ("estimated_minutes", "INT NULL"),
             ("tags_json", "TEXT NULL"),
+            ("school_distributed", "TINYINT(1) NOT NULL DEFAULT 0"),
+            ("external_id", "VARCHAR(64) NULL"),
+            ("external_revision", "INT NULL"),
+            ("library_meta_json", "TEXT NULL"),
+            ("linguistic_approved", "TINYINT(1) NOT NULL DEFAULT 0"),
+            ("educational_approved", "TINYINT(1) NOT NULL DEFAULT 0"),
         ):
             if col not in lesson_cols:
                 await conn.execute(text(f"ALTER TABLE study_lessons ADD COLUMN {col} {ddl}"))
+        # Unique index for external_id when present
+        try:
+            await conn.execute(
+                text(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS uq_study_lessons_external_id "
+                    "ON study_lessons (external_id)"
+                )
+            )
+        except Exception:
+            try:
+                await conn.execute(text("CREATE UNIQUE INDEX uq_study_lessons_external_id ON study_lessons (external_id)"))
+            except Exception:
+                pass
 
     act_cols = await _existing_columns(conn, "study_activities")
     if act_cols:
@@ -701,6 +722,11 @@ async def ensure_invite_columns(conn: AsyncConnection) -> None:
             "pronunciation_context",
             "ALTER TABLE study_audio_clips ADD COLUMN pronunciation_context VARCHAR(32) NULL",
         ),
+        ("word_timings_json", "ALTER TABLE study_audio_clips ADD COLUMN word_timings_json TEXT NULL"),
+        (
+            "alignment_status",
+            "ALTER TABLE study_audio_clips ADD COLUMN alignment_status VARCHAR(32) NULL DEFAULT 'none'",
+        ),
     ):
         try:
             await conn.execute(text(ddl))
@@ -746,4 +772,908 @@ async def ensure_invite_columns(conn: AsyncConnection) -> None:
             """
         )
     )
+
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS study_content_issues (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              lesson_id INT NULL,
+              external_id VARCHAR(64) NULL,
+              page_ref VARCHAR(120) NULL,
+              issue_code VARCHAR(64) NOT NULL,
+              severity VARCHAR(16) NOT NULL DEFAULT 'medium',
+              message TEXT NOT NULL,
+              field_name VARCHAR(120) NULL,
+              original_text TEXT NULL,
+              suggested_text TEXT NULL,
+              review_status VARCHAR(32) NOT NULL DEFAULT 'open',
+              advisory TINYINT(1) NOT NULL DEFAULT 0,
+              category_id VARCHAR(64) NULL,
+              revision_json TEXT NULL,
+              reviewer_user_id INT NULL,
+              reviewer_note TEXT NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              INDEX ix_study_ci_lesson (lesson_id),
+              INDEX ix_study_ci_ext (external_id),
+              INDEX ix_study_ci_code (issue_code),
+              INDEX ix_study_ci_sev (severity),
+              INDEX ix_study_ci_status (review_status),
+              INDEX ix_study_ci_cat (category_id)
+            )
+            """
+        )
+    )
+
+    await ensure_self_study_tables(conn)
+    await ensure_quran_tables(conn)
+
+
+async def ensure_self_study_tables(conn: AsyncConnection) -> None:
+    """Create Self Study tables if missing (create_all also covers these via ORM)."""
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_learners (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              user_id INT NOT NULL,
+              display_name VARCHAR(200) NOT NULL,
+              learner_kind VARCHAR(16) NOT NULL DEFAULT 'child',
+              date_of_birth DATE NULL,
+              age_years INT NULL,
+              age_band VARCHAR(16) NULL,
+              country_code VARCHAR(2) NULL,
+              preferred_language VARCHAR(8) NOT NULL DEFAULT 'ar',
+              profile_json TEXT NULL,
+              parental_consent_at DATETIME NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'active',
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_ss_learner_user (user_id),
+              INDEX ix_ss_learners_user_id (user_id),
+              INDEX ix_ss_learners_status (status)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_parent_links (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              parent_user_id INT NOT NULL,
+              learner_id INT NOT NULL,
+              relationship_label VARCHAR(64) NULL,
+              can_manage_subscription TINYINT(1) NOT NULL DEFAULT 1,
+              can_edit_schedule TINYINT(1) NOT NULL DEFAULT 1,
+              can_view_progress TINYINT(1) NOT NULL DEFAULT 1,
+              can_confirm_memorisation TINYINT(1) NOT NULL DEFAULT 1,
+              status VARCHAR(32) NOT NULL DEFAULT 'active',
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_ss_parent_learner (parent_user_id, learner_id),
+              INDEX ix_ss_parent_links_parent (parent_user_id),
+              INDEX ix_ss_parent_links_learner (learner_id)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_plans (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              code VARCHAR(64) NOT NULL,
+              name_en VARCHAR(120) NOT NULL,
+              name_ar VARCHAR(120) NOT NULL,
+              description_en TEXT NULL,
+              description_ar TEXT NULL,
+              product_scope VARCHAR(32) NOT NULL,
+              price_amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+              currency VARCHAR(8) NOT NULL DEFAULT 'gbp',
+              billing_period VARCHAR(16) NOT NULL DEFAULT 'yearly',
+              includes_arabic TINYINT(1) NOT NULL DEFAULT 0,
+              includes_quran TINYINT(1) NOT NULL DEFAULT 0,
+              free_content_json TEXT NULL,
+              is_active TINYINT(1) NOT NULL DEFAULT 0,
+              sort_order INT NOT NULL DEFAULT 0,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_ss_plan_code (code),
+              INDEX ix_ss_plans_code (code)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_family_discount_rules (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              min_children INT NOT NULL,
+              max_children INT NULL,
+              discount_percent DECIMAL(6,3) NOT NULL DEFAULT 0.000,
+              is_active TINYINT(1) NOT NULL DEFAULT 0,
+              label_en VARCHAR(120) NULL,
+              label_ar VARCHAR(120) NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_subscriptions (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              learner_id INT NOT NULL,
+              plan_id INT NOT NULL,
+              product_scope VARCHAR(32) NOT NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'pending',
+              starts_on DATE NULL,
+              renews_on DATE NULL,
+              family_group_id VARCHAR(64) NULL,
+              list_price_amount DECIMAL(10,2) NULL,
+              discount_percent DECIMAL(6,3) NULL,
+              discount_amount DECIMAL(10,2) NULL,
+              final_amount DECIMAL(10,2) NULL,
+              currency VARCHAR(8) NOT NULL DEFAULT 'gbp',
+              payment_provider VARCHAR(32) NULL,
+              payment_ref VARCHAR(255) NULL,
+              paid_at DATETIME NULL,
+              cancelled_at DATETIME NULL,
+              meta_json TEXT NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              INDEX ix_ss_subs_learner (learner_id),
+              INDEX ix_ss_subs_plan (plan_id),
+              INDEX ix_ss_subs_family (family_group_id),
+              INDEX ix_ss_subs_status (status)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_placement_banks (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              bank_id VARCHAR(120) NOT NULL,
+              schema_version VARCHAR(32) NOT NULL DEFAULT '1.0.0',
+              language VARCHAR(8) NOT NULL DEFAULT 'ar',
+              subject VARCHAR(32) NOT NULL DEFAULT 'arabic',
+              status VARCHAR(32) NOT NULL DEFAULT 'draft',
+              educational_approved TINYINT(1) NOT NULL DEFAULT 0,
+              calibration_status VARCHAR(32) NOT NULL DEFAULT 'requires_calibration',
+              source_path VARCHAR(500) NULL,
+              notes_json TEXT NULL,
+              policy_json TEXT NULL,
+              counts_json TEXT NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_ss_bank_id (bank_id),
+              INDEX ix_ss_banks_bank_id (bank_id)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_placement_questions (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              bank_id VARCHAR(120) NOT NULL,
+              question_id VARCHAR(64) NOT NULL,
+              age_band VARCHAR(16) NOT NULL,
+              skill VARCHAR(64) NOT NULL,
+              difficulty INT NOT NULL DEFAULT 1,
+              question_type VARCHAR(64) NOT NULL,
+              status VARCHAR(64) NOT NULL DEFAULT 'draft_review_required',
+              audio_approved TINYINT(1) NOT NULL DEFAULT 0,
+              current_version INT NOT NULL DEFAULT 1,
+              prompt_ar TEXT NOT NULL,
+              options_json TEXT NOT NULL,
+              correct_option_id VARCHAR(32) NOT NULL,
+              explanation_ar TEXT NULL,
+              media_json TEXT NULL,
+              scoring_json TEXT NULL,
+              content_hash VARCHAR(64) NOT NULL,
+              usage_count INT NOT NULL DEFAULT 0,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_ss_placement_qid (bank_id, question_id),
+              INDEX ix_ss_pq_bank (bank_id),
+              INDEX ix_ss_pq_qid (question_id),
+              INDEX ix_ss_pq_age (age_band),
+              INDEX ix_ss_pq_skill (skill),
+              INDEX ix_ss_pq_status (status),
+              INDEX ix_ss_pq_hash (content_hash)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_placement_question_versions (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              bank_id VARCHAR(120) NOT NULL,
+              question_id VARCHAR(64) NOT NULL,
+              version INT NOT NULL,
+              payload_json TEXT NOT NULL,
+              content_hash VARCHAR(64) NOT NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_ss_placement_qver (bank_id, question_id, version),
+              INDEX ix_ss_pqv_bank (bank_id),
+              INDEX ix_ss_pqv_qid (question_id)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_placement_sessions (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              session_token VARCHAR(64) NOT NULL,
+              claim_token VARCHAR(64) NOT NULL,
+              reference_code VARCHAR(16) NULL,
+              subject VARCHAR(32) NOT NULL DEFAULT 'arabic',
+              status VARCHAR(32) NOT NULL DEFAULT 'questionnaire',
+              ip_hash VARCHAR(64) NULL,
+              user_agent_hash VARCHAR(64) NULL,
+              expires_at DATETIME NOT NULL,
+              questionnaire_json TEXT NULL,
+              questionnaire_step VARCHAR(64) NULL,
+              selected_question_ids_json TEXT NULL,
+              answers_json TEXT NULL,
+              engine_state_json TEXT NULL,
+              result_json TEXT NULL,
+              coverage_gaps_json TEXT NULL,
+              claimed_by_user_id INT NULL,
+              claimed_learner_id INT NULL,
+              claimed_at DATETIME NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_ss_sess_token (session_token),
+              UNIQUE KEY uq_ss_claim_token (claim_token),
+              UNIQUE KEY uq_ss_reference_code (reference_code),
+              INDEX ix_ss_sess_token (session_token),
+              INDEX ix_ss_sess_claim (claim_token),
+              INDEX ix_ss_sess_ref (reference_code),
+              INDEX ix_ss_sess_ip (ip_hash),
+              INDEX ix_ss_sess_exp (expires_at),
+              INDEX ix_ss_sess_claimed_user (claimed_by_user_id),
+              INDEX ix_ss_sess_claimed_learner (claimed_learner_id)
+            )
+            """
+        )
+    )
+    try:
+        await conn.execute(
+            text("ALTER TABLE self_study_placement_sessions ADD COLUMN reference_code VARCHAR(16) NULL")
+        )
+    except Exception:
+        pass
+    try:
+        await conn.execute(
+            text(
+                "ALTER TABLE self_study_placement_sessions ADD UNIQUE KEY uq_ss_reference_code (reference_code)"
+            )
+        )
+    except Exception:
+        pass
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_assessment_followups (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              email VARCHAR(255) NOT NULL,
+              session_id INT NULL,
+              reference_code VARCHAR(16) NULL,
+              subject VARCHAR(32) NOT NULL DEFAULT 'arabic',
+              lang VARCHAR(8) NOT NULL DEFAULT 'en',
+              source VARCHAR(32) NOT NULL DEFAULT 'email_report',
+              status VARCHAR(32) NOT NULL DEFAULT 'new',
+              report_sent_at DATETIME NULL,
+              notes_json TEXT NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_ss_followup_email_session (email, session_id),
+              INDEX ix_ss_followup_email (email),
+              INDEX ix_ss_followup_ref (reference_code),
+              INDEX ix_ss_followup_status (status),
+              INDEX ix_ss_followup_session (session_id)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_notification_preferences (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              user_id INT NOT NULL,
+              timezone VARCHAR(64) NOT NULL DEFAULT 'UTC',
+              email_enabled TINYINT(1) NOT NULL DEFAULT 1,
+              push_enabled TINYINT(1) NOT NULL DEFAULT 1,
+              kinds_json TEXT NULL,
+              quiet_hours_start VARCHAR(8) NULL,
+              quiet_hours_end VARCHAR(8) NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_ss_notif_pref_user (user_id),
+              INDEX ix_ss_notif_pref_user (user_id)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_analytics_events (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              event_name VARCHAR(64) NOT NULL,
+              actor_user_id INT NULL,
+              learner_id INT NULL,
+              session_token_hash VARCHAR(64) NULL,
+              props_json TEXT NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              INDEX ix_ss_analytics_event (event_name),
+              INDEX ix_ss_analytics_actor (actor_user_id),
+              INDEX ix_ss_analytics_learner (learner_id),
+              INDEX ix_ss_analytics_session (session_token_hash),
+              INDEX ix_ss_analytics_created (created_at)
+            )
+            """
+        )
+    )
+    # Phase 1+ educational engine tables (D2/D5)
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_objective_evidence (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              learner_id INT NOT NULL,
+              objective_id VARCHAR(64) NOT NULL,
+              skill_id VARCHAR(120) NULL,
+              correct INT NOT NULL DEFAULT 0,
+              total INT NOT NULL DEFAULT 0,
+              occasions INT NOT NULL DEFAULT 0,
+              status VARCHAR(32) NOT NULL DEFAULT 'developing',
+              provenance VARCHAR(64) NOT NULL DEFAULT 'activity',
+              last_result_json TEXT NULL,
+              graph_version VARCHAR(64) NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_ss_obj_evidence_learner_obj (learner_id, objective_id),
+              INDEX ix_ss_obj_evidence_learner (learner_id),
+              INDEX ix_ss_obj_evidence_objective (objective_id)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_quran_learner_links (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              learner_id INT NOT NULL,
+              quran_programme_id INT NOT NULL,
+              user_id INT NOT NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'active',
+              unverified_priors_json TEXT NULL,
+              readiness_pathway VARCHAR(64) NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_ss_quran_link_learner (learner_id),
+              INDEX ix_ss_quran_link_programme (quran_programme_id),
+              INDEX ix_ss_quran_link_user (user_id)
+            )
+            """
+        )
+    )
+    ss_q_cols = await _existing_columns(conn, "self_study_quran_learner_links")
+    ss_q_alters: list[str] = []
+    if "unverified_priors_json" not in ss_q_cols:
+        ss_q_alters.append("ADD COLUMN unverified_priors_json TEXT NULL")
+    if "readiness_pathway" not in ss_q_cols:
+        ss_q_alters.append("ADD COLUMN readiness_pathway VARCHAR(64) NULL")
+    if ss_q_alters:
+        await conn.execute(
+            text(f"ALTER TABLE self_study_quran_learner_links {', '.join(ss_q_alters)}")
+        )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_framework_versions (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              product VARCHAR(32) NOT NULL,
+              version VARCHAR(64) NOT NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'draft',
+              payload_json TEXT NOT NULL,
+              notes TEXT NULL,
+              published_by_user_id INT NULL,
+              published_at DATETIME NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              INDEX ix_ss_framework_product (product)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_quran_evidence (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              learner_id INT NOT NULL,
+              quran_programme_id INT NOT NULL,
+              verse_key VARCHAR(16) NOT NULL,
+              chapter_number INT NOT NULL,
+              verse_number INT NOT NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'learning',
+              provenance VARCHAR(64) NOT NULL DEFAULT 'ss_activity',
+              verified TINYINT(1) NOT NULL DEFAULT 0,
+              occasions INT NOT NULL DEFAULT 0,
+              last_result VARCHAR(64) NULL,
+              last_result_json TEXT NULL,
+              due_at DATETIME NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_ss_quran_evidence_learner_verse (learner_id, verse_key),
+              INDEX ix_ss_quran_ev_learner (learner_id),
+              INDEX ix_ss_quran_ev_programme (quran_programme_id),
+              INDEX ix_ss_quran_ev_verse (verse_key),
+              INDEX ix_ss_quran_ev_status (status)
+            )
+            """
+        )
+    )
+
+
+async def ensure_quran_tables(conn: AsyncConnection) -> None:
+    """Quran module tables (Phase 1 diagnostics + Phase 2 library materialisation)."""
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS quran_sync_state (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              environment VARCHAR(32) NOT NULL DEFAULT 'production',
+              resources_filter VARCHAR(512) NOT NULL DEFAULT '',
+              sync_token TEXT NULL,
+              last_bootstrap_at DATETIME NULL,
+              last_sync_at DATETIME NULL,
+              last_sync_status VARCHAR(32) NOT NULL DEFAULT 'never',
+              last_error TEXT NULL,
+              next_scheduled_at DATETIME NULL,
+              meta_json TEXT NULL,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS quran_diagnostic_runs (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              environment VARCHAR(32) NOT NULL DEFAULT 'production',
+              triggered_by_user_id INT NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'running',
+              overall_ok TINYINT(1) NOT NULL DEFAULT 0,
+              started_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              finished_at DATETIME NULL,
+              summary_json TEXT NULL,
+              INDEX ix_quran_diag_runs_started (started_at)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS quran_diagnostic_results (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              run_id INT NOT NULL,
+              test_key VARCHAR(64) NOT NULL,
+              test_label VARCHAR(120) NOT NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'not_tested',
+              http_status INT NULL,
+              duration_ms INT NULL,
+              detail TEXT NULL,
+              executed_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_quran_diag_run_test (run_id, test_key),
+              INDEX ix_quran_diag_results_run (run_id)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS quran_reciters (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              provider_reciter_id INT NOT NULL,
+              person_reciter_id INT NULL,
+              name_en VARCHAR(200) NOT NULL DEFAULT '',
+              name_ar VARCHAR(200) NULL,
+              style VARCHAR(120) NULL,
+              qirat VARCHAR(120) NULL,
+              beta TINYINT(1) NOT NULL DEFAULT 0,
+              environment VARCHAR(32) NOT NULL DEFAULT 'production',
+              enabled_listening TINYINT(1) NOT NULL DEFAULT 0,
+              enabled_sync_memorisation TINYINT(1) NOT NULL DEFAULT 0,
+              is_default TINYINT(1) NOT NULL DEFAULT 0,
+              priority_candidate TINYINT(1) NOT NULL DEFAULT 0,
+              last_verified_at DATETIME NULL,
+              meta_json TEXT NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_quran_reciter_env (provider_reciter_id, environment),
+              INDEX ix_quran_reciters_provider (provider_reciter_id)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS quran_reciter_coverage (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              reciter_id INT NOT NULL,
+              surahs_available INT NOT NULL DEFAULT 0,
+              surahs_with_audio INT NOT NULL DEFAULT 0,
+              verses_with_timing INT NOT NULL DEFAULT 0,
+              verses_with_complete_word_timing INT NOT NULL DEFAULT 0,
+              verses_expected INT NOT NULL DEFAULT 0,
+              timing_coverage_pct DOUBLE NOT NULL DEFAULT 0,
+              word_timing_complete_all_114 TINYINT(1) NOT NULL DEFAULT 0,
+              audio_available TINYINT(1) NOT NULL DEFAULT 0,
+              last_audit_at DATETIME NULL,
+              last_audit_status VARCHAR(32) NOT NULL DEFAULT 'never',
+              detail_json TEXT NULL,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_quran_reciter_coverage (reciter_id)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS quran_jobs (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              job_type VARCHAR(64) NOT NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'queued',
+              progress_pct INT NOT NULL DEFAULT 0,
+              progress_message VARCHAR(500) NULL,
+              payload_json TEXT NULL,
+              result_json TEXT NULL,
+              error_message TEXT NULL,
+              created_by_user_id INT NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              started_at DATETIME NULL,
+              finished_at DATETIME NULL,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              INDEX ix_quran_jobs_type (job_type),
+              INDEX ix_quran_jobs_status (status)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS quran_chapters (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              environment VARCHAR(32) NOT NULL DEFAULT 'production',
+              provider_id INT NOT NULL,
+              chapter_number INT NOT NULL,
+              name_arabic VARCHAR(200) NOT NULL DEFAULT '',
+              name_simple VARCHAR(200) NOT NULL DEFAULT '',
+              name_complex VARCHAR(200) NULL,
+              revelation_place VARCHAR(64) NULL,
+              verses_count INT NOT NULL DEFAULT 0,
+              bismillah_pre TINYINT(1) NOT NULL DEFAULT 1,
+              meta_json TEXT NULL,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_quran_chapter_env (environment, provider_id),
+              INDEX ix_quran_chapters_env (environment),
+              INDEX ix_quran_chapters_num (chapter_number)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS quran_verses (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              environment VARCHAR(32) NOT NULL DEFAULT 'production',
+              provider_id INT NOT NULL,
+              chapter_number INT NOT NULL,
+              verse_number INT NOT NULL,
+              verse_index INT NULL,
+              verse_key VARCHAR(16) NOT NULL,
+              text_uthmani TEXT NOT NULL,
+              meta_json TEXT NULL,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_quran_verse_env (environment, provider_id),
+              INDEX ix_quran_verses_env (environment),
+              INDEX ix_quran_verses_chapter (chapter_number),
+              INDEX ix_quran_verses_key (verse_key)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS quran_assignments (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              organisation_id INT NOT NULL,
+              class_group_id INT NOT NULL,
+              title VARCHAR(200) NOT NULL,
+              instructions TEXT NULL,
+              chapter_number INT NOT NULL,
+              ayah_from INT NOT NULL,
+              ayah_to INT NOT NULL,
+              reciter_id INT NULL,
+              mode VARCHAR(32) NOT NULL DEFAULT 'listening',
+              status VARCHAR(32) NOT NULL DEFAULT 'Draft',
+              due_on DATE NULL,
+              audience_json TEXT NULL,
+              created_by_user_id INT NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              INDEX ix_quran_assignments_org (organisation_id),
+              INDEX ix_quran_assignments_class (class_group_id),
+              INDEX ix_quran_assignments_status (status)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS quran_words (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              environment VARCHAR(32) NOT NULL DEFAULT 'production',
+              provider_id INT NOT NULL,
+              verse_provider_id INT NOT NULL,
+              chapter_number INT NOT NULL,
+              verse_key VARCHAR(16) NOT NULL,
+              position INT NOT NULL,
+              location VARCHAR(32) NULL,
+              char_type_name VARCHAR(32) NULL,
+              text_uthmani TEXT NOT NULL,
+              text_imlaei TEXT NULL,
+              text_indopak_nastaleeq TEXT NULL,
+              meta_json TEXT NULL,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_quran_word_env (environment, provider_id),
+              INDEX ix_quran_words_env (environment),
+              INDEX ix_quran_words_verse (verse_provider_id),
+              INDEX ix_quran_words_chapter (chapter_number),
+              INDEX ix_quran_words_key (verse_key)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS quran_memorisation_sessions (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              organisation_id INT NOT NULL,
+              assignment_id INT NOT NULL,
+              student_id INT NOT NULL,
+              current_step VARCHAR(32) NOT NULL DEFAULT 'revision',
+              status VARCHAR(32) NOT NULL DEFAULT 'in_progress',
+              hide_text TINYINT(1) NOT NULL DEFAULT 0,
+              started_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              submitted_at DATETIME NULL,
+              next_revision_at DATETIME NULL,
+              meta_json TEXT NULL,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_quran_session_assignment_student (assignment_id, student_id),
+              INDEX ix_quran_sessions_org (organisation_id),
+              INDEX ix_quran_sessions_assignment (assignment_id),
+              INDEX ix_quran_sessions_student (student_id),
+              INDEX ix_quran_sessions_status (status)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS quran_recordings (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              organisation_id INT NOT NULL,
+              assignment_id INT NOT NULL,
+              session_id INT NOT NULL,
+              student_id INT NOT NULL,
+              storage_relpath VARCHAR(500) NOT NULL,
+              original_filename VARCHAR(200) NULL,
+              mime_type VARCHAR(120) NOT NULL DEFAULT 'audio/webm',
+              byte_size INT NOT NULL DEFAULT 0,
+              duration_ms INT NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'draft',
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              submitted_at DATETIME NULL,
+              INDEX ix_quran_recordings_org (organisation_id),
+              INDEX ix_quran_recordings_assignment (assignment_id),
+              INDEX ix_quran_recordings_session (session_id),
+              INDEX ix_quran_recordings_student (student_id),
+              INDEX ix_quran_recordings_status (status)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS quran_assessments (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              organisation_id INT NOT NULL,
+              assignment_id INT NOT NULL,
+              session_id INT NOT NULL,
+              student_id INT NOT NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'pending',
+              feedback TEXT NULL,
+              categories_json TEXT NULL,
+              ayah_notes_json TEXT NULL,
+              assessed_by_user_id INT NULL,
+              assessed_at DATETIME NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_quran_assessment_session (session_id),
+              INDEX ix_quran_assessments_org (organisation_id),
+              INDEX ix_quran_assessments_assignment (assignment_id),
+              INDEX ix_quran_assessments_student (student_id),
+              INDEX ix_quran_assessments_status (status)
+            )
+            """
+        )
+    )
+    # Phase 5 — personal programmes + SRS
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS quran_programmes (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              user_id INT NOT NULL,
+              student_id INT NULL,
+              organisation_id INT NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'active',
+              level VARCHAR(32) NOT NULL DEFAULT 'beginner',
+              goal_kind VARCHAR(32) NOT NULL DEFAULT 'surah',
+              goal_chapter INT NULL,
+              goal_juz INT NULL,
+              days_json TEXT NOT NULL,
+              session_minutes INT NOT NULL DEFAULT 15,
+              reminder_time VARCHAR(8) NULL,
+              reciter_id INT NULL,
+              target_ayahs INT NOT NULL DEFAULT 5,
+              new_limit INT NOT NULL DEFAULT 5,
+              paused_at DATETIME NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              INDEX ix_quran_programmes_user (user_id),
+              INDEX ix_quran_programmes_status (status)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS quran_programme_priors (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              programme_id INT NOT NULL,
+              chapter_number INT NOT NULL,
+              ayah_from INT NOT NULL,
+              ayah_to INT NOT NULL,
+              INDEX ix_quran_programme_priors_programme (programme_id)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS quran_ayah_mastery (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              user_id INT NOT NULL,
+              verse_key VARCHAR(16) NOT NULL,
+              chapter_number INT NOT NULL,
+              verse_number INT NOT NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'new',
+              interval_days INT NOT NULL DEFAULT 0,
+              streak INT NOT NULL DEFAULT 0,
+              due_at DATETIME NULL,
+              last_result VARCHAR(32) NULL,
+              source VARCHAR(32) NOT NULL DEFAULT 'personal',
+              last_session_id INT NULL,
+              last_assessed_at DATETIME NULL,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_quran_mastery_user_verse (user_id, verse_key),
+              INDEX ix_quran_mastery_user (user_id),
+              INDEX ix_quran_mastery_due (due_at),
+              INDEX ix_quran_mastery_status (status),
+              INDEX ix_quran_mastery_chapter (chapter_number)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS quran_revision_events (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              user_id INT NOT NULL,
+              verse_key VARCHAR(16) NOT NULL,
+              result VARCHAR(32) NOT NULL,
+              interval_before INT NOT NULL DEFAULT 0,
+              interval_after INT NOT NULL DEFAULT 0,
+              due_before DATETIME NULL,
+              due_after DATETIME NULL,
+              session_id INT NULL,
+              assessment_id INT NULL,
+              kind VARCHAR(16) NOT NULL DEFAULT 'self',
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              INDEX ix_quran_rev_events_user (user_id),
+              INDEX ix_quran_rev_events_verse (verse_key)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS quran_personal_sessions (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              user_id INT NOT NULL,
+              programme_id INT NOT NULL,
+              scheduled_on DATE NOT NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'pending',
+              current_step VARCHAR(32) NOT NULL DEFAULT 'revision',
+              hide_text TINYINT(1) NOT NULL DEFAULT 0,
+              payload_json TEXT NULL,
+              self_assessment VARCHAR(32) NULL,
+              submitted_at DATETIME NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_quran_personal_session_day (programme_id, scheduled_on),
+              INDEX ix_quran_personal_sessions_user (user_id),
+              INDEX ix_quran_personal_sessions_status (status)
+            )
+            """
+        )
+    )
+    # Relax school recording columns for personal sessions
+    for clause in (
+        "MODIFY organisation_id INT NULL",
+        "MODIFY assignment_id INT NULL",
+        "MODIFY session_id INT NULL",
+        "MODIFY student_id INT NULL",
+        "ADD COLUMN personal_session_id INT NULL",
+        "ADD COLUMN user_id INT NULL",
+    ):
+        try:
+            await conn.execute(text(f"ALTER TABLE quran_recordings {clause}"))
+        except Exception:
+            pass
+    try:
+        await conn.execute(text("CREATE INDEX ix_quran_recordings_personal ON quran_recordings (personal_session_id)"))
+    except Exception:
+        pass
+    try:
+        await conn.execute(text("CREATE INDEX ix_quran_recordings_user ON quran_recordings (user_id)"))
+    except Exception:
+        pass
+
 

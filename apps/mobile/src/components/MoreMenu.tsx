@@ -1,5 +1,7 @@
+import { router } from "expo-router";
 import {
   Bell,
+  BookMarked,
   BookOpen,
   Calendar,
   ChartColumn,
@@ -29,12 +31,14 @@ type IconTone = "brand" | "amber" | "blue" | "rose";
 
 type RowAction =
   | { kind: "tab"; id: TabId; labelKey: string; hintKey: string; Icon: LucideIcon; tone?: IconTone }
+  | { kind: "href"; href: string; label: string; hint: string; Icon: LucideIcon; tone?: IconTone }
   | { kind: "connect"; labelKey: string; hintKey: string; Icon: LucideIcon; tone?: IconTone }
   | { kind: "language"; labelKey: string; hintKey: string; Icon: LucideIcon; tone?: IconTone }
   | { kind: "logout"; labelKey: string; hintKey: string; Icon: LucideIcon; tone?: IconTone };
 
 const PARENT_ROWS: RowAction[] = [
   { kind: "tab", id: "account", labelKey: "more.profile", hintKey: "more.hint.profile", Icon: UserCircle },
+  { kind: "href", href: "/quran", label: "Quran", hint: "Children homework & progress", Icon: BookMarked, tone: "amber" },
   { kind: "tab", id: "payments", labelKey: "nav.payments", hintKey: "more.hint.payments", Icon: CreditCard, tone: "amber" },
   { kind: "tab", id: "announcements", labelKey: "nav.announcements", hintKey: "more.hint.announcements", Icon: Bell },
   { kind: "language", labelKey: "common.language", hintKey: "more.hint.language", Icon: Languages, tone: "blue" },
@@ -69,6 +73,7 @@ const PRIVATE_TEACHER_ROWS: RowAction[] = [
 
 const STUDENT_ROWS: RowAction[] = [
   { kind: "tab", id: "account", labelKey: "more.profile", hintKey: "more.hint.profile", Icon: UserCircle },
+  { kind: "href", href: "/quran", label: "Quran", hint: "Homework, plan & revision", Icon: BookMarked, tone: "amber" },
   { kind: "tab", id: "attendance", labelKey: "nav.attendance", hintKey: "more.hint.attendance_student", Icon: CheckSquare },
   { kind: "tab", id: "announcements", labelKey: "nav.announcements", hintKey: "more.hint.announcements", Icon: Bell },
   { kind: "tab", id: "messages", labelKey: "nav.messages", hintKey: "more.hint.messages_student", Icon: MessageCircle, tone: "blue" },
@@ -139,21 +144,37 @@ function RowCard({
   return (
     <Card style={styles.cardPad}>
       {items.map((item, i) => {
-        const key = `${item.kind}-${item.labelKey}-${i}`;
+        const key =
+          item.kind === "href"
+            ? `href-${item.href}-${i}`
+            : `${item.kind}-${"labelKey" in item ? item.labelKey : i}-${i}`;
         const onPress =
           item.kind === "tab"
             ? () => onTab(item.id)
-            : item.kind === "connect"
-              ? onConnect
-              : item.kind === "language"
-                ? onLanguage
-                : onLogout;
-        const hint = item.kind === "language" ? languageHint : t(item.hintKey);
+            : item.kind === "href"
+              ? () => router.push(item.href as "/quran")
+              : item.kind === "connect"
+                ? onConnect
+                : item.kind === "language"
+                  ? onLanguage
+                  : onLogout;
+        const hint =
+          item.kind === "language"
+            ? languageHint
+            : item.kind === "href"
+              ? item.hint
+              : t(item.hintKey);
         const last = i === items.length - 1;
+        const label =
+          item.kind === "language"
+            ? `${t(item.labelKey)} · ${languageHint}`
+            : item.kind === "href"
+              ? item.label
+              : t(item.labelKey);
         return (
           <Row
             key={key}
-            label={item.kind === "language" ? `${t(item.labelKey)} · ${languageHint}` : t(item.labelKey)}
+            label={label}
             hint={hint}
             Icon={item.Icon}
             tone={item.tone}

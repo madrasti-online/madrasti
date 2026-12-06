@@ -4,7 +4,9 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { HomeHero } from "@/components/site/HomeHero";
 import { schools as cSchools, classes as cClasses, tutors as cTutors } from "@/data/catalog";
 import { fetchTutors, mediaUrl } from "@/lib/api";
+import { selfStudyApi } from "@/lib/self-study-api";
 import { useLang } from "@/lib/i18n";
+import { Button } from "@/components/ui/button";
 const slugOf = (list: { slug: string; name?: string; title?: string }[], key: string) => list.find((x) => x.name === key || x.title === key)?.slug ?? "";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -48,6 +50,7 @@ import productQaida from "@/assets/product-qaida.jpg";
 import productStories from "@/assets/product-stories.jpg";
 import productPuzzle from "@/assets/product-puzzle.jpg";
 import productGift from "@/assets/product-gift.jpg";
+import assessmentHero from "@/assets/self-study/assessment-hero.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -76,22 +79,34 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-function useReveal() {
+function useReveal(deps: unknown[] = []) {
   useEffect(() => {
-    const els = document.querySelectorAll(".reveal");
-    const io = new IntersectionObserver(
-      (entries) =>
-        entries.forEach((e) => {
-          if (e.isIntersecting) {
-            e.target.classList.add("in");
-            io.unobserve(e.target);
-          }
-        }),
-      { threshold: 0.12 },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
+    let io: IntersectionObserver | null = null;
+    const observe = () => {
+      io?.disconnect();
+      io = new IntersectionObserver(
+        (entries) =>
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              e.target.classList.add("in");
+              io?.unobserve(e.target);
+            }
+          }),
+        { threshold: 0.05, rootMargin: "120px 0px" },
+      );
+      document.querySelectorAll(".reveal:not(.in)").forEach((el) => io?.observe(el));
+    };
+    observe();
+    // Tutor cards remount when the directory API resolves — re-observe new nodes.
+    const root = document.querySelector("body");
+    const mo = new MutationObserver(() => observe());
+    if (root) mo.observe(root, { childList: true, subtree: true });
+    return () => {
+      mo.disconnect();
+      io?.disconnect();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- caller passes content deps
+  }, deps);
 }
 
 /* ---------- Search ---------- */
@@ -430,11 +445,89 @@ function SectionHead({ kicker, title, sub }: { kicker: string; title: string; su
   );
 }
 
+function SelfStudyHomeSection() {
+  const { t, lang } = useLang();
+  const isAr = lang === "ar";
+  const statusQ = useQuery({
+    queryKey: ["self-study-public-status"],
+    queryFn: () => selfStudyApi.publicStatus(),
+    retry: false,
+    staleTime: 60_000,
+  });
+  if (!statusQ.data?.module_enabled || !statusQ.data?.public_assessment_enabled) {
+    return null;
+  }
+  const title = isAr ? "اكتشف مستوى طفلك في اللغة العربية" : "Discover Your Child’s Arabic Level";
+  const paragraphs = isAr
+    ? [
+        "صُمّم هذا التقييم خصيصاً للأطفال والناشئة المقيمين خارج الوطن العربي، ممن يتعلمون العربية كلغة ثانية أو لغة تراثية.",
+        "يساعدنا التقييم على فهم قدرات طفلك واحتياجاته التعليمية، لبناء مسار تعلّم شخصي يتناسب مع مستواه وبيئته اللغوية.",
+        "برنامج مدرستي للتعلّم الذاتي هو برنامج تعليمي داعم ومكمّل للتعليم المدرسي، وليس بديلاً عن المدارس العربية أو المناهج الدراسية الرسمية.",
+      ]
+    : [
+        "This assessment is specially designed for children and young learners living outside the Arab world who are learning Arabic as a second or heritage language.",
+        "It helps us understand your child's abilities and educational needs to create a personalised learning journey suited to their proficiency and language environment.",
+        "Madrasti Self Study is a supplementary learning programme designed to support, not replace, Arabic schools or formal educational curricula.",
+      ];
+  return (
+    <section
+      id="self-study"
+      className="relative overflow-hidden border-y border-[#11818F]/15 bg-white py-16"
+      dir={isAr ? "rtl" : "ltr"}
+    >
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.55]"
+        style={{
+          background:
+            "radial-gradient(ellipse 70% 80% at 100% 0%, rgba(229,180,69,0.18), transparent 55%), radial-gradient(ellipse 60% 70% at 0% 100%, rgba(17,129,143,0.12), transparent 50%)",
+        }}
+      />
+      <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <div>
+          <p className="text-sm font-bold uppercase tracking-[0.16em] text-[#11818F]">{t("Tutors")}</p>
+          <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#1A353F] sm:text-4xl">
+            {title}
+          </h2>
+          <div className="mt-5 max-w-2xl space-y-3 text-base leading-relaxed text-slate-600">
+            {paragraphs.map((p) => (
+              <p key={p}>{p}</p>
+            ))}
+          </div>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Button asChild size="lg" className="rounded-full bg-[#11818F] px-7 text-white hover:bg-[#0e6f7b]">
+              <Link to="/self-study/assessment">{title}</Link>
+            </Button>
+            <span className="text-sm font-medium text-[#E5B445]">
+              {isAr ? "مجاني · أسئلة بالعربية" : "Free · Arabic questions"}
+            </span>
+          </div>
+        </div>
+        <div className="relative">
+          <div className="absolute -inset-3 rounded-[2rem] bg-gradient-to-br from-[#11818F]/20 via-transparent to-[#E5B445]/25 blur-2xl" />
+          <div className="relative overflow-hidden rounded-[1.75rem] border border-[#11818F]/15 shadow-[0_24px_60px_-28px_rgba(17,129,143,0.55)]">
+            <img
+              src={assessmentHero}
+              alt={isAr ? "تقييم مستوى العربية" : "Arabic level assessment"}
+              className="aspect-[16/10] w-full object-cover"
+            />
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#11818F]/75 to-transparent p-5 pt-16">
+              <p className="text-sm font-semibold text-white">
+                {isAr
+                  ? "رحلة قصيرة لفهم المستوى وبناء خطة مناسبة"
+                  : "A short journey to understand level and build a suited plan"}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /* ---------- Page ---------- */
 
 function Index() {
   const { t, opt, lang, setLang } = useLang();
-  useReveal();
   const [favourites, setFavourites] = useState<Set<string>>(new Set());
   const [compare, setCompare] = useState<Set<string>>(new Set());
   const { data: apiTutors } = useQuery({
@@ -442,6 +535,7 @@ function Index() {
     queryFn: () => fetchTutors({ limit: 8 }),
     staleTime: 60_000,
   });
+  useReveal([apiTutors, lang]);
 
   const homeTutors = useMemo(() => {
     if (apiTutors?.length) {
@@ -698,6 +792,9 @@ function Index() {
           </Link>
         </div>
       </section>
+
+      {/* ARABIC LEVEL — sits under Tutors when public assessment is on */}
+      <SelfStudyHomeSection />
 
       {/* COMPARE SCHOOLS */}
       <section id="compare" className="bg-muted py-20">

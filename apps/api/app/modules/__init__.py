@@ -13,6 +13,7 @@ from app.modules import (  # noqa: F401
     marketplace,
     onboarding,
     ops,
+    quran,
     seo,
     study,
 )
