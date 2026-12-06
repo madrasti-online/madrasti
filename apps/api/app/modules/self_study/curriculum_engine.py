@@ -615,8 +615,12 @@ async def materialise_upcoming_sessions(
     schedule: SelfStudySchedule,
     *,
     weeks: int = 4,
+    start_on: date | None = None,
+    lessons_only: bool = False,
 ) -> list[SelfStudySession]:
     items = json.loads(curriculum.items_json or "[]")
+    if lessons_only:
+        items = [i for i in items if i.get("lesson_id")]
     days = json.loads(schedule.study_days_json or "[]")
     weekday_set = {_DAY_MAP[d] for d in days if d in _DAY_MAP}
     if not weekday_set:
@@ -682,7 +686,8 @@ async def materialise_upcoming_sessions(
         packed.append({"kind": "lesson", "activities": bucket, "minutes": used})
 
     created: list[SelfStudySession] = []
-    cursor = date.today()
+    cursor = max(date.today(), start_on) if start_on else date.today()
+    cursor_start = cursor
     end = cursor + timedelta(days=weeks * 7)
     pack_idx = 0
     from app.modules.self_study import framework_policy as fpolicy
@@ -788,7 +793,7 @@ async def materialise_upcoming_sessions(
         cursor += timedelta(days=1)
 
     # Monthly on a selected study day ~28 days out (not an arbitrary weekday)
-    monthly_on = date.today() + timedelta(days=28)
+    monthly_on = cursor_start + timedelta(days=28)
     for _ in range(7):
         if monthly_on.weekday() in weekday_set:
             break
@@ -990,8 +995,10 @@ async def build_plan_preview(
     study_days: list[str] | None = None,
     session_minutes: int | None = None,
     lang: str = "en",
+    start_on: date | None = None,
 ) -> dict[str, Any]:
     """Preview for anonymous assessment result — no learner row required."""
+    preview_start = max(date.today(), start_on) if start_on else date.today()
     qn = dict(questionnaire or {})
     if study_days:
         qn["study_days"] = study_days
@@ -1041,7 +1048,7 @@ async def build_plan_preview(
             used += m
         if bucket:
             packed.append(bucket)
-        cursor = date.today()
+        cursor = preview_start
         end = cursor + timedelta(days=28)
         pack_idx = 0
         lessons_since_review = 0
@@ -1079,7 +1086,7 @@ async def build_plan_preview(
             cursor += timedelta(days=1)
         schedule_preview.append(
             {
-                "date": (date.today() + timedelta(days=28)).isoformat(),
+                "date": (preview_start + timedelta(days=28)).isoformat(),
                 "session_kind": "monthly_assessment",
                 "title_en": "Monthly assessment",
                 "title_ar": "تقييم شهري شامل",

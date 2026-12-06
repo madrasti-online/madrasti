@@ -1,4 +1,6 @@
+import { router } from "expo-router";
 import {
+  BookMarked,
   Bell,
   Calendar,
   FileText,
@@ -14,7 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
 
 import type { TeacherKind } from "../api/auth";
 import { useI18n } from "../i18n";
@@ -48,6 +50,7 @@ type RowAction =
   | { kind: "tab"; id: TabId; labelKey: string; hintKey: string; Icon: LucideIcon; tone?: IconTone }
   | { kind: "screen"; id: ScreenId; labelKey: string; hintKey: string; Icon: LucideIcon; tone?: IconTone }
   | { kind: "notifications"; labelKey: string; hintKey: string; Icon: LucideIcon; tone?: IconTone }
+  | { kind: "href"; href: string; label: string; hint: string; Icon: LucideIcon; tone?: IconTone; image?: ImageSourcePropType }
   | { kind: "logout"; labelKey: string; hintKey: string; Icon: LucideIcon; tone?: IconTone };
 
 const SHARED_ROWS: RowAction[] = [
@@ -60,6 +63,18 @@ const SHARED_ROWS: RowAction[] = [
   { kind: "screen", id: "study", labelKey: "more.study", hintKey: "more.hint.study", Icon: BookOpen, tone: "amber" },
   { kind: "screen", id: "self_study", labelKey: "more.self_study", hintKey: "more.hint.self_study", Icon: Sparkles, tone: "brand" },
 ];
+
+/** Quran (memorisation plan, homework, revision) for students and parents. */
+const QURAN_ROW: RowAction = {
+  kind: "href",
+  href: "/quran",
+  label: "Quran",
+  hint: "Plan, homework & revision",
+  Icon: BookMarked,
+  tone: "amber",
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  image: require("../../assets/quran-icon.jpg") as ImageSourcePropType,
+};
 
 const TEACHER_EXTRA: RowAction[] = [
   { kind: "tab", id: "classes", labelKey: "more.assigned_students", hintKey: "more.hint.assigned_students", Icon: Users, tone: "amber" },
@@ -92,6 +107,7 @@ function MenuRow({
   hint,
   Icon,
   tone,
+  image,
   onPress,
   last,
 }: {
@@ -99,6 +115,7 @@ function MenuRow({
   hint: string;
   Icon: LucideIcon;
   tone?: IconTone;
+  image?: ImageSourcePropType | undefined;
   onPress: () => void;
   last?: boolean;
 }) {
@@ -114,9 +131,13 @@ function MenuRow({
         pressed && { backgroundColor: colors.brandSoft },
       ]}
     >
-      <View style={[styles.iconWrap, { backgroundColor: c.bg }]}>
-        <Icon size={16} color={c.fg} strokeWidth={1.9} />
-      </View>
+      {image ? (
+        <Image source={image} style={styles.iconImage} accessibilityIgnoresInvertColors />
+      ) : (
+        <View style={[styles.iconWrap, { backgroundColor: c.bg }]}>
+          <Icon size={16} color={c.fg} strokeWidth={1.9} />
+        </View>
+      )}
       <View style={styles.rowBody}>
         <Text style={[styles.rowTitle, { color: tone === "rose" ? colors.rose : colors.ink }]} numberOfLines={1}>
           {label}
@@ -152,6 +173,7 @@ export function MoreMenu({
   const [screen, setScreen] = useState<ScreenId | null>(null);
   const isPrivate = role === "teacher" && teacherKind === "private";
   const rows = [
+    ...(role === "student" || role === "parent" ? [QURAN_ROW] : []),
     ...SHARED_ROWS,
     ...(role === "teacher" && !isPrivate ? TEACHER_EXTRA : []),
     ...(isPrivate ? TUTOR_EXTRA : []),
@@ -224,16 +246,19 @@ export function MoreMenu({
               ? () => onTab(item.id)
               : item.kind === "screen"
                 ? () => setScreen(item.id)
-                : item.kind === "notifications"
-                  ? onOpenNotifications
-                  : onLogout;
+                : item.kind === "href"
+                  ? () => router.push(item.href as "/quran")
+                  : item.kind === "notifications"
+                    ? onOpenNotifications
+                    : onLogout;
           return (
             <MenuRow
-              key={`${item.kind}-${item.labelKey}-${i}`}
-              label={t(item.labelKey)}
-              hint={t(item.hintKey)}
+              key={`${item.kind}-${"labelKey" in item ? item.labelKey : item.href}-${i}`}
+              label={item.kind === "href" ? item.label : t(item.labelKey)}
+              hint={item.kind === "href" ? item.hint : t(item.hintKey)}
               Icon={item.Icon}
               tone={item.tone}
+              image={item.kind === "href" ? item.image : undefined}
               onPress={onPress}
               last={i === rows.length - 1}
             />
@@ -274,6 +299,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  iconImage: { width: 36, height: 36, borderRadius: 10 },
   rowBody: { flex: 1, minWidth: 0 },
   rowTitle: { fontSize: 14, fontWeight: "700" },
   rowHint: { marginTop: 2, fontSize: 11, lineHeight: 16 },

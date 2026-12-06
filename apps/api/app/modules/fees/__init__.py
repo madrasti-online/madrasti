@@ -8,6 +8,7 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.deps import get_current_user
 from app.core.management_access import hr_finance_open, management_open, require_management
 from app.db.session import get_db
@@ -22,11 +23,12 @@ from app.models import (
 from app.models.expense import EXPENSE_CATEGORIES, EXPENSE_METHODS
 from app.modules.registry import ModuleSpec, register_module
 from app.services.currency import format_money, normalize_currency
-from app.services.email import send_email
+from app.services.email_catalog import send_template
 from app.services.payments import (
     available_providers,
     capture_paypal,
     create_payment_session,
+    simulate_allowed,
     use_payment_config,
     verify_stripe_session,
 )
@@ -136,6 +138,64 @@ def _invoice_out(inv: FeeInvoice, school_name: str | None = None) -> dict:
     }
 
 
+_METHOD_LABELS = {"stripe": "Card (Stripe)", "paypal": "PayPal", "bank_wire": "Bank transfer", "simulate": "Test payment"}
+
+
+async def finalize_fee_paid(db: AsyncSession, inv: FeeInvoice, org: Organisation | None, provider: str) -> None:
+    """Mark an invoice paid, record platform commission, email the receipt."""
+    inv.status = "Paid"
+    inv.payment_provider = provider
+    inv.paid_at = datetime.now(timezone.utc)
+    if not getattr(inv, "receipt_no", None):
+        inv.receipt_no = f"RCP-{inv.organisation_id}-{inv.id}-{int(datetime.now(timezone.utc).timestamp()) % 100000}"
+    try:
+        from app.models import FeeCommission, PlatformHrSettings
+
+        settings_row = await db.get(PlatformHrSettings, 1)
+        default_pct = Decimal(str(settings_row.default_commission_percent)) if settings_row else Decimal("0")
+        pct = (
+            Decimal(str(org.commission_percent))
+            if org is not None and getattr(org, "commission_percent", None) is not None
+            else default_pct
+        )
+        gross = Decimal(str(inv.amount_gbp or 0)) - Decimal(str(getattr(inv, "discount_amount", 0) or 0))
+        if gross < 0:
+            gross = Decimal("0")
+        commission_amount = (gross * pct / Decimal("100")).quantize(Decimal("0.01"))
+        db.add(
+            FeeCommission(
+                organisation_id=inv.organisation_id,
+                invoice_id=inv.id,
+                payment_ref=inv.payment_ref,
+                gross_amount=gross,
+                commission_percent=pct,
+                commission_amount=commission_amount,
+                net_amount=gross - commission_amount,
+                currency=_invoice_currency(inv),
+                status="Recorded",
+            )
+        )
+    except Exception:
+        pass
+    await db.commit()
+    await db.refresh(inv)
+    net = Decimal(str(inv.amount_gbp or 0)) - Decimal(str(getattr(inv, "discount_amount", 0) or 0))
+    send_template(
+        "fee_receipt",
+        inv.payer_email,
+        name=inv.family_name,
+        school_name=org.name if org else "",
+        receipt_no=inv.receipt_no,
+        invoice_no=inv.invoice_no,
+        student_name=inv.student_name or "",
+        description=inv.description,
+        amount=format_money(net, _invoice_currency(inv)),
+        method=_METHOD_LABELS.get(provider, provider.replace("_", " ").title()),
+        paid_on=inv.paid_at.strftime("%d %b %Y") if inv.paid_at else "",
+        url=f"{settings.hub_public_url.rstrip('/')}/dashboard/payments",
+    )
+
+
 async def _next_invoice_no(db: AsyncSession, org_id: int) -> str:
     count = (
         await db.execute(select(func.count()).select_from(FeeInvoice).where(FeeInvoice.organisation_id == org_id))
@@ -230,18 +290,18 @@ def register(router: APIRouter) -> None:
         db.add(inv)
         await db.commit()
         await db.refresh(inv)
-        send_email(
-            to=inv.payer_email,
-            subject=f"{org.name} invoice {inv.invoice_no}",
-            body=(
-                f"Hello {inv.family_name},\n\n"
-                f"New invoice from {org.name}:\n"
-                f"{inv.description}\n"
-                f"Amount: {format_money(inv.amount_gbp, cur)}\n"
-                f"Due: {inv.due_on or 'ASAP'}\n\n"
-                f"Sign in to Madrasti → Payments to pay online.\n\n"
-                f"— Madrasti\n"
-            ),
+        send_template(
+            "fee_invoice",
+            inv.payer_email,
+            name=inv.family_name,
+            school_name=org.name,
+            invoice_no=inv.invoice_no,
+            student_name=inv.student_name or "",
+            description=inv.description,
+            amount=format_money(inv.amount_gbp, cur),
+            due_on=inv.due_on.strftime("%d %b %Y") if inv.due_on else "On receipt",
+            message=inv.notes or "",
+            pay_url=f"{settings.hub_public_url.rstrip('/')}/dashboard/payments",
         )
         return _invoice_out(inv, org.name)
 
@@ -326,7 +386,12 @@ def register(router: APIRouter) -> None:
 
         use_payment_config(await payment_config_dict(db))
 
+        if inv.status == "Cancelled":
+            raise HTTPException(status_code=409, detail="Invoice cancelled")
+
         if payload.provider == "bank_wire":
+            if inv.payment_provider != "bank_wire":
+                raise HTTPException(status_code=400, detail="Start a bank transfer from the invoice first")
             inv.payment_provider = "bank_wire"
             inv.status = "Awaiting wire"
             await db.commit()
@@ -337,6 +402,8 @@ def register(router: APIRouter) -> None:
             }
 
         if payload.provider == "simulate":
+            if not simulate_allowed():
+                raise HTTPException(status_code=400, detail="Simulated payments are disabled")
             if inv.payment_ref and payload.payment_ref and payload.payment_ref != inv.payment_ref:
                 raise HTTPException(status_code=400, detail="Invalid simulate ref")
         elif payload.provider == "stripe":
@@ -344,6 +411,8 @@ def register(router: APIRouter) -> None:
             if not session_id:
                 raise HTTPException(status_code=400, detail="session_id required")
             info = verify_stripe_session(session_id)
+            if info.get("client_reference_id") != f"fee:{inv.id}":
+                raise HTTPException(status_code=400, detail="This payment does not belong to this invoice")
             if info.get("payment_status") != "paid":
                 raise HTTPException(status_code=402, detail=f"Stripe status: {info.get('payment_status')}")
             inv.payment_ref = info["id"]
@@ -351,6 +420,8 @@ def register(router: APIRouter) -> None:
             ref = payload.payment_ref or inv.payment_ref
             if not ref:
                 raise HTTPException(status_code=400, detail="payment_ref required")
+            if inv.payment_ref and ref != inv.payment_ref:
+                raise HTTPException(status_code=400, detail="This payment does not belong to this invoice")
             captured = capture_paypal(ref)
             if captured.get("status") != "COMPLETED":
                 raise HTTPException(status_code=402, detail=f"PayPal status: {captured.get('status')}")
@@ -358,54 +429,7 @@ def register(router: APIRouter) -> None:
         else:
             raise HTTPException(status_code=400, detail="Unknown provider")
 
-        inv.status = "Paid"
-        inv.payment_provider = payload.provider
-        inv.paid_at = datetime.now(timezone.utc)
-        if not getattr(inv, "receipt_no", None):
-            inv.receipt_no = f"RCP-{inv.organisation_id}-{inv.id}-{int(datetime.now(timezone.utc).timestamp()) % 100000}"
-        # Commission record (platform default or school override)
-        try:
-            from app.models import FeeCommission, PlatformHrSettings
-
-            settings_row = await db.get(PlatformHrSettings, 1)
-            default_pct = Decimal(str(settings_row.default_commission_percent)) if settings_row else Decimal("0")
-            pct = (
-                Decimal(str(org.commission_percent))
-                if org is not None and getattr(org, "commission_percent", None) is not None
-                else default_pct
-            )
-            gross = Decimal(str(inv.amount_gbp or 0)) - Decimal(str(getattr(inv, "discount_amount", 0) or 0))
-            if gross < 0:
-                gross = Decimal("0")
-            commission_amount = (gross * pct / Decimal("100")).quantize(Decimal("0.01"))
-            db.add(
-                FeeCommission(
-                    organisation_id=inv.organisation_id,
-                    invoice_id=inv.id,
-                    payment_ref=inv.payment_ref,
-                    gross_amount=gross,
-                    commission_percent=pct,
-                    commission_amount=commission_amount,
-                    net_amount=gross - commission_amount,
-                    currency=_invoice_currency(inv),
-                    status="Recorded",
-                )
-            )
-        except Exception:
-            pass
-        await db.commit()
-        await db.refresh(inv)
-        net = Decimal(str(inv.amount_gbp or 0)) - Decimal(str(getattr(inv, "discount_amount", 0) or 0))
-        send_email(
-            to=inv.payer_email,
-            subject=f"Payment received — {inv.invoice_no}",
-            body=(
-                f"Hello {inv.family_name},\n\n"
-                f"We received {format_money(net, _invoice_currency(inv))} for {inv.description}.\n"
-                f"Receipt: {inv.receipt_no}\n"
-                f"Thank you.\n\n— Madrasti\n"
-            ),
-        )
+        await finalize_fee_paid(db, inv, org, payload.provider)
         return {**_invoice_out(inv, org.name if org else None), "message": "Fee payment confirmed"}
 
     class DiscountBody(BaseModel):

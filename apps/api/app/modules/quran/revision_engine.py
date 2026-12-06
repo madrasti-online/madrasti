@@ -15,6 +15,7 @@ from app.models.quran import (
     QuranPersonalSession,
     QuranProgramme,
     QuranProgrammePrior,
+    QuranRecording,
     QuranRevisionEvent,
     QuranWord,
 )
@@ -276,6 +277,7 @@ async def build_today_payload(
     user_id: int,
     programme: QuranProgramme,
     on: date | None = None,
+    exclude_keys: set[str] | None = None,
 ) -> dict[str, Any]:
     defaults = await mem_defaults.get_defaults(db)
     day = on or datetime.now(timezone.utc).date()
@@ -289,6 +291,9 @@ async def build_today_payload(
     ).scalars().all()
     goal_set = set(goal_keys)
     cards = [c for c in cards if c.verse_key in goal_set]
+    if exclude_keys:
+        # "Next lesson": skip ayahs already covered earlier today.
+        cards = [c for c in cards if c.verse_key not in exclude_keys]
 
     overdue: list[QuranAyahMastery] = []
     relearn: list[QuranAyahMastery] = []
@@ -328,8 +333,11 @@ async def build_today_payload(
     if any(c.status == "needs_relearning" for c in relearn):
         new_limit = max(0, new_limit // 2)
 
-    # Budget by approximate word-weight vs minutes (~12 words / minute listening+rep)
+    # Budget = average lesson length: minutes × ~12 words/min, measured in real word counts.
+    # Ayahs are never split: we add whole ayahs until the average is reached.
     budget = max(20, int(programme.session_minutes or defaults["session_minutes"]) * 12)
+    candidate_keys = list({c.verse_key for c in overdue + relearn + recent_due + older_due + fresh})
+    weights = await word_weights(db, candidate_keys)
     selected: list[tuple[str, str]] = []  # (bucket, verse_key)
     used = 0
 
@@ -339,22 +347,23 @@ async def build_today_payload(
         for c in items:
             if limit is not None and n >= limit:
                 break
+            if used >= budget:
+                break
             if any(vk == c.verse_key for _, vk in selected):
                 continue
-            w = 8
-            if used + w > budget and selected:
-                break
             selected.append((bucket, c.verse_key))
-            used += w
+            used += weights.get(c.verse_key, 8)
             n += 1
 
     take("overdue", overdue + relearn)
     take("recent", recent_due)
     take("older", older_due)
-    take("new", fresh, new_limit)
+    # New ayahs fill whatever time is left (in order, whole ayahs) — the surah is
+    # divided into consecutive chunks sized by the lesson minutes, not a fixed ayah count.
+    take("new", fresh, limit=new_limit)
 
     keys = [vk for _, vk in selected]
-    weights = await word_weights(db, keys)
+    weights = {k: weights.get(k, 8) for k in keys}
     # refine used with real weights (informational)
     payload = {
         "scheduled_on": day.isoformat(),
@@ -386,6 +395,13 @@ async def get_or_create_today_session(
         )
     ).scalar_one_or_none()
     if row:
+        # One row per day (unique constraint). If already finished, reopen for
+        # extra practice so step buttons work again; keep prior self_assessment.
+        if row.status in ("completed", "done"):
+            row.status = "in_progress"
+            row.current_step = "revision"
+            row.hide_text = False
+            row.submitted_at = None
         return row
     if programme.status != "active":
         raise RuntimeError("Programme is paused")
@@ -409,6 +425,106 @@ async def get_or_create_today_session(
     return row
 
 
+async def lesson_progress(
+    db: AsyncSession,
+    *,
+    user_id: int,
+    programme: QuranProgramme,
+) -> tuple[int, int]:
+    """Return (current_lesson, total_lessons) for the programme goal, sized by session minutes.
+
+    A lesson is "introduced" once its ayahs are assessed. Current lesson = chunks already
+    fully introduced + 1 (capped at total).
+    """
+    goal_keys = await expand_goal_verse_keys(db, programme)
+    if not goal_keys:
+        return (0, 0)
+    defaults = await mem_defaults.get_defaults(db)
+    per_lesson = max(1, int(programme.new_limit or defaults["new_limit"]))
+
+    # Chunk boundaries (exclusive end index): one lesson = the plan's new ayahs per day.
+    ends: list[int] = list(range(per_lesson, len(goal_keys), per_lesson))
+    ends.append(len(goal_keys))
+
+    goal_set = set(goal_keys)
+    cards_rows = (
+        await db.execute(select(QuranAyahMastery).where(QuranAyahMastery.user_id == user_id))
+    ).scalars().all()
+    cards = {c.verse_key: c for c in cards_rows if c.verse_key in goal_set}
+
+    def introduced(c: QuranAyahMastery) -> bool:
+        return not (c.status == "new" or (c.interval_days == 0 and not c.last_result))
+
+    p = 0
+    while p < len(goal_keys):
+        c = cards.get(goal_keys[p])
+        if c is None or not introduced(c):
+            break
+        p += 1
+    done = sum(1 for e in ends if e <= p)
+    total = len(ends)
+    return (min(done + 1, total), total)
+
+
+async def advance_to_next_lesson(
+    db: AsyncSession,
+    *,
+    user_id: int,
+    programme: QuranProgramme,
+) -> QuranPersonalSession:
+    """Build the next chunk of the surah for today (after the current lesson is done)."""
+    session = await get_or_create_today_session(db, user_id=user_id, programme=programme)
+    try:
+        prev = json.loads(session.payload_json or "{}")
+    except json.JSONDecodeError:
+        prev = {}
+    covered = set(prev.get("covered_today") or []) | set(prev.get("all") or [])
+    day = datetime.now(timezone.utc).date()
+    payload = await build_today_payload(
+        db, user_id=user_id, programme=programme, on=day, exclude_keys=covered
+    )
+    if not payload["all"]:
+        raise RuntimeError("You have finished everything planned for now. Come back tomorrow.")
+    max_rec = (
+        await db.execute(
+            select(func.max(QuranRecording.id)).where(QuranRecording.personal_session_id == session.id)
+        )
+    ).scalar_one_or_none()
+    payload["covered_today"] = sorted(covered)
+    payload["lesson_number"] = int(prev.get("lesson_number") or 1) + 1
+    payload["min_recording_id"] = int(max_rec or 0)
+    session.payload_json = json.dumps(payload, ensure_ascii=False)
+    session.status = "in_progress"
+    session.current_step = "revision"
+    session.hide_text = False
+    session.self_assessment = None
+    session.submitted_at = None
+    await db.flush()
+    return session
+
+
+async def refresh_today_session_payload(
+    db: AsyncSession,
+    *,
+    user_id: int,
+    programme: QuranProgramme,
+) -> None:
+    """Rebuild today's lesson list after plan settings change (not for completed sessions)."""
+    day = datetime.now(timezone.utc).date()
+    row = (
+        await db.execute(
+            select(QuranPersonalSession).where(
+                QuranPersonalSession.programme_id == programme.id,
+                QuranPersonalSession.scheduled_on == day,
+            )
+        )
+    ).scalar_one_or_none()
+    if not row or row.status in ("completed", "done"):
+        return
+    payload = await build_today_payload(db, user_id=user_id, programme=programme, on=day)
+    row.payload_json = json.dumps(payload, ensure_ascii=False)
+
+
 def programme_out(row: QuranProgramme, priors: list[QuranProgrammePrior] | None = None) -> dict[str, Any]:
     try:
         days = json.loads(row.days_json or "[]")
@@ -430,6 +546,8 @@ def programme_out(row: QuranProgramme, priors: list[QuranProgrammePrior] | None 
         "reciter_id": row.reciter_id,
         "target_ayahs": row.target_ayahs,
         "new_limit": row.new_limit,
+        "starts_on": row.starts_on.isoformat() if row.starts_on else None,
+        "reads_independently": row.reads_independently,
         "paused_at": row.paused_at.isoformat() if row.paused_at else None,
         "created_at": row.created_at.isoformat() if row.created_at else None,
         "priors": [

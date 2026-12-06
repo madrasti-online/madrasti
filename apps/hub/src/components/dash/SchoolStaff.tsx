@@ -7,6 +7,7 @@ import { GuideButton, GuideDrawer } from "@/components/dash/GuideDrawer";
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { tt } from "@/lib/tutor-tools-api";
 
 type Page = "staff" | "settings" | "messages";
 
@@ -134,6 +135,8 @@ export function SchoolStaff({ page }: { page: Page }) {
   const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
   const [invites, setInvites] = useState<Record<string, unknown>[]>([]);
   const [joinPreview, setJoinPreview] = useState<Record<string, unknown> | null>(null);
+  const [needConfirm, setNeedConfirm] = useState(false);
+  const [confMap, setConfMap] = useState<Record<string, { requires?: boolean; confirmed?: boolean; confirmed_at?: string | null; note?: string | null }>>({});
   const [msg, setMsg] = useState({
     recipient_email: "",
     subject: "",
@@ -189,6 +192,9 @@ export function SchoolStaff({ page }: { page: Page }) {
       ]);
       if (!res.ok) throw new Error(`Messages failed (${res.status})`);
       setRows((await res.json()) as Record<string, unknown>[]);
+      void tt<Record<string, { requires?: boolean; confirmed?: boolean; confirmed_at?: string | null; note?: string | null }>>("/messages/status")
+        .then(setConfMap)
+        .catch(() => undefined);
       if (pRes.ok) {
         const list = (await pRes.json()) as { full_name: string; email: string }[];
         setParents(list.map((p) => ({ full_name: p.full_name, email: p.email })));
@@ -466,7 +472,11 @@ export function SchoolStaff({ page }: { page: Page }) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || "Send failed");
-    toast.success(data.message || "Message sent");
+    if (needConfirm && data.id) {
+      await tt(`/messages/${data.id}/request-confirmation`, { method: "POST" }).catch(() => undefined);
+    }
+    setNeedConfirm(false);
+    toast.success(needConfirm ? "Message sent — waiting for the parent to confirm" : data.message || "Message sent");
     setMsg({ recipient_email: "", subject: "", body: "", send_email: true, send_push: true });
     setComposeOpen(false);
     await load();
@@ -711,6 +721,13 @@ export function SchoolStaff({ page }: { page: Page }) {
                 Push
               </label>
             </div>
+            <label className="flex items-start gap-2 rounded-md border bg-amber-50 p-3 text-sm text-amber-950">
+              <input type="checkbox" className="mt-0.5" checked={needConfirm} onChange={(e) => setNeedConfirm(e.target.checked)} />
+              <span>
+                <b>Ask the parent to confirm</b>
+                <span className="block text-xs">They get a Confirm button and you see here when they confirmed.</span>
+              </span>
+            </label>
             <Button onClick={() => void sendMessage().catch((e) => toast.error(String(e)))}>
               <Send className="h-4 w-4" /> Send
             </Button>
@@ -736,6 +753,7 @@ export function SchoolStaff({ page }: { page: Page }) {
                 <th className="px-3 py-2">Subject</th>
                 <th className="px-3 py-2">Message</th>
                 <th className="px-3 py-2">When</th>
+                <th className="px-3 py-2">Confirmation</th>
               </tr>
             )}
           </thead>
@@ -792,11 +810,24 @@ export function SchoolStaff({ page }: { page: Page }) {
                     <td className="px-3 py-2 text-xs">
                       {r.created_at ? new Date(String(r.created_at)).toLocaleString() : "—"}
                     </td>
+                    <td className="px-3 py-2 text-xs">
+                      {confMap[String(r.id)]?.requires ? (
+                        confMap[String(r.id)]?.confirmed ? (
+                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800">
+                            Confirmed {confMap[String(r.id)]?.confirmed_at ? new Date(String(confMap[String(r.id)]?.confirmed_at)).toLocaleDateString() : ""}
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">Waiting</span>
+                        )
+                      ) : (
+                        "—"
+                      )}
+                    </td>
                   </tr>
                 ))}
             {!rows.length && (
               <tr>
-                <td className="px-3 py-8 text-center text-muted-foreground" colSpan={page === "staff" ? 6 : 4}>
+                <td className="px-3 py-8 text-center text-muted-foreground" colSpan={page === "staff" ? 6 : 5}>
                   {page === "messages" ? "No messages sent yet" : "No rows yet."}
                 </td>
               </tr>

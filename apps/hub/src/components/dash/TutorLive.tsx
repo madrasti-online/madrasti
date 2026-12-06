@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { GuideButton, GuideDrawer } from "@/components/dash/GuideDrawer";
+import { tx, useLang } from "@/lib/i18n";
 
 const CLASSROOM_URL = (import.meta.env["VITE_CLASSROOM_URL"] as string | undefined) ?? "http://127.0.0.1:3000";
 /** Allow opening the room this many ms before scheduled_start */
@@ -41,7 +42,8 @@ function formatCountdown(ms: number): string {
 }
 
 export function TutorLive() {
-  const [title, setTitle] = useState("Live class");
+  useLang();
+  const [title, setTitle] = useState(() => tx("Live class", "حصة مباشرة"));
   const [offeringId, setOfferingId] = useState("");
   const [offerings, setOfferings] = useState<Offering[]>([]);
   const [live, setLive] = useState<SessionRow[]>([]);
@@ -85,7 +87,7 @@ export function TutorLive() {
         setScheduled(agenda.scheduled || []);
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Load failed");
+      toast.error(e instanceof Error ? e.message : tx("Load failed", "تعذّر التحميل"));
     } finally {
       setLoading(false);
     }
@@ -109,7 +111,7 @@ export function TutorLive() {
   const savePassword = async () => {
     const next = password.trim();
     if (next.length < 4) {
-      toast.error("Password must be at least 4 characters");
+      toast.error(tx("Password must be at least 4 characters", "يجب ألا تقل كلمة المرور عن 4 أحرف"));
       return;
     }
     setSavingPw(true);
@@ -122,13 +124,13 @@ export function TutorLive() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         const detail =
-          typeof data.detail === "string" ? data.detail : data.detail?.message || "Save failed";
+          typeof data.detail === "string" ? data.detail : data.detail?.message || tx("Save failed", "تعذّر الحفظ");
         throw new Error(detail);
       }
       if (data.classroom_password) setPassword(String(data.classroom_password));
-      toast.success("Classroom password saved");
+      toast.success(tx("Classroom password saved", "تم حفظ كلمة مرور الفصل"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Save failed");
+      toast.error(e instanceof Error ? e.message : tx("Save failed", "تعذّر الحفظ"));
     } finally {
       setSavingPw(false);
     }
@@ -149,15 +151,15 @@ export function TutorLive() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         const detail =
-          typeof data.detail === "string" ? data.detail : data.detail?.message || `End failed (${res.status})`;
+          typeof data.detail === "string" ? data.detail : data.detail?.message || `${tx("End failed", "تعذّر الإنهاء")} (${res.status})`;
         throw new Error(detail);
       }
-      toast.success(`Session ended · notified ${String(data.notified ?? 0)} parent(s)`);
+      toast.success(`${tx("Session ended · notified", "انتهت الحصة · تم إخطار")} ${String(data.notified ?? 0)} ${tx("parent(s)", "من أولياء الأمور")}`);
       setEndOpen(null);
       setEndReason("");
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "End failed");
+      toast.error(e instanceof Error ? e.message : tx("End failed", "تعذّر الإنهاء"));
     } finally {
       setEndBusy(false);
     }
@@ -173,15 +175,15 @@ export function TutorLive() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         const detail =
-          typeof data.detail === "string" ? data.detail : data.detail?.message || `Join failed (${res.status})`;
+          typeof data.detail === "string" ? data.detail : data.detail?.message || `${tx("Join failed", "تعذّر الانضمام")} (${res.status})`;
         throw new Error(detail);
       }
       const url = data.classroom_url as string | undefined;
-      if (!url) throw new Error("No classroom URL");
+      if (!url) throw new Error(tx("No classroom URL", "لا يوجد رابط للفصل"));
       window.open(url, "_blank");
-      toast.success("Opening classroom…");
+      toast.success(tx("Opening classroom…", "جارٍ فتح الفصل…"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Join failed");
+      toast.error(e instanceof Error ? e.message : tx("Join failed", "تعذّر الانضمام"));
     }
   };
 
@@ -189,7 +191,7 @@ export function TutorLive() {
     setBusy(true);
     try {
       const token = getAccessToken();
-      if (!token) throw new Error("Sign in as a tutor first");
+      if (!token) throw new Error(tx("Sign in as a tutor first", "سجّل الدخول كمدرّس أولًا"));
       const oid = forcedOfferingId || (offeringId ? Number(offeringId) : undefined);
       const body: Record<string, unknown> = { title: title.trim() || "Live class" };
       if (oid) body.offering_id = oid;
@@ -206,7 +208,7 @@ export function TutorLive() {
         const detail =
           typeof data.detail === "string"
             ? data.detail
-            : data.detail?.message || `Start failed (${res.status})`;
+            : data.detail?.message || `${tx("Start failed", "تعذّر البدء")} (${res.status})`;
         throw new Error(detail);
       }
       const url =
@@ -214,23 +216,23 @@ export function TutorLive() {
         `${CLASSROOM_URL}/room/${encodeURIComponent(data.room_name)}`;
       window.open(url, "_blank");
       toast.success(
-        `Live · Class #${data.class_id || data.offering_id || oid || "—"} · Session #${data.session_id || data.id}`,
+        `${tx("Live", "مباشر")} · ${tx("Class", "الحصة")} #${data.class_id || data.offering_id || oid || "—"} · ${tx("Session", "الجلسة")} #${data.session_id || data.id}`,
       );
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Start failed");
+      toast.error(e instanceof Error ? e.message : tx("Start failed", "تعذّر البدء"));
     } finally {
       setBusy(false);
     }
   };
 
   const sessionCountdown = (s: SessionRow) => {
-    if (s.status === "live") return { label: "Live now", left: 0, ready: true };
+    if (s.status === "live") return { label: tx("Live now", "مباشر الآن"), left: 0, ready: true };
     if (!s.scheduled_start) return { label: "—", left: null as number | null, ready: false };
     const startAt = new Date(s.scheduled_start).getTime();
     const left = startAt - now;
     return {
-      label: left <= 0 ? "Starting" : formatCountdown(left),
+      label: left <= 0 ? tx("Starting", "تبدأ الآن") : formatCountdown(left),
       left,
       ready: left <= JOIN_EARLY_MS,
     };
@@ -240,17 +242,17 @@ export function TutorLive() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Live classroom</h1>
+          <h1 className="text-3xl font-bold">{tx("Live classroom", "الفصل المباشر")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Join when the clock hits zero — or Go live to open the room for your class.
+            {tx("Join when the clock hits zero — or Go live to open the room for your class.", "انضم عندما يصل العدّاد إلى الصفر — أو اضغط «ابدأ البث» لفتح الغرفة لصفّك.")}
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="icon" title="Settings" aria-label="Settings" onClick={() => setSettingsOpen(true)}>
+          <Button variant="outline" size="icon" title={tx("Settings", "الإعدادات")} aria-label={tx("Settings", "الإعدادات")} onClick={() => setSettingsOpen(true)}>
             <Settings className="h-4 w-4" />
           </Button>
           <Button variant="outline" onClick={() => void load()}>
-            <RefreshCw className="h-4 w-4" /> Refresh
+            <RefreshCw className="h-4 w-4" /> {tx("Refresh", "تحديث")}
           </Button>
           <GuideButton onClick={() => setGuideOpen(true)} />
         </div>
@@ -262,13 +264,13 @@ export function TutorLive() {
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               <Clock className="h-4 w-4" />
-              {live.length ? "Live now" : "Next class — time left to join"}
+              {live.length ? tx("Live now", "مباشر الآن") : tx("Next class — time left to join", "الحصة القادمة — الوقت المتبقي للانضمام")}
             </div>
             {live[0] ? (
               <>
                 <div className="mt-1 truncate text-2xl font-bold">{live[0].title}</div>
                 <div className="text-sm text-muted-foreground">
-                  Class #{live[0].class_id || live[0].offering_id || "—"} · Session #{live[0].session_id || live[0].id}
+                  {tx("Class", "الحصة")} #{live[0].class_id || live[0].offering_id || "—"} · {tx("Session", "الجلسة")} #{live[0].session_id || live[0].id}
                 </div>
               </>
             ) : nextUp ? (
@@ -276,11 +278,11 @@ export function TutorLive() {
                 <div className="mt-1 truncate text-2xl font-bold">{nextUp.title}</div>
                 <div className="text-sm text-muted-foreground">
                   {nextUp.scheduled_start ? new Date(nextUp.scheduled_start).toLocaleString() : "—"}
-                  {" · "}Class #{nextUp.class_id || nextUp.offering_id || "—"}
+                  {" · "}{tx("Class", "الحصة")} #{nextUp.class_id || nextUp.offering_id || "—"}
                 </div>
               </>
             ) : (
-              <div className="mt-1 text-lg text-muted-foreground">No upcoming class — create one with days/times</div>
+              <div className="mt-1 text-lg text-muted-foreground">{tx("No upcoming class — create one with days/times", "لا توجد حصة قادمة — أنشئ واحدة بأيام وأوقات")}</div>
             )}
           </div>
           <div className="text-end">
@@ -289,13 +291,13 @@ export function TutorLive() {
                 live.length || nextJoinReady ? "text-emerald-600" : "text-foreground"
               }`}
             >
-              {live.length ? "LIVE" : nextLeft != null ? formatCountdown(Math.max(0, nextLeft)) : "--:--:--"}
+              {live.length ? tx("LIVE", "مباشر") : nextLeft != null ? formatCountdown(Math.max(0, nextLeft)) : "--:--:--"}
             </div>
             <div className="mt-2 flex justify-end gap-2">
               {live[0] ? (
                 <>
                   <Button onClick={() => void openSession(live[0].session_id || live[0].id)}>
-                    <Radio className="h-4 w-4" /> Open classroom
+                    <Radio className="h-4 w-4" /> {tx("Open classroom", "افتح الفصل")}
                   </Button>
                   <Button
                     variant="destructive"
@@ -304,7 +306,7 @@ export function TutorLive() {
                       setEndReason("");
                     }}
                   >
-                    Force end
+                    {tx("Force end", "إنهاء فوري")}
                   </Button>
                 </>
               ) : nextUp && nextJoinReady ? (
@@ -315,11 +317,11 @@ export function TutorLive() {
                     else void openSession(nextUp.session_id || nextUp.id);
                   }}
                 >
-                  <Radio className="h-4 w-4" /> Join / Go live
+                  <Radio className="h-4 w-4" /> {tx("Join / Go live", "انضم / ابدأ البث")}
                 </Button>
               ) : nextUp?.offering_id || nextUp?.class_id ? (
                 <Button variant="outline" disabled={busy} onClick={() => void start(Number(nextUp!.offering_id || nextUp!.class_id))}>
-                  Go live early
+                  {tx("Go live early", "ابدأ البث مبكرًا")}
                 </Button>
               ) : null}
             </div>
@@ -329,7 +331,7 @@ export function TutorLive() {
 
       <div className="max-w-lg space-y-3 rounded-2xl border bg-card p-4">
         <label className="block text-sm font-semibold">
-          Class to join
+          {tx("Class to join", "الحصة المراد الانضمام إليها")}
           <select
             className="mt-1 w-full rounded-md border px-3 py-2 font-normal"
             value={offeringId}
@@ -339,7 +341,7 @@ export function TutorLive() {
               if (found) setTitle(found.title);
             }}
           >
-            <option value="">One-off (no class roster)</option>
+            <option value="">{tx("One-off (no class roster)", "حصة لمرة واحدة (بدون قائمة طلاب)")}</option>
             {offerings.map((o) => (
               <option key={o.id} value={o.id}>
                 #{o.id} · {o.title}
@@ -349,33 +351,33 @@ export function TutorLive() {
         </label>
         <input
           className="w-full rounded-md border px-3 py-2 text-sm"
-          placeholder="Session title"
+          placeholder={tx("Session title", "عنوان الحصة")}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
         <Button disabled={busy} onClick={() => void start()}>
-          <Radio className="h-4 w-4" /> Go live — open classroom
+          <Radio className="h-4 w-4" /> {tx("Go live — open classroom", "ابدأ البث — افتح الفصل")}
         </Button>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-2xl border bg-card p-4">
-          <h2 className="font-semibold">Live classrooms</h2>
+          <h2 className="font-semibold">{tx("Live classrooms", "الفصول المباشرة")}</h2>
           <div className="mt-3 space-y-2">
             {live.map((s) => (
               <div key={s.id} className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-3 py-3 text-sm">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-emerald-700">LIVE</span>
+                    <span className="font-mono text-xs font-bold text-emerald-700">{tx("LIVE", "مباشر")}</span>
                     <span className="truncate font-medium">{s.title}</span>
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    Class #{s.class_id || s.offering_id || "—"} · Session #{s.session_id || s.id} · Room {s.room_name || "—"}
+                    {tx("Class", "الحصة")} #{s.class_id || s.offering_id || "—"} · {tx("Session", "الجلسة")} #{s.session_id || s.id} · {tx("Room", "الغرفة")} {s.room_name || "—"}
                   </div>
                 </div>
                 <div className="flex shrink-0 gap-2">
                   <Button size="sm" onClick={() => void openSession(s.session_id || s.id)}>
-                    Open
+                    {tx("Open", "فتح")}
                   </Button>
                   <Button
                     size="sm"
@@ -385,16 +387,16 @@ export function TutorLive() {
                       setEndReason("");
                     }}
                   >
-                    Force end
+                    {tx("Force end", "إنهاء فوري")}
                   </Button>
                 </div>
               </div>
             ))}
-            {!live.length ? <p className="text-sm text-muted-foreground">No live sessions</p> : null}
+            {!live.length ? <p className="text-sm text-muted-foreground">{tx("No live sessions", "لا توجد حصص مباشرة")}</p> : null}
           </div>
         </section>
         <section className="rounded-2xl border bg-card p-4">
-          <h2 className="font-semibold">Scheduled — countdown</h2>
+          <h2 className="font-semibold">{tx("Scheduled — countdown", "المجدولة — العدّاد التنازلي")}</h2>
           <div className="mt-3 space-y-2">
             {scheduled.map((s) => {
               const cd = sessionCountdown(s);
@@ -410,7 +412,7 @@ export function TutorLive() {
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {s.scheduled_start ? new Date(s.scheduled_start).toLocaleString() : "—"}
-                      {" · "}Class #{s.class_id || s.offering_id || "—"} · Session #{s.session_id || s.id}
+                      {" · "}{tx("Class", "الحصة")} #{s.class_id || s.offering_id || "—"} · {tx("Session", "الجلسة")} #{s.session_id || s.id}
                     </div>
                   </div>
                   {s.offering_id || s.class_id ? (
@@ -420,17 +422,17 @@ export function TutorLive() {
                       disabled={busy}
                       onClick={() => void start(Number(s.offering_id || s.class_id))}
                     >
-                      {cd.ready ? "Join" : "Go live"}
+                      {cd.ready ? tx("Join", "انضم") : tx("Go live", "ابدأ البث")}
                     </Button>
                   ) : (
                     <Button size="sm" variant="outline" onClick={() => void openSession(s.session_id || s.id)}>
-                      Open
+                      {tx("Open", "فتح")}
                     </Button>
                   )}
                 </div>
               );
             })}
-            {!scheduled.length ? <p className="text-sm text-muted-foreground">No scheduled sessions</p> : null}
+            {!scheduled.length ? <p className="text-sm text-muted-foreground">{tx("No scheduled sessions", "لا توجد حصص مجدولة")}</p> : null}
           </div>
         </section>
       </div>
@@ -438,23 +440,23 @@ export function TutorLive() {
       <Sheet open={!!endOpen} onOpenChange={(o) => !o && setEndOpen(null)}>
         <SheetContent className="flex w-full flex-col gap-3 overflow-y-auto p-5 sm:max-w-md">
           <SheetHeader className="text-start">
-            <SheetTitle>Force end live class</SheetTitle>
+            <SheetTitle>{tx("Force end live class", "إنهاء الحصة المباشرة فورًا")}</SheetTitle>
           </SheetHeader>
           <p className="text-sm text-muted-foreground">
-            Ends <strong>{endOpen?.title}</strong> now and notifies confirmed parents in this class only.
+            {tx("Ends", "ينهي")} <strong>{endOpen?.title}</strong> {tx("now and notifies confirmed parents in this class only.", "الآن ويُخطر أولياء الأمور المؤكدين في هذه الحصة فقط.")}
           </p>
           <label className="text-sm font-semibold">
-            Emergency reason
+            {tx("Emergency reason", "سبب الطوارئ")}
             <textarea
               className="mt-1 w-full rounded-md border px-3 py-2 font-normal"
               rows={3}
               value={endReason}
               onChange={(e) => setEndReason(e.target.value)}
-              placeholder="e.g. Connection issues — class will be rescheduled"
+              placeholder={tx("e.g. Connection issues — class will be rescheduled", "مثال: مشكلة في الاتصال — ستُعاد جدولة الحصة")}
             />
           </label>
           <Button variant="destructive" disabled={endBusy} onClick={() => void forceEnd()}>
-            Force end & notify
+            {tx("Force end & notify", "إنهاء فوري وإخطار")}
           </Button>
         </SheetContent>
       </Sheet>
@@ -462,32 +464,32 @@ export function TutorLive() {
       <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}>
         <SheetContent className="flex w-full flex-col gap-3 overflow-y-auto p-5 sm:max-w-md">
           <SheetHeader className="text-start">
-            <SheetTitle>Classroom settings</SheetTitle>
+            <SheetTitle>{tx("Classroom settings", "إعدادات الفصل")}</SheetTitle>
           </SheetHeader>
           <label className="text-sm font-semibold">
-            Classes password
+            {tx("Classes password", "كلمة مرور الحصص")}
             <div className="relative mt-1">
               <input
                 className="w-full rounded-md border px-3 py-2 pe-10 font-mono font-normal text-sm"
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={loading ? "Loading…" : "Your teacher code"}
+                placeholder={loading ? tx("Loading…", "جارٍ التحميل…") : tx("Your teacher code", "رمز المعلم")}
                 autoComplete="off"
               />
               <button
                 type="button"
                 className="absolute end-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={showPassword ? tx("Hide password", "إخفاء كلمة المرور") : tx("Show password", "إظهار كلمة المرور")}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
           </label>
-          <p className="text-xs text-muted-foreground">Teacher code for the lobby (min 4 characters). Students do not need this.</p>
+          <p className="text-xs text-muted-foreground">{tx("Teacher code for the lobby (min 4 characters). Students do not need this.", "رمز المعلم لقاعة الانتظار (4 أحرف على الأقل). لا يحتاجه الطلاب.")}</p>
           <Button disabled={savingPw || loading} onClick={() => void savePassword()}>
-            <Save className="h-4 w-4" /> Save password
+            <Save className="h-4 w-4" /> {tx("Save password", "حفظ كلمة المرور")}
           </Button>
         </SheetContent>
       </Sheet>
@@ -495,18 +497,18 @@ export function TutorLive() {
       <GuideDrawer
         open={guideOpen}
         onOpenChange={setGuideOpen}
-        title="Live classroom"
-        description="Clock and join"
+        title={tx("Live classroom", "الفصل المباشر")}
+        description={tx("Clock and join", "العدّاد والانضمام")}
       >
         <p>
-          The big clock shows time left until your next class. Within 15 minutes you can{" "}
-          <strong className="text-foreground">Join</strong>; otherwise use{" "}
-          <strong className="text-foreground">Go live</strong> to open the room early.
+          {tx("The big clock shows time left until your next class. Within 15 minutes you can", "يعرض العدّاد الكبير الوقت المتبقي للحصة القادمة. خلال 15 دقيقة يمكنك")}{" "}
+          <strong className="text-foreground">{tx("Join", "الانضمام")}</strong>{tx("; otherwise use", "؛ وإلا استخدم")}{" "}
+          <strong className="text-foreground">{tx("Go live", "ابدأ البث")}</strong> {tx("to open the room early.", "لفتح الغرفة مبكرًا.")}
         </p>
         <p>
-          <strong className="text-foreground">Settings</strong> (gear) holds your classroom password.
+          <strong className="text-foreground">{tx("Settings", "الإعدادات")}</strong> {tx("(gear) holds your classroom password.", "(الترس) يحتوي على كلمة مرور الفصل.")}
         </p>
-        <p>Pick a class under Class to join, then Go live to open the classroom and notify confirmed parents.</p>
+        <p>{tx("Pick a class under Class to join, then Go live to open the classroom and notify confirmed parents.", "اختر الحصة من «الحصة المراد الانضمام إليها» ثم ابدأ البث لفتح الفصل وإخطار أولياء الأمور المؤكدين.")}</p>
       </GuideDrawer>
     </div>
   );

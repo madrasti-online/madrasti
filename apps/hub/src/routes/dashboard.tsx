@@ -11,6 +11,8 @@ import { DIcon } from "@/components/dash/DashPage";
 import { BrandLogo } from "@/components/BrandLogo";
 import { API_BASE, mediaUrl } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { STORAGE_KEY, useLang } from "@/lib/i18n";
+import { filterStudentPages, useStudentMenuAccess } from "@/lib/student-menu";
 
 type DashNotification = {
   id: number;
@@ -45,7 +47,11 @@ function DashLayout() {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<DashNotification[]>([]);
   const [notifOpen, setNotifOpen] = useState(false);
-  const pages = dashboards[user.role];
+  const { t, setLang } = useLang();
+  const menuAccessQ = useStudentMenuAccess(user.role === "student", user.id);
+  const allPages = dashboards[user.role];
+  const pages =
+    user.role === "student" ? filterStudentPages(allPages, menuAccessQ.data, menuAccessQ.isError) : allPages;
   const groups = [...new Set(pages.map((p) => p.group))];
   const isSchoolRole = user.role === "school" || user.role === "school_teacher" || user.role === "school_assistant";
   const unreadN = notifications.filter((n) => !n.read).length;
@@ -109,8 +115,11 @@ function DashLayout() {
     void fetch(`${API_BASE}/modules/ops/account`, { headers })
       .then(async (res) => {
         if (!res.ok) return;
-        const data = (await res.json()) as { avatar_url?: string | null };
+        const data = (await res.json()) as { avatar_url?: string | null; preferred_language?: string | null };
         setAvatarUrl(mediaUrl(data.avatar_url || null));
+        // Profile language applies on a new device / browser (no choice saved here yet).
+        const pref = data.preferred_language;
+        if ((pref === "ar" || pref === "en") && !window.localStorage.getItem(STORAGE_KEY)) setLang(pref);
       })
       .catch(() => undefined);
     if (isSchoolRole) {
@@ -165,13 +174,13 @@ function DashLayout() {
     <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-6">
       {groups.map((g) => (
         <div key={g}>
-          <div className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider opacity-60">{g}</div>
+          <div className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider opacity-60">{t(g)}</div>
           {pages.filter((p) => p.group === g).map((p) => {
             const active = params.page === p.id;
             return (
               <div key={p.id} className={`group flex items-center rounded-lg ${active ? "bg-card text-primary shadow-[var(--shadow-soft)]" : "hover:bg-card/10"}`}>
                 <Link to="/dashboard/$page" params={{ page: p.id }} search={{}} onClick={() => setOpen(false)} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-sm font-medium">
-                  <DIcon name={p.icon} className="h-4 w-4 shrink-0" /><span>{p.label}</span>
+                  <DIcon name={p.icon} className="h-4 w-4 shrink-0" /><span>{t(p.label)}</span>
                   {isSchoolRole && HR_PAGES.has(p.id) && hrFinance && !hrFinance.open && !hrFinance.export_only ? (
                     <DIcon name="Lock" className="ms-auto h-3.5 w-3.5 opacity-60" />
                   ) : null}
@@ -188,7 +197,7 @@ function DashLayout() {
     <div className="flex h-full flex-col bg-deep text-deep-foreground">
       <div className="flex items-center gap-3 p-5">
         <BrandLogo onDark className="h-10 w-auto object-contain" />
-        <span className="rounded-full bg-glow/20 px-2.5 py-1 text-xs font-bold">{roleLabel[user.role]}</span>
+        <span className="rounded-full bg-glow/20 px-2.5 py-1 text-xs font-bold">{t(roleLabel[user.role])}</span>
       </div>
       {nav}
       <div className="border-t border-card/10 p-4">
@@ -217,7 +226,7 @@ function DashLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-3 border-b bg-card px-4 py-3 md:px-8">
           <button className="lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}><Menu className="h-6 w-6" /></button>
-          <div className="text-sm text-muted-foreground">Welcome back, <span className="font-semibold text-foreground">{user.name.split(" ")[0] === "Ustadh" || user.name.split(" ")[0] === "Sr." ? user.name : user.name.split(" ")[0]}</span></div>
+          <div className="text-sm text-muted-foreground">{t("Welcome back,")} <span className="font-semibold text-foreground">{user.name.split(" ")[0] === "Ustadh" || user.name.split(" ")[0] === "Sr." ? user.name : user.name.split(" ")[0]}</span></div>
           <div className="ms-auto flex items-center gap-2">
             {schoolPreview ? (
               <Link
@@ -230,7 +239,7 @@ function DashLayout() {
                 title={`Open ${schoolPreview.name} public page`}
               >
                 <School className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">School page</span>
+                <span className="hidden sm:inline">{t("School page")}</span>
                 <ExternalLink className="h-3 w-3 opacity-60" />
               </Link>
             ) : null}
@@ -245,7 +254,7 @@ function DashLayout() {
                 title="Open public tutor page"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Public profile</span>
+                <span className="hidden sm:inline">{t("Public profile")}</span>
               </Link>
             ) : null}
             <Link to="/" className="rounded-full border p-2 hover:border-primary" aria-label="Home"><Home className="h-4 w-4" /></Link>
@@ -262,10 +271,10 @@ function DashLayout() {
               </PopoverTrigger>
               <PopoverContent align="end" className="w-80 p-0">
                 <div className="flex items-center justify-between border-b px-3 py-2">
-                  <div className="text-sm font-semibold">Notifications</div>
+                  <div className="text-sm font-semibold">{t("Notifications")}</div>
                   {unreadN > 0 ? (
                     <button type="button" className="text-xs text-primary hover:underline" onClick={() => void markAllRead()}>
-                      Mark all read
+                      {t("Mark all read")}
                     </button>
                   ) : null}
                 </div>
@@ -285,7 +294,7 @@ function DashLayout() {
                     </button>
                   ))}
                   {!notifications.length && (
-                    <p className="px-3 py-8 text-center text-sm text-muted-foreground">No notifications yet.</p>
+                    <p className="px-3 py-8 text-center text-sm text-muted-foreground">{t("No notifications yet.")}</p>
                   )}
                 </div>
                 {user.role === "admin" ? (

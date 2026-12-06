@@ -6,6 +6,7 @@ import { findTutor, classes } from "@/data/catalog";
 import { PageShell } from "@/components/site/SiteHeader";
 import { Chip, Initials, NotFoundBlock, Panel, ReviewList, Stars } from "@/components/site/bits";
 import { API_BASE, mediaUrl } from "@/lib/api";
+import { tx, useLang } from "@/lib/i18n";
 import { getAccessToken } from "@/lib/api-auth";
 
 type ApiTutor = {
@@ -74,6 +75,8 @@ export const Route = createFileRoute("/tutors/$slug")({
 
 function TutorPage() {
   const data = Route.useLoaderData();
+  const { lang } = useLang();
+  const [ar, setAr] = useState<{ display_name_ar?: string | null; bio_ar?: string | null; subjects_ar?: string | null } | null>(null);
   const [offerings, setOfferings] = useState<Offering[]>([]);
   const [studentName, setStudentName] = useState("");
   const [parentEmail, setParentEmail] = useState("");
@@ -83,16 +86,26 @@ function TutorPage() {
 
   const isApi = data.source === "api" && data.api;
   const catalog = data.catalog;
-  const name = isApi ? data.api!.display_name : catalog!.name;
-  const bio = isApi ? data.api!.bio || "Tutor on Madrasti." : catalog!.bio;
+  const useAr = isApi && lang === "ar" && !!ar;
+  const name = isApi ? (useAr && ar?.display_name_ar) || data.api!.display_name : catalog!.name;
+  const bio = isApi
+    ? (useAr && ar?.bio_ar) || data.api!.bio || tx("Tutor on Madrasti.", "معلم على مدرستي.")
+    : catalog!.bio;
   const subjects = isApi
-    ? (data.api!.subjects || "").split(",").map((s) => s.trim()).filter(Boolean)
+    ? ((useAr && ar?.subjects_ar) || data.api!.subjects || "").split(/[,،]/).map((s) => s.trim()).filter(Boolean)
     : catalog!.subjects;
   const price = isApi
     ? data.api!.rate_from_gbp != null
-      ? `From £${data.api!.rate_from_gbp}/hr`
-      : "Rate on request"
+      ? `${tx("From", "ابتداءً من")} £${data.api!.rate_from_gbp}${tx("/hr", "/ساعة")}`
+      : tx("Rate on request", "السعر عند الطلب")
     : catalog!.price;
+
+  useEffect(() => {
+    if (!isApi || !data.api || lang !== "ar") return;
+    void fetch(`${API_BASE}/modules/tutor_tools/public/tutors/${encodeURIComponent(data.api.slug)}/ar`)
+      .then(async (r) => (r.ok ? setAr(await r.json()) : undefined))
+      .catch(() => undefined);
+  }, [isApi, data.api, lang]);
 
   useEffect(() => {
     if (!isApi) return;
@@ -179,7 +192,7 @@ function TutorPage() {
             <h1 className="flex items-center gap-2 text-4xl font-extrabold">
               {name} {(isApi ? data.api!.is_verified : true) && <BadgeCheck className="h-7 w-7 text-accent" />}
             </h1>
-            <p className="mt-1 text-lg opacity-90">{isApi ? subjects.join(" · ") || "Tutor" : catalog!.headline}</p>
+            <p className="mt-1 text-lg opacity-90">{isApi ? subjects.join(" · ") || tx("Tutor", "معلم") : catalog!.headline}</p>
             {!isApi && (
               <div className="mt-2 text-sm opacity-90">
                 ★ {catalog!.rating} ({catalog!.reviews} reviews) · {catalog!.experience} years experience
@@ -191,10 +204,10 @@ function TutorPage() {
       </div>
       <div className="mx-auto grid max-w-7xl gap-6 px-6 py-10 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <Panel title="About me">
+          <Panel title={tx("About me", "نبذة عني")}>
             <p className="text-muted-foreground">{bio}</p>
           </Panel>
-          <Panel title="Subjects">
+          <Panel title={tx("Subjects", "المواد")}>
             <div className="flex flex-wrap gap-2">
               {subjects.map((s) => (
                 <Chip key={s}>{s}</Chip>
@@ -241,7 +254,7 @@ function TutorPage() {
             </>
           )}
           {isApi && offerings.length > 0 && (
-            <Panel title="Classes">
+            <Panel title={tx("Classes", "الحصص")}>
               <div className="grid gap-3 sm:grid-cols-2">
                 {offerings.map((o) => (
                   <button
@@ -252,7 +265,7 @@ function TutorPage() {
                   >
                     <b>{o.title}</b>
                     <div className="text-sm text-muted-foreground">
-                      {o.schedule || "Schedule flexible"}
+                      {o.schedule || tx("Schedule flexible", "الموعد مرن")}
                       {o.price_gbp != null ? ` · £${o.price_gbp}` : ""}
                     </div>
                   </button>
@@ -284,18 +297,18 @@ function TutorPage() {
             )}
             {isApi ? (
               <div className="mt-5 space-y-2">
-                <input className="w-full rounded-md border px-3 py-2 text-sm" placeholder="Student name" value={studentName} onChange={(e) => setStudentName(e.target.value)} />
-                <input className="w-full rounded-md border px-3 py-2 text-sm" type="email" placeholder="Your email" value={parentEmail} onChange={(e) => setParentEmail(e.target.value)} />
-                <input className="w-full rounded-md border px-3 py-2 text-sm" placeholder="Preferred time" value={slot} onChange={(e) => setSlot(e.target.value)} />
+                <input className="w-full rounded-md border px-3 py-2 text-sm" placeholder={tx("Student name", "اسم الطالب")} value={studentName} onChange={(e) => setStudentName(e.target.value)} />
+                <input className="w-full rounded-md border px-3 py-2 text-sm" type="email" placeholder={tx("Your email", "بريدك الإلكتروني")} value={parentEmail} onChange={(e) => setParentEmail(e.target.value)} />
+                <input className="w-full rounded-md border px-3 py-2 text-sm" placeholder={tx("Preferred time", "الوقت المفضل")} value={slot} onChange={(e) => setSlot(e.target.value)} />
                 <button
                   type="button"
                   disabled={busy || !offerings.length}
                   onClick={() => void book()}
                   className="w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground transition hover:-translate-y-0.5 disabled:opacity-50"
                 >
-                  {offerings.length ? (busy ? "Booking…" : "Book a lesson") : "No live classes yet"}
+                  {offerings.length ? (busy ? tx("Booking…", "جارٍ الحجز…") : tx("Book a lesson", "احجز حصة")) : tx("No live classes yet", "لا توجد حصص حالية")}
                 </button>
-                <p className="text-xs text-muted-foreground">Sign in as a parent, then request a booking. The tutor confirms in their dashboard.</p>
+                <p className="text-xs text-muted-foreground">{tx("Sign in as a parent, then request a booking. The tutor confirms in their dashboard.", "سجّل الدخول كولي أمر ثم اطلب الحجز. يؤكد المعلم الحجز من لوحته.")}</p>
               </div>
             ) : (
               <p className="mt-5 text-sm text-muted-foreground">Sample catalogue profile for preview. Live tutors from the directory support real bookings.</p>

@@ -30,3 +30,15 @@ export function skillTheme(skill?: string | null) {
   if (skill && THEMES[skill]) return THEMES[skill];
   return { img: skillReading, label_en: "Arabic skills", label_ar: "مهارات العربية" };
 }
+
+/** Human label for skill codes like word_decoding → "Word reading". */
+export function skillLabel(skill?: string | null, isAr = false): string {
+  if (!skill) return isAr ? "مهارة" : "Skill";
+  const theme = THEMES[skill];
+  if (theme) return isAr ? theme.label_ar : theme.label_en;
+  return skill
+    .split("_")
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}

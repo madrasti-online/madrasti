@@ -5,6 +5,7 @@ import { mediaUrl } from "@/lib/api";
 import { FeedbackBanner, KidGameCard, useAutoClearFeedback, useKidSound } from "./KidGameChrome";
 import { saveGameAttempt, shuffle } from "./game-utils";
 
+import { ui } from "@/lib/i18n";
 type Pair = { id: string; left: string; right: string; image?: string };
 
 export function MatchingGame({
@@ -49,7 +50,7 @@ export function MatchingGame({
             maxScore: pairs.length,
             source: "kid-matching",
           });
-          toast.success("تم حفظ نتيجة المطابقة");
+          toast.success(ui("تم حفظ نتيجة المطابقة", "Matching result saved"));
         } catch (e) {
           toast.error(e instanceof Error ? e.message : String(e));
         }
@@ -62,7 +63,7 @@ export function MatchingGame({
   };
 
   return (
-    <KidGameCard title={title || "طابق الكلمات"} eyebrow="مطابقة" icon={<Layers />}>
+    <KidGameCard title={title || ui("طابق الكلمات", "Match the words")} eyebrow={ui("مطابقة", "Matching")} icon={<Layers />}>
       <div className="kid-match-grid">
         <div className="kid-match-col">
           {pairs.map((p) => (
@@ -96,7 +97,7 @@ export function MatchingGame({
         </div>
       </div>
       <FeedbackBanner kind={feedback} />
-      {done ? <div className="kid-result">أحسنت! طابقت كل البطاقات ⭐</div> : null}
+      {done ? <div className="kid-result">{ui("أحسنت! طابقت كل البطاقات ⭐", "Well done! You matched every card ⭐")}</div> : null}
     </KidGameCard>
   );
 }

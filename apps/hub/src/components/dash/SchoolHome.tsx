@@ -1,265 +1,330 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, type ComponentType } from "react";
 import { Link } from "@tanstack/react-router";
 import {
+  AlertTriangle,
+  ArrowRight,
   BookOpen,
-  Users,
-  UserCog,
+  CalendarDays,
+  CheckCircle2,
+  Circle,
+  ClipboardCheck,
+  GraduationCap,
+  Inbox,
+  Link2,
+  Mail,
+  Megaphone,
+  MessageSquare,
   PoundSterling,
   RefreshCw,
-  Megaphone,
-  CheckCircle2,
-  ArrowRight,
-  Inbox,
-  CircleAlert,
+  School,
+  Sparkles,
+  Trophy,
+  UserCog,
+  UserPlus,
+  Users,
+  Wallet,
 } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { KpiGrid, type KpiItem } from "@/components/dash/KpiCard";
-import { toast } from "sonner";
-import { API_BASE } from "@/lib/api";
-import { getAccessToken } from "@/lib/api-auth";
+import { Chip, PageHero, Panel, toneClasses, useLoad, type Tone } from "@/components/dash/school/kit";
+import { cn } from "@/lib/utils";
+import { tx, useLang } from "@/lib/i18n";
+import { mod, st } from "@/lib/tutor-tools-api";
 
-function headers(): HeadersInit {
-  const h: Record<string, string> = { "Content-Type": "application/json" };
-  const t = getAccessToken();
-  if (t) h.Authorization = `Bearer ${t}`;
-  return h;
-}
+type Icon = ComponentType<{ className?: string }>;
 
-const trendConfig = {
-  amount: { label: "Paid fees", color: "hsl(152 45% 42%)" },
-} satisfies ChartConfig;
+type HomeData = {
+  org: { id: number; name: string; name_ar?: string | null; logo_url?: string | null };
+  role: string | null;
+  year: { id: number; label: string } | null;
+  semester: { id: number; name: string } | null;
+  counts: {
+    students: number;
+    classes: number;
+    staff: number;
+    teachers: number;
+    parents_on_app: number;
+    parents_invited: number;
+    parent_emails: number;
+    invoices: number;
+    open_invoices: number;
+  };
+  money: { due_label: string; overdue_label: string; paid_label: string };
+  setup: { key: string; done: boolean; page: string; count?: number; pending?: number; missing?: string[] }[];
+  setup_done: number;
+  attention: { key: string; count: number; page: string; tone: Tone; amount_label?: string; names?: string[] }[];
+};
 
-const feeHealthConfig = {
+type Overview = {
+  trend_7d?: { label: string; amount: number }[];
+  health?: { paid?: number; due?: number; present?: number; absent?: number; late?: number };
+};
+
+type Announcement = { id?: number; title?: string; body?: string; content?: string; message?: string };
+
+const SETUP: Record<string, { en: string; ar: string; hintEn: string; hintAr: string; icon: Icon }> = {
+  profile: { en: "Complete the school profile", ar: "أكمل ملف المدرسة", hintEn: "Email, phone, address, logo and description", hintAr: "البريد والهاتف والعنوان والشعار والوصف", icon: School },
+  year: { en: "Academic year & semesters", ar: "العام الدراسي والفصول", hintEn: "Terms drive fees, grades and report cards", hintAr: "الفصول تُستخدم للرسوم والدرجات والشهادات", icon: CalendarDays },
+  staff: { en: "Invite teachers", ar: "ادعُ المعلمين", hintEn: "Teachers take attendance and record grades", hintAr: "المعلمون يسجّلون الحضور والدرجات", icon: UserCog },
+  classes: { en: "Create classes and give each a teacher", ar: "أنشئ الصفوف وعيّن معلمًا لكل صف", hintEn: "Set the semester fee on each class", hintAr: "حدّد رسوم الفصل لكل صف", icon: BookOpen },
+  students: { en: "Add students", ar: "أضف الطلاب", hintEn: "One by one, or import a CSV / Excel sheet", hintAr: "واحدًا واحدًا أو استورد ملف CSV / Excel", icon: GraduationCap },
+  class_assign: { en: "Put every student in a class", ar: "ضع كل طالب في صف", hintEn: "Select students and assign them in one go", hintAr: "اختر الطلاب وعيّن الصف دفعة واحدة", icon: Link2 },
+  parents: { en: "Add a parent email for every student", ar: "أضف بريد وليّ الأمر لكل طالب", hintEn: "The parent email links the child to the family", hintAr: "بريد وليّ الأمر يربط الطالب بعائلته", icon: Mail },
+  parent_app: { en: "Invite parents to the app", ar: "ادعُ أولياء الأمور إلى التطبيق", hintEn: "Parents see classes, invoices, grades and messages", hintAr: "يرى الأهل الصفوف والفواتير والدرجات والرسائل", icon: UserPlus },
+  timetable: { en: "Build the weekly timetable", ar: "أنشئ الجدول الأسبوعي", hintEn: "Parents and teachers see it straight away", hintAr: "يظهر للأهل والمعلمين مباشرة", icon: CalendarDays },
+  fees: { en: "Issue the first fee invoices", ar: "أصدر أول فواتير الرسوم", hintEn: "Bill a whole class for a semester in one click", hintAr: "اصدر فواتير صف كامل للفصل بضغطة واحدة", icon: Wallet },
+  attendance: { en: "Take attendance", ar: "سجّل الحضور", hintEn: "Daily register per class", hintAr: "سجل يومي لكل صف", icon: ClipboardCheck },
+  grades: { en: "Record grades", ar: "سجّل الدرجات", hintEn: "Tests and homework feed the report cards", hintAr: "الاختبارات والواجبات تُبنى منها الشهادات", icon: Trophy },
+};
+
+const ATTN: Record<string, { en: string; ar: string; icon: Icon; cta: [string, string] }> = {
+  overdue: { en: "overdue invoices", ar: "فواتير متأخرة", icon: AlertTriangle, cta: ["Send reminders", "أرسل تذكيرات"] },
+  attendance_today: { en: "classes without attendance today", ar: "صفوف بدون حضور اليوم", icon: ClipboardCheck, cta: ["Take attendance", "سجّل الحضور"] },
+  unread: { en: "unread parent messages", ar: "رسائل أهل غير مقروءة", icon: MessageSquare, cta: ["Open inbox", "افتح الرسائل"] },
+  enquiries: { en: "new enrolment enquiries", ar: "طلبات تسجيل جديدة", icon: Inbox, cta: ["Create students", "أنشئ الطلاب"] },
+  registrations: { en: "activity registrations to review", ar: "تسجيلات أنشطة للمراجعة", icon: Trophy, cta: ["Review", "راجِع"] },
+  no_class: { en: "students without a class", ar: "طلاب بدون صف", icon: Link2, cta: ["Assign class", "عيّن الصف"] },
+  no_parent: { en: "students without a parent email", ar: "طلاب بدون بريد وليّ أمر", icon: Mail, cta: ["Add parents", "أضف الأهل"] },
+  not_invited: { en: "parents not invited to the app", ar: "أولياء أمور لم تتم دعوتهم", icon: UserPlus, cta: ["Invite parents", "ادعُ الأهل"] },
+  confirmations: { en: "messages waiting for parent confirmation", ar: "رسائل بانتظار تأكيد الأهل", icon: CheckCircle2, cta: ["View", "عرض"] },
+  no_teacher: { en: "classes without a teacher", ar: "صفوف بدون معلم", icon: UserCog, cta: ["Assign teacher", "عيّن المعلم"] },
+};
+
+const trendConfig = { amount: { label: "Paid", color: "hsl(152 45% 42%)" } } satisfies ChartConfig;
+const pieConfig = {
   paid: { label: "Paid", color: "hsl(152 45% 42%)" },
   due: { label: "Due", color: "hsl(32 90% 55%)" },
-} satisfies ChartConfig;
-
-const attendanceConfig = {
   present: { label: "Present", color: "hsl(152 45% 42%)" },
   absent: { label: "Absent", color: "hsl(0 70% 60%)" },
   late: { label: "Late", color: "hsl(32 90% 55%)" },
 } satisfies ChartConfig;
 
+function Donut({ slices, total, label }: { slices: { key: string; name: string; value: number; color: string }[]; total: number; label: string }) {
+  const data = slices.filter((s) => s.value > 0);
+  const shown = data.length ? data : [{ key: "empty", name: "—", value: 1, color: "hsl(215 16% 90%)" }];
+  return (
+    <div className="flex items-center gap-4">
+      <ChartContainer config={pieConfig} className="aspect-square h-[130px] w-[130px] shrink-0">
+        <PieChart>
+          <Pie data={shown} dataKey="value" nameKey="name" innerRadius={40} outerRadius={58} strokeWidth={0}>
+            {shown.map((s) => (
+              <Cell key={s.key} fill={s.color} />
+            ))}
+          </Pie>
+          <ChartTooltip content={<ChartTooltipContent hideLabel />} />
+        </PieChart>
+      </ChartContainer>
+      <div className="min-w-0 space-y-1.5 text-sm text-muted-foreground">
+        <div className="text-2xl font-semibold tabular-nums text-foreground">{total}</div>
+        <div className="text-xs">{label}</div>
+        {slices.map((s) => (
+          <div key={s.key} className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-full" style={{ background: s.color }} /> {s.name} · {s.value}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function SchoolHome() {
-  const [orgName, setOrgName] = useState<string | null>(null);
-  const [currency, setCurrency] = useState("GBP");
-  const [students, setStudents] = useState(0);
-  const [classes, setClasses] = useState(0);
-  const [staff, setStaff] = useState(0);
-  const [feesDue, setFeesDue] = useState(0);
-  const [feesPaid, setFeesPaid] = useState(0);
-  const [trend, setTrend] = useState<{ label: string; amount: number }[]>([]);
-  const [health, setHealth] = useState({ paid: 0, due: 0, present: 0, absent: 0, late: 0 });
-  const [announcements, setAnnouncements] = useState<Record<string, unknown>[]>([]);
-  const [staffRows, setStaffRows] = useState<Record<string, unknown>[]>([]);
-  const [enrolRequests, setEnrolRequests] = useState<
-    {
-      id: number;
-      requester_name: string;
-      requester_email: string;
-      requester_mobile: string;
-      preferred_contact: string;
-      status: string;
-    }[]
-  >([]);
-  const [loading, setLoading] = useState(true);
+  const { lang } = useLang();
+  const home = useLoad(() => st<HomeData>("/home"), []);
+  const overview = useLoad(() => mod<Overview>("ops", "/overview"), []);
+  const news = useLoad(() => mod<Announcement[]>("announcements", ""), []);
+  const h = home.data;
+  const ov = overview.data;
 
-  const load = async () => {
-    setLoading(true);
-    const [ov, an, st, er] = await Promise.all([
-      fetch(`${API_BASE}/modules/ops/overview`, { headers: headers() }),
-      fetch(`${API_BASE}/modules/announcements`, { headers: headers() }),
-      fetch(`${API_BASE}/modules/ops/school/staff`, { headers: headers() }),
-      fetch(`${API_BASE}/modules/ops/school/enrol-requests?status=new`, { headers: headers() }),
-    ]);
-    if (ov.ok) {
-      const data = (await ov.json()) as Record<string, unknown>;
-      setOrgName(data.org_name ? String(data.org_name) : null);
-      setCurrency(String(data.currency || "GBP").toUpperCase());
-      setStudents(Number(data.students || 0));
-      setClasses(Number(data.classes || 0));
-      setStaff(Number(data.staff || 0));
-      setFeesDue(Number(data.fees_due || 0));
-      setFeesPaid(Number(data.fees_paid || 0));
-      const t = Array.isArray(data.trend_7d) ? (data.trend_7d as { label: string; amount: number }[]) : [];
-      setTrend(t.map((d) => ({ label: d.label, amount: Number(d.amount || 0) })));
-      const h = (data.health as Record<string, number> | undefined) || {};
-      setHealth({
-        paid: Number(h.paid || 0),
-        due: Number(h.due || 0),
-        present: Number(h.present || 0),
-        absent: Number(h.absent || 0),
-        late: Number(h.late || 0),
-      });
-    }
-    if (an.ok) setAnnouncements((((await an.json()) as Record<string, unknown>[]) || []).slice(0, 6));
-    if (st.ok) setStaffRows((((await st.json()) as Record<string, unknown>[]) || []).slice(0, 6));
-    if (er.ok) {
-      setEnrolRequests((((await er.json()) as typeof enrolRequests) || []).slice(0, 8));
-    } else {
-      setEnrolRequests([]);
-    }
-    setLoading(false);
+  const reload = () => {
+    void home.reload();
+    void overview.reload();
+    void news.reload();
   };
 
-  const markEnrolDone = async (id: number) => {
-    try {
-      const res = await fetch(`${API_BASE}/modules/ops/school/enrol-requests/${id}/done`, {
-        method: "POST",
-        headers: headers(),
-      });
-      if (!res.ok) throw new Error(`Failed (${res.status})`);
-      toast.success("Marked done");
-      await load();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Update failed");
-    }
-  };
+  const kpis: KpiItem[] = h
+    ? [
+        { key: "students", label: tx("Students", "الطلاب"), value: String(h.counts.students), hint: tx(`${h.counts.classes} classes`, `${h.counts.classes} صفوف`), icon: Users, tone: "emerald", to: "linking" },
+        { key: "parents", label: tx("Parents on the app", "أهل على التطبيق"), value: `${h.counts.parents_on_app}/${h.counts.parent_emails}`, hint: tx(`${h.counts.parents_invited} invited`, `${h.counts.parents_invited} مدعوون`), icon: UserPlus, tone: "blue", to: "linking" },
+        { key: "due", label: tx("Fees outstanding", "رسوم مستحقة"), value: h.money.due_label, hint: tx(`${h.counts.open_invoices} open invoices`, `${h.counts.open_invoices} فواتير مفتوحة`), icon: Wallet, tone: "amber", to: "finance" },
+        { key: "paid", label: tx("Fees collected", "رسوم محصّلة"), value: h.money.paid_label, hint: tx("Paid invoices", "فواتير مدفوعة"), icon: PoundSterling, tone: "gold", to: "finance" },
+        { key: "staff", label: tx("Staff", "الطاقم"), value: String(h.counts.staff), hint: tx(`${h.counts.teachers} teachers`, `${h.counts.teachers} معلمين`), icon: UserCog, tone: "teal", to: "staff" },
+        { key: "classes", label: tx("Classes", "الصفوف"), value: String(h.counts.classes), hint: h.year ? h.year.label : tx("No academic year", "لا يوجد عام دراسي"), icon: BookOpen, tone: "violet", to: "classes" },
+      ]
+    : [];
 
-  useEffect(() => {
-    void load().catch((e) => {
-      setLoading(false);
-      toast.error(e instanceof Error ? e.message : "Load failed");
-    });
-  }, []);
+  const setupPct = h ? Math.round((h.setup_done / Math.max(1, h.setup.length)) * 100) : 0;
+  const nextStep = h?.setup.find((s) => !s.done);
+  const health = ov?.health ?? {};
+  const trend = useMemo(
+    () => (ov?.trend_7d?.length ? ov.trend_7d.map((d) => ({ label: d.label, amount: Number(d.amount || 0) })) : []),
+    [ov],
+  );
+  const schoolName = h ? (lang === "ar" && h.org.name_ar ? h.org.name_ar : h.org.name) : "";
+  const greeting = (() => {
+    const hr = new Date().getHours();
+    if (hr < 12) return tx("Good morning", "صباح الخير");
+    if (hr < 18) return tx("Good afternoon", "مساء الخير");
+    return tx("Good evening", "مساء الخير");
+  })();
 
-  const glance: KpiItem[] = [
-    {
-      key: "students",
-      label: "Students · active",
-      value: loading ? "…" : String(students),
-      hint: "Enrolled profiles",
-      icon: Users,
-      tone: "emerald",
-    },
-    {
-      key: "classes",
-      label: "Classes · live",
-      value: loading ? "…" : String(classes),
-      hint: "Class groups",
-      icon: BookOpen,
-      tone: "blue",
-    },
-    {
-      key: "fees-due",
-      label: "Fees due",
-      value: loading ? "…" : `${currency} ${feesDue.toFixed(2)}`,
-      hint: "Due & overdue invoices",
-      icon: CircleAlert,
-      tone: "amber",
-    },
-    {
-      key: "fees-paid",
-      label: "Fees paid",
-      value: loading ? "…" : `${currency} ${feesPaid.toFixed(2)}`,
-      hint: "Collected invoices",
-      icon: PoundSterling,
-      tone: "gold",
-    },
-    {
-      key: "staff",
-      label: "Staff · team",
-      value: loading ? "…" : String(staff),
-      hint: "School memberships",
-      icon: UserCog,
-      tone: "teal",
-    },
-    {
-      key: "enquiries",
-      label: "New enquiries",
-      value: loading ? "…" : String(enrolRequests.length),
-      hint: "Awaiting follow-up",
-      icon: Inbox,
-      tone: enrolRequests.length ? "rose" : "slate",
-    },
+  const quick: { page: string; en: string; ar: string; icon: Icon; tone: Tone }[] = [
+    { page: "linking", en: "Students & families", ar: "الطلاب والعائلات", icon: Link2, tone: "emerald" },
+    { page: "finance", en: "Fees & invoices", ar: "الرسوم والفواتير", icon: Wallet, tone: "amber" },
+    { page: "attendance", en: "Attendance", ar: "الحضور", icon: ClipboardCheck, tone: "blue" },
+    { page: "timetable", en: "Timetable", ar: "الجدول", icon: CalendarDays, tone: "violet" },
+    { page: "grades", en: "Grades & reports", ar: "الدرجات والشهادات", icon: Trophy, tone: "teal" },
+    { page: "messages", en: "Messages", ar: "الرسائل", icon: MessageSquare, tone: "rose" },
   ];
-
-  const feeSlices = useMemo(
-    () =>
-      [
-        { key: "paid", name: "Paid", value: health.paid, color: "var(--color-paid)" },
-        { key: "due", name: "Due", value: health.due, color: "var(--color-due)" },
-      ].filter((x) => x.value > 0),
-    [health],
-  );
-  const feeTotal = health.paid + health.due;
-
-  const attendanceSlices = useMemo(
-    () =>
-      [
-        { key: "present", name: "Present", value: health.present, color: "var(--color-present)" },
-        { key: "absent", name: "Absent", value: health.absent, color: "var(--color-absent)" },
-        { key: "late", name: "Late", value: health.late, color: "var(--color-late)" },
-      ].filter((x) => x.value > 0),
-    [health],
-  );
-  const attendanceTotal = health.present + health.absent + health.late;
-
-  const chartTrend =
-    trend.length > 0
-      ? trend
-      : ["Wed", "Thu", "Fri", "Sat", "Sun", "Mon", "Tue"].map((label) => ({ label, amount: 0 }));
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3 animate-in fade-in slide-in-from-bottom-2 duration-500">
-        <div>
-          <h1 className="text-3xl font-bold">School home</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {orgName ? `${orgName} · ` : ""}Today at a glance
-          </p>
+      <PageHero
+        icon={School}
+        title={h ? `${greeting} — ${schoolName}` : tx("School home", "الرئيسية")}
+        subtitle={
+          h ? (
+            <span className="flex flex-wrap items-center gap-2">
+              {h.year ? <Chip tone="emerald">{tx("Year", "العام")} {h.year.label}</Chip> : null}
+              {h.semester ? <Chip tone="blue">{h.semester.name}</Chip> : null}
+              <span>{new Date().toLocaleDateString(lang === "ar" ? "ar" : "en-GB", { weekday: "long", day: "numeric", month: "long" })}</span>
+            </span>
+          ) : (
+            tx("Today at a glance", "نظرة على اليوم")
+          )
+        }
+        actions={
+          <Button variant="outline" size="sm" onClick={reload}>
+            <RefreshCw className={cn("h-4 w-4", home.loading && "animate-spin")} /> {tx("Refresh", "تحديث")}
+          </Button>
+        }
+      >
+        <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          {quick.map((q) => {
+            const t = toneClasses(q.tone);
+            return (
+              <Link
+                key={q.page}
+                to="/dashboard/$page"
+                params={{ page: q.page }}
+                className="group flex items-center gap-2 rounded-xl border bg-card/80 px-3 py-2.5 text-sm font-medium shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:border-primary"
+              >
+                <span className={cn("grid h-7 w-7 place-items-center rounded-lg", t.chip)}>
+                  <q.icon className="h-4 w-4" />
+                </span>
+                <span className="truncate">{tx(q.en, q.ar)}</span>
+              </Link>
+            );
+          })}
         </div>
-        <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>
-          <RefreshCw className="h-4 w-4" /> Refresh
-        </Button>
-      </div>
+      </PageHero>
 
-      {enrolRequests.length ? (
-        <div className="rounded-2xl border bg-card p-4 shadow-sm">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Inbox className="h-4 w-4 text-primary" />
-              <div className="font-semibold">New enquiries · {enrolRequests.length}</div>
-            </div>
-            <Link
-              to="/dashboard/$page"
-              params={{ page: "enquiries" }}
-              className="text-sm font-semibold text-primary hover:underline"
-            >
-              Open Enquiries
-            </Link>
-          </div>
-          <div className="divide-y">
-            {enrolRequests.slice(0, 3).map((r) => (
-              <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <div>
-                  <div className="font-medium">{r.requester_name}</div>
-                  <div className="text-sm text-muted-foreground">
-                    {r.requester_mobile} · {r.requester_email} · prefer {r.preferred_contact}
-                  </div>
-                </div>
-                <Button size="sm" variant="outline" onClick={() => void markEnrolDone(r.id)}>
-                  Done
-                </Button>
-              </div>
-            ))}
-          </div>
-        </div>
+      {home.error ? (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{home.error}</div>
       ) : null}
 
-      <KpiGrid items={glance} columns="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6" loading={loading} />
+      <div className="grid gap-4 lg:grid-cols-5">
+        <Panel
+          className="lg:col-span-3"
+          title={tx("Needs attention", "يحتاج إلى متابعة")}
+          icon={AlertTriangle}
+          hint={tx("Click a card to fix it", "اضغط على أي بطاقة لمعالجتها")}
+        >
+          {h && h.attention.length === 0 ? (
+            <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">
+              <Sparkles className="h-5 w-5" /> {tx("All clear — nothing needs your attention right now.", "كل شيء على ما يرام — لا يوجد ما يحتاج متابعة الآن.")}
+            </div>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(h?.attention ?? []).map((a) => {
+                const meta = ATTN[a.key];
+                if (!meta) return null;
+                const t = toneClasses(a.tone);
+                return (
+                  <Link
+                    key={a.key}
+                    to="/dashboard/$page"
+                    params={{ page: a.page }}
+                    className={cn("group flex gap-3 rounded-xl border bg-gradient-to-br to-transparent p-3 transition hover:-translate-y-0.5 hover:shadow", t.soft, t.ring)}
+                  >
+                    <div className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl", t.icon)}>
+                      <meta.icon className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-xl font-bold tabular-nums">{a.count}</span>
+                        <span className="text-sm font-medium">{tx(meta.en, meta.ar)}</span>
+                      </div>
+                      {a.amount_label ? <div className="text-xs font-semibold">{a.amount_label}</div> : null}
+                      {a.names?.length ? <div className="truncate text-xs text-muted-foreground">{a.names.join(" · ")}</div> : null}
+                      <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-primary">
+                        {tx(meta.cta[0], meta.cta[1])} <ArrowRight className="h-3 w-3 rtl:rotate-180" />
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+              {!h ? <div className="col-span-full h-24 animate-pulse rounded-xl bg-muted" /> : null}
+            </div>
+          )}
+        </Panel>
 
-      <div className="grid gap-4 lg:grid-cols-3 animate-in fade-in slide-in-from-bottom-3 duration-700">
-        <div className="rounded-2xl border bg-card p-4 shadow-sm lg:col-span-2">
-          <div className="mb-1 text-base font-semibold">Paid fees trend</div>
-          <div className="mb-3 text-sm text-muted-foreground">Last 7 days · paid invoices</div>
-          <ChartContainer config={trendConfig} className="aspect-[2.2/1] w-full">
-            <AreaChart data={chartTrend} margin={{ left: 4, right: 8, top: 8, bottom: 0 }}>
+        <Panel
+          className="lg:col-span-2"
+          title={tx("Setup checklist", "قائمة التجهيز")}
+          icon={CheckCircle2}
+          hint={h ? tx(`${h.setup_done} of ${h.setup.length} steps done`, `${h.setup_done} من ${h.setup.length} خطوات مكتملة`) : undefined}
+          action={h ? <Chip tone={setupPct === 100 ? "emerald" : "amber"}>{setupPct}%</Chip> : null}
+        >
+          <Progress value={setupPct} className="mb-3 h-2" />
+          {nextStep ? (
+            <Link
+              to="/dashboard/$page"
+              params={{ page: nextStep.page }}
+              className="mb-3 flex items-center justify-between gap-2 rounded-xl bg-primary px-3 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90"
+            >
+              <span>
+                {tx("Next step:", "الخطوة التالية:")} {tx(SETUP[nextStep.key]?.en ?? nextStep.key, SETUP[nextStep.key]?.ar ?? nextStep.key)}
+              </span>
+              <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+            </Link>
+          ) : null}
+          <ol className="max-h-[340px] space-y-1 overflow-y-auto pe-1">
+            {(h?.setup ?? []).map((s) => {
+              const meta = SETUP[s.key];
+              if (!meta) return null;
+              return (
+                <li key={s.key}>
+                  <Link
+                    to="/dashboard/$page"
+                    params={{ page: s.page }}
+                    className="flex items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-muted"
+                  >
+                    {s.done ? <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" /> : <Circle className="h-5 w-5 shrink-0 text-muted-foreground/50" />}
+                    <div className="min-w-0 flex-1">
+                      <div className={cn("text-sm font-medium", s.done && "text-muted-foreground line-through decoration-muted-foreground/40")}>{tx(meta.en, meta.ar)}</div>
+                      {!s.done ? <div className="truncate text-xs text-muted-foreground">{tx(meta.hintEn, meta.hintAr)}</div> : null}
+                    </div>
+                    {!s.done && s.pending ? <Chip tone="amber">{s.pending}</Chip> : s.count ? <Chip>{s.count}</Chip> : null}
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        </Panel>
+      </div>
+
+      <KpiGrid items={kpis} columns="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6" loading={home.loading && !h} />
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Panel className="lg:col-span-2" title={tx("Fees collected · last 7 days", "الرسوم المحصّلة · آخر 7 أيام")} icon={PoundSterling}>
+          <ChartContainer config={trendConfig} className="aspect-[2.4/1] w-full">
+            <AreaChart data={trend.length ? trend : [{ label: "", amount: 0 }]} margin={{ left: 4, right: 8, top: 8, bottom: 0 }}>
               <defs>
                 <linearGradient id="schoolFeeFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--color-amount)" stopOpacity={0.25} />
+                  <stop offset="0%" stopColor="var(--color-amount)" stopOpacity={0.28} />
                   <stop offset="100%" stopColor="var(--color-amount)" stopOpacity={0.02} />
                 </linearGradient>
               </defs>
@@ -267,187 +332,60 @@ export function SchoolHome() {
               <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} />
               <YAxis tickLine={false} axisLine={false} width={48} tickFormatter={(v) => `${Number(v).toFixed(0)}`} />
               <ChartTooltip content={<ChartTooltipContent />} />
-              <Area
-                type="monotone"
-                dataKey="amount"
-                stroke="var(--color-amount)"
-                fill="url(#schoolFeeFill)"
-                strokeWidth={2}
-                dot={false}
-                activeDot={{ r: 4 }}
-              />
+              <Area type="monotone" dataKey="amount" stroke="var(--color-amount)" fill="url(#schoolFeeFill)" strokeWidth={2} dot={false} />
             </AreaChart>
           </ChartContainer>
-        </div>
-
-        <div className="rounded-2xl border bg-card p-4 shadow-sm">
-          <div className="mb-1 text-base font-semibold">Fee health</div>
-          <div className="mb-3 text-sm text-muted-foreground">Paid vs due invoices</div>
-          <div className="flex items-center gap-4">
-            <ChartContainer config={feeHealthConfig} className="aspect-square h-[150px] w-[150px] shrink-0">
-              <PieChart>
-                <Pie
-                  data={feeSlices.length ? feeSlices : [{ key: "empty", name: "None", value: 1, color: "hsl(215 16% 90%)" }]}
-                  dataKey="value"
-                  nameKey="name"
-                  innerRadius={46}
-                  outerRadius={64}
-                  strokeWidth={0}
-                >
-                  {(feeSlices.length ? feeSlices : [{ key: "empty", color: "hsl(215 16% 90%)" }]).map((slice) => (
-                    <Cell key={String(slice.key)} fill={String(slice.color)} />
-                  ))}
-                </Pie>
-                <ChartTooltip content={<ChartTooltipContent hideLabel />} />
-              </PieChart>
-            </ChartContainer>
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="text-3xl font-semibold tabular-nums">{feeTotal}</div>
-              <div className="space-y-1.5 text-sm text-muted-foreground">
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[hsl(152_45%_42%)]" /> Paid · {health.paid}
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[hsl(32_90%_55%)]" /> Due · {health.due}
-                </div>
-                <div className="pt-1 text-xs">
-                  Collected {currency} {feesPaid.toFixed(2)}
-                </div>
-              </div>
-            </div>
-          </div>
+        </Panel>
+        <div className="grid gap-4">
+          <Panel title={tx("Invoices", "الفواتير")} icon={Wallet}>
+            <Donut
+              total={(health.paid ?? 0) + (health.due ?? 0)}
+              label={tx("Paid vs due", "مدفوعة مقابل مستحقة")}
+              slices={[
+                { key: "paid", name: tx("Paid", "مدفوعة"), value: health.paid ?? 0, color: "hsl(152 45% 42%)" },
+                { key: "due", name: tx("Due", "مستحقة"), value: health.due ?? 0, color: "hsl(32 90% 55%)" },
+              ]}
+            />
+          </Panel>
+          <Panel title={tx("Attendance", "الحضور")} icon={ClipboardCheck}>
+            <Donut
+              total={(health.present ?? 0) + (health.absent ?? 0) + (health.late ?? 0)}
+              label={tx("Marks recorded", "سجلات الحضور")}
+              slices={[
+                { key: "present", name: tx("Present", "حاضر"), value: health.present ?? 0, color: "hsl(152 45% 42%)" },
+                { key: "absent", name: tx("Absent", "غائب"), value: health.absent ?? 0, color: "hsl(0 70% 60%)" },
+                { key: "late", name: tx("Late", "متأخر"), value: health.late ?? 0, color: "hsl(32 90% 55%)" },
+              ]}
+            />
+          </Panel>
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2 animate-in fade-in slide-in-from-bottom-3 duration-700" style={{ animationDelay: "80ms" }}>
-        <div className="rounded-2xl border bg-card p-4 shadow-sm">
-          <div className="mb-1 flex items-center gap-2 text-base font-semibold">
-            <CheckCircle2 className="h-4 w-4 text-primary" /> Attendance health
-          </div>
-          <div className="mb-3 text-sm text-muted-foreground">Present · absent · late marks</div>
-          <div className="flex items-center gap-4">
-            <ChartContainer config={attendanceConfig} className="aspect-square h-[150px] w-[150px] shrink-0">
-              <PieChart>
-                <Pie
-                  data={
-                    attendanceSlices.length
-                      ? attendanceSlices
-                      : [{ key: "empty", name: "None", value: 1, color: "hsl(215 16% 90%)" }]
-                  }
-                  dataKey="value"
-                  nameKey="name"
-                  innerRadius={46}
-                  outerRadius={64}
-                  strokeWidth={0}
-                >
-                  {(attendanceSlices.length ? attendanceSlices : [{ key: "empty", color: "hsl(215 16% 90%)" }]).map(
-                    (slice) => (
-                      <Cell key={String(slice.key)} fill={String(slice.color)} />
-                    ),
-                  )}
-                </Pie>
-                <ChartTooltip content={<ChartTooltipContent hideLabel />} />
-              </PieChart>
-            </ChartContainer>
-            <div className="space-y-1.5 text-sm text-muted-foreground">
-              <div className="text-3xl font-semibold tabular-nums text-foreground">{attendanceTotal}</div>
-              <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-[hsl(152_45%_42%)]" /> Present · {health.present}
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-[hsl(0_70%_60%)]" /> Absent · {health.absent}
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-[hsl(32_90%_55%)]" /> Late · {health.late}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border bg-card p-4 shadow-sm">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2 font-semibold">
-              <Megaphone className="h-4 w-4 text-primary" /> Announcements
-            </div>
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/dashboard/$page" params={{ page: "announcements" }}>All</Link>
-            </Button>
-          </div>
-          <div className="space-y-2">
-            {announcements.map((a, i) => (
-              <div
-                key={String(a.id ?? i)}
-                className="rounded-xl border bg-background px-3 py-2 text-sm animate-in fade-in slide-in-from-bottom-2 fill-mode-both"
-                style={{ animationDelay: `${i * 50}ms` }}
-              >
-                <div className="font-medium">{String(a.title || "Announcement")}</div>
-                <div className="text-xs text-muted-foreground line-clamp-2">
-                  {String(a.body || a.content || a.message || "")}
-                </div>
-              </div>
-            ))}
-            {!announcements.length && (
-              <p className="rounded-xl border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
-                No announcements yet.
-              </p>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2 animate-in fade-in slide-in-from-bottom-3 duration-700" style={{ animationDelay: "120ms" }}>
-        <div className="rounded-2xl border bg-card p-4 shadow-sm">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2 font-semibold">
-              <UserCog className="h-4 w-4 text-primary" /> Staff
-            </div>
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/dashboard/$page" params={{ page: "staff" }}>Manage</Link>
-            </Button>
-          </div>
-          <div className="space-y-2">
-            {staffRows.map((s, i) => (
-              <div key={String(s.id ?? s.email ?? i)} className="flex justify-between gap-2 rounded-xl border bg-background px-3 py-2 text-sm">
-                <div className="min-w-0">
-                  <div className="truncate font-medium">{String(s.full_name || s.name || s.email || "Staff")}</div>
-                  <div className="truncate text-xs text-muted-foreground">{String(s.email || "")}</div>
-                </div>
-                <span className="shrink-0 text-xs font-semibold capitalize">{String(s.role || "")}</span>
-              </div>
-            ))}
-            {!staffRows.length && (
-              <p className="rounded-xl border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
-                No staff listed yet.
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="grid gap-3 content-start sm:grid-cols-2">
-          {[
-            { page: "students", title: "Students", sub: "Open profiles & classes", icon: Users },
-            { page: "classes", title: "Classes", sub: "Groups & schedules", icon: BookOpen },
-            { page: "attendance", title: "Attendance", sub: "Take & review marks", icon: CheckCircle2 },
-            { page: "finance", title: "Finance", sub: "Invoices & payments", icon: PoundSterling },
-          ].map((item, i) => (
-            <Link
-              key={item.page}
-              to="/dashboard/$page"
-              params={{ page: item.page }}
-              className="flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary animate-in fade-in slide-in-from-bottom-2 fill-mode-both"
-              style={{ animationDelay: `${150 + i * 60}ms` }}
-            >
-              <item.icon className="h-5 w-5 text-primary" />
-              <div>
-                <div className="font-semibold">{item.title}</div>
-                <div className="text-xs text-muted-foreground flex items-center gap-1">
-                  {item.sub} <ArrowRight className="h-3 w-3" />
-                </div>
-              </div>
+      <Panel
+        title={tx("Announcements", "الإعلانات")}
+        icon={Megaphone}
+        action={
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/dashboard/$page" params={{ page: "announcements" }}>
+              {tx("All", "الكل")}
             </Link>
+          </Button>
+        }
+      >
+        <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+          {(news.data ?? []).slice(0, 6).map((a, i) => (
+            <div key={String(a.id ?? i)} className="rounded-xl border bg-background px-3 py-2 text-sm">
+              <div className="font-medium">{a.title || tx("Announcement", "إعلان")}</div>
+              <div className="line-clamp-2 text-xs text-muted-foreground">{a.body || a.content || a.message || ""}</div>
+            </div>
           ))}
+          {news.data && !news.data.length ? (
+            <p className="col-span-full rounded-xl border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
+              {tx("No announcements yet.", "لا توجد إعلانات بعد.")}
+            </p>
+          ) : null}
         </div>
-      </div>
+      </Panel>
     </div>
   );
 }

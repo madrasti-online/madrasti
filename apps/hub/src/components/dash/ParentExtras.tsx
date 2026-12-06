@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { API_BASE, mediaUrl } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { tx, useLang, type Lang } from "@/lib/i18n";
 
 type Page = "myschools" | "courses" | "messages" | "account";
 
@@ -16,6 +17,7 @@ function headers(json = true): HeadersInit {
 }
 
 export function ParentExtras({ page }: { page: Page }) {
+  const { t, setLang } = useLang();
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [account, setAccount] = useState({
     full_name: "",
@@ -66,7 +68,8 @@ export function ParentExtras({ page }: { page: Page }) {
       body: JSON.stringify({ full_name: account.full_name, preferred_language: account.preferred_language }),
     });
     if (!res.ok) throw new Error("Save failed");
-    toast.success("Account updated");
+    if (account.preferred_language === "ar" || account.preferred_language === "en") setLang(account.preferred_language as Lang);
+    toast.success(t("Account updated"));
   };
 
   const uploadAvatar = async (file: File | null) => {
@@ -83,7 +86,7 @@ export function ParentExtras({ page }: { page: Page }) {
       if (!res.ok) throw new Error((await res.json()).detail || "Upload failed");
       const out = (await res.json()) as { avatar_url?: string };
       setAccount((a) => ({ ...a, avatar_url: out.avatar_url || a.avatar_url }));
-      toast.success("Photo updated");
+      toast.success(t("Photo updated"));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Upload failed");
     } finally {
@@ -106,19 +109,19 @@ export function ParentExtras({ page }: { page: Page }) {
   if (page === "account") {
     return (
       <div className="space-y-6">
-        <h1 className="text-3xl font-bold">Account</h1>
+        <h1 className="text-3xl font-bold">{t("Account")}</h1>
         <div className="grid max-w-xl gap-3 rounded-2xl border bg-card p-4">
           <div className="flex items-center gap-4">
             <div className="h-20 w-20 overflow-hidden rounded-2xl border bg-muted">
               {mediaUrl(account.avatar_url) ? (
                 <img src={mediaUrl(account.avatar_url)!} alt="" className="h-full w-full object-cover" />
               ) : (
-                <div className="grid h-full place-items-center text-xs text-muted-foreground">No photo</div>
+                <div className="grid h-full place-items-center text-xs text-muted-foreground">{t("No photo")}</div>
               )}
             </div>
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm">
               <Camera className="h-4 w-4" />
-              {uploading ? "Uploading…" : "Change photo"}
+              {uploading ? t("Uploading…") : t("Change photo")}
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/gif"
@@ -128,15 +131,18 @@ export function ParentExtras({ page }: { page: Page }) {
               />
             </label>
           </div>
-          <label className="text-sm">Email<input className="mt-1 w-full rounded-md border px-3 py-2 bg-muted" value={account.email} disabled /></label>
-          <label className="text-sm">Full name<input className="mt-1 w-full rounded-md border px-3 py-2" value={account.full_name} onChange={(e) => setAccount({ ...account, full_name: e.target.value })} /></label>
-          <label className="text-sm">Language
-            <select className="mt-1 w-full rounded-md border px-3 py-2" value={account.preferred_language} onChange={(e) => setAccount({ ...account, preferred_language: e.target.value })}>
+          <label className="text-sm">{t("Email")}<input className="mt-1 w-full rounded-md border px-3 py-2 bg-muted" value={account.email} disabled /></label>
+          <label className="text-sm">{t("Full name")}<input className="mt-1 w-full rounded-md border px-3 py-2" value={account.full_name} onChange={(e) => setAccount({ ...account, full_name: e.target.value })} /></label>
+          <label className="text-sm">{t("Language")}
+            <select className="mt-1 w-full rounded-md border px-3 py-2" value={account.preferred_language} onChange={(e) => {
+              setAccount({ ...account, preferred_language: e.target.value });
+              if (e.target.value === "ar" || e.target.value === "en") setLang(e.target.value as Lang);
+            }}>
               <option value="en">English</option>
               <option value="ar">العربية</option>
             </select>
           </label>
-          <Button onClick={() => void saveAccount().catch((e) => toast.error(String(e)))}><Save className="h-4 w-4" /> Save</Button>
+          <Button onClick={() => void saveAccount().catch((e) => toast.error(String(e)))}><Save className="h-4 w-4" /> {t("Save")}</Button>
         </div>
       </div>
     );
@@ -147,12 +153,12 @@ export function ParentExtras({ page }: { page: Page }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold">
-            {page === "myschools" ? "My schools" : page === "courses" ? "Courses & classes" : "Messages"}
+            {page === "myschools" ? tx("My schools", "مدارسي") : page === "courses" ? tx("Courses & classes", "المقررات والحصص") : tx("Messages", "الرسائل")}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">Updates for your linked children.</p>
+          <p className="mt-1 text-sm text-muted-foreground">{tx("Updates for your linked children.", "مستجدات أطفالك المرتبطين.")}</p>
         </div>
         <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>
-          <RefreshCw className="h-4 w-4" /> Refresh
+          <RefreshCw className="h-4 w-4" /> {tx("Refresh", "تحديث")}
         </Button>
       </div>
 
@@ -169,7 +175,7 @@ export function ParentExtras({ page }: { page: Page }) {
       )}
 
       <div className="overflow-x-auto rounded-2xl border bg-card">
-        <table className="w-full min-w-[560px] text-left text-sm">
+        <table className="w-full min-w-[560px] text-start text-sm">
           <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
             {page === "myschools" && (
               <tr>
@@ -180,10 +186,10 @@ export function ParentExtras({ page }: { page: Page }) {
             )}
             {page === "courses" && (
               <tr>
-                <th className="px-3 py-2">Child</th>
-                <th className="px-3 py-2">Class</th>
-                <th className="px-3 py-2">Teacher</th>
-                <th className="px-3 py-2">Status</th>
+                <th className="px-3 py-2 text-start">{tx("Child", "الطفل")}</th>
+                <th className="px-3 py-2 text-start">{tx("Class", "الصف")}</th>
+                <th className="px-3 py-2 text-start">{tx("Teacher", "المعلم")}</th>
+                <th className="px-3 py-2 text-start">{tx("Status", "الحالة")}</th>
               </tr>
             )}
             {page === "messages" && (
@@ -226,7 +232,7 @@ export function ParentExtras({ page }: { page: Page }) {
             ))}
             {!rows.length && (
               <tr>
-                <td className="px-3 py-8 text-center text-muted-foreground" colSpan={4}>Nothing here yet.</td>
+                <td className="px-3 py-8 text-center text-muted-foreground" colSpan={4}>{tx("Nothing here yet.", "لا يوجد شيء هنا بعد.")}</td>
               </tr>
             )}
           </tbody>

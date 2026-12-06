@@ -35,7 +35,6 @@ from app.models import (
 )
 from app.modules.registry import ModuleSpec, register_module
 from app.services.currency import format_money, normalize_currency
-from app.services.email import send_email
 from app.services import frappe_client
 
 STAFF_ROLES = {
@@ -1372,11 +1371,16 @@ def register(router: APIRouter) -> None:
                 )
             ).scalar_one_or_none()
             if admin and admin.email:
-                await send_email(
+                from app.core.config import settings as app_settings
+                from app.services.email_catalog import send_template
+
+                send_template(
+                    "hr_renewal",
                     admin.email,
-                    f"HR & Finance renews in {days} days",
-                    f"Your Madrasti HR & Finance subscription for {org.name} renews on {sub.renews_on}. "
-                    f"After expiry the module becomes export-only until you renew.",
+                    school_name=org.name,
+                    days=str(days),
+                    renews_on=sub.renews_on[:10],
+                    url=f"{app_settings.hub_public_url.rstrip('/')}/dashboard",
                 )
                 sent.append({"organisation_id": org.id, "days": days, "email": admin.email})
             already.append(mark)

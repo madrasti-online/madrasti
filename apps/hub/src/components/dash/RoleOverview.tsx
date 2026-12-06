@@ -7,19 +7,24 @@ import { KpiGrid, type KpiItem } from "@/components/dash/KpiCard";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { getDashboardUser } from "@/lib/dashboard-session";
+import { useLang } from "@/lib/i18n";
+import { fetchStudentMenuAccess } from "@/lib/student-menu";
 
 type Kpi = { label: string; value: string };
 
 export function RoleOverview({ title, subtitle }: { title: string; subtitle?: string }) {
+  const { t } = useLang();
   const [kpis, setKpis] = useState<Kpi[]>([]);
   const [orgName, setOrgName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [role, setRole] = useState("");
 
   const load = async () => {
     setLoading(true);
     setError(null);
     const session = await getDashboardUser();
+    setRole(session?.role ?? "");
     if (!session || session.mode !== "api") {
       setKpis([]);
       setError(
@@ -32,6 +37,39 @@ export function RoleOverview({ title, subtitle }: { title: string; subtitle?: st
     if (!t) {
       setKpis([]);
       setError("No access token found. Sign out and sign in again with Password123!.");
+      setLoading(false);
+      return;
+    }
+    if (session.role === "student") {
+      // The generic overview returns the parent cards (Children / Open invoices), which make no
+      // sense for a learner. Build the cards from what the student actually has instead.
+      const access = await fetchStudentMenuAccess();
+      const plan = access.subscribed
+        ? access.arabic_access && access.quran_access
+          ? "Arabic + Quran"
+          : access.quran_access
+            ? "Quran"
+            : "Arabic"
+        : "Not subscribed";
+      const cards: Kpi[] = [
+        {
+          label: "Account type",
+          value:
+            access.school_linked && access.show_self_study
+              ? "Self-study + school"
+              : access.school_linked
+                ? "School student"
+                : "Self-study learner",
+        },
+      ];
+      if (access.show_self_study) cards.push({ label: "Self-study plan", value: plan });
+      // School students never get an invoice here: their fees are handled by the school and parent.
+      if (access.school_linked) {
+        cards.push({ label: "School homework", value: "Included" });
+        cards.push({ label: "Fees", value: "Paid through your school" });
+      }
+      setKpis(cards);
+      setOrgName(null);
       setLoading(false);
       return;
     }
@@ -55,25 +93,28 @@ export function RoleOverview({ title, subtitle }: { title: string; subtitle?: st
     });
   }, []);
 
+  const PARENT_KPI_PAGE: Record<string, string> = { "Open invoices": "payments", Children: "children" };
+
   const kpiItems: KpiItem[] = useMemo(
     () =>
       kpis.map((k) => ({
         key: k.label,
-        label: k.label,
-        value: k.value,
-        hint: "Live from your account",
+        label: t(k.label),
+        value: t(k.value),
+        hint: t("Live from your account"),
+        ...(role === "parent" && PARENT_KPI_PAGE[k.label] ? { to: PARENT_KPI_PAGE[k.label] } : {}),
       })),
-    [kpis],
+    [kpis, t, role],
   );
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">{title}</h1>
+          <h1 className="text-3xl font-bold">{t(title)}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {orgName ? `${orgName} · ` : ""}
-            {subtitle || "Live data from your Madrasti account."}
+            {t(subtitle || "Live data from your Madrasti account.")}
           </p>
         </div>
         <Button
@@ -86,13 +127,13 @@ export function RoleOverview({ title, subtitle }: { title: string; subtitle?: st
             })
           }
         >
-          <RefreshCw className="h-4 w-4" /> Refresh
+          <RefreshCw className="h-4 w-4" /> {t("Refresh")}
         </Button>
       </div>
 
       {error && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-          <p className="font-semibold">Metrics unavailable</p>
+          <p className="font-semibold">{t("Metrics unavailable")}</p>
           <p className="mt-1">{error}</p>
           <p className="mt-2">
             Use{" "}
@@ -111,7 +152,7 @@ export function RoleOverview({ title, subtitle }: { title: string; subtitle?: st
         loading={loading && !error}
         empty={
           !error ? (
-            <p className="text-sm text-muted-foreground">No metrics yet — add data from the other pages.</p>
+            <p className="text-sm text-muted-foreground">{t("No metrics yet — add data from the other pages.")}</p>
           ) : null
         }
       />

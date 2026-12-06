@@ -5,6 +5,7 @@ import { mediaUrl } from "@/lib/api";
 import { FeedbackBanner, KidGameCard, useAutoClearFeedback, useKidSound } from "./KidGameChrome";
 import { saveGameAttempt, shuffle } from "./game-utils";
 
+import { ui } from "@/lib/i18n";
 type Common = {
   title: string;
   lessonId: number;
@@ -62,7 +63,7 @@ export function TokenOrderGame({
           source: mode === "letter" ? "kid-letter-order" : "kid-sentence-order",
           result: { answer: current },
         });
-        toast.success("تم حفظ النتيجة");
+        toast.success(ui("تم حفظ النتيجة", "Score saved"));
       } catch (e) {
         toast.error(e instanceof Error ? e.message : String(e));
       }
@@ -73,15 +74,15 @@ export function TokenOrderGame({
   };
 
   return (
-    <KidGameCard title={title} eyebrow={mode === "letter" ? "ترتيب الحروف" : "ترتيب الجملة"} icon={<Layers />}>
+    <KidGameCard title={title} eyebrow={mode === "letter" ? ui("ترتيب الحروف", "Letter order") : ui("ترتيب الجملة", "Sentence order")} icon={<Layers />}>
       {instruction ? (
-        <aside className="vt-note mb-3" aria-label="ملاحظة">
-          <strong>ملاحظة</strong>
+        <aside className="vt-note mb-3" aria-label={ui("ملاحظة", "Note")}>
+          <strong>{ui("ملاحظة", "Note")}</strong>
           <p>{instruction}</p>
         </aside>
       ) : null}
-      <div className="kid-letter-target" aria-label="الترتيب الحالي">
-        {built.length ? built.map((b) => <span key={b.id}>{b.t}</span>) : <em>اختر العناصر بالترتيب</em>}
+      <div className="kid-letter-target" aria-label={ui("الترتيب الحالي", "Current order")}>
+        {built.length ? built.map((b) => <span key={b.id}>{b.t}</span>) : <em>{ui("اختر العناصر بالترتيب", "Choose the items in order")}</em>}
       </div>
       <div className="kid-letter-pool">
         {pool.map((p) => (
@@ -92,10 +93,10 @@ export function TokenOrderGame({
       </div>
       <div className="flex gap-2 mt-3">
         <button type="button" className="kid-btn" onClick={undo} disabled={done || !built.length}>
-          تراجع
+          {ui("تراجع", "Undo")}
         </button>
         <button type="button" className="kid-btn primary" onClick={() => void check()} disabled={done || built.length < target.length}>
-          تحقّق
+          {ui("تحقّق", "Check")}
         </button>
       </div>
       <FeedbackBanner kind={feedback} />
@@ -123,12 +124,12 @@ export function ClassifyGame({
   const [done, setDone] = useState(false);
   const remaining = items.filter((it) => !placed[it.id]);
   const groupList = groups.filter(Boolean);
-  const groupHint = groupList.length ? groupList.join(" أو ") : "المجموعة المناسبة";
+  const groupHint = groupList.length ? groupList.join(ui(" أو ", " or ")) : ui("المجموعة المناسبة", "the right group");
   const shortPrompt = (instruction || "").trim();
   const kidHowTo =
     shortPrompt && shortPrompt.length > 8 && !/^صن[َّّ]*ف\.?$/u.test(shortPrompt)
       ? shortPrompt
-      : `ضع كل كلمة في صندوقها: ${groupHint}`;
+      : `${ui("ضع كل كلمة في صندوقها:", "Put each word in its box:")} ${groupHint}`;
 
   const assign = (group: string) => {
     if (done || !selected) return;
@@ -164,29 +165,29 @@ export function ClassifyGame({
         source: "kid-classify",
         result: { placed },
       });
-      toast.success(`تم حفظ النتيجة ${score}/${maxScore}`);
+      toast.success(`${ui("تم حفظ النتيجة", "Score saved")} ${score}/${maxScore}`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
   };
 
   const stepHint = done
-    ? "أحسنت — راجع النتيجة"
+    ? ui("أحسنت — راجع النتيجة", "Well done — check the result")
     : !remaining.length
-      ? "اضغط «تحقّق» للتأكيد"
+      ? ui("اضغط «تحقّق» للتأكيد", "Press “Check” to confirm")
       : selected
-        ? `٢) الآن اضغط على الصندوق: ${groupHint}`
-        : "١) اضغط على كلمة من الصندوق الأصفر";
+        ? `${ui("٢) الآن اضغط على الصندوق:", "2) Now tap the box:")} ${groupHint}`
+        : ui("١) اضغط على كلمة من الصندوق الأصفر", "1) Tap a word from the yellow box");
 
   return (
-    <KidGameCard title={title} eyebrow="تصنيف" icon={<Layers />}>
+    <KidGameCard title={title} eyebrow={ui("تصنيف", "Sorting")} icon={<Layers />}>
       <p className="kid-game-instruction mb-2">{kidHowTo}</p>
       <div className={`kid-select-hint ${selected ? "is-pick-bin" : "is-pick-word"}`} role="status">
         {stepHint}
       </div>
       {remaining.length ? (
         <div className="kid-pick-section">
-          <div className="kid-pick-label">الكلمات — اضغط للاختيار</div>
+          <div className="kid-pick-label">{ui("الكلمات — اضغط للاختيار", "Words — tap to choose")}</div>
           <div className="kid-letter-pool kid-word-picks mb-3">
             {remaining.map((it) => (
               <button
@@ -224,7 +225,7 @@ export function ClassifyGame({
                   ))}
                 </ul>
               ) : (
-                <div className="kid-drop-bin-empty">{selected ? "اضغط هنا ↓" : "ضع الكلمات هنا"}</div>
+                <div className="kid-drop-bin-empty">{selected ? ui("اضغط هنا ↓", "Tap here ↓") : ui("ضع الكلمات هنا", "Put the words here")}</div>
               )}
             </button>
           );
@@ -236,7 +237,7 @@ export function ClassifyGame({
         onClick={() => void check()}
         disabled={done || Object.keys(placed).length < items.length}
       >
-        تحقّق
+        {ui("تحقّق", "Check")}
       </button>
       <FeedbackBanner kind={feedback} />
     </KidGameCard>
@@ -312,7 +313,7 @@ export function ParsingGame({
           source: "kid-parsing",
           result: { sentence },
         });
-        toast.success(`تم حفظ الإعراب ${nextScore}/${maxScore}`);
+        toast.success(`${ui("تم حفظ الإعراب", "Parsing saved")} ${nextScore}/${maxScore}`);
       } catch (e) {
         toast.error(e instanceof Error ? e.message : String(e));
       }
@@ -336,24 +337,24 @@ export function ParsingGame({
     ));
   };
   return (
-    <KidGameCard title={title} eyebrow="إعراب" icon={<BookOpen />}>
+    <KidGameCard title={title} eyebrow={ui("إعراب", "Parsing (i‘rab)")} icon={<BookOpen />}>
       {instruction ? <p className="kid-game-instruction mb-2">{instruction}</p> : null}
       <div className="kid-select-hint is-pick-word" role="status">
-        انظر للكلمة المظلّلة ثم اختر من القوائم
+        {ui("انظر للكلمة المظلّلة ثم اختر من القوائم", "Look at the highlighted word, then choose from the lists")}
       </div>
       <div className="kid-prompt-card" dir="rtl">
-        <span className="kid-prompt-label">الجملة</span>
+        <span className="kid-prompt-label">{ui("الجملة", "Sentence")}</span>
         <span className="kid-prompt-text">{highlightWord(sentence, current.word)}</span>
       </div>
       <div className="kid-target-word-banner" dir="rtl">
-        أعرب الكلمة: <strong>{current.word}</strong>
+        {ui("أعرب الكلمة:", "Parse the word:")} <strong>{current.word}</strong>
         {items.length > 1 ? <span> · {idx + 1}/{items.length}</span> : null}
       </div>
       <div className="grid gap-3">
         <label className="kid-parse-field">
-          ١) الوظيفة — اختر من القائمة
+          {ui("١) الوظيفة — اختر من القائمة", "1) Function — choose from the list")}
           <select className="kid-parse-select" value={role} onChange={(e) => setRole(e.target.value)} disabled={done}>
-            <option value="">اضغط للاختيار…</option>
+            <option value="">{ui("اضغط للاختيار…", "Tap to choose…")}</option>
             {roles.map((r) => (
               <option key={r} value={r}>
                 {r}
@@ -362,9 +363,9 @@ export function ParsingGame({
           </select>
         </label>
         <label className="kid-parse-field">
-          ٢) الحالة — اختر من القائمة
+          {ui("٢) الحالة — اختر من القائمة", "2) Case — choose from the list")}
           <select className="kid-parse-select" value={caze} onChange={(e) => setCaze(e.target.value)} disabled={done}>
-            <option value="">اضغط للاختيار…</option>
+            <option value="">{ui("اضغط للاختيار…", "Tap to choose…")}</option>
             {cases.map((r) => (
               <option key={r} value={r}>
                 {r}
@@ -373,9 +374,9 @@ export function ParsingGame({
           </select>
         </label>
         <label className="kid-parse-field">
-          ٣) العلامة — اختر من القائمة
+          {ui("٣) العلامة — اختر من القائمة", "3) Mark — choose from the list")}
           <select className="kid-parse-select" value={mark} onChange={(e) => setMark(e.target.value)} disabled={done}>
-            <option value="">اضغط للاختيار…</option>
+            <option value="">{ui("اضغط للاختيار…", "Tap to choose…")}</option>
             {marks.map((r) => (
               <option key={r} value={r}>
                 {r}
@@ -385,7 +386,7 @@ export function ParsingGame({
         </label>
       </div>
       <button type="button" className="kid-btn primary mt-3" onClick={() => void submitWord()} disabled={done || !role || !caze || !mark}>
-        تأكيد
+        {ui("تأكيد", "Confirm")}
       </button>
       <FeedbackBanner kind={feedback} />
     </KidGameCard>
@@ -432,16 +433,16 @@ export function ConjugationGame({
         source: "kid-conjugation",
         result: { verb, tense, answers },
       });
-      toast.success(`تم حفظ التصريف ${score}/${maxScore}`);
+      toast.success(`${ui("تم حفظ التصريف", "Conjugation saved")} ${score}/${maxScore}`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
   };
 
   return (
-    <KidGameCard title={title} eyebrow="صرف" icon={<PenLine />}>
+    <KidGameCard title={title} eyebrow={ui("صرف", "Morphology")} icon={<PenLine />}>
       <p className="mb-3">
-        الفعل: <strong>{verb}</strong>
+        {ui("الفعل:", "Verb:")} <strong>{verb}</strong>
         {tense ? ` · ${tense}` : ""}
       </p>
       <div className="grid gap-2">
@@ -459,7 +460,7 @@ export function ConjugationGame({
         ))}
       </div>
       <button type="button" className="kid-btn primary mt-3" onClick={() => void check()} disabled={done}>
-        تحقّق
+        {ui("تحقّق", "Check")}
       </button>
       <FeedbackBanner kind={feedback} />
     </KidGameCard>
@@ -508,7 +509,7 @@ export function HotspotGame({
           source: "kid-hotspot",
           result: { x, y },
         });
-        toast.success("أحسنت!");
+        toast.success(ui("أحسنت!", "Well done!"));
       } catch (err) {
         toast.error(err instanceof Error ? err.message : String(err));
       }
@@ -519,14 +520,14 @@ export function HotspotGame({
   };
 
   return (
-    <KidGameCard title={title} eyebrow="اكتشف الصورة" icon={<MousePointerClick />}>
+    <KidGameCard title={title} eyebrow={ui("اكتشف الصورة", "Explore the picture")} icon={<MousePointerClick />}>
       {prompt ? <p className="mb-2">{prompt}</p> : null}
       {image ? (
         <button type="button" className="relative w-full overflow-hidden rounded-xl border p-0" onClick={(e) => void onClick(e)} disabled={done}>
           <img src={mediaUrl(image) || image} alt="" className="w-full max-h-80 object-contain bg-muted" />
         </button>
       ) : (
-        <p className="text-sm text-muted-foreground">الصورة غير متوفرة</p>
+        <p className="text-sm text-muted-foreground">{ui("الصورة غير متوفرة", "The picture is not available")}</p>
       )}
       <FeedbackBanner kind={feedback} />
     </KidGameCard>
@@ -561,7 +562,7 @@ export function FlashcardGame({
         source: "kid-flashcard",
         result: { viewed: cards.length },
       });
-      toast.success("أكملت البطاقات");
+      toast.success(ui("أكملت البطاقات", "You finished the cards"));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
@@ -569,7 +570,7 @@ export function FlashcardGame({
 
   if (!card) return null;
   return (
-    <KidGameCard title={title} eyebrow="بطاقات" icon={<Sparkles />}>
+    <KidGameCard title={title} eyebrow={ui("بطاقات", "Flashcards")} icon={<Sparkles />}>
       <div className="rounded-2xl border p-4 text-center space-y-3">
         {card.image ? (
           <img src={mediaUrl(card.image) || card.image} alt="" className="mx-auto h-36 object-contain" />
@@ -582,7 +583,7 @@ export function FlashcardGame({
       </div>
       <div className="flex justify-between gap-2 mt-3">
         <button type="button" className="kid-btn" disabled={idx === 0} onClick={() => setIdx((i) => Math.max(0, i - 1))}>
-          السابق
+          {ui("السابق", "Previous")}
         </button>
         {idx + 1 < cards.length ? (
           <button
@@ -593,11 +594,11 @@ export function FlashcardGame({
               setIdx((i) => i + 1);
             }}
           >
-            التالي
+            {ui("التالي", "Next")}
           </button>
         ) : (
           <button type="button" className="kid-btn primary" onClick={() => void finish()} disabled={done}>
-            إنهاء
+            {ui("إنهاء", "Finish")}
           </button>
         )}
       </div>
@@ -632,17 +633,17 @@ export function PendingMediaGame({
         source: "kid-pending-media",
         result: { status: "awaiting_media", reason },
       });
-      toast.message("تم تسجيل الاطلاع — بانتظار الوسائط المعتمدة");
+      toast.message(ui("تم تسجيل الاطلاع — بانتظار الوسائط المعتمدة", "Viewing recorded — waiting for approved media"));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
   };
   return (
-    <KidGameCard title={title} eyebrow="قيد المراجعة" icon={<BookOpen />}>
-      <p className="text-sm">{reason || "هذا النشاط يحتاج صوت أو فيديو عربي معتمد قبل التفعيل."}</p>
-      <p className="text-xs text-muted-foreground mt-2">لا يُحتسب درجة تلقائية للنطق الصوتي.</p>
+    <KidGameCard title={title} eyebrow={ui("قيد المراجعة", "Under review")} icon={<BookOpen />}>
+      <p className="text-sm">{reason || ui("هذا النشاط يحتاج صوت أو فيديو عربي معتمد قبل التفعيل.", "This activity needs approved Arabic audio or video before it is enabled.")}</p>
+      <p className="text-xs text-muted-foreground mt-2">{ui("لا يُحتسب درجة تلقائية للنطق الصوتي.", "Pronunciation is not scored automatically.")}</p>
       <button type="button" className="kid-btn mt-3" onClick={() => void mark()} disabled={done}>
-        {done ? "تم التسجيل" : "اطّلعت — متابعة"}
+        {done ? ui("تم التسجيل", "Recorded") : ui("اطّلعت — متابعة", "I have seen it — continue")}
       </button>
     </KidGameCard>
   );
@@ -666,7 +667,7 @@ export function TeacherReviewGame({
   const [done, setDone] = useState(false);
   const submit = async () => {
     if (done || !text.trim()) {
-      toast.message("اكتب إجابتك أولاً");
+      toast.message(ui("اكتب إجابتك أولاً", "Write your answer first"));
       return;
     }
     setDone(true);
@@ -686,20 +687,20 @@ export function TeacherReviewGame({
           model_answer_hidden: true,
         },
       });
-      toast.message("تم إرسال الإجابة لمراجعة المعلّم");
+      toast.message(ui("تم إرسال الإجابة لمراجعة المعلّم", "Answer sent for teacher review"));
     } catch (e) {
       setDone(false);
       toast.error(e instanceof Error ? e.message : String(e));
     }
   };
   return (
-    <KidGameCard title={title || "إجابة مفتوحة"} eyebrow="مراجعة المعلّم" icon={<PenLine />}>
+    <KidGameCard title={title || ui("إجابة مفتوحة", "Open answer")} eyebrow={ui("مراجعة المعلّم", "Teacher review")} icon={<PenLine />}>
       {prompt ? <p className="mb-3 text-sm leading-7">{prompt}</p> : null}
       {rubric?.length ? (
         <ul className="mb-3 list-disc space-y-1 pr-5 text-xs text-muted-foreground">
           {rubric.map((r, i) => (
             <li key={i}>
-              {r.criterion || "معيار"}
+              {r.criterion || ui("معيار", "Criterion")}
               {r.points != null ? ` (${r.points})` : ""}
             </li>
           ))}
@@ -711,10 +712,10 @@ export function TeacherReviewGame({
         value={text}
         disabled={done}
         onChange={(e) => setText(e.target.value)}
-        placeholder="اكتب إجابتك هنا…"
+        placeholder={ui("اكتب إجابتك هنا…", "Write your answer here…")}
       />
       <button type="button" className="kid-btn primary mt-3" onClick={() => void submit()} disabled={done}>
-        {done ? "أُرسلت للمراجعة" : "إرسال للمعلّم"}
+        {done ? ui("أُرسلت للمراجعة", "Sent for review") : ui("إرسال للمعلّم", "Send to the teacher")}
       </button>
     </KidGameCard>
   );
@@ -744,17 +745,17 @@ export function TracingGame({
         source: "kid-tracing",
         result: { letter, grading: "manual" },
       });
-      toast.message("تم إرسال التتبع للمراجعة اليدوية");
+      toast.message(ui("تم إرسال التتبع للمراجعة اليدوية", "Tracing sent for manual review"));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
   };
   return (
-    <KidGameCard title={title} eyebrow="تتبع" icon={<PenLine />}>
+    <KidGameCard title={title} eyebrow={ui("تتبع", "Tracing")} icon={<PenLine />}>
       {instruction ? <p className="mb-2 text-sm">{instruction}</p> : null}
       <div className="flex h-40 items-center justify-center rounded-2xl border-2 border-dashed text-6xl font-bold">{letter}</div>
       <button type="button" className="kid-btn primary mt-3" onClick={() => void finish()} disabled={done}>
-        أنهيت التتبع
+        {ui("أنهيت التتبع", "I finished tracing")}
       </button>
     </KidGameCard>
   );

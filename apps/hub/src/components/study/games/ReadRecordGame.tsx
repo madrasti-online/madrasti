@@ -6,6 +6,7 @@ import { studyApi } from "@/lib/study-api";
 import { FeedbackBanner, KidGameCard, useAutoClearFeedback, useKidSound } from "./KidGameChrome";
 import { saveGameAttempt } from "./game-utils";
 
+import { ui } from "@/lib/i18n";
 type Common = {
   title: string;
   lessonId: number;
@@ -46,7 +47,7 @@ export function ReadRecordGame({
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [attempts, setAttempts] = useState(0);
-  const [message, setMessage] = useState("استمع إلى الصوت الصحيح ثم سجّل قراءتك.");
+  const [message, setMessage] = useState(ui("استمع إلى الصوت الصحيح ثم سجّل قراءتك.", "Listen to the correct audio, then record your reading."));
   const [wordStates, setWordStates] = useState<{ word: string; status: WordStatus }[]>(() =>
     textVocalised.split(/\s+/).filter(Boolean).map((word) => ({ word, status: "pending" })),
   );
@@ -65,22 +66,22 @@ export function ReadRecordGame({
 
   const playReference = async () => {
     if (!referenceAudioUrl) {
-      toast.message("لا يوجد صوت مرجعي معتمد بعد — استمع للمعلم أو أعد المحاولة لاحقاً");
+      toast.message(ui("لا يوجد صوت مرجعي معتمد بعد — استمع للمعلم أو أعد المحاولة لاحقاً", "No approved reference audio yet — listen to your teacher or try again later"));
       return;
     }
     try {
       if (!refAudio.current) refAudio.current = new Audio(mediaUrl(referenceAudioUrl) || referenceAudioUrl);
       refAudio.current.currentTime = 0;
       await refAudio.current.play();
-      setMessage("استمع مرة أخرى إن احتجت، ثم سجّل صوتك.");
+      setMessage(ui("استمع مرة أخرى إن احتجت، ثم سجّل صوتك.", "Listen again if you need to, then record your voice."));
     } catch {
-      toast.error("تعذّر تشغيل الصوت المرجعي");
+      toast.error(ui("تعذّر تشغيل الصوت المرجعي", "Could not play the reference audio"));
     }
   };
 
   const startRecording = async () => {
     if (attempts >= maxAttempts) {
-      toast.error("وصلت إلى الحد الأقصى للمحاولات");
+      toast.error(ui("وصلت إلى الحد الأقصى للمحاولات", "You reached the maximum number of attempts"));
       return;
     }
     try {
@@ -99,7 +100,7 @@ export function ReadRecordGame({
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(chunksRef.current, { type: rec.mimeType || "audio/webm" });
         if (!blob.size) {
-          toast.error("التسجيل فارغ — حاول مرة أخرى");
+          toast.error(ui("التسجيل فارغ — حاول مرة أخرى", "The recording is empty — try again"));
           setRecording(false);
           return;
         }
@@ -107,16 +108,16 @@ export function ReadRecordGame({
         if (blobUrl) URL.revokeObjectURL(blobUrl);
         setBlobUrl(URL.createObjectURL(blob));
         setPhase("review");
-        setMessage("استمع إلى تسجيلك وقارنه بالصوت الصحيح.");
+        setMessage(ui("استمع إلى تسجيلك وقارنه بالصوت الصحيح.", "Listen to your recording and compare it with the correct audio."));
       };
       mediaRef.current = rec;
       rec.start();
       setRecording(true);
       setPhase("record");
-      setMessage("اقرأ النص بصوت واضح…");
+      setMessage(ui("اقرأ النص بصوت واضح…", "Read the text clearly…"));
       sound.playTap();
     } catch {
-      toast.error("يلزم السماح بالميكروفون للمتابعة");
+      toast.error(ui("يلزم السماح بالميكروفون للمتابعة", "Allow the microphone to continue"));
     }
   };
 
@@ -135,13 +136,13 @@ export function ReadRecordGame({
       myAudio.current.currentTime = 0;
       await myAudio.current.play();
     } catch {
-      toast.error("تعذّر تشغيل تسجيلك");
+      toast.error(ui("تعذّر تشغيل تسجيلك", "Could not play your recording"));
     }
   };
 
   const submit = async () => {
     if (!blobRef.current) {
-      toast.error("لا يوجد تسجيل");
+      toast.error(ui("لا يوجد تسجيل", "There is no recording"));
       return;
     }
     setBusy(true);
@@ -175,7 +176,7 @@ export function ReadRecordGame({
       if (allOk) {
         sound.playWin();
         setFeedback("correct");
-        setMessage("أحسنت!");
+        setMessage(ui("أحسنت!", "Well done!"));
         setPhase("done");
         await saveGameAttempt({
           lessonId,
@@ -212,7 +213,7 @@ export function ReadRecordGame({
 
   const skipWithoutRecord = async () => {
     if (recordingRequired) {
-      toast.error("التسجيل مطلوب في هذا النشاط");
+      toast.error(ui("التسجيل مطلوب في هذا النشاط", "A recording is required in this activity"));
       return;
     }
     await saveGameAttempt({
@@ -227,7 +228,7 @@ export function ReadRecordGame({
   };
 
   return (
-    <KidGameCard title={title} eyebrow="اقرأ وسجّل صوتك" icon={<Mic />}>
+    <KidGameCard title={title} eyebrow={ui("اقرأ وسجّل صوتك", "Read and record your voice")} icon={<Mic />}>
       <div className="space-y-4" dir="rtl">
         {imageUrl ? (
           <img src={mediaUrl(imageUrl) || imageUrl} alt="" className="mx-auto max-h-48 rounded-xl object-contain" />
@@ -247,18 +248,18 @@ export function ReadRecordGame({
         <div className="kid-actions flex flex-wrap justify-center gap-2">
           <button type="button" className="kid-btn" onClick={() => void playReference()} disabled={busy}>
             <Volume2 className="inline-block ms-1" size={16} />
-            استمع إلى القراءة الصحيحة
+            {ui("استمع إلى القراءة الصحيحة", "Listen to the correct reading")}
           </button>
           <button
             type="button"
             className="kid-btn ghost"
             onClick={() => {
               setPhase("listen");
-              setMessage("اقرأ بنفسك ثم سجّل صوتك.");
+              setMessage(ui("اقرأ بنفسك ثم سجّل صوتك.", "Read it yourself, then record your voice."));
             }}
             disabled={busy || phase === "done"}
           >
-            اقرأ بنفسك
+            {ui("اقرأ بنفسك", "Read it yourself")}
           </button>
           {!recording ? (
             <button
@@ -268,37 +269,37 @@ export function ReadRecordGame({
               disabled={busy || phase === "done" || attempts >= maxAttempts}
             >
               <Mic className="inline-block ms-1" size={16} />
-              سجّل صوتك
+              {ui("سجّل صوتك", "Record your voice")}
             </button>
           ) : (
             <button type="button" className="kid-btn" onClick={stopRecording}>
               <Square className="inline-block ms-1" size={16} />
-              إيقاف التسجيل
+              {ui("إيقاف التسجيل", "Stop recording")}
             </button>
           )}
           <button type="button" className="kid-btn" onClick={() => void playMine()} disabled={!blobUrl || busy}>
-            استمع إلى تسجيلك
+            {ui("استمع إلى تسجيلك", "Listen to your recording")}
           </button>
           <button type="button" className="kid-btn ghost" onClick={() => void playReference()} disabled={!blobUrl || busy}>
-            قارن التسجيلين
+            {ui("قارن التسجيلين", "Compare the two recordings")}
           </button>
           <button type="button" className="kid-btn primary" onClick={() => void submit()} disabled={!blobUrl || busy || phase === "done"}>
-            إرسال التسجيل للمعلم
+            {ui("إرسال التسجيل للمعلم", "Send the recording to the teacher")}
           </button>
           <button
             type="button"
             className="kid-btn ghost"
             onClick={() => {
               setPhase("listen");
-              setMessage("أعد المحاولة بعد الاستماع.");
+              setMessage(ui("أعد المحاولة بعد الاستماع.", "Try again after listening."));
             }}
             disabled={busy || phase === "done"}
           >
-            أعد المحاولة
+            {ui("أعد المحاولة", "Try again")}
           </button>
           {!recordingRequired ? (
             <button type="button" className="kid-btn" onClick={() => void skipWithoutRecord()} disabled={busy}>
-              التالي
+              {ui("التالي", "Next")}
             </button>
           ) : null}
         </div>

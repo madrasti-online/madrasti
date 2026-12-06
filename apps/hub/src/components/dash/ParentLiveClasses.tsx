@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { tx, useLang } from "@/lib/i18n";
 
 type LiveSession = {
   id: number;
@@ -29,7 +30,12 @@ type Meeting = {
   note?: string | null;
 };
 
+const STATUS_AR: Record<string, string> = { live: "مباشرة", scheduled: "مجدولة", ended: "انتهت", Pending: "بانتظار التأكيد", Confirmed: "مؤكد" };
+/** API status keys shown in the current UI language. */
+const statusLabel = (s: string) => tx(s, STATUS_AR[s] ?? s);
+
 export function ParentLiveClasses() {
+  useLang();
   const [rows, setRows] = useState<LiveSession[]>([]);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -46,13 +52,13 @@ export function ParentLiveClasses() {
       fetch(`${API_BASE}/modules/classroom/sessions/live`, { headers: headers() }),
       fetch(`${API_BASE}/modules/ops/parent/meetings`, { headers: headers() }),
     ]);
-    if (!res.ok) throw new Error(`Sessions failed (${res.status}) — sign in as parent`);
+    if (!res.ok) throw new Error(`${tx("Sessions failed", "تعذّر تحميل الحصص")} (${res.status}) — ${tx("sign in again", "سجّل الدخول مجددًا")}`);
     setRows((await res.json()) as LiveSession[]);
     if (meetRes.ok) setMeetings(((await meetRes.json()) as Meeting[]) || []);
   };
 
   useEffect(() => {
-    void load().catch((e) => toast.error(e instanceof Error ? e.message : "Load failed"));
+    void load().catch((e) => toast.error(e instanceof Error ? e.message : tx("Load failed", "تعذّر التحميل")));
   }, []);
 
   const decideMeeting = async (id: number, status: "Confirmed" | "Declined") => {
@@ -64,11 +70,11 @@ export function ParentLiveClasses() {
         body: JSON.stringify({ status }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error((data as { detail?: string }).detail || "Update failed");
-      toast.success(status === "Confirmed" ? "Meeting confirmed — join link sent" : "Meeting declined");
+      if (!res.ok) throw new Error((data as { detail?: string }).detail || tx("Update failed", "تعذّر التحديث"));
+      toast.success(status === "Confirmed" ? tx("Meeting confirmed — join link sent", "تم تأكيد الموعد — أُرسل رابط الانضمام") : tx("Meeting declined", "تم رفض الموعد"));
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Update failed");
+      toast.error(e instanceof Error ? e.message : tx("Update failed", "تعذّر التحديث"));
     } finally {
       setBusyId(null);
     }
@@ -82,13 +88,13 @@ export function ParentLiveClasses() {
         body: JSON.stringify({ role: "student" }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : data.detail?.message || `Join failed (${res.status})`);
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : data.detail?.message || `${tx("Join failed", "تعذّر الانضمام")} (${res.status})`);
       if (data.classroom_url) {
         window.open(data.classroom_url as string, "_blank");
-        toast.success("Opening classroom…");
+        toast.success(tx("Opening classroom…", "جارٍ فتح الفصل…"));
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Join failed");
+      toast.error(e instanceof Error ? e.message : tx("Join failed", "تعذّر الانضمام"));
     }
   };
 
@@ -101,22 +107,22 @@ export function ParentLiveClasses() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Live classes</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Assessment meetings, scheduled and live sessions.</p>
+          <h1 className="text-3xl font-bold">{tx("Live classes", "الحصص المباشرة")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{tx("Assessment meetings, scheduled and live sessions.", "مواعيد التقييم والحصص المجدولة والمباشرة.")}</p>
         </div>
         <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>
-          <RefreshCw className="h-4 w-4" /> Refresh
+          <RefreshCw className="h-4 w-4" /> {tx("Refresh", "تحديث")}
         </Button>
       </div>
 
       {(pendingMeetings.length > 0 || confirmedMeetings.length > 0) && (
         <section className="space-y-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Assessment / meetings</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{tx("Assessment / meetings", "التقييم / المواعيد")}</h2>
           <div className="space-y-2 rounded-2xl border bg-card p-3">
             {pendingMeetings.map((m) => (
               <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-sm">
                 <div className="min-w-0">
-                  <div className="font-medium">{m.child_name || "Meeting"} · Pending confirm</div>
+                  <div className="font-medium">{m.child_name || tx("Meeting", "موعد")} · {tx("Pending confirm", "بانتظار التأكيد")}</div>
                   <div className="text-xs text-muted-foreground">
                     {m.starts_at ? new Date(m.starts_at).toLocaleString() : "—"} · {m.format || ""}
                     {m.note ? ` · ${m.note}` : ""}
@@ -124,10 +130,10 @@ export function ParentLiveClasses() {
                 </div>
                 <div className="flex gap-2">
                   <Button size="sm" disabled={busyId === m.id} onClick={() => void decideMeeting(m.id, "Confirmed")}>
-                    Confirm
+                    {tx("Confirm", "تأكيد")}
                   </Button>
                   <Button size="sm" variant="outline" disabled={busyId === m.id} onClick={() => void decideMeeting(m.id, "Declined")}>
-                    Decline
+                    {tx("Decline", "رفض")}
                   </Button>
                 </div>
               </div>
@@ -135,14 +141,14 @@ export function ParentLiveClasses() {
             {confirmedMeetings.map((m) => (
               <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-3 py-2 text-sm">
                 <div className="min-w-0">
-                  <div className="font-medium">{m.child_name || "Meeting"} · Confirmed</div>
+                  <div className="font-medium">{m.child_name || tx("Meeting", "موعد")} · {tx("Confirmed", "مؤكد")}</div>
                   <div className="text-xs text-muted-foreground">
                     {m.starts_at ? new Date(m.starts_at).toLocaleString() : "—"} · {m.format || ""}
                   </div>
                 </div>
                 {m.online_url ? (
                   <Button size="sm" onClick={() => window.open(m.online_url!, "_blank")}>
-                    Join
+                    {tx("Join", "انضم")}
                   </Button>
                 ) : null}
               </div>
@@ -152,15 +158,15 @@ export function ParentLiveClasses() {
       )}
 
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Live now</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{tx("Live now", "مباشر الآن")}</h2>
         <div className="overflow-x-auto rounded-2xl border bg-card">
-          <table className="w-full min-w-[720px] text-left text-sm">
+          <table className="w-full min-w-[720px] text-start text-sm">
             <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
-                <th className="px-3 py-2">Class</th>
-                <th className="px-3 py-2">IDs</th>
-                <th className="px-3 py-2">Host</th>
-                <th className="px-3 py-2">Status</th>
+                <th className="px-3 py-2">{tx("Class", "الحصة")}</th>
+                <th className="px-3 py-2">{tx("Details", "التفاصيل")}</th>
+                <th className="px-3 py-2">{tx("Host", "المضيف")}</th>
+                <th className="px-3 py-2">{tx("Status", "الحالة")}</th>
                 <th className="px-3 py-2" />
               </tr>
             </thead>
@@ -169,21 +175,21 @@ export function ParentLiveClasses() {
                 <tr key={r.id} className="border-b last:border-0">
                   <td className="px-3 py-2 font-medium">{r.title}</td>
                   <td className="px-3 py-2 text-xs text-muted-foreground">
-                    Class #{r.class_id || r.offering_id || "—"} · Session #{r.session_id || r.id}
-                    <div>Room {r.room_name}</div>
+                    {tx("Class", "الحصة")} #{r.class_id || r.offering_id || "—"} · {tx("Session", "الجلسة")} #{r.session_id || r.id}
+                    <div>{tx("Room", "الغرفة")} {r.room_name}</div>
                   </td>
                   <td className="px-3 py-2">{r.host_name || r.school_name || "—"}</td>
-                  <td className="px-3 py-2">{r.status}</td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="px-3 py-2">{statusLabel(r.status)}</td>
+                  <td className="px-3 py-2 text-end">
                     <Button size="sm" onClick={() => void join(r.id)}>
-                      <Radio className="h-4 w-4" /> Join
+                      <Radio className="h-4 w-4" /> {tx("Join", "انضم")}
                     </Button>
                   </td>
                 </tr>
               ))}
               {!live.length ? (
                 <tr>
-                  <td colSpan={5} className="px-3 py-6 text-center text-muted-foreground">No live classes right now</td>
+                  <td colSpan={5} className="px-3 py-6 text-center text-muted-foreground">{tx("No live classes right now", "لا توجد حصص مباشرة الآن")}</td>
                 </tr>
               ) : null}
             </tbody>
@@ -192,15 +198,15 @@ export function ParentLiveClasses() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Scheduled</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{tx("Scheduled", "المجدولة")}</h2>
         <div className="overflow-x-auto rounded-2xl border bg-card">
-          <table className="w-full min-w-[720px] text-left text-sm">
+          <table className="w-full min-w-[720px] text-start text-sm">
             <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
-                <th className="px-3 py-2">Class</th>
-                <th className="px-3 py-2">When</th>
-                <th className="px-3 py-2">IDs</th>
-                <th className="px-3 py-2">Host</th>
+                <th className="px-3 py-2">{tx("Class", "الحصة")}</th>
+                <th className="px-3 py-2">{tx("When", "الموعد")}</th>
+                <th className="px-3 py-2">{tx("Details", "التفاصيل")}</th>
+                <th className="px-3 py-2">{tx("Host", "المضيف")}</th>
               </tr>
             </thead>
             <tbody>
@@ -209,14 +215,14 @@ export function ParentLiveClasses() {
                   <td className="px-3 py-2 font-medium">{r.title}</td>
                   <td className="px-3 py-2">{r.scheduled_start ? new Date(r.scheduled_start).toLocaleString() : "—"}</td>
                   <td className="px-3 py-2 text-xs text-muted-foreground">
-                    Class #{r.class_id || r.offering_id || "—"} · Session #{r.session_id || r.id}
+                    {tx("Class", "الحصة")} #{r.class_id || r.offering_id || "—"} · {tx("Session", "الجلسة")} #{r.session_id || r.id}
                   </td>
                   <td className="px-3 py-2">{r.host_name || r.school_name || "—"}</td>
                 </tr>
               ))}
               {!scheduled.length ? (
                 <tr>
-                  <td colSpan={4} className="px-3 py-6 text-center text-muted-foreground">No scheduled sessions</td>
+                  <td colSpan={4} className="px-3 py-6 text-center text-muted-foreground">{tx("No scheduled sessions", "لا توجد حصص مجدولة")}</td>
                 </tr>
               ) : null}
             </tbody>

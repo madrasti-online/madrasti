@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { dashboards } from "@/data/dashboards";
 import { SchoolTheme } from "@/components/dash/SchoolTheme";
 import { RegistrationDetails } from "@/components/dash/RegistrationDetails";
@@ -24,7 +25,19 @@ import { AdminSeo } from "@/components/dash/AdminSeo";
 import { AdminOps } from "@/components/dash/AdminOps";
 import { TutorOps } from "@/components/dash/TutorOps";
 import { TutorHome } from "@/components/dash/TutorHome";
+import { TutorArabicLevel } from "@/components/dash/TutorArabicLevel";
+import { TutorMessages, MessagesInbox } from "@/components/dash/TutorMessages";
+import { ParentSchools } from "@/components/dash/ParentSchools";
+import { ParentActivities } from "@/components/dash/ParentActivities";
+import { SchoolActivities } from "@/components/dash/SchoolActivities";
 import { SchoolHome } from "@/components/dash/SchoolHome";
+import { SchoolLinking } from "@/components/dash/school/SchoolLinking";
+import { SchoolFeesPro } from "@/components/dash/school/SchoolFeesPro";
+import { SchoolInbox } from "@/components/dash/school/SchoolInbox";
+import { SchoolTimetable } from "@/components/dash/school/SchoolTimetable";
+import { SchoolGradebook } from "@/components/dash/school/SchoolGradebook";
+import { SchoolRoles } from "@/components/dash/school/SchoolRoles";
+import { ParentReportCards, ParentTimetable } from "@/components/dash/school/ParentSchoolViews";
 import { ParentExtras } from "@/components/dash/ParentExtras";
 import { SchoolStaff } from "@/components/dash/SchoolStaff";
 import { RoleOverview } from "@/components/dash/RoleOverview";
@@ -33,6 +46,8 @@ import { MarketingCampaigns } from "@/components/dash/MarketingCampaigns";
 import { AdminPlatformPages } from "@/components/dash/AdminPlatformPages";
 import { AdminTeachingCatalog } from "@/components/dash/AdminTeachingCatalog";
 import { AdminEmailTemplates } from "@/components/dash/AdminEmailTemplates";
+import { AdminAudit } from "@/components/dash/AdminAudit";
+import { FamilyTutorWork } from "@/components/dash/FamilyTutorWork";
 import { ParentMeetingsPanel } from "@/components/dash/ParentMeetingsPanel";
 import { SchoolHr } from "@/components/dash/SchoolHr";
 import { SchoolReports } from "@/components/dash/SchoolReports";
@@ -48,12 +63,30 @@ import { AdminCashouts } from "@/components/dash/AdminCashouts";
 import { AdminBookingPayments } from "@/components/dash/AdminBookingPayments";
 import { AdminCurrencyLedger } from "@/components/dash/AdminCurrencyLedger";
 import { QuranPlatform } from "@/components/dash/QuranPlatform";
+import { SchoolQuran } from "@/components/dash/SchoolQuran";
+import { ParentQuran } from "@/components/dash/ParentQuran";
+import { StudentQuran, type QuranTab } from "@/components/dash/StudentQuran";
+
+const QURAN_TABS = new Set(["overview", "today", "plan", "progress", "homework"]);
 import { SelfStudyAdmin } from "@/components/dash/SelfStudyAdmin";
 import { ParentSelfStudy } from "@/components/dash/ParentSelfStudy";
+import { StudentArabic } from "@/components/self-study/StudentArabic";
+import { StudentMenuLocked } from "@/components/dash/StudentMenuLocked";
+import { SCHOOL_PAGE_IDS, SELF_STUDY_PAGE_IDS, filterStudentPages, useStudentMenuAccess } from "@/lib/student-menu";
 
 export const Route = createFileRoute("/dashboard/$page")({
-  validateSearch: (search: Record<string, unknown>): { drawer?: "settings" } =>
-    search["drawer"] === "settings" ? { drawer: "settings" } : {},
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { drawer?: "settings"; qtab?: QuranTab; sid?: number } => {
+    const out: { drawer?: "settings"; qtab?: QuranTab; sid?: number } = {};
+    if (search["drawer"] === "settings") out.drawer = "settings";
+    const qtab = String(search["qtab"] || "");
+    if (QURAN_TABS.has(qtab)) out.qtab = qtab as QuranTab;
+    const sidRaw = search["sid"];
+    const sid = typeof sidRaw === "number" ? sidRaw : Number(sidRaw);
+    if (Number.isFinite(sid) && sid > 0) out.sid = sid;
+    return out;
+  },
   head: ({ params }) => ({
     meta: [
       { title: `${params.page} — Madrasti dashboard` },
@@ -70,12 +103,32 @@ export const Route = createFileRoute("/dashboard/$page")({
 function PageView() {
   const { page } = Route.useParams();
   const { user } = Route.useRouteContext();
+  const search = Route.useSearch();
+  const navigate = useNavigate();
+  const menuAccessQ = useStudentMenuAccess(user.role === "student", user.id);
+
+  // Soft-nav into Studio so the JWT session stays in the same SPA context.
+  useEffect(() => {
+    if (page === "studyStudio") {
+      void navigate({ to: "/study/creation" });
+    }
+  }, [page, navigate]);
+
+  if (page === "studyStudio") {
+    return <div className="p-8 text-sm text-muted-foreground">Opening Learning Studio…</div>;
+  }
 
   if (user.role === "admin") {
     if (page === "dashboard") return <AdminMonitor />;
-    if (page === "studyStudio") {
-      if (typeof window !== "undefined") window.location.assign("/study/creation");
-      return <div className="p-8 text-sm text-muted-foreground">Opening Learning Studio…</div>;
+    if (
+      page === "quranOverview" ||
+      page === "quranLibrary" ||
+      page === "quranReciters" ||
+      page === "quranMemorisation" ||
+      page === "quranSettings" ||
+      page === "quranMonitor"
+    ) {
+      return <QuranPlatform page={page} />;
     }
     if (
       page === "quranOverview" ||
@@ -101,6 +154,7 @@ function PageView() {
     if (page === "hrFinanceAdmin") return <AdminHrFinance />;
     if (page === "teachingCatalog") return <AdminTeachingCatalog />;
     if (page === "emailTemplates") return <AdminEmailTemplates />;
+    if (page === "audit") return <AdminAudit />;
     if (page === "seo") return <AdminSeo />;
     if (page === "schools" || page === "tutors" || page === "users" || page === "orders") {
       return <AdminOps page={page} />;
@@ -126,7 +180,13 @@ function PageView() {
     if (page === "modules") return <SchoolModules />;
     if (page === "parents" || page === "families") return <SchoolParents />;
     if (page === "qr") return <SchoolJoinQr />;
-    if (page === "finance") return <SchoolFees />;
+    if (page === "finance") return <SchoolFeesPro />;
+    if (page === "feesLegacy") return <SchoolFees />;
+    if (page === "linking") return <SchoolLinking />;
+    if (page === "timetable") return <SchoolTimetable />;
+    if (page === "grades") return <SchoolGradebook />;
+    if (page === "roles") return <SchoolRoles />;
+    if (page === "messages") return <SchoolInbox />;
     if (page === "expenses") return <SchoolExpenses />;
     if (page === "reports") return <SchoolReports />;
     if (page === "hr") return <SchoolHr />;
@@ -137,6 +197,7 @@ function PageView() {
     if (page === "live") return <SchoolLive />;
     if (page === "announcements") return <SchoolAnnouncements />;
     if (page === "enquiries") return <SchoolEnquiries />;
+    if (page === "activities") return <SchoolActivities />;
     if (page === "staff" || page === "settings" || page === "messages") return <SchoolStaff page={page} />;
     if (page === "account") return <ParentExtras page="account" />;
     if (page === "safeguarding") return <SafeguardingCases scope="school" />;
@@ -149,6 +210,9 @@ function PageView() {
     if (page === "ilMonitor") return <SchoolInteractiveLearning page="monitor" fullNav />;
     if (page === "ilReports") return <SchoolInteractiveLearning page="reports" fullNav />;
     if (page === "ilSubscription") return <SchoolInteractiveLearning page="subscription" fullNav />;
+    if (page === "quranSchool" || page === "quranAssign" || page === "quranHomework" || page === "quranReview") {
+      return <SchoolQuran page={page} fullNav />;
+    }
   }
 
   if (user.role === "school_teacher") {
@@ -156,13 +220,18 @@ function PageView() {
     if (page === "classes" || page === "students" || page === "attendance") return <SchoolOps page={page} />;
     if (page === "live") return <SchoolLive />;
     if (page === "announcements") return <SchoolAnnouncements />;
-    if (page === "messages") return <SchoolStaff page="messages" />;
+    if (page === "timetable") return <SchoolTimetable />;
+    if (page === "grades") return <SchoolGradebook />;
+    if (page === "messages") return <SchoolInbox />;
     if (page === "availability") return <ParentMeetingsPanel mode="school" />;
     if (page === "account") return <ParentExtras page="account" />;
     if (page === "ilLibrary") return <SchoolInteractiveLearning page="library" />;
     if (page === "ilBuilder") return <SchoolInteractiveLearning page="builder" />;
     if (page === "ilHomework") return <SchoolInteractiveLearning page="homework" />;
     if (page === "ilMonitor") return <SchoolInteractiveLearning page="monitor" />;
+    if (page === "quranAssign" || page === "quranHomework" || page === "quranReview") {
+      return <SchoolQuran page={page} />;
+    }
   }
 
   if (user.role === "school_assistant") {
@@ -175,12 +244,48 @@ function PageView() {
   if (user.role === "tutor") {
     if (page === "home") return <TutorHome />;
     if (page === "live") return <TutorLive />;
+    if (page === "arabicLevel") return <TutorArabicLevel />;
     if (page === "registration") return <RegistrationDetails role="tutor" />;
     if (page === "availability") return <ParentMeetingsPanel mode="tutor" />;
     if (page === "classes" || page === "bookings" || page === "students" || page === "profile" || page === "profit") {
       return <TutorOps page={page} />;
     }
-    if (page === "messages") return <ParentExtras page="messages" />;
+    if (page === "messages") return <TutorMessages />;
+    if (page === "account") return <ParentExtras page="account" />;
+  }
+
+  if (user.role === "student") {
+    if (page === "home") {
+      return (
+        <RoleOverview
+          title="Student home"
+          subtitle="Open your learning plan or school homework from the menu."
+        />
+      );
+    }
+    // Direct links must respect the same visibility rules as the sidebar.
+    if (
+      (SELF_STUDY_PAGE_IDS.has(page) || SCHOOL_PAGE_IDS.has(page)) &&
+      !menuAccessQ.isError &&
+      menuAccessQ.data &&
+      filterStudentPages([{ id: page }], menuAccessQ.data, false).length === 0
+    ) {
+      return <StudentMenuLocked page={page} />;
+    }
+    if (page === "tutorWork") return <FamilyTutorWork />;
+    if (page === "arabic") return <StudentArabic />;
+    if (page === "quran") {
+      return (
+        <StudentQuran
+          initialTab={search.qtab || "overview"}
+          initialSessionId={search.sid ?? null}
+        />
+      );
+    }
+    if (page === "homework") {
+      return <StudentQuran initialTab="homework" />;
+    }
+    if (page === "live") return <ParentLiveClasses />;
     if (page === "account") return <ParentExtras page="account" />;
   }
 
@@ -189,9 +294,23 @@ function PageView() {
     if (page === "payments") return <ParentFees />;
     if (page === "live") return <ParentLiveClasses />;
     if (page === "updates") return <ParentUpdates />;
+    if (page === "tutorWork") return <FamilyTutorWork />;
     if (page === "selfStudy") return <ParentSelfStudy />;
     if (page === "children" || page === "attendance") return <ParentLive page={page} />;
-    if (page === "myschools" || page === "courses" || page === "messages" || page === "account") {
+    if (
+      page === "quranParent" ||
+      page === "quranParentHomework" ||
+      page === "quranParentProgress" ||
+      page === "quranParentFeedback"
+    ) {
+      return <ParentQuran page={page} />;
+    }
+    if (page === "myschools") return <ParentSchools />;
+    if (page === "activities") return <ParentActivities />;
+    if (page === "timetable") return <ParentTimetable />;
+    if (page === "grades") return <ParentReportCards />;
+    if (page === "messages") return <MessagesInbox audience="parent" />;
+    if (page === "courses" || page === "account") {
       return <ParentExtras page={page} />;
     }
   }

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { FeedbackBanner, KidGameCard, useAutoClearFeedback, useKidSound } from "./KidGameChrome";
 import { saveGameAttempt, shuffle } from "./game-utils";
 
+import { ui } from "@/lib/i18n";
 type Item = { id: string; text: string; blanks: string[] };
 
 function tokenize(text: string, blanks: string[]) {
@@ -90,16 +91,16 @@ export function FillBlanksGame({
         source: "kid-fill-blanks",
         result: { slots },
       });
-      toast.success(`تم حفظ النتيجة ${correct}/${item.blanks.length}`);
+      toast.success(`${ui("تم حفظ النتيجة", "Score saved")} ${correct}/${item.blanks.length}`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
   };
 
   return (
-    <KidGameCard title={title || "أكمل الفراغ"} eyebrow="سحب الكلمات" icon={<PencilLine />}>
+    <KidGameCard title={title || ui("أكمل الفراغ", "Fill in the blank")} eyebrow={ui("سحب الكلمات", "Drag the words")} icon={<PencilLine />}>
       <div className="kid-select-hint is-pick-word" role="status">
-        اقرأ السؤال ثم اضغط الكلمة المناسبة للفراغ
+        {ui("اقرأ السؤال ثم اضغط الكلمة المناسبة للفراغ", "Read the question, then tap the word that fits the blank")}
       </div>
       <div className="kid-blanks-sentence" dir="rtl">
         {parts.map((p, i) =>
@@ -110,14 +111,14 @@ export function FillBlanksGame({
               {slots[p.blankIndex!] || "؟؟؟"}
               {!done && pool[0] ? (
                 <button type="button" className="kid-blank-fill" onClick={() => place(p.blankIndex!, pool[0].id)}>
-                  ضع كلمة
+                  {ui("ضع كلمة", "Place word")}
                 </button>
               ) : null}
             </span>
           ),
         )}
       </div>
-      <div className="kid-pick-label">الكلمات — اضغط للاختيار</div>
+      <div className="kid-pick-label">{ui("الكلمات — اضغط للاختيار", "Words — tap to choose")}</div>
       <div className="kid-word-bank kid-word-picks">
         {pool.map((w) => (
           <button
@@ -136,7 +137,7 @@ export function FillBlanksGame({
       </div>
       <div className="kid-actions">
         <button type="button" className="kid-btn primary" onClick={() => void check()} disabled={done || Object.keys(slots).length < item.blanks.length}>
-          تحقق
+          {ui("تحقق", "Check")}
         </button>
       </div>
       <FeedbackBanner kind={feedback} />

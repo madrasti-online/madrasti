@@ -1,0 +1,141 @@
+/* Fit-to-screen lesson player (sequential lessons): no page scroll, nav always visible. */
+.kid-player.kid-fit {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.kid-fit .kid-player-shell {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 980px;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 14px 10px;
+}
+.kid-fit .kid-topbar {
+  flex: none;
+  margin-bottom: 6px;
+}
+.kid-fit .kid-topbar h1 {
+  font-size: clamp(1rem, 2.2dvh, 1.3rem);
+}
+.kid-fit .kid-topbar p {
+  margin: 0;
+  font-size: 0.72rem;
+}
+.kid-fit .kid-icon-btn {
+  width: 34px;
+  height: 34px;
+}
+.kid-fit .kid-play-box {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 22px;
+}
+.kid-fit .kid-step-meter {
+  flex: none;
+  height: 8px;
+  margin-bottom: 4px;
+}
+.kid-fit .kid-step-meta {
+  flex: none;
+  margin-bottom: 4px;
+  font-size: 0.75rem;
+}
+/* Stage content is scaled down by <FitStage> (CSS zoom) so it never scrolls. */
+.kid-fit .kid-stage {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+  animation: none;
+}
+.kid-fit .kid-fit-inner {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100%;
+  transform-origin: top center;
+}
+.kid-fit .kid-stage-page {
+  padding: 0;
+  width: 100%;
+}
+.kid-fit .kid-page-illust {
+  width: auto;
+  max-width: 100%;
+  max-height: min(50dvh, 520px);
+  display: block;
+  margin: 0 auto 8px;
+}
+.kid-fit .kid-page-heading {
+  margin: 2px 0 6px;
+  font-size: clamp(1.05rem, 2.6dvh, 1.3rem);
+  text-align: center;
+}
+.kid-fit .kid-page-text,
+.kid-fit .whn-text {
+  font-size: clamp(1rem, 2.5dvh, 1.2rem);
+  line-height: 1.8;
+}
+.kid-fit .vt-page {
+  padding: 10px 12px 12px;
+  width: 100%;
+}
+.kid-fit .vt-page img {
+  max-height: 38dvh;
+  object-fit: contain;
+}
+.kid-fit .kid-game {
+  padding: 0;
+}
+.kid-fit .kid-game-head {
+  margin-bottom: 6px;
+}
+.kid-fit .kid-gate-hint {
+  margin-top: 4px;
+  font-size: 0.8rem;
+}
+.kid-fit .kid-nav {
+  flex: none;
+  position: static;
+  margin-top: 8px;
+}
+.kid-fit .kid-nav-btn {
+  padding: 10px 16px;
+  border-radius: 16px;
+}
+.kid-fit .kid-results {
+  padding: 14px 16px;
+}
+.kid-fit .kid-results-hero h2 {
+  font-size: 1.3rem;
+  margin: 4px 0;
+}
+.kid-fit .kid-results-star {
+  width: 36px;
+  height: 36px;
+}
+.kid-fit .kid-results-list {
+  margin: 8px 0;
+}
+.kid-fit .kid-results-list li {
+  padding: 6px 10px;
+  margin-bottom: 4px;
+}
+@media (max-height: 640px) {
+  .kid-fit .kid-page-illust {
+    max-height: 32dvh;
+  }
+  .kid-fit .kid-topbar p {
+    display: none;
+  }
+}

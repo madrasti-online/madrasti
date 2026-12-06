@@ -29,7 +29,8 @@ from app.modules.self_study import entitlements as ss_ent
 
 
 class ClaimBody(BaseModel):
-    claim_token: str = Field(min_length=16, max_length=128)
+    claim_token: str | None = Field(default=None, min_length=16, max_length=128)
+    reference_code: str | None = Field(default=None, min_length=4, max_length=16)
     learner_id: int | None = None
     create_adult_learner: bool = False
     display_name: str | None = Field(default=None, max_length=200)
@@ -75,13 +76,24 @@ def register_claim_billing_routes(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
     ):
         """Securely attach a completed anonymous assessment to a learner. One-time claim."""
-        sess = (
-            await db.execute(
-                select(PlacementSession).where(PlacementSession.claim_token == body.claim_token)
-            )
-        ).scalar_one_or_none()
+        sess: PlacementSession | None = None
+        if body.claim_token:
+            sess = (
+                await db.execute(
+                    select(PlacementSession).where(PlacementSession.claim_token == body.claim_token)
+                )
+            ).scalar_one_or_none()
+        elif body.reference_code:
+            code = body.reference_code.strip().upper().replace(" ", "")
+            sess = (
+                await db.execute(
+                    select(PlacementSession).where(PlacementSession.reference_code == code)
+                )
+            ).scalar_one_or_none()
+        else:
+            raise HTTPException(status_code=422, detail="Provide claim_token or reference_code")
         if sess is None:
-            raise HTTPException(status_code=404, detail="Claim token not found")
+            raise HTTPException(status_code=404, detail="Claim token or reference not found")
         if sess.status == "claimed":
             raise HTTPException(status_code=409, detail="Assessment already claimed")
         if sess.status != "completed":

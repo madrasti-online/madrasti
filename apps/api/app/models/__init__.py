@@ -36,6 +36,8 @@ from app.models.study import (
 from app.models.announcement import Announcement
 from app.models.classroom import LiveClassDemoRedemption, LiveClassJoin, LiveClassSession
 from app.models.email_template import EmailTemplate
+from app.models.email_override import EmailTemplateOverride
+from app.models.admin_audit import AdminAuditLog, OrganisationSuspension
 from app.models.platform_setting import OAuthIdentity, PlatformSetting
 from app.models.entitlement import Entitlement, EntitlementStatus
 from app.models.fees import FeeInvoice
@@ -78,6 +80,7 @@ from app.models.self_study import (
     PlacementQuestionVersion,
     PlacementSession,
     SelfStudyAnalyticsEvent,
+    SelfStudyAssessmentFollowUp,
     SelfStudyFamilyDiscountRule,
     SelfStudyLearner,
     SelfStudyNotificationPreference,
@@ -141,6 +144,9 @@ __all__ = [
     "ParentMeeting",
     "DevicePushToken",
     "EmailTemplate",
+    "EmailTemplateOverride",
+    "AdminAuditLog",
+    "OrganisationSuspension",
     "AcademicYear",
     "AcademicSemester",
     "SchoolHoliday",
@@ -212,6 +218,7 @@ __all__ = [
     "PlacementQuestion",
     "PlacementQuestionVersion",
     "PlacementSession",
+    "SelfStudyAssessmentFollowUp",
     "SelfStudyNotificationPreference",
     "SelfStudyAnalyticsEvent",
     "SelfStudySkillMapEntry",

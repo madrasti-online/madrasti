@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { mediaUrl } from "@/lib/api";
 import { WordHighlightNarration, type WordTiming } from "@/components/study/WordHighlightNarration";
 
+import { ui } from "@/lib/i18n";
 /** Central semantic colours — must match apps/api/.../grammar_roles.py */
 export const GRAMMAR_ROLE_COLORS: Record<string, { label: string; color: string; kind: string }> = {
   subject: { label: "المبتدأ", color: "#1d4ed8", kind: "grammar" },
@@ -155,25 +156,25 @@ export function VisualTeachingPage({ page }: { page: VisualTeachingContent }) {
   return (
     <article className="vt-page" dir="rtl">
       <header className="vt-head">
-        <h2 className="vt-title">{page.title || "شرح"}</h2>
+        <h2 className="vt-title">{page.title || ui("شرح", "Explanation")}</h2>
         <div className="vt-head-tools">
           {objectives.length ? (
             <div className="vt-hint-wrap">
               <button
                 type="button"
                 className={`vt-obj-btn ${objOpen ? "open" : ""}`}
-                aria-label="هدف"
+                aria-label={ui("هدف", "Goal")}
                 aria-expanded={objOpen}
-                title="هدف"
+                title={ui("هدف", "Goal")}
                 onClick={() => setObjOpen((v) => !v)}
               >
                 <span className="vt-obj-i" aria-hidden>
                   i
                 </span>
-                <span>هدف</span>
+                <span>{ui("هدف", "Goal")}</span>
               </button>
               {objOpen ? (
-                <div className="vt-hint-pop vt-obj-pop" role="dialog" aria-label="هدف">
+                <div className="vt-hint-pop vt-obj-pop" role="dialog" aria-label={ui("هدف", "Goal")}>
                   {objectives.map((o, i) => (
                     <p key={`obj-${i}`}>{o.text}</p>
                   ))}
@@ -200,8 +201,8 @@ export function VisualTeachingPage({ page }: { page: VisualTeachingContent }) {
 
       {/* 1) What to do — one short line */}
       {instructionText ? (
-        <p className="vt-start-line" aria-label="التعليمات">
-          <span className="vt-start-label">ابدأ من هنا</span>
+        <p className="vt-start-line" aria-label={ui("التعليمات", "Instructions")}>
+          <span className="vt-start-label">{ui("ابدأ من هنا", "Start here")}</span>
           <span className="vt-start-text">{instructionText}</span>
         </p>
       ) : null}
@@ -210,7 +211,7 @@ export function VisualTeachingPage({ page }: { page: VisualTeachingContent }) {
       {showBody ? (
         <div
           className={`vt-sentence vt-read-hero vt-display-${page.text_display || "paragraph"}`}
-          aria-label="النص للقراءة"
+          aria-label={ui("النص للقراءة", "Text to read")}
         >
           {tokens.length ? (
             tokens.map((t, i) => {
@@ -255,7 +256,7 @@ export function VisualTeachingPage({ page }: { page: VisualTeachingContent }) {
       ) : null}
 
       {legend.length ? (
-        <ul className="vt-legend" aria-label="مفتاح الألوان">
+        <ul className="vt-legend" aria-label={ui("مفتاح الألوان", "Colour key")}>
           {legend.map((rid) => {
             const meta = roleStyle(rid);
             return (
@@ -270,8 +271,8 @@ export function VisualTeachingPage({ page }: { page: VisualTeachingContent }) {
 
       {/* 3) Teaching parts — after the student has read the sentence */}
       {teachingDefs.length ? (
-        <div className="vt-definitions" aria-label="شرح الأجزاء">
-          <p className="vt-parts-label">شرح الأجزاء</p>
+        <div className="vt-definitions" aria-label={ui("شرح الأجزاء", "Explanation of the parts")}>
+          <p className="vt-parts-label">{ui("شرح الأجزاء", "Explanation of the parts")}</p>
           {teachingDefs.map((d, i) => {
             const meta = roleStyle(d.role);
             return (
@@ -310,7 +311,7 @@ export function VisualTeachingPage({ page }: { page: VisualTeachingContent }) {
 
       {page.note ? (
         <aside className="vt-note">
-          <strong>ملاحظة</strong>
+          <strong>{ui("ملاحظة", "Note")}</strong>
           <p>{page.note}</p>
         </aside>
       ) : null}

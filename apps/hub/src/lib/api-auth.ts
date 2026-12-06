@@ -66,6 +66,7 @@ export function mapApiUserToRole(user: ApiAuthUser): Role {
   if (hasTutor && !hasTeacher && !hasAssistant) return "tutor";
   // Conflict or ambiguous: fall back to school admin tools only if admin; else parent.
   if ((hasTeacher || hasAssistant) && hasTutor) return hasAdmin ? "school" : hasTeacher ? "school_teacher" : "school_assistant";
+  if (roles.has("student")) return "student";
   if (roles.has("parent")) return "parent";
   return "parent";
 }

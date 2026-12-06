@@ -29,7 +29,7 @@ from app.models import (
     User,
 )
 from app.modules.registry import ModuleSpec, register_module
-from app.services.email import send_email
+from app.services.email_catalog import send_template
 
 _UPLOAD_ROOT = Path(__file__).resolve().parents[3] / "uploads"
 _IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
@@ -58,9 +58,8 @@ def _slugify(value: str) -> str:
 
 
 def _require_admin_in_prod(user: User | None) -> None:
-    if settings.environment != "development":
-        if user is None or user.global_role != GlobalRole.platform_admin:
-            raise HTTPException(status_code=403, detail="Admin only")
+    if user is None or user.global_role != GlobalRole.platform_admin:
+        raise HTTPException(status_code=403, detail="Admin only")
 
 
 class ClaimBody(BaseModel):
@@ -82,6 +81,7 @@ class SchoolEnrolBody(BaseModel):
 class ReviewBody(BaseModel):
     admin_note: str | None = Field(default=None, max_length=2000)
     send_invite: bool = True
+    notify_applicant: bool = True
 
 
 class TutorApplyBody(BaseModel):
@@ -284,26 +284,18 @@ def register(router: APIRouter) -> None:
         contact_label = {"whatsapp": "WhatsApp", "email": "Email", "call": "Phone call"}.get(
             payload.preferred_contact, payload.preferred_contact
         )
-        body = (
-            f"New enrol interest for {org.name}\n\n"
-            f"Name: {row.requester_name}\n"
-            f"Email: {row.requester_email}\n"
-            f"Mobile: {row.requester_mobile}\n"
-            f"Preferred contact: {contact_label}\n"
+        send_template(
+            "enrol_interest",
+            org.email,
+            reply_to=row.requester_email,
+            school_name=org.name,
+            requester_name=row.requester_name,
+            requester_email=row.requester_email,
+            requester_mobile=row.requester_mobile,
+            preferred_contact=contact_label,
+            note=row.note or "",
+            dashboard_url=f"{settings.hub_public_url.rstrip('/')}/dashboard",
         )
-        if row.note:
-            body += f"Note: {row.note}\n"
-        body += "\n— Madrasti\n"
-
-        if org.email:
-            try:
-                send_email(
-                    to=org.email,
-                    subject=f"New enrol interest — {row.requester_name}",
-                    body=body,
-                )
-            except Exception:
-                pass
 
         return {
             "id": row.id,
@@ -589,7 +581,9 @@ def register(router: APIRouter) -> None:
         status_filter: str | None = Query(None, alias="status"),
         limit: int = Query(50, ge=1, le=200),
         db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
     ) -> list[dict]:
+        _require_admin_in_prod(user)
         stmt = select(ClaimRequest).order_by(ClaimRequest.created_at.desc()).limit(limit)
         if status_filter:
             stmt = select(ClaimRequest).where(ClaimRequest.status == status_filter).order_by(
@@ -658,6 +652,14 @@ def register(router: APIRouter) -> None:
                 raise HTTPException(status_code=404, detail="Tutor listing not found")
             tutor.is_verified = True
             tutor.can_publish_paid = True
+            if payload.notify_applicant:
+                send_template(
+                    "listing_verified",
+                    claim.requester_email,
+                    name=claim.requester_name,
+                    listing_name=listing_name or "",
+                    login_url=f"{settings.hub_public_url.rstrip('/')}/dashboard",
+                )
 
         now = datetime.now(timezone.utc)
         claim.status = "approved"
@@ -715,6 +717,14 @@ def register(router: APIRouter) -> None:
         await db.commit()
         await db.refresh(claim)
         name = await _listing_name(db, claim.listing_type, claim.listing_id)
+        if payload.notify_applicant:
+            send_template(
+                "listing_claim_rejected",
+                claim.requester_email,
+                name=claim.requester_name,
+                listing_name=name or "",
+                note=(payload.admin_note or "").strip(),
+            )
         return {**_claim_out(claim, name), "message": "Claim rejected"}
 
     @router.post("/tutor-applications", status_code=201)
@@ -786,6 +796,7 @@ def register(router: APIRouter) -> None:
         db.add(app)
         await db.commit()
         await db.refresh(app)
+        send_template("tutor_application_received", app.email, name=app.full_name, email=app.email)
         return {
             "id": app.id,
             "status": app.status,
@@ -892,32 +903,55 @@ def register(router: APIRouter) -> None:
             if app.bio:
                 tutor.bio = app.bio
 
+        try:
+            app_docs = json.loads(app.documents_json or "[]")
+        except (TypeError, ValueError):
+            app_docs = []
+        try:
+            profile_docs = json.loads(tutor.cert_docs_json or "[]")
+        except (TypeError, ValueError):
+            profile_docs = []
+        if not isinstance(profile_docs, list):
+            profile_docs = []
+        known = {d.get("url") for d in profile_docs if isinstance(d, dict)}
+        for d in app_docs if isinstance(app_docs, list) else []:
+            if not isinstance(d, dict) or not d.get("url") or d["url"] in known:
+                continue
+            if d.get("kind") == "photo":
+                if not tutor.photo_url:
+                    tutor.photo_url = d["url"]
+                continue
+            profile_docs.append(
+                {"url": d["url"], "name": d.get("name") or "Document", "kind": d.get("kind") or "other", "description": d.get("description") or ""}
+            )
+            known.add(d["url"])
+        tutor.cert_docs_json = json.dumps(profile_docs)
+        if app.form_json and not tutor.details_json:
+            tutor.details_json = app.form_json
+
         app.status = "approved"
         app.resolved_at = datetime.now(timezone.utc)
         app.admin_note = payload.admin_note
         app.tutor_profile_id = tutor.id
 
-        if temp_password:
-            send_email(
-                to=app.email,
-                subject="Your Madrasti tutor account is approved",
-                body=(
-                    f"Hello {app.full_name},\n\n"
-                    f"Your tutor application was approved.\n"
-                    f"Sign in at http://127.0.0.1:5173/auth\n"
-                    f"Email: {app.email}\n"
-                    f"Temporary password: {temp_password}\n\n"
-                    f"— Madrasti\n"
-                ),
-            )
-
         await db.commit()
         await db.refresh(app)
+        from app.services.password_reset import SETUP_MINUTES, reset_url
+
+        setup_url = reset_url(tutor_user, SETUP_MINUTES) if temp_password else None
+        sent = send_template(
+            "tutor_approved",
+            app.email,
+            name=app.full_name,
+            email=app.email,
+            action_url=setup_url or f"{settings.hub_public_url.rstrip('/')}/auth",
+        )
         return {
             **_app_out(app),
-            "temp_password": temp_password,
+            "setup_url": setup_url,
+            "emailed": bool(sent.get("ok")),
             "message": "Tutor application approved"
-            + (" — account created, credentials logged" if temp_password else ""),
+            + (" — account created, set-password link emailed" if setup_url else ""),
         }
 
     @router.post("/tutor-applications/{app_id}/reject")
@@ -942,6 +976,13 @@ def register(router: APIRouter) -> None:
         app.admin_note = payload.admin_note or "Rejected by admin"
         await db.commit()
         await db.refresh(app)
+        if payload.notify_applicant:
+            send_template(
+                "tutor_application_rejected",
+                app.email,
+                name=app.full_name,
+                note=(payload.admin_note or "").strip(),
+            )
         return {**_app_out(app), "message": "Tutor application rejected"}
 
     @router.get("/approvals")

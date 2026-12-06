@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck } from "lucide-react";
+import { BadgeCheck, ClipboardList } from "lucide-react";
 import { tutors as catalogTutors } from "@/data/catalog";
 import { PageShell } from "@/components/site/SiteHeader";
 import { Chip, Initials, Stars } from "@/components/site/bits";
 import { fetchTutors, mediaUrl } from "@/lib/api";
 import { useLang } from "@/lib/i18n";
+import { selfStudyApi } from "@/lib/self-study-api";
 
 export const Route = createFileRoute("/tutors/")({
   head: () => ({
@@ -26,11 +27,22 @@ export const Route = createFileRoute("/tutors/")({
 
 function TutorsPage() {
   const { t, lang } = useLang();
+  const isAr = lang === "ar";
   const { data, isLoading, isError } = useQuery({
     queryKey: ["directory-tutors"],
     queryFn: () => fetchTutors(),
     staleTime: 60_000,
   });
+  const ssStatus = useQuery({
+    queryKey: ["self-study-public-status"],
+    queryFn: () => selfStudyApi.publicStatus(),
+    retry: false,
+    staleTime: 60_000,
+  });
+  const showAssessment = Boolean(
+    ssStatus.data?.module_enabled && ssStatus.data?.public_assessment_enabled,
+  );
+  const assessmentTitle = isAr ? "اكتشف مستوى طفلك في اللغة العربية" : "Discover Your Child’s Arabic Level";
 
   const apiList = data ?? [];
   const list =
@@ -57,6 +69,20 @@ function TutorsPage() {
           {isLoading ? "Loading…" : `${list.length} tutors`}
           {isError ? " · sample catalogue (API offline)" : ""}
         </p>
+        {showAssessment ? (
+          <Link
+            to="/self-study/assessment"
+            className="reveal mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-5 py-4 transition-colors hover:border-primary/40 hover:bg-primary/10"
+          >
+            <span className="inline-flex items-center gap-2 font-semibold text-foreground">
+              <ClipboardList className="h-5 w-5 text-primary" />
+              {assessmentTitle}
+            </span>
+            <span className="text-sm font-medium text-primary">
+              {isAr ? "ابدأ التقييم المجاني" : "Start free assessment"}
+            </span>
+          </Link>
+        ) : null}
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {list.map((tutor, k) => (
             <Link

@@ -227,6 +227,7 @@ class PlacementSession(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     session_token: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     claim_token: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    reference_code: Mapped[str | None] = mapped_column(String(16), unique=True, nullable=True, index=True)
     subject: Mapped[str] = mapped_column(String(32), default="arabic")  # arabic|quran|both
     status: Mapped[str] = mapped_column(String(32), default="questionnaire")  # questionnaire|assessing|completed|claimed|expired
     ip_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
@@ -244,6 +245,34 @@ class PlacementSession(Base):
         ForeignKey("self_study_learners.id"), nullable=True, index=True
     )
     claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Account that owns this assessment. Login is required; set when the session starts.
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class SelfStudyAssessmentFollowUp(Base):
+    """Emails collected after placement assessment for later nurture / sales follow-up."""
+
+    __tablename__ = "self_study_assessment_followups"
+    __table_args__ = (
+        UniqueConstraint("email", "session_id", name="uq_ss_followup_email_session"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    email: Mapped[str] = mapped_column(String(255), index=True)
+    session_id: Mapped[int | None] = mapped_column(
+        ForeignKey("self_study_placement_sessions.id"), nullable=True, index=True
+    )
+    reference_code: Mapped[str | None] = mapped_column(String(16), nullable=True, index=True)
+    subject: Mapped[str] = mapped_column(String(32), default="arabic")
+    lang: Mapped[str] = mapped_column(String(8), default="en")
+    source: Mapped[str] = mapped_column(String(32), default="email_report")  # email_report | register_claim
+    status: Mapped[str] = mapped_column(String(32), default="new", index=True)  # new|contacted|converted|unsubscribed
+    report_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    notes_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

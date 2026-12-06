@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { FeedbackBanner, KidGameCard, useAutoClearFeedback, useKidSound } from "./KidGameChrome";
 import { saveGameAttempt, shuffle } from "./game-utils";
 
+import { ui } from "@/lib/i18n";
 export function LetterOrderGame({
   title,
   word,
@@ -63,7 +64,7 @@ export function LetterOrderGame({
           source: "kid-letter-order",
           result: { word },
         });
-        toast.success("تم حفظ نتيجة ترتيب الحروف");
+        toast.success(ui("تم حفظ نتيجة ترتيب الحروف", "Letter order result saved"));
       } catch (e) {
         toast.error(e instanceof Error ? e.message : String(e));
       }
@@ -74,15 +75,15 @@ export function LetterOrderGame({
   };
 
   return (
-    <KidGameCard title={title || "رتّب الحروف"} eyebrow="كلمات عربية" icon={<Type />}>
+    <KidGameCard title={title || ui("رتّب الحروف", "Put the letters in order")} eyebrow={ui("كلمات عربية", "Arabic words")} icon={<Type />}>
       {instruction ? (
-        <aside className="vt-note mb-3" aria-label="ملاحظة">
-          <strong>ملاحظة</strong>
+        <aside className="vt-note mb-3" aria-label={ui("ملاحظة", "Note")}>
+          <strong>{ui("ملاحظة", "Note")}</strong>
           <p>{instruction}</p>
         </aside>
       ) : null}
-      <div className="kid-letter-target" aria-label="الكلمة المطلوبة">
-        {built.length ? built.map((b) => <span key={b.id}>{b.ch}</span>) : <em>اسحب الحروف هنا</em>}
+      <div className="kid-letter-target" aria-label={ui("الكلمة المطلوبة", "Target word")}>
+        {built.length ? built.map((b) => <span key={b.id}>{b.ch}</span>) : <em>{ui("اسحب الحروف هنا", "Drag the letters here")}</em>}
       </div>
       <div className="kid-letter-pool">
         {pool.map((p) => (
@@ -93,14 +94,14 @@ export function LetterOrderGame({
       </div>
       <div className="kid-actions">
         <button type="button" className="kid-btn ghost" onClick={undo} disabled={!built.length || done}>
-          تراجع
+          {ui("تراجع", "Undo")}
         </button>
         <button type="button" className="kid-btn primary" onClick={() => void check()} disabled={built.length !== letters.length || done}>
-          تحقق
+          {ui("تحقق", "Check")}
         </button>
       </div>
-      <FeedbackBanner kind={feedback} correctText={`رائع! الكلمة «${word}» صحيحة ⭐`} />
-      {done ? <div className="kid-result">أحسنت الترتيب!</div> : null}
+      <FeedbackBanner kind={feedback} correctText={`${ui("رائع! الكلمة", "Great! The word")} «${word}» ${ui("صحيحة", "is correct")} ⭐`} />
+      {done ? <div className="kid-result">{ui("أحسنت الترتيب!", "Well ordered!")}</div> : null}
     </KidGameCard>
   );
 }

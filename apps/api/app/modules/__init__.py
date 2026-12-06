@@ -7,6 +7,7 @@ from app.modules import (  # noqa: F401
     announcements,
     classroom,
     directory,
+    family_tools,
     fees,
     hr_finance,
     learning,
@@ -14,9 +15,11 @@ from app.modules import (  # noqa: F401
     onboarding,
     ops,
     quran,
+    school_tools,
     seo,
     self_study,
     study,
+    tutor_tools,
 )
 from app.modules.registry import mount_modules
 

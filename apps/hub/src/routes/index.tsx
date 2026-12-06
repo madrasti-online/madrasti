@@ -79,22 +79,34 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-function useReveal() {
+function useReveal(deps: unknown[] = []) {
   useEffect(() => {
-    const els = document.querySelectorAll(".reveal");
-    const io = new IntersectionObserver(
-      (entries) =>
-        entries.forEach((e) => {
-          if (e.isIntersecting) {
-            e.target.classList.add("in");
-            io.unobserve(e.target);
-          }
-        }),
-      { threshold: 0.12 },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
+    let io: IntersectionObserver | null = null;
+    const observe = () => {
+      io?.disconnect();
+      io = new IntersectionObserver(
+        (entries) =>
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              e.target.classList.add("in");
+              io?.unobserve(e.target);
+            }
+          }),
+        { threshold: 0.05, rootMargin: "120px 0px" },
+      );
+      document.querySelectorAll(".reveal:not(.in)").forEach((el) => io?.observe(el));
+    };
+    observe();
+    // Tutor cards remount when the directory API resolves — re-observe new nodes.
+    const root = document.querySelector("body");
+    const mo = new MutationObserver(() => observe());
+    if (root) mo.observe(root, { childList: true, subtree: true });
+    return () => {
+      mo.disconnect();
+      io?.disconnect();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- caller passes content deps
+  }, deps);
 }
 
 /* ---------- Search ---------- */
@@ -472,7 +484,7 @@ function SelfStudyHomeSection() {
       />
       <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-6 lg:grid-cols-[1.1fr_0.9fr]">
         <div>
-          <p className="text-sm font-bold uppercase tracking-[0.16em] text-[#11818F]">{t("Self Study")}</p>
+          <p className="text-sm font-bold uppercase tracking-[0.16em] text-[#11818F]">{t("Tutors")}</p>
           <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#1A353F] sm:text-4xl">
             {title}
           </h2>
@@ -516,7 +528,6 @@ function SelfStudyHomeSection() {
 
 function Index() {
   const { t, opt, lang, setLang } = useLang();
-  useReveal();
   const [favourites, setFavourites] = useState<Set<string>>(new Set());
   const [compare, setCompare] = useState<Set<string>>(new Set());
   const { data: apiTutors } = useQuery({
@@ -524,6 +535,7 @@ function Index() {
     queryFn: () => fetchTutors({ limit: 8 }),
     staleTime: 60_000,
   });
+  useReveal([apiTutors, lang]);
 
   const homeTutors = useMemo(() => {
     if (apiTutors?.length) {
@@ -783,6 +795,9 @@ function Index() {
           </Link>
         </div>
       </section>
+
+      {/* ARABIC LEVEL — sits under Tutors when public assessment is on */}
+      <SelfStudyHomeSection />
 
       {/* COMPARE SCHOOLS */}
       <section id="compare" className="bg-muted py-20">

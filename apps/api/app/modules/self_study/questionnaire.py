@@ -554,38 +554,101 @@ def next_screen(answers: dict[str, Any], current_id: str | None) -> dict[str, An
     return screens[idx + 1]
 
 
+class FieldValidationError(ValueError):
+    """Validation error tied to a questionnaire field id + bilingual messages."""
+
+    def __init__(
+        self,
+        field_id: str,
+        message_en: str,
+        message_ar: str | None = None,
+        code: str = "invalid_field",
+    ) -> None:
+        super().__init__(message_en)
+        self.field_id = field_id
+        self.message_en = message_en
+        self.message_ar = message_ar or message_en
+        self.code = code
+
+    def as_detail(self) -> dict[str, Any]:
+        return {
+            "code": self.code,
+            "field": self.field_id,
+            "message": self.message_en,
+            "message_en": self.message_en,
+            "message_ar": self.message_ar,
+        }
+
+
+def _field_labels(field: dict[str, Any]) -> tuple[str, str]:
+    label_en = str(field.get("label_en") or field.get("id") or "this question")
+    label_ar = str(field.get("label_ar") or label_en)
+    return label_en, label_ar
+
+
 def validate_screen_answers(screen: dict[str, Any], payload: dict[str, Any]) -> dict[str, Any]:
     cleaned: dict[str, Any] = {}
     for field in screen["fields"]:
         fid = field["id"]
         required = bool(field.get("required"))
+        label_en, label_ar = _field_labels(field)
         raw = payload.get(fid)
         if raw is None or raw == "" or raw == []:
             if required:
-                raise ValueError(f"Missing required field: {fid}")
+                raise FieldValidationError(
+                    fid,
+                    f"Please answer: {label_en}",
+                    f"يرجى الإجابة عن: {label_ar}",
+                    code="missing_field",
+                )
             continue
         ftype = field["type"]
         if ftype == "number":
             try:
                 num = int(raw)
             except (TypeError, ValueError) as exc:
-                raise ValueError(f"Invalid number for {fid}") from exc
+                raise FieldValidationError(
+                    fid,
+                    f"Enter a valid number for: {label_en}",
+                    f"أدخل رقمًا صالحًا لـ: {label_ar}",
+                ) from exc
             if "min" in field and num < field["min"]:
-                raise ValueError(f"{fid} below minimum")
+                raise FieldValidationError(
+                    fid,
+                    f"{label_en} is below the minimum ({field['min']})",
+                    f"{label_ar} أقل من الحد الأدنى ({field['min']})",
+                )
             if "max" in field and num > field["max"]:
-                raise ValueError(f"{fid} above maximum")
+                raise FieldValidationError(
+                    fid,
+                    f"{label_en} is above the maximum ({field['max']})",
+                    f"{label_ar} أعلى من الحد الأقصى ({field['max']})",
+                )
             cleaned[fid] = num
         elif ftype == "multi_choice":
             if not isinstance(raw, list) or not raw:
-                raise ValueError(f"{fid} must be a non-empty list")
+                raise FieldValidationError(
+                    fid,
+                    f"Please choose at least one option for: {label_en}",
+                    f"يرجى اختيار خيار واحد على الأقل لـ: {label_ar}",
+                    code="missing_field",
+                )
             allowed = {o["id"] for o in field.get("options") or []}
             if any(x not in allowed for x in raw):
-                raise ValueError(f"Invalid option in {fid}")
+                raise FieldValidationError(
+                    fid,
+                    f"Invalid option for: {label_en}",
+                    f"خيار غير صالح لـ: {label_ar}",
+                )
             cleaned[fid] = list(raw)
         elif ftype == "single_choice":
             allowed = {o["id"] for o in field.get("options") or []}
             if raw not in allowed:
-                raise ValueError(f"Invalid option for {fid}")
+                raise FieldValidationError(
+                    fid,
+                    f"Please choose a valid option for: {label_en}",
+                    f"يرجى اختيار خيار صالح لـ: {label_ar}",
+                )
             cleaned[fid] = raw
         elif ftype == "text":
             text = str(raw).strip()

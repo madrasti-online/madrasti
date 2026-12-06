@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BadgeCheck, Copy, Eye, EyeOff, Pencil, Plus, RefreshCw, Star, UserCheck, UserX } from "lucide-react";
+import { BadgeCheck, Copy, Download, Eye, EyeOff, Pencil, Plus, RefreshCw, Star, UserCheck, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
@@ -7,6 +7,9 @@ import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { AdminSchoolEditor } from "@/components/dash/AdminSchoolEditor";
 import { AdminTutorDrawer } from "@/components/dash/AdminTutorDrawer";
+import { AdminUsers } from "@/components/dash/AdminUsers";
+import { AdminOrders } from "@/components/dash/AdminOrders";
+import { adminApi, downloadCsv, qs } from "@/lib/admin-api";
 
 type Page = "schools" | "tutors" | "users" | "orders";
 
@@ -47,7 +50,14 @@ const emptySchoolForm = {
 };
 
 export function AdminOps({ page }: { page: Page }) {
+  if (page === "users") return <AdminUsers />;
+  if (page === "orders") return <AdminOrders />;
+  return <AdminOpsList key={page} page={page} />;
+}
+
+function AdminOpsList({ page }: { page: Page }) {
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
+  const [suspended, setSuspended] = useState<Record<number, string>>({});
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -68,6 +78,10 @@ export function AdminOps({ page }: { page: Page }) {
     const res = await fetch(`${API_BASE}${path}`, { headers: headers() });
     if (!res.ok) throw new Error(`Load failed (${res.status})`);
     setRows((await res.json()) as Record<string, unknown>[]);
+    if (page === "schools") {
+      const list = await adminApi<{ organisation_id: number; reason: string }[]>("/admin/schools/suspended").catch(() => []);
+      setSuspended(Object.fromEntries(list.map((s) => [s.organisation_id, s.reason])));
+    }
   };
 
   useEffect(() => {
@@ -213,6 +227,18 @@ export function AdminOps({ page }: { page: Page }) {
               <Plus className="h-4 w-4" /> Add school
             </Button>
           )}
+          {page === "schools" && (
+            <Button
+              variant="outline"
+              onClick={() =>
+                void downloadCsv(`/admin/schools/export.csv${qs({ q })}`, "madrasti-schools.csv").catch((e) =>
+                  toast.error(e instanceof Error ? e.message : "Export failed"),
+                )
+              }
+            >
+              <Download className="h-4 w-4" /> Export CSV
+            </Button>
+          )}
           <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>
             <RefreshCw className="h-4 w-4" /> Refresh
           </Button>
@@ -305,7 +331,17 @@ export function AdminOps({ page }: { page: Page }) {
                           aria-label={r.is_verified ? "Verified" : "Not verified"}
                         />
                         <div>
-                          <div className="font-medium">{String(r.name)}</div>
+                          <div className="flex items-center gap-2 font-medium">
+                            {String(r.name)}
+                            {suspended[Number(r.id)] != null && (
+                              <span
+                                className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-red-700"
+                                title={suspended[Number(r.id)]}
+                              >
+                                Suspended
+                              </span>
+                            )}
+                          </div>
                           <div className="text-xs text-muted-foreground">{String(r.slug)}</div>
                         </div>
                       </div>

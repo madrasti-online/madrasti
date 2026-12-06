@@ -211,6 +211,11 @@ export const quranApi = {
         method: "PUT",
         body: JSON.stringify(body),
       }),
+    previewProgramme: (body: Record<string, unknown>) =>
+      quranFetch<{ preview: Record<string, unknown> }>("/me/programme/preview", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
     pause: () => quranFetch<Record<string, unknown>>("/me/programme/pause", { method: "POST" }),
     resume: () => quranFetch<Record<string, unknown>>("/me/programme/resume", { method: "POST" }),
     adjust: (body: Record<string, unknown>) =>
@@ -222,6 +227,7 @@ export const quranApi = {
     revision: () => quranFetch<Record<string, unknown>>("/me/revision"),
     progress: () => quranFetch<Record<string, unknown>>("/me/progress"),
     startSession: () => quranFetch<Record<string, unknown>>("/me/sessions/start", { method: "POST" }),
+    nextLesson: () => quranFetch<Record<string, unknown>>("/me/sessions/next", { method: "POST" }),
     getSession: (id: number) => quranFetch<Record<string, unknown>>(`/me/sessions/${id}`),
     setStep: (id: number, body: { step: string; hide_text?: boolean }) =>
       quranFetch<Record<string, unknown>>(`/me/sessions/${id}/step`, {

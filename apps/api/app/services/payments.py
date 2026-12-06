@@ -163,6 +163,10 @@ def _simulate_allowed() -> bool:
     return settings.allow_simulate_payments and settings.environment != "production"
 
 
+def simulate_allowed() -> bool:
+    return _simulate_allowed()
+
+
 def _simulate(order_id: int, kind: str = "marketplace") -> PaymentSession:
     if not _simulate_allowed():
         raise ValueError("Simulate payments are disabled in this environment")
@@ -344,4 +348,56 @@ def verify_stripe_session(session_id: str) -> dict:
         "payment_status": session.payment_status,
         "madrasti_order_id": (session.metadata or {}).get("madrasti_order_id")
         or session.client_reference_id,
+        "client_reference_id": session.client_reference_id,
     }
+
+
+def refund_payment(provider: str, payment_ref: str, amount: Decimal | None = None, currency: str | None = None) -> dict:
+    """Refund through the provider. Stripe refs may be a Checkout session (cs_…) or a PaymentIntent (pi_…);
+    PayPal refs are the order id. Raises ValueError when the provider has no online refund."""
+    ref = (payment_ref or "").strip()
+    if provider == "stripe":
+        key = (_p("stripe_secret_key") or "").strip()
+        if not key:
+            raise RuntimeError("Stripe is not configured")
+        if not ref:
+            raise RuntimeError("No Stripe payment reference on this order")
+        import stripe
+
+        stripe.api_key = key
+        intent = ref
+        if ref.startswith("cs_"):
+            session = stripe.checkout.Session.retrieve(ref)
+            intent = session.payment_intent if isinstance(session.payment_intent, str) else getattr(session.payment_intent, "id", None)
+            if not intent:
+                raise RuntimeError("This Stripe checkout has no completed payment to refund")
+        params: dict = {"payment_intent": intent}
+        if amount is not None:
+            params["amount"] = int((amount * 100).quantize(Decimal("1")))
+        refund = stripe.Refund.create(**params)
+        return {"provider": "stripe", "refund_id": refund.id, "status": refund.status}
+    if provider == "paypal":
+        if not ref:
+            raise RuntimeError("No PayPal order reference on this order")
+        token = _paypal_token()
+        headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+        with httpx.Client(timeout=20) as client:
+            res = client.get(f"{_paypal_base()}/v2/checkout/orders/{ref}", headers=headers)
+            res.raise_for_status()
+            units = res.json().get("purchase_units") or []
+            captures = ((units[0].get("payments") or {}).get("captures") or []) if units else []
+            if not captures:
+                raise RuntimeError("This PayPal order has no captured payment to refund")
+            body: dict = {}
+            if amount is not None:
+                body["amount"] = {
+                    "value": f"{amount.quantize(Decimal('0.01'))}",
+                    "currency_code": (currency or _currency()).upper(),
+                }
+            res = client.post(
+                f"{_paypal_base()}/v2/payments/captures/{captures[0]['id']}/refund", json=body, headers=headers
+            )
+            res.raise_for_status()
+            data = res.json()
+        return {"provider": "paypal", "refund_id": data.get("id"), "status": data.get("status")}
+    raise ValueError("This payment method has no online refund — record it as a manual refund instead")

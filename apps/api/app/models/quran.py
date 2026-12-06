@@ -202,6 +202,8 @@ class QuranProgramme(Base):
     reciter_id: Mapped[int | None] = mapped_column(ForeignKey("quran_reciters.id"), nullable=True)
     target_ayahs: Mapped[int] = mapped_column(Integer, default=5)
     new_limit: Mapped[int] = mapped_column(Integer, default=5)
+    starts_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    reads_independently: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

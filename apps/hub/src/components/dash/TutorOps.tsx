@@ -39,6 +39,9 @@ import { KpiGrid } from "@/components/dash/KpiCard";
 import { API_BASE, mediaUrl } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { reportBrandHeaderHtml } from "@/lib/report-brand";
+import { TutorMessageButton } from "@/components/dash/TutorMessageButton";
+import { TutorClassEditor, TutorClassRoster } from "@/components/dash/TutorClassManager";
+import { TutorProfileArabic } from "@/components/dash/TutorProfileArabic";
 
 type Page = "classes" | "bookings" | "students" | "profile" | "availability" | "profit";
 
@@ -650,6 +653,7 @@ export function TutorOps({ page }: { page: Page }) {
           )}
         </div>
         <Button onClick={() => void saveProfile()}><Save className="h-4 w-4" /> Save</Button>
+        {page === "profile" ? <TutorProfileArabic /> : null}
       </div>
     );
   }
@@ -1161,9 +1165,12 @@ ${
                   <td className="px-3 py-2">{(r.classes || [r.offering]).filter(Boolean).join(", ") || "—"}</td>
                   <td className="px-3 py-2">{r.status || "—"}</td>
                   <td className="px-3 py-2 text-end">
-                    <Button size="sm" variant="outline" onClick={() => setSelected(r)}>
-                      <Eye className="h-3.5 w-3.5" /> Open
-                    </Button>
+                    <div className="flex flex-wrap justify-end gap-1.5">
+                      <TutorMessageButton email={r.parent_email} studentName={r.student_name} />
+                      <Button size="sm" variant="outline" onClick={() => setSelected(r)}>
+                        <Eye className="h-3.5 w-3.5" /> Open
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -1185,6 +1192,9 @@ ${
                 <SheetHeader className="space-y-1 text-start">
                   <SheetTitle className="text-xl">{selected.student_name}</SheetTitle>
                   <p className="text-sm text-muted-foreground">{selected.parent_email}</p>
+                  <div className="pt-1">
+                    <TutorMessageButton email={selected.parent_email} studentName={selected.student_name} />
+                  </div>
                 </SheetHeader>
 
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -1678,87 +1688,22 @@ ${
                 ))}
               </div>
 
-              <section className="rounded-2xl border bg-card p-3 space-y-2">
-                <h3 className="flex items-center gap-2 text-sm font-semibold">
-                  <Calendar className="h-4 w-4 text-primary" /> Calendar & schedule
-                </h3>
-                <div className="grid gap-2 text-sm sm:grid-cols-2">
-                  <div className="rounded-xl border bg-background px-3 py-2">
-                    <div className="text-xs text-muted-foreground">Days</div>
-                    <div className="font-medium">{classOpen.days_of_week || "—"}</div>
-                  </div>
-                  <div className="rounded-xl border bg-background px-3 py-2">
-                    <div className="text-xs text-muted-foreground">Time</div>
-                    <div className="font-medium">
-                      {classOpen.start_time || "—"} – {classOpen.end_time || "—"}
-                    </div>
-                  </div>
-                  <div className="rounded-xl border bg-background px-3 py-2 sm:col-span-2">
-                    <div className="text-xs text-muted-foreground">Schedule</div>
-                    <div className="font-medium">{classOpen.schedule || "—"}</div>
-                  </div>
-                  <div className="rounded-xl border bg-background px-3 py-2">
-                    <div className="text-xs text-muted-foreground">Price</div>
-                    <div className="font-medium">{classOpen.price_gbp != null ? `£${classOpen.price_gbp}` : "—"}</div>
-                  </div>
-                  <div className="rounded-xl border bg-background px-3 py-2">
-                    <div className="text-xs text-muted-foreground">Capacity</div>
-                    <div className="font-medium">{classOpen.capacity ?? "—"}</div>
-                  </div>
-                  {classOpen.notes ? (
-                    <div className="rounded-xl border bg-background px-3 py-2 sm:col-span-2">
-                      <div className="text-xs text-muted-foreground">Notes</div>
-                      <div className="font-medium whitespace-pre-wrap">{classOpen.notes}</div>
-                    </div>
-                  ) : null}
-                </div>
-              </section>
+              <TutorClassEditor
+                cls={classOpen}
+                onChanged={async () => {
+                  await openClass(classOpen.id);
+                  await load().catch(() => undefined);
+                }}
+              />
 
-              <section className="rounded-2xl border bg-card p-3">
-                <h3 className="mb-2 text-sm font-semibold">Students in this class</h3>
-                <div className="max-h-56 space-y-1.5 overflow-y-auto">
-                  {(classOpen.students_list || []).map((s) => (
-                    <div key={String(s.id)} className="rounded-lg border bg-background px-2.5 py-2 text-sm">
-                      <div className="flex justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="font-medium truncate">{String(s.student_name)}</div>
-                          <div className="text-xs text-muted-foreground truncate">{String(s.parent_email)}</div>
-                          {s.assessed_level ? (
-                            <div className="text-xs text-muted-foreground">Level · {String(s.assessed_level)}</div>
-                          ) : null}
-                        </div>
-                        <span className="shrink-0 text-xs font-semibold">{String(s.status)}</span>
-                      </div>
-                      {classOptions.filter((c) => Number(c.id) !== classOpen.id).length ? (
-                        <label className="mt-2 block text-xs text-muted-foreground">
-                          Move to class
-                          <select
-                            className="mt-1 w-full rounded-md border px-2 py-1.5 text-sm text-foreground"
-                            defaultValue=""
-                            onChange={(e) => {
-                              const next = Number(e.target.value);
-                              if (next) void moveStudent(Number(s.id), next);
-                              e.target.value = "";
-                            }}
-                          >
-                            <option value="">Select class</option>
-                            {classOptions
-                              .filter((c) => Number(c.id) !== classOpen.id)
-                              .map((c) => (
-                                <option key={String(c.id)} value={String(c.id)}>
-                                  #{String(c.id)} · {String(c.title)}
-                                </option>
-                              ))}
-                          </select>
-                        </label>
-                      ) : null}
-                    </div>
-                  ))}
-                  {!(classOpen.students_list || []).length && (
-                    <p className="text-sm text-muted-foreground">No students booked yet.</p>
-                  )}
-                </div>
-              </section>
+              <TutorClassRoster
+                cls={classOpen}
+                classOptions={classOptions}
+                onChanged={async () => {
+                  await openClass(classOpen.id);
+                  await load().catch(() => undefined);
+                }}
+              />
 
               <section className="rounded-2xl border bg-card p-3 space-y-3">
                 <h3 className="flex items-center gap-2 text-sm font-semibold">

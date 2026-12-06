@@ -1,7 +1,5 @@
-import secrets
-
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -17,9 +15,6 @@ from app.schemas.auth import (
     TokenResponse,
     UserOut,
 )
-from app.services.email import send_email
-
-
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
 
@@ -148,23 +143,76 @@ async def me(user: User = Depends(get_current_user)) -> UserOut:
     return _user_out(user)
 
 
+_reset_requests: dict[str, list[float]] = {}
+
+
+def _reset_rate_limited(email: str) -> bool:
+    import time
+
+    now = time.monotonic()
+    recent = [t for t in _reset_requests.get(email, []) if now - t < 3600]
+    limited = len(recent) >= 5
+    if not limited:
+        recent.append(now)
+    _reset_requests[email] = recent
+    return limited
+
+
 @router.post("/forgot-password")
 async def forgot_password(payload: ForgotPasswordRequest, db: AsyncSession = Depends(get_db)) -> dict:
-    """Issue a temporary password and email it (soft-launch). Always returns ok to avoid email probing."""
-    result = await db.execute(select(User).where(User.email == payload.email.lower()))
+    """Email a one-time reset link (60 min). The password is not changed until the link is used.
+    Always returns ok so the endpoint cannot be used to discover accounts."""
+    from app.services.email_catalog import send_template
+    from app.services.password_reset import RESET_MINUTES, reset_url
+
+    email = payload.email.lower()
+    result = await db.execute(select(User).where(User.email == email))
     user = result.scalar_one_or_none()
-    if user and user.is_active:
-        temp = f"Reset-{secrets.token_urlsafe(6)}"
-        user.password_hash = hash_password(temp)
-        await db.commit()
-        send_email(
-            to=user.email,
-            subject="Madrasti password reset",
-            body=(
-                f"Assalamu alaikum {user.full_name},\n\n"
-                f"Your temporary password is:\n\n{temp}\n\n"
-                "Sign in and change it from your account settings when you can.\n\n"
-                "— Madrasti"
-            ),
+    if user and user.is_active and not _reset_rate_limited(email):
+        send_template(
+            "password_reset",
+            user.email,
+            name=user.full_name or "",
+            email=user.email,
+            reset_url=reset_url(user, RESET_MINUTES),
+            minutes=str(RESET_MINUTES),
         )
-    return {"ok": True, "detail": "If that email exists, a reset message was sent."}
+    return {"ok": True, "detail": "If that email exists, a reset link was sent."}
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(min_length=10, max_length=2000)
+    password: str = Field(min_length=8, max_length=128)
+
+
+@router.post("/reset-password/check")
+async def reset_password_check(payload: dict, db: AsyncSession = Depends(get_db)) -> dict:
+    from app.services.password_reset import read_reset_token, token_matches
+
+    try:
+        user_id, fp = read_reset_token(str(payload.get("token") or ""))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    user = await db.get(User, user_id)
+    if user is None or not user.is_active or not token_matches(user, fp):
+        raise HTTPException(status_code=400, detail="This link is invalid or has already been used")
+    local, _, domain = user.email.partition("@")
+    return {"ok": True, "email_hint": f"{local[:2]}•••@{domain}", "name": user.full_name}
+
+
+@router.post("/reset-password")
+async def reset_password(payload: ResetPasswordRequest, db: AsyncSession = Depends(get_db)) -> dict:
+    from app.services.email_catalog import send_template
+    from app.services.password_reset import read_reset_token, token_matches
+
+    try:
+        user_id, fp = read_reset_token(payload.token)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    user = await db.get(User, user_id)
+    if user is None or not user.is_active or not token_matches(user, fp):
+        raise HTTPException(status_code=400, detail="This link is invalid or has already been used")
+    user.password_hash = hash_password(payload.password)
+    await db.commit()
+    send_template("password_changed", user.email, name=user.full_name or "", email=user.email)
+    return {"ok": True, "email": user.email, "detail": "Password updated — you can sign in now."}

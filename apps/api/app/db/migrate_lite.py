@@ -1019,6 +1019,7 @@ async def ensure_self_study_tables(conn: AsyncConnection) -> None:
               id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
               session_token VARCHAR(64) NOT NULL,
               claim_token VARCHAR(64) NOT NULL,
+              reference_code VARCHAR(16) NULL,
               subject VARCHAR(32) NOT NULL DEFAULT 'arabic',
               status VARCHAR(32) NOT NULL DEFAULT 'questionnaire',
               ip_hash VARCHAR(64) NULL,
@@ -1038,12 +1039,59 @@ async def ensure_self_study_tables(conn: AsyncConnection) -> None:
               updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
               UNIQUE KEY uq_ss_sess_token (session_token),
               UNIQUE KEY uq_ss_claim_token (claim_token),
+              UNIQUE KEY uq_ss_reference_code (reference_code),
               INDEX ix_ss_sess_token (session_token),
               INDEX ix_ss_sess_claim (claim_token),
+              INDEX ix_ss_sess_ref (reference_code),
               INDEX ix_ss_sess_ip (ip_hash),
               INDEX ix_ss_sess_exp (expires_at),
               INDEX ix_ss_sess_claimed_user (claimed_by_user_id),
               INDEX ix_ss_sess_claimed_learner (claimed_learner_id)
+            )
+            """
+        )
+    )
+    try:
+        await conn.execute(
+            text("ALTER TABLE self_study_placement_sessions ADD COLUMN reference_code VARCHAR(16) NULL")
+        )
+    except Exception:
+        pass
+    try:
+        await conn.execute(
+            text(
+                "ALTER TABLE self_study_placement_sessions ADD UNIQUE KEY uq_ss_reference_code (reference_code)"
+            )
+        )
+    except Exception:
+        pass
+    try:
+        await conn.execute(
+            text("ALTER TABLE self_study_placement_sessions ADD COLUMN user_id INT NULL, ADD INDEX ix_ss_placement_user (user_id)")
+        )
+    except Exception:
+        pass
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_assessment_followups (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              email VARCHAR(255) NOT NULL,
+              session_id INT NULL,
+              reference_code VARCHAR(16) NULL,
+              subject VARCHAR(32) NOT NULL DEFAULT 'arabic',
+              lang VARCHAR(8) NOT NULL DEFAULT 'en',
+              source VARCHAR(32) NOT NULL DEFAULT 'email_report',
+              status VARCHAR(32) NOT NULL DEFAULT 'new',
+              report_sent_at DATETIME NULL,
+              notes_json TEXT NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_ss_followup_email_session (email, session_id),
+              INDEX ix_ss_followup_email (email),
+              INDEX ix_ss_followup_ref (reference_code),
+              INDEX ix_ss_followup_status (status),
+              INDEX ix_ss_followup_session (session_id)
             )
             """
         )
@@ -1540,6 +1588,12 @@ async def ensure_quran_tables(conn: AsyncConnection) -> None:
             """
         )
     )
+    try:
+        await conn.execute(
+            text("ALTER TABLE quran_programmes ADD COLUMN starts_on DATE NULL, ADD COLUMN reads_independently TINYINT(1) NULL")
+        )
+    except Exception:
+        pass
     await conn.execute(
         text(
             """

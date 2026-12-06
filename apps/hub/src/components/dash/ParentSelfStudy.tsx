@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { getAccessToken } from "@/lib/api-auth";
+import { tx, useLang } from "@/lib/i18n";
 
 const API_BASE =
   (import.meta.env["VITE_API_URL"] as string | undefined) ?? "http://127.0.0.1:8000/api/v1";
@@ -48,6 +49,7 @@ type GuidePayload = {
 };
 
 export function ParentSelfStudy() {
+  const { lang } = useLang();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const q = useQuery({
     queryKey: ["ss-parent-children"],
@@ -59,28 +61,28 @@ export function ParentSelfStudy() {
   const activeId = selectedId ?? children[0]?.learner.id ?? null;
 
   const guideQ = useQuery({
-    queryKey: ["ss-parent-guide", activeId],
-    queryFn: () => ssGet<GuidePayload>(`/parent/children/${activeId}/guide?lang=ar`),
+    queryKey: ["ss-parent-guide", activeId, lang],
+    queryFn: () => ssGet<GuidePayload>(`/parent/children/${activeId}/guide?lang=${lang}`),
     enabled: Boolean(activeId),
     retry: false,
   });
 
   return (
-    <div className="space-y-4 p-6" dir="rtl">
-      <h1 className="text-xl font-bold">دليل ولي الأمر — الدراسة الذاتية</h1>
+    <div className="space-y-4 p-6" dir={lang === "ar" ? "rtl" : "ltr"}>
+      <h1 className="text-xl font-bold">{tx("Parent guide — self-study", "دليل ولي الأمر — الدراسة الذاتية")}</h1>
       <p className="text-sm text-muted-foreground">
-        تقارير المدرسة تبقى في صفحات المدرسة. هذا العرض للدراسة الذاتية المستقلة فقط.
+        {tx("School reports stay on the school pages. This view is for independent self-study only.", "تقارير المدرسة تبقى في صفحات المدرسة. هذا العرض للدراسة الذاتية المستقلة فقط.")}
       </p>
-      {q.isLoading ? <p className="text-sm">جاري التحميل…</p> : null}
+      {q.isLoading ? <p className="text-sm">{tx("Loading…", "جاري التحميل…")}</p> : null}
       {q.isError ? (
-        <p className="text-sm text-muted-foreground">الدراسة الذاتية غير متاحة أو غير مفعّلة.</p>
+        <p className="text-sm text-muted-foreground">{tx("Self-study is unavailable or not enabled.", "الدراسة الذاتية غير متاحة أو غير مفعّلة.")}</p>
       ) : null}
       {children.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border p-6 text-sm">
-          لا يوجد متعلمون مرتبطون بعد.
+          {tx("No learners linked yet.", "لا يوجد متعلمون مرتبطون بعد.")}
           <div className="mt-3">
             <Button asChild>
-              <Link to="/self-study/assessment">اختبار تحديد المستوى المجاني</Link>
+              <Link to="/self-study/assessment">{tx("Free placement test", "اختبار تحديد المستوى المجاني")}</Link>
             </Button>
           </div>
         </div>
@@ -94,14 +96,14 @@ export function ParentSelfStudy() {
                   <button
                     type="button"
                     onClick={() => setSelectedId(c.learner.id)}
-                    className={`w-full rounded-lg border p-3 text-right text-sm ${
+                    className={`w-full rounded-lg border p-3 text-start text-sm ${
                       on ? "border-primary bg-primary/5" : "border-border"
                     }`}
                   >
                     <div className="font-semibold">{c.learner.display_name}</div>
                     <div className="mt-1 text-xs text-muted-foreground">
-                      {c.entitlements.has_active_subscription ? "اشتراك نشط" : "بدون اشتراك"} · عربي:{" "}
-                      {c.entitlements.arabic_access ? "نعم" : "لا"}
+                      {c.entitlements.has_active_subscription ? tx("Active plan", "اشتراك نشط") : tx("No plan", "بدون اشتراك")} · {tx("Arabic:", "عربي:")}{" "}
+                      {c.entitlements.arabic_access ? tx("yes", "نعم") : tx("no", "لا")}
                     </div>
                   </button>
                 </li>
@@ -110,33 +112,33 @@ export function ParentSelfStudy() {
           </ul>
 
           <div className="space-y-4">
-            {guideQ.isLoading ? <p className="text-sm text-muted-foreground">تحميل الدليل…</p> : null}
+            {guideQ.isLoading ? <p className="text-sm text-muted-foreground">{tx("Loading guide…", "تحميل الدليل…")}</p> : null}
             {guideQ.data ? (
               <>
                 <section className="rounded-lg border border-border p-4">
-                  <h2 className="font-semibold">خطة هذا الطفل</h2>
+                  <h2 className="font-semibold">{tx("This child’s plan", "خطة هذا الطفل")}</h2>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    ملف دعم ولي الأمر: {guideQ.data.parent_ability_profile}
+                    {tx("Parent support profile:", "ملف دعم ولي الأمر:")} {guideQ.data.parent_ability_profile}
                   </p>
                   {guideQ.data.today?.primary ? (
                     <p className="mt-2 text-sm">
-                      اليوم: {guideQ.data.today.primary.session_kind} ·{" "}
-                      {guideQ.data.today.primary.estimated_minutes} دقيقة
+                      {tx("Today:", "اليوم:")} {guideQ.data.today.primary.session_kind} ·{" "}
+                      {guideQ.data.today.primary.estimated_minutes} {tx("min", "دقيقة")}
                       {guideQ.data.today.primary.why
                         ? ` · ${guideQ.data.today.primary.why}`
                         : ""}
                     </p>
                   ) : guideQ.data.today?.next_session ? (
                     <p className="mt-2 text-sm text-muted-foreground">
-                      ليس يوم دراسة. القادم: {guideQ.data.today.next_session.scheduled_on}
+                      {tx("Not a study day. Next:", "ليس يوم دراسة. القادم:")} {guideQ.data.today.next_session.scheduled_on}
                     </p>
                   ) : (
-                    <p className="mt-2 text-sm text-muted-foreground">لا جلسة مجدولة بعد.</p>
+                    <p className="mt-2 text-sm text-muted-foreground">{tx("No session scheduled yet.", "لا جلسة مجدولة بعد.")}</p>
                   )}
                 </section>
 
                 <section className="space-y-2">
-                  <h2 className="font-semibold">إرشادات مخصّصة</h2>
+                  <h2 className="font-semibold">{tx("Personalised guidance", "إرشادات مخصّصة")}</h2>
                   {guideQ.data.guidance_cards.map((card) => (
                     <div key={card.id} className="rounded-lg border border-border p-3">
                       <div className="text-sm font-medium">{card.title}</div>
@@ -146,25 +148,25 @@ export function ParentSelfStudy() {
                 </section>
 
                 <section className="rounded-lg border border-border p-4 space-y-2">
-                  <h2 className="font-semibold">تقرير العربية الأسبوعي</h2>
+                  <h2 className="font-semibold">{tx("Weekly Arabic report", "تقرير العربية الأسبوعي")}</h2>
                   <p className="text-sm">
-                    مكتمل: {guideQ.data.this_week.attendance.completed} · فائت:{" "}
-                    {guideQ.data.this_week.attendance.missed} · متبقٍ:{" "}
+                    {tx("Completed:", "مكتمل:")} {guideQ.data.this_week.attendance.completed} · {tx("Missed:", "فائت:")}{" "}
+                    {guideQ.data.this_week.attendance.missed} · {tx("Remaining:", "متبقٍ:")}{" "}
                     {guideQ.data.this_week.attendance.upcoming_remaining}
                   </p>
                   <p className="text-sm">
-                    أهداف متقنة: {guideQ.data.this_week.mastered_objectives.length} · قيد التطوير:{" "}
+                    {tx("Mastered goals:", "أهداف متقنة:")} {guideQ.data.this_week.mastered_objectives.length} · {tx("In progress:", "قيد التطوير:")}{" "}
                     {guideQ.data.this_week.developing_objectives.length}
                   </p>
                   {guideQ.data.this_week.upcoming_review ? (
                     <p className="text-sm text-muted-foreground">
-                      مراجعة قادمة: {guideQ.data.this_week.upcoming_review.scheduled_on} (
+                      {tx("Upcoming review:", "مراجعة قادمة:")} {guideQ.data.this_week.upcoming_review.scheduled_on} (
                       {guideQ.data.this_week.upcoming_review.session_kind})
                     </p>
                   ) : null}
                   <div>
-                    <div className="text-sm font-medium">إجراءات</div>
-                    <ul className="mt-1 list-disc space-y-1 pr-5 text-sm text-muted-foreground">
+                    <div className="text-sm font-medium">{tx("Actions", "إجراءات")}</div>
+                    <ul className="mt-1 list-disc space-y-1 ps-5 text-sm text-muted-foreground">
                       {guideQ.data.this_week.actions.map((a) => (
                         <li key={a}>{a}</li>
                       ))}
@@ -177,11 +179,11 @@ export function ParentSelfStudy() {
 
                 {(guideQ.data as { quran_weekly?: { totals?: Record<string, number> }; quran_guidance?: Array<{ id: string; title: string; body: string }> }).quran_weekly ? (
                   <section className="rounded-lg border border-border p-4 space-y-2">
-                    <h2 className="font-semibold">تقرير القرآن الأسبوعي</h2>
+                    <h2 className="font-semibold">{tx("Weekly Quran report", "تقرير القرآن الأسبوعي")}</h2>
                     <p className="text-sm">
-                      آيات متتبعة: {(guideQ.data as { quran_weekly: { totals: Record<string, number> } }).quran_weekly.totals.verses_tracked} ·
-                      موثّق: {(guideQ.data as { quran_weekly: { totals: Record<string, number> } }).quran_weekly.totals.verified} ·
-                      أساسي/غير موثّق: {(guideQ.data as { quran_weekly: { totals: Record<string, number> } }).quran_weekly.totals.unverified_or_baseline}
+                      {tx("Ayahs tracked:", "آيات متتبعة:")} {(guideQ.data as { quran_weekly: { totals: Record<string, number> } }).quran_weekly.totals.verses_tracked} ·
+                      {tx("Verified:", "موثّق:")} {(guideQ.data as { quran_weekly: { totals: Record<string, number> } }).quran_weekly.totals.verified} ·
+                      {tx("Baseline / unverified:", "أساسي/غير موثّق:")} {(guideQ.data as { quran_weekly: { totals: Record<string, number> } }).quran_weekly.totals.unverified_or_baseline}
                     </p>
                     {((guideQ.data as { quran_guidance?: Array<{ id: string; title: string; body: string }> }).quran_guidance || []).map((c) => (
                       <div key={c.id} className="text-sm">

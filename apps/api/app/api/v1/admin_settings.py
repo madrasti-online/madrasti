@@ -48,6 +48,9 @@ async def put_settings(
 ) -> dict[str, Any]:
     _require_admin(user)
     await upsert_settings(db, payload.settings)
+    from app.services.email import refresh_email_runtime
+
+    await refresh_email_runtime(db)
     rows = await list_settings_for_admin(db)
     return {"ok": True, "settings": rows}
 

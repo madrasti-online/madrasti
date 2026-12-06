@@ -54,6 +54,10 @@ async def resolve_school_org(
     org = await db.get(Organisation, oid)
     if not org:
         raise HTTPException(status_code=404, detail="Organisation not found")
+    from app.core.management_access import SUSPENDED_DETAIL, school_suspended
+
+    if await school_suspended(db, org):
+        raise HTTPException(status_code=403, detail=SUSPENDED_DETAIL)
     return org
 
 

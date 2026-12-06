@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { getDemoUser, type DemoUser, type Role } from "@/lib/demo-accounts";
 import { apiMe, clearTokens, mapApiUserToRole } from "@/lib/api-auth";
+import { fetchStudentMenuAccess } from "@/lib/student-menu";
 
 export type DashboardUser = DemoUser & { mode: "demo" | "api" | "cloud"; id: string };
 
@@ -18,7 +19,17 @@ export async function getDashboardUser(): Promise<DashboardUser | null> {
   try {
     const apiUser = await apiMe();
     if (apiUser) {
-      const role: Role = mapApiUserToRole(apiUser);
+      let role: Role = mapApiUserToRole(apiUser);
+      // An account with no school/tutor link falls back to "parent". If it owns a Self Study
+      // learner profile (adult independent learner) it is a self-study student, not a parent.
+      if (role === "parent" && !(apiUser.memberships || []).length && !apiUser.tutor_profile) {
+        try {
+          const access = await fetchStudentMenuAccess();
+          if (access.learner_id) role = "student";
+        } catch {
+          /* keep parent when the Self Study API is unavailable */
+        }
+      }
       return {
         id: String(apiUser.id),
         mode: "api",

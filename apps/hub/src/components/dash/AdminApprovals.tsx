@@ -37,7 +37,7 @@ type TutorAppRow = {
   documents?: AppDoc[] | null;
   status: string;
   admin_note?: string | null;
-  temp_password?: string | null;
+  setup_url?: string | null;
   created_at?: string | null;
 };
 
@@ -159,9 +159,9 @@ export function AdminApprovals() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || `Failed (${res.status})`);
       toast.success(data.message || `${action}d`);
-      if (data.temp_password) {
-        await navigator.clipboard.writeText(`${data.email || ""} / ${data.temp_password}`);
-        toast.message("Temp password copied");
+      if (data.setup_url) {
+        await navigator.clipboard.writeText(data.setup_url);
+        toast.message("Set-password link copied (valid 7 days) — also emailed to the tutor");
       }
       setNote("");
       setOpenApp(null);

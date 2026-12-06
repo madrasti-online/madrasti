@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_current_user
 from app.core.entitlements import list_active_module_codes
+from app.core.management_access import management_open
 from app.db.session import get_db
 from app.models import (
     Entitlement,
@@ -13,6 +14,7 @@ from app.models import (
     MembershipRole,
     ModuleDefinition,
     ModuleKind,
+    Organisation,
     User,
 )
 from app.modules.registry import get_registered_modules
@@ -125,6 +127,10 @@ async def org_modules(
             select(ModuleDefinition).where(ModuleDefinition.is_active.is_(True)).order_by(ModuleDefinition.name)
         )
     ).scalars().all()
+    can_change = await _addon_rights(db, user, oid)
+    can_enable = can_change and (
+        user.global_role == GlobalRole.platform_admin or await _school_can_enable(db, oid)
+    )
     out = []
     for m in rows:
         locked = m.kind == ModuleKind.core or m.default_enabled
@@ -137,9 +143,24 @@ async def org_modules(
                 "enabled": m.code in active,
                 "locked": locked,
                 "default_enabled": m.default_enabled,
+                "can_change": can_change,
+                "can_enable": can_enable,
             }
         )
     return out
+
+
+async def _addon_rights(db: AsyncSession, user: User, oid: int) -> bool:
+    """Platform admins and the school's own admin may change add-ons."""
+    if user.global_role == GlobalRole.platform_admin:
+        return True
+    return any(m.organisation_id == oid and m.role == MembershipRole.school_admin for m in (user.memberships or []))
+
+
+async def _school_can_enable(db: AsyncSession, oid: int) -> bool:
+    """Turning an add-on on needs an active school subscription."""
+    org = await db.get(Organisation, oid)
+    return org is not None and await management_open(db, org)
 
 
 class ToggleBody(BaseModel):
@@ -155,6 +176,10 @@ async def toggle_org_module(
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     oid = _staff_org_id(user, payload.organisation_id)
+    is_platform_admin = user.global_role == GlobalRole.platform_admin
+    if not await _addon_rights(db, user, oid):
+        # Teachers and staff never change add-ons: the school admin requests them.
+        raise HTTPException(status_code=403, detail="Only the school admin can change add-on modules.")
     mod = (
         await db.execute(select(ModuleDefinition).where(ModuleDefinition.code == code))
     ).scalar_one_or_none()
@@ -173,6 +198,11 @@ async def toggle_org_module(
     ).scalar_one_or_none()
 
     if payload.enabled:
+        if not is_platform_admin and not await _school_can_enable(db, oid):
+            raise HTTPException(
+                status_code=403,
+                detail="Add-on modules need an active school subscription. Contact Madrasti support to set this up.",
+            )
         if ent is None:
             db.add(
                 Entitlement(

@@ -14,7 +14,15 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Membership, MembershipRole, Organisation, SchoolSubscription, SubscriptionPackage, User
+from app.models import (
+    Membership,
+    MembershipRole,
+    Organisation,
+    SchoolSubscription,
+    StudentProfile,
+    SubscriptionPackage,
+    User,
+)
 
 DEMO_ADMIN_EMAIL = "school@madrasti.online"
 # School 1 in the demo pack, plus the soft-launch school signed in as school@madrasti.online.
@@ -22,6 +30,19 @@ DEMO_SLUGS = {"test-noor"}
 LOCKED_DETAIL = "Management subscription required. The public listing stays available."
 HR_LOCKED_DETAIL = "HR & Finance subscription required."
 HR_EXPORT_DETAIL = "HR & Finance subscription expired. Export-only access."
+SUSPENDED_DETAIL = "This school is suspended by Madrasti. Please contact support@madrasti.online."
+
+
+async def school_suspension(db: AsyncSession, org_id: int):
+    from app.models import OrganisationSuspension
+
+    return (
+        await db.execute(select(OrganisationSuspension).where(OrganisationSuspension.organisation_id == org_id))
+    ).scalar_one_or_none()
+
+
+async def school_suspended(db: AsyncSession, org: Organisation) -> bool:
+    return await school_suspension(db, org.id) is not None
 
 
 def _package_options(pkg: SubscriptionPackage | None) -> list[str]:
@@ -111,6 +132,8 @@ async def _latest_subscription(db: AsyncSession, org_id: int) -> SchoolSubscript
 
 
 async def management_open(db: AsyncSession, org: Organisation) -> bool:
+    if await school_suspended(db, org):
+        return False
     if await _demo_open(db, org):
         return True
     sub = await _latest_subscription(db, org.id)
@@ -123,6 +146,8 @@ async def management_open(db: AsyncSession, org: Organisation) -> bool:
 
 
 async def require_management(db: AsyncSession, org: Organisation) -> None:
+    if await school_suspended(db, org):
+        raise HTTPException(status_code=403, detail=SUSPENDED_DETAIL)
     if not await management_open(db, org):
         raise HTTPException(status_code=403, detail=LOCKED_DETAIL)
 
@@ -130,6 +155,8 @@ async def require_management(db: AsyncSession, org: Organisation) -> None:
 async def hr_finance_status(db: AsyncSession, org: Organisation) -> dict:
     """open | export_only | locked."""
     today = date.today()
+    if await school_suspended(db, org):
+        return {"mode": "locked", "open": False, "export_only": False, "days_left": None, "demo": False, "suspended": True}
     if await _demo_open(db, org):
         return {"mode": "open", "open": True, "export_only": False, "days_left": None, "demo": True}
     sub = await _latest_subscription(db, org.id)
@@ -168,6 +195,8 @@ async def hr_finance_open(db: AsyncSession, org: Organisation) -> bool:
 
 async def require_hr_finance(db: AsyncSession, org: Organisation, *, allow_export: bool = False) -> dict:
     status = await hr_finance_status(db, org)
+    if status.get("suspended"):
+        raise HTTPException(status_code=403, detail=SUSPENDED_DETAIL)
     if status["mode"] == "open":
         return status
     if allow_export and status["mode"] == "export_only":
@@ -184,6 +213,8 @@ INTERACTIVE_LEARNING_EXPIRED = "انتهى اشتراك التعلم التفا�
 
 async def online_classes_open(db: AsyncSession, org: Organisation) -> bool:
     """Schools need online_classes on an active paid/demo package. Tutors do not use this gate."""
+    if await school_suspended(db, org):
+        return False
     if await _demo_open(db, org):
         return True
     if not await management_open(db, org):
@@ -197,6 +228,8 @@ async def online_classes_open(db: AsyncSession, org: Organisation) -> bool:
 
 
 async def require_online_classes(db: AsyncSession, org: Organisation) -> None:
+    if await school_suspended(db, org):
+        raise HTTPException(status_code=403, detail=SUSPENDED_DETAIL)
     if not await online_classes_open(db, org):
         raise HTTPException(status_code=403, detail=ONLINE_CLASSES_LOCKED)
 
@@ -215,7 +248,10 @@ async def interactive_learning_status(db: AsyncSession, org: Organisation) -> di
     days = _days_until_renewal(sub, today) if sub else None
     current = _subscription_current(sub, today) if sub else False
 
-    if has_option and current:
+    suspended = await school_suspended(db, org)
+    if suspended:
+        mode = "locked"
+    elif has_option and current:
         mode = "open"
     elif has_option and sub and not current:
         mode = "export_only"
@@ -234,6 +270,7 @@ async def interactive_learning_status(db: AsyncSession, org: Organisation) -> di
         "package_code": pkg.code if pkg else None,
         "package_name": pkg.name if pkg else None,
         "demo_school": demo,
+        "suspended": suspended,
     }
 
 
@@ -244,6 +281,8 @@ async def interactive_learning_open(db: AsyncSession, org: Organisation) -> bool
 
 async def require_interactive_learning(db: AsyncSession, org: Organisation, *, allow_export: bool = False) -> dict:
     status = await interactive_learning_status(db, org)
+    if status.get("suspended"):
+        raise HTTPException(status_code=403, detail=SUSPENDED_DETAIL)
     if status["mode"] == "open":
         return status
     if allow_export and status["mode"] == "export_only":
@@ -251,3 +290,42 @@ async def require_interactive_learning(db: AsyncSession, org: Organisation, *, a
     if status["mode"] == "export_only":
         raise HTTPException(status_code=403, detail=INTERACTIVE_LEARNING_EXPIRED)
     raise HTTPException(status_code=403, detail=INTERACTIVE_LEARNING_LOCKED)
+
+
+STUDENT_LIMIT_DETAIL = (
+    "Student limit reached for this school's plan ({used} of {limit} active students). "
+    "Upgrade the plan or archive students to add more."
+)
+
+
+async def student_capacity(db: AsyncSession, org: Organisation) -> dict:
+    """Seat limit from the current package (max_students). limit None = unlimited.
+
+    Demo schools are unlimited. Only students with status Active use a seat; this
+    one limit covers exercises, Quran and live classes because they all run on the roster.
+    """
+    limit: int | None = None
+    if not await _demo_open(db, org):
+        sub = await _latest_subscription(db, org.id)
+        if sub is not None and sub.package_id and _subscription_current(sub, date.today()):
+            pkg = await db.get(SubscriptionPackage, sub.package_id)
+            if pkg is not None and pkg.max_students is not None and int(pkg.max_students) > 0:
+                limit = int(pkg.max_students)
+    used = (
+        await db.execute(
+            select(func.count())
+            .select_from(StudentProfile)
+            .where(StudentProfile.organisation_id == org.id, func.lower(StudentProfile.status) == "active")
+        )
+    ).scalar() or 0
+    used = int(used)
+    return {"limit": limit, "used": used, "remaining": None if limit is None else max(0, limit - used)}
+
+
+async def require_student_capacity(db: AsyncSession, org: Organisation, adding: int = 1) -> None:
+    cap = await student_capacity(db, org)
+    if cap["limit"] is not None and cap["used"] + adding > cap["limit"]:
+        raise HTTPException(
+            status_code=403,
+            detail=STUDENT_LIMIT_DETAIL.format(used=cap["used"], limit=cap["limit"]),
+        )

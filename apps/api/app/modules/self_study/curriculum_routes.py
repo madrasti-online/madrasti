@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.deps import get_current_user
 from app.db.session import get_db
 from app.models import User
 from app.models.self_study import PlacementSession, SelfStudyLearner
@@ -451,6 +452,7 @@ def register_curriculum_routes(router: APIRouter) -> None:
     async def assessment_plan_preview(
         session_token: str = Query(...),
         lang: str = Query(default="en"),
+        user: User = Depends(get_current_user),
         db: AsyncSession = Depends(get_db),
     ):
         """Public preview after anonymous assessment — uses approved map only; no invention."""
@@ -467,6 +469,7 @@ def register_curriculum_routes(router: APIRouter) -> None:
         ).scalar_one_or_none()
         if sess is None:
             raise HTTPException(status_code=404, detail="Session not found")
+        ss_access.assert_assessment_owner(sess, user)
         if sess.status not in ("completed", "claimed"):
             raise HTTPException(status_code=409, detail="Assessment not completed")
         qn = json.loads(sess.questionnaire_json or "{}")

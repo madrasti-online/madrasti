@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { FeedbackBanner, KidGameCard, useAutoClearFeedback, useKidSound } from "./KidGameChrome";
 import { saveGameAttempt, shuffle } from "./game-utils";
 
+import { ui } from "@/lib/i18n";
 type Zone = { id: string; label: string; answer: string };
 
 export function DragDropGame({
@@ -78,14 +79,14 @@ export function DragDropGame({
         source: "kid-drag-drop",
         result: { placed },
       });
-      toast.success(`تم حفظ النتيجة ${score}/${zones.length}`);
+      toast.success(`${ui("تم حفظ النتيجة", "Score saved")} ${score}/${zones.length}`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
   };
 
   return (
-    <KidGameCard title={title || "أسقط في المكان الصحيح"} eyebrow="سحب وإفلات" icon={<Puzzle />}>
+    <KidGameCard title={title || ui("أسقط في المكان الصحيح", "Drop in the right place")} eyebrow={ui("سحب وإفلات", "Drag and drop")} icon={<Puzzle />}>
       <div className="kid-drop-zones">
         {zones.map((z, i) => {
           const chipId = placed[z.id];
@@ -93,7 +94,7 @@ export function DragDropGame({
           return (
             <button key={z.id} type="button" className={`kid-drop-zone tone-${i % 4}`} onClick={() => dropOn(z.id)} disabled={done}>
               <span className="kid-drop-label">{z.label}</span>
-              <span className="kid-drop-slot">{chip ? chip.word : "أفلت هنا"}</span>
+              <span className="kid-drop-slot">{chip ? chip.word : ui("أفلت هنا", "Drop here")}</span>
             </button>
           );
         })}
@@ -121,7 +122,7 @@ export function DragDropGame({
           onClick={() => void check()}
           disabled={done || Object.keys(placed).length < zones.length}
         >
-          تحقق
+          {ui("تحقق", "Check")}
         </button>
       </div>
       <FeedbackBanner kind={feedback} />
