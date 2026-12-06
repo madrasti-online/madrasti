@@ -1065,6 +1065,12 @@ async def ensure_self_study_tables(conn: AsyncConnection) -> None:
         )
     except Exception:
         pass
+    try:
+        await conn.execute(
+            text("ALTER TABLE self_study_placement_sessions ADD COLUMN user_id INT NULL, ADD INDEX ix_ss_placement_user (user_id)")
+        )
+    except Exception:
+        pass
     await conn.execute(
         text(
             """

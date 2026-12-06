@@ -129,6 +129,18 @@ export const selfStudyApi = {
       method: "POST",
       body: JSON.stringify({ session_token, question_id, selected_option_id }),
     }),
+  mine: () =>
+    ssFetch<{
+      session: {
+        session_token: string;
+        status: string;
+        subject: string;
+        reference_code: string | null;
+        has_result: boolean;
+        learner_id: number | null;
+        created_at: string | null;
+      } | null;
+    }>("/assessment/mine"),
   result: (session_token: string) =>
     ssFetch<{
       result: Record<string, unknown>;

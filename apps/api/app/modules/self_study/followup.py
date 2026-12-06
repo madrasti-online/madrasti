@@ -13,6 +13,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
+from app.core.deps import get_current_user
+from app.models import User
 from app.models.self_study import PlacementSession, SelfStudyAssessmentFollowUp
 from app.modules.self_study import access as ss_access
 from app.services.email import send_email
@@ -116,6 +118,7 @@ def register_followup_routes(router: APIRouter) -> None:
     @router.post("/assessment/email-report")
     async def email_assessment_report(
         body: EmailReportBody,
+        user: User = Depends(get_current_user),
         db: AsyncSession = Depends(get_db),
     ):
         if not ss_access.module_enabled() or not ss_access.public_assessment_enabled():
@@ -129,6 +132,7 @@ def register_followup_routes(router: APIRouter) -> None:
         ).scalar_one_or_none()
         if sess is None:
             raise HTTPException(status_code=404, detail="Assessment session not found")
+        ss_access.assert_assessment_owner(sess, user)
         if sess.status not in ("completed", "claimed"):
             raise HTTPException(status_code=409, detail="Assessment not completed yet")
 

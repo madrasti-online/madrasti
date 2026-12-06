@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { useLang } from "@/lib/i18n";
+import { getAccessToken } from "@/lib/api-auth";
 import { selfStudyApi, type SelfStudyApiError } from "@/lib/self-study-api";
 import { skillLabel, skillTheme, SS_GOLD, SS_INK, SS_MIST, SS_TEAL } from "@/components/self-study/skillThemes";
 import assessmentHero from "@/assets/self-study/assessment-hero.jpg";
@@ -320,16 +321,6 @@ function ResultReport({
       setEmailErr(e.message);
     },
   });
-  const authSearch = {
-    mode: "register" as const,
-    ...(claimToken ? { claim: claimToken } : {}),
-    ...(referenceCode ? { ref: referenceCode } : {}),
-  };
-  const signInSearch = {
-    mode: "signin" as const,
-    ...(claimToken ? { claim: claimToken } : {}),
-    ...(referenceCode ? { ref: referenceCode } : {}),
-  };
   const embeddedPreview = result.plan_preview as
     | {
         skills_included?: string[];
@@ -584,21 +575,16 @@ function ResultReport({
             {emailErr ? <p className="text-sm font-medium text-rose-600">{emailErr}</p> : null}
           </div>
 
-          <div className="rounded-2xl border border-[#E5B445]/35 bg-[#FFF9EB] p-4 space-y-3">
+          <div className="rounded-2xl border border-[#11818F]/20 bg-[#F4FBFC] p-4 space-y-3">
             <p className="text-sm font-semibold" style={{ color: SS_INK }}>
               {isAr
-                ? "احفظ النتيجة وابدأ خطة التعلم الشخصية"
-                : "Save your result and start a personalised learning plan"}
+                ? "النتيجة محفوظة في حسابك"
+                : "This result is saved to your account"}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button asChild className="rounded-full" style={{ background: SS_TEAL }}>
-                <Link to="/auth" search={authSearch as never}>
-                  {isAr ? "تسجيل لحفظ النتيجة" : "Register to save results"}
-                </Link>
-              </Button>
-              <Button asChild variant="outline" className="rounded-full border-[#11818F]/30">
-                <Link to="/auth" search={signInSearch as never}>
-                  {isAr ? "تسجيل الدخول" : "Sign in"}
+                <Link to="/dashboard/$page" params={{ page: "arabic" }} search={{}}>
+                  {isAr ? "افتح تعلّمي" : "Open my learning"}
                 </Link>
               </Button>
               <Button asChild variant="ghost" className="rounded-full">
@@ -635,6 +621,33 @@ function SelfStudyAssessmentPage() {
   const [qnStep, setQnStep] = useState(0);
 
   const enabled = Boolean(statusQ.data?.module_enabled && statusQ.data?.public_assessment_enabled);
+
+  // Login is required: the assessment belongs to the account that starts it.
+  const [authChecked, setAuthChecked] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    setSignedIn(Boolean(getAccessToken()));
+    setAuthChecked(true);
+  }, []);
+  const mineQ = useQuery({
+    queryKey: ["ss-assessment-mine"],
+    queryFn: () => selfStudyApi.mine(),
+    enabled: signedIn && enabled,
+    retry: false,
+  });
+  useEffect(() => {
+    const s = mineQ.data?.session;
+    if (!s?.has_result || phase !== "intro" || sessionToken) return;
+    void selfStudyApi
+      .result(s.session_token)
+      .then((data) => {
+        setSessionToken(s.session_token);
+        setReferenceCode(data.reference_code ?? null);
+        setResult((data.result as Record<string, unknown>) || null);
+        setPhase("completed");
+      })
+      .catch(() => undefined);
+  }, [mineQ.data, phase, sessionToken]);
 
   const clearFieldError = (fieldId: string) => {
     setFieldErrors((prev) => {
@@ -764,7 +777,7 @@ function SelfStudyAssessmentPage() {
           "النتيجة تُستخدم لبناء مسار تعلّم شخصي داعم للمدرسة، وليست بديلاً عنها.",
           "يمكنك التخطي إذا لم تعرف الإجابة — الأفضل عدم التخمين العشوائي.",
         ],
-        privacy: "لا يلزم التسجيل لعرض النتيجة الأساسية.",
+        privacy: "سجّل الدخول للبدء. تُحفظ النتيجة في حسابك تلقائيًا.",
       };
     }
     return {
@@ -774,7 +787,7 @@ function SelfStudyAssessmentPage() {
         "Results help build a personalised support path — not a school replacement.",
         "You may skip if unsure — random guessing is not required.",
       ],
-      privacy: "Registration is not required to see the basic result.",
+      privacy: "Sign in to start. Your result is saved to your account automatically.",
     };
   }, [isAr]);
 
@@ -818,7 +831,28 @@ function SelfStudyAssessmentPage() {
           </div>
         ) : null}
 
-        {enabled && phase === "intro" ? (
+        {authChecked && !signedIn && enabled ? (
+          <div className="mx-auto max-w-xl rounded-3xl border border-slate-200 bg-white p-6 text-sm text-slate-700">
+            <h1 className="text-xl font-bold" style={{ color: SS_INK }}>
+              {isAr ? "سجّل الدخول لبدء التقييم" : "Sign in to start the assessment"}
+            </h1>
+            <p className="mt-2 leading-relaxed text-slate-600">
+              {isAr
+                ? "التقييم مرتبط بحسابك، وتُحفظ النتيجة فيه تلقائيًا."
+                : "The assessment is tied to your account, and the result is saved there automatically."}
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button asChild className="rounded-full" style={{ background: SS_TEAL }}>
+                <Link to="/auth" search={{ mode: "signin" } as never}>{isAr ? "تسجيل الدخول" : "Sign in"}</Link>
+              </Button>
+              <Button asChild variant="outline" className="rounded-full border-[#11818F]/30">
+                <Link to="/auth" search={{ mode: "register" } as never}>{isAr ? "إنشاء حساب" : "Create account"}</Link>
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {enabled && signedIn && phase === "intro" ? (
           <div className="grid items-stretch gap-6 lg:grid-cols-[1.05fr_0.95fr]">
             <WizardShell progress={progress} stepLabel={stepLabel} isAr={isAr}>
               <p className="text-xs font-bold uppercase tracking-[0.14em]" style={{ color: SS_GOLD }}>

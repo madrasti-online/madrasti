@@ -14,8 +14,10 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.deps import get_current_user
 from app.db.session import get_db
-from app.models.self_study import PlacementBank, PlacementQuestion, PlacementSession
+from app.models import User
+from app.models.self_study import PlacementBank, PlacementQuestion, PlacementSession, SelfStudyLearner
 from app.modules.self_study import access as ss_access
 from app.modules.self_study import adaptive_engine as engine
 from app.modules.self_study import questionnaire as qn
@@ -175,21 +177,95 @@ async def _rate_limit(db: AsyncSession, ip_hash: str | None) -> None:
         raise HTTPException(status_code=429, detail="Too many assessment sessions — try later")
 
 
+async def _link_to_account(db: AsyncSession, sess: PlacementSession) -> None:
+    """Attach a completed assessment to the logged-in adult's own Self Study learner.
+
+    Child assessments (a parent assessing a child) stay on the parent's account without creating
+    a learner for the parent; the parent links the child profile separately.
+    """
+    if not sess.user_id or sess.status != "completed":
+        return
+    answers = json.loads(sess.questionnaire_json or "{}")
+    if answers.get("learner_kind") != "adult":
+        return
+    user = await db.get(User, sess.user_id)
+    if user is None:
+        return
+    result = json.loads(sess.result_json or "{}")
+    learner = await ss_access.learner_for_user(db, user.id)
+    if learner is None:
+        learner = SelfStudyLearner(
+            user_id=user.id,
+            display_name=(user.full_name or "Learner").strip() or "Learner",
+            learner_kind="adult",
+            age_band="adult",
+            preferred_language=answers.get("preferred_language") or user.preferred_language or "ar",
+            profile_json=json.dumps({}, ensure_ascii=False),
+            status="active",
+        )
+        db.add(learner)
+        await db.flush()
+    profile = {}
+    if learner.profile_json:
+        try:
+            profile = json.loads(learner.profile_json)
+        except json.JSONDecodeError:
+            profile = {}
+    profile["placement_result"] = result
+    profile["placement_session_id"] = sess.id
+    profile["questionnaire"] = answers
+    learner.profile_json = json.dumps(profile, ensure_ascii=False)
+    sess.status = "claimed"
+    sess.claimed_by_user_id = user.id
+    sess.claimed_learner_id = learner.id
+    sess.claimed_at = datetime.now(timezone.utc)
+
+
 def register_assessment_routes(router: APIRouter) -> None:
+    @router.get("/assessment/mine")
+    async def my_assessment(
+        user: User = Depends(get_current_user),
+        db: AsyncSession = Depends(get_db),
+    ):
+        """The signed-in user's latest assessment (a finished one is preferred)."""
+        rows = (
+            await db.execute(
+                select(PlacementSession)
+                .where(PlacementSession.user_id == user.id)
+                .order_by(PlacementSession.id.desc())
+                .limit(20)
+            )
+        ).scalars().all()
+        if not rows:
+            return {"session": None}
+        pick = next((r for r in rows if r.status in ("completed", "claimed")), rows[0])
+        return {
+            "session": {
+                "session_token": pick.session_token,
+                "status": pick.status,
+                "subject": pick.subject,
+                "reference_code": pick.reference_code,
+                "has_result": bool(pick.result_json),
+                "learner_id": pick.claimed_learner_id,
+                "created_at": pick.created_at.isoformat() if pick.created_at else None,
+            }
+        }
+
     @router.get("/assessment/public-status")
     async def public_assessment_status():
         return {
             "module_enabled": ss_access.module_enabled(),
             "public_assessment_enabled": ss_access.public_assessment_enabled(),
             "questionnaire": qn.public_questionnaire_meta(),
-            "note_en": "Basic results are free and shown before registration when enabled.",
-            "note_ar": "تظهر النتائج الأساسية مجانًا قبل التسجيل عند التفعيل.",
+            "note_en": "Sign in to take the assessment. The result is saved to your account.",
+            "note_ar": "سجّل الدخول لإجراء التقييم. تُحفظ النتيجة في حسابك.",
         }
 
     @router.post("/assessment/start")
     async def start_assessment(
         body: StartBody,
         request: Request,
+        user: User = Depends(get_current_user),
         db: AsyncSession = Depends(get_db),
     ):
         if not ss_access.module_enabled() or not ss_access.public_assessment_enabled():
@@ -207,6 +283,7 @@ def register_assessment_routes(router: APIRouter) -> None:
         ttl_h = int(settings.self_study_assessment_session_ttl_hours or 48)
         now = datetime.now(timezone.utc)
         sess = PlacementSession(
+            user_id=user.id,
             session_token=secrets.token_urlsafe(32),
             claim_token=secrets.token_urlsafe(32),
             reference_code=await _unique_reference_code(db),
@@ -248,11 +325,13 @@ def register_assessment_routes(router: APIRouter) -> None:
     @router.get("/assessment/questionnaire/next")
     async def questionnaire_next(
         session_token: str,
+        user: User = Depends(get_current_user),
         db: AsyncSession = Depends(get_db),
     ):
         if not ss_access.module_enabled() or not ss_access.public_assessment_enabled():
             raise HTTPException(status_code=403, detail="Public placement assessment is disabled")
         sess = await _get_session(db, session_token)
+        ss_access.assert_assessment_owner(sess, user)
         answers = json.loads(sess.questionnaire_json or "{}")
         screen = qn.next_screen(answers, sess.questionnaire_step)
         complete = screen is None and bool(answers)
@@ -267,11 +346,13 @@ def register_assessment_routes(router: APIRouter) -> None:
     @router.post("/assessment/questionnaire/answer")
     async def questionnaire_answer(
         body: QuestionnaireAnswerBody,
+        user: User = Depends(get_current_user),
         db: AsyncSession = Depends(get_db),
     ):
         if not ss_access.module_enabled() or not ss_access.public_assessment_enabled():
             raise HTTPException(status_code=403, detail="Public placement assessment is disabled")
         sess = await _get_session(db, body.session_token)
+        ss_access.assert_assessment_owner(sess, user)
         if sess.status not in ("questionnaire",):
             raise HTTPException(status_code=409, detail="Questionnaire already completed")
 
@@ -339,6 +420,7 @@ def register_assessment_routes(router: APIRouter) -> None:
                 except Exception:  # noqa: BLE001
                     pass
                 await _ensure_reference_code(db, sess)
+                await _link_to_account(db, sess)
                 await db.commit()
                 return {
                     **_public_session(sess, include_result=True),
@@ -365,11 +447,13 @@ def register_assessment_routes(router: APIRouter) -> None:
     @router.post("/assessment/answer")
     async def assessment_answer(
         body: AssessmentAnswerBody,
+        user: User = Depends(get_current_user),
         db: AsyncSession = Depends(get_db),
     ):
         if not ss_access.module_enabled() or not ss_access.public_assessment_enabled():
             raise HTTPException(status_code=403, detail="Public placement assessment is disabled")
         sess = await _get_session(db, body.session_token)
+        ss_access.assert_assessment_owner(sess, user)
         if sess.status != "assessing":
             raise HTTPException(status_code=409, detail="Assessment not in progress")
 
@@ -425,6 +509,7 @@ def register_assessment_routes(router: APIRouter) -> None:
             except Exception:  # noqa: BLE001
                 pass
             await _ensure_reference_code(db, sess)
+            await _link_to_account(db, sess)
             await db.commit()
             return {
                 **_public_session(sess, include_result=True),
@@ -446,11 +531,13 @@ def register_assessment_routes(router: APIRouter) -> None:
     @router.get("/assessment/result")
     async def assessment_result(
         session_token: str,
+        user: User = Depends(get_current_user),
         db: AsyncSession = Depends(get_db),
     ):
         if not ss_access.module_enabled() or not ss_access.public_assessment_enabled():
             raise HTTPException(status_code=403, detail="Public placement assessment is disabled")
         sess = await _get_session(db, session_token)
+        ss_access.assert_assessment_owner(sess, user)
         if sess.status not in ("completed", "claimed"):
             raise HTTPException(status_code=409, detail="Assessment not completed yet")
         await _ensure_reference_code(db, sess)

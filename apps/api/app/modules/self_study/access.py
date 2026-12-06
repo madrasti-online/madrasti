@@ -82,6 +82,14 @@ def require_self_study_admin(user: User = Depends(get_current_user)) -> User:
     raise HTTPException(status_code=403, detail="Self Study admin only")
 
 
+def assert_assessment_owner(sess, user: User) -> None:
+    """Placement sessions belong to the account that started them (login required)."""
+    if user.global_role == GlobalRole.platform_admin:
+        return
+    if sess.user_id is None or sess.user_id != user.id:
+        raise HTTPException(status_code=403, detail="This assessment belongs to another account")
+
+
 async def get_active_parent_link(
     db: AsyncSession,
     *,
