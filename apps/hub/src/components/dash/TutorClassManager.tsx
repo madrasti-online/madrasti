@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Calendar, Pencil, Save, Trash2, UserMinus, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TutorMessageButton } from "@/components/dash/TutorMessageButton";
 import { tx, useLang } from "@/lib/i18n";
 import { ops, tt } from "@/lib/tutor-tools-api";
@@ -394,12 +395,14 @@ export function TutorClassRoster({
         {!students.length ? <p className="text-sm text-muted-foreground">{tx("No students yet — use “Add student”.", "لا يوجد طلاب بعد — استخدم «إضافة طالب».")}</p> : null}
       </div>
 
-      {removeFor ? (
-        <div className="fixed inset-0 z-[80] grid place-items-center bg-black/40 p-4" onClick={() => setRemoveFor(null)}>
-          <div className="w-full max-w-md space-y-3 rounded-2xl bg-card p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-semibold">
-              {tx("Remove", "إزالة")} {String(removeFor.student_name)} {tx("from", "من")} “{cls.title}”?
-            </h3>
+      <Dialog open={!!removeFor} onOpenChange={(o) => !o && setRemoveFor(null)}>
+        <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {tx("Remove", "إزالة")} {String(removeFor?.["student_name"] ?? "")} {tx("from", "من")} “{cls.title}”?
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={rm.notify} onChange={(e) => setRm({ ...rm, notify: e.target.checked })} />
               {tx("Tell the parent by email", "إخبار ولي الأمر بالبريد")}
@@ -424,8 +427,8 @@ export function TutorClassRoster({
               </Button>
             </div>
           </div>
-        </div>
-      ) : null}
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

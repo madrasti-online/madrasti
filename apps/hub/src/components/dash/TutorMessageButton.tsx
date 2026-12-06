@@ -2,6 +2,7 @@ import { useState } from "react";
 import { MessageSquare, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { tx, useLang } from "@/lib/i18n";
 import { sendDirectMessage } from "@/lib/tutor-tools-api";
 
@@ -56,45 +57,36 @@ export function TutorMessageButton({
       >
         <MessageSquare className="h-3.5 w-3.5" /> {tx("Message", "رسالة")}
       </Button>
-      {open ? (
-        <div
-          className="fixed inset-0 z-[80] grid place-items-center bg-black/40 p-4"
-          onClick={(e) => {
-            e.stopPropagation();
-            setOpen(false);
-          }}
-        >
-          <div className="w-full max-w-md space-y-3 rounded-2xl bg-card p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div>
-              <h3 className="font-semibold">
-                {tx("Message the family of", "رسالة إلى أسرة")} {studentName || email}
-              </h3>
-              <p className="text-xs text-muted-foreground" dir="ltr">{email}</p>
-            </div>
-            <input
-              className="w-full rounded-md border px-3 py-2 text-sm"
-              placeholder={tx("Subject", "الموضوع")}
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-            />
-            <textarea
-              className="min-h-[110px] w-full rounded-md border px-3 py-2 text-sm"
-              placeholder={tx("Write your message…", "اكتب رسالتك…")}
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              autoFocus
-            />
-            <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setOpen(false)}>
-                {tx("Cancel", "إلغاء")}
-              </Button>
-              <Button disabled={busy || !body.trim()} onClick={() => void send()}>
-                <Send className="h-4 w-4" /> {busy ? tx("Sending…", "جارٍ الإرسال…") : tx("Send", "إرسال")}
-              </Button>
-            </div>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <DialogHeader>
+            <DialogTitle>
+              {tx("Message the family of", "رسالة إلى أسرة")} {studentName || email}
+            </DialogTitle>
+            <DialogDescription dir="ltr">{email}</DialogDescription>
+          </DialogHeader>
+          <input
+            className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+            placeholder={tx("Subject", "الموضوع")}
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+          />
+          <textarea
+            className="min-h-[110px] w-full rounded-md border bg-background px-3 py-2 text-sm"
+            placeholder={tx("Write your message…", "اكتب رسالتك…")}
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+          />
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              {tx("Cancel", "إلغاء")}
+            </Button>
+            <Button disabled={busy || !body.trim()} onClick={() => void send()}>
+              <Send className="h-4 w-4" /> {busy ? tx("Sending…", "جارٍ الإرسال…") : tx("Send", "إرسال")}
+            </Button>
           </div>
-        </div>
-      ) : null}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
