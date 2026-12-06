@@ -1,5 +1,6 @@
 import { Link, Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 import "@/styles/quran-studio.css";
+import { tx, useLang } from "@/lib/i18n";
 
 /**
  * List/overview + session routes redirect into the main dashboard (keeps side menu).
@@ -36,8 +37,9 @@ export const Route = createFileRoute("/study/quran")({
 });
 
 function QuranFocusShell() {
+  const { lang } = useLang();
   return (
-    <div className="quran-studio quran-embed min-h-screen" dir="ltr">
+    <div className="quran-studio quran-embed min-h-screen" dir={lang === "ar" ? "rtl" : "ltr"}>
       <div className="border-b border-[var(--q-line)] bg-white/90 px-4 py-3 md:px-8">
         <Link
           to="/dashboard/$page"
@@ -46,9 +48,9 @@ function QuranFocusShell() {
           className="btn soft"
           style={{ textDecoration: "none" }}
         >
-          ← Back to Quran
+          {tx("← Back to Quran", "→ العودة إلى القرآن")}
         </Link>
-        <span className="ms-3 text-sm text-[var(--q-muted)]">Homework session</span>
+        <span className="ms-3 text-sm text-[var(--q-muted)]">{tx("Homework session", "جلسة الواجب")}</span>
       </div>
       <div className="px-4 py-5 md:px-8">
         <Outlet />

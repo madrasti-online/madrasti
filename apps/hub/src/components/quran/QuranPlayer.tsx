@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { tx } from "@/lib/i18n";
 export type PlayerWord = {
   position: number;
   text_uthmani: string;
@@ -60,7 +61,7 @@ const SPEED_OPTIONS: Array<{ value: number; label: string }> = [
   { value: 0.25, label: "0.25×" },
   { value: 0.5, label: "0.50×" },
   { value: 0.75, label: "0.75×" },
-  { value: 1, label: "Normal" },
+  { value: 1, label: "1×" },
 ];
 
 function msNow(audio: HTMLAudioElement | null) {
@@ -243,7 +244,7 @@ function buildEchoUnits(
         endMs: ayahEnd,
         wordFrom: timed[0]?.pos ?? null,
         wordTo: timed[timed.length - 1]?.pos ?? null,
-        label: `Ayah ${v.verse_number}`,
+        label: `${tx("Ayah", "الآية")} ${v.verse_number}`,
       });
       continue;
     }
@@ -261,7 +262,7 @@ function buildEchoUnits(
         endMs: last.end,
         wordFrom: first.pos,
         wordTo: last.pos,
-        label: `Ayah ${v.verse_number} · maqta ${idx + 1}/${chunks.length}`,
+        label: `${tx("Ayah", "الآية")} ${v.verse_number} · ${tx("maqta", "مقطع")} ${idx + 1}/${chunks.length}`,
       });
     });
     units.push({
@@ -272,7 +273,7 @@ function buildEchoUnits(
       endMs: ayahEnd,
       wordFrom: timed[0]?.pos ?? null,
       wordTo: timed[timed.length - 1]?.pos ?? null,
-      label: `Ayah ${v.verse_number} · full`,
+      label: `${tx("Ayah", "الآية")} ${v.verse_number} · ${tx("full", "كاملة")}`,
     });
   }
   return units;
@@ -678,8 +679,8 @@ export function QuranPlayer({
     if (!units.length) {
       setEchoStatus({
         phase: "idle",
-        title: "Repeat mode",
-        detail: "Word timings unavailable for this voice — use Listen, or change reciter.",
+        title: tx("Repeat mode", "وضع الترديد"),
+        detail: tx("Word timings unavailable for this voice — use Listen, or change reciter.", "توقيت الكلمات غير متاح لهذا الصوت — استخدم الاستماع أو غيّر القارئ."),
       });
       return;
     }
@@ -696,8 +697,8 @@ export function QuranPlayer({
           }
           setEchoStatus({
             phase: "reciter",
-            title: "Reciter (تلقين)",
-            detail: `${unit.label} · ${rep}/${ECHO_PHRASE_REPS} — listen to the maqta`,
+            title: tx("Reciter (talqeen)", "القارئ (تلقين)"),
+            detail: `${unit.label} · ${rep}/${ECHO_PHRASE_REPS} — ${tx("listen to the maqta", "استمع إلى المقطع")}`,
           });
           await playClip(unit.startMs, unit.endMs, unit.verseKey, unit.wordFrom);
           if (echoCancelRef.current || echoRunIdRef.current !== runId) break;
@@ -705,8 +706,8 @@ export function QuranPlayer({
           const pause = Math.max(ECHO_MIN_PAUSE_MS, unit.endMs - unit.startMs);
           setEchoStatus({
             phase: "student",
-            title: "Your turn",
-            detail: `Repeat the same maqta out loud · ${rep}/${ECHO_PHRASE_REPS}`,
+            title: tx("Your turn", "دورك"),
+            detail: `${tx("Repeat the same maqta out loud", "ردّد المقطع نفسه بصوت مسموع")} · ${rep}/${ECHO_PHRASE_REPS}`,
           });
           await sleepMs(pause, runId);
         }
@@ -722,16 +723,16 @@ export function QuranPlayer({
         }
         setEchoStatus({
           phase: "reciter",
-          title: "Reciter",
-          detail: `${unit.label} · join the phrases · round ${rep}/${ECHO_FULL_AYAH_REPS}`,
+          title: tx("Reciter", "القارئ"),
+          detail: `${unit.label} · ${tx("join the phrases · round", "اجمع المقاطع · الجولة")} ${rep}/${ECHO_FULL_AYAH_REPS}`,
         });
         await playClip(unit.startMs, unit.endMs, unit.verseKey, unit.wordFrom);
         if (echoCancelRef.current || echoRunIdRef.current !== runId) break;
         const pause = Math.max(ECHO_MIN_PAUSE_MS, Math.floor((unit.endMs - unit.startMs) * 0.9));
         setEchoStatus({
           phase: "student",
-          title: "Your turn",
-          detail: `Recite the whole ayah ${unit.verseNumber} out loud`,
+          title: tx("Your turn", "دورك"),
+          detail: `${tx("Recite the whole ayah out loud:", "اقرأ الآية كاملة بصوت مسموع:")} ${unit.verseNumber}`,
         });
         await sleepMs(pause, runId);
       }
@@ -742,8 +743,8 @@ export function QuranPlayer({
       setPhraseRange(null);
       setEchoStatus({
         phase: "done",
-        title: "Repeat complete",
-        detail: "Ready for Memorise when you are.",
+        title: tx("Repeat complete", "اكتمل الترديد"),
+        detail: tx("Ready for Memorise when you are.", "جاهز للحفظ متى شئت."),
       });
       const el = audioRef.current;
       el?.pause();
@@ -913,10 +914,10 @@ export function QuranPlayer({
             role="status"
             aria-live="polite"
           >
-            <b>{echoStatus?.title || "Talqeen"}</b>
+            <b>{echoStatus?.title || tx("Talqeen", "التلقين")}</b>
             <span>
               {echoStatus?.detail ||
-                "Tap Start — phone browsers block autoplay until you press."}
+                tx("Tap Start — phone browsers block autoplay until you press.", "اضغط ابدأ — متصفحات الجوال تمنع التشغيل التلقائي حتى تضغط.")}
             </span>
             <button
               type="button"
@@ -925,15 +926,15 @@ export function QuranPlayer({
                 void runEchoDrill();
               }}
             >
-              Start / restart talqeen
+              {tx("Start / restart talqeen", "ابدأ / أعد التلقين")}
             </button>
           </div>
         ) : null}
-        <div className="player-transport" role="group" aria-label="Playback">
+        <div className="player-transport" role="group" aria-label={tx("Playback", "التشغيل")}>
           <button
             type="button"
             className="play-bar-btn"
-            aria-label={playing ? "Pause" : "Play"}
+            aria-label={playing ? tx("Pause", "إيقاف") : tx("Play", "تشغيل")}
             disabled={!cachedSrc}
             onClick={togglePlay}
           >
@@ -957,11 +958,11 @@ export function QuranPlayer({
             step={0.1}
             value={Math.min(currentSec, durationSec || 0)}
             disabled={!cachedSrc || durationSec <= 0}
-            aria-label="Seek"
+            aria-label={tx("Seek", "التنقل")}
             onChange={(e) => seekTo(Number(e.target.value))}
           />
           <span className="play-bar-time">{formatClock(durationSec)}</span>
-          <div className="speed-mini" role="group" aria-label="Playback speed">
+          <div className="speed-mini" role="group" aria-label={tx("Playback speed", "سرعة التشغيل")}>
             {SPEED_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
@@ -984,13 +985,13 @@ export function QuranPlayer({
             <p className="muted self-quran-meta">
               {payload.chapter.name_simple}
               {payload.reciter ? ` · ${payload.reciter.name_en}` : ""}
-              {sourceUrl ? (cacheReady ? " · ready" : " · caching…") : ""}
+              {sourceUrl ? (cacheReady ? tx(" · ready", " · جاهز") : tx(" · caching…", " · جارٍ التحميل…")) : ""}
             </p>
           </div>
 
           {hideText ? (
             <p className="muted" style={{ textAlign: "center", marginTop: 16 }}>
-              Text hidden · recite from memory
+              {tx("Text hidden · recite from memory", "النص مخفي · اقرأ من حفظك")}
             </p>
           ) : (
             <>
@@ -1014,10 +1015,10 @@ export function QuranPlayer({
             disabled={page <= 0}
             onClick={() => setPage((p) => Math.max(0, p - 1))}
           >
-            Previous
+            {tx("Previous", "السابق")}
           </button>
           <span className="muted" style={{ fontSize: 11 }}>
-            {page + 1}/{pageCount} · tap word
+            {page + 1}/{pageCount} · {tx("tap word", "اضغط الكلمة")}
           </span>
           <button
             type="button"
@@ -1025,14 +1026,14 @@ export function QuranPlayer({
             disabled={page >= pageCount - 1}
             onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
           >
-            Next
+            {tx("Next", "التالي")}
           </button>
         </div>
 
         {sourceUrl ? (
           <audio ref={audioRef} preload="auto" className="sr-only" src={cachedSrc || undefined} />
         ) : (
-          <p className="muted">No audio for this selection.</p>
+          <p className="muted">{tx("No audio for this selection.", "لا يوجد صوت لهذا الاختيار.")}</p>
         )}
       </div>
     );
@@ -1043,10 +1044,10 @@ export function QuranPlayer({
       <div
         className="flex items-center gap-2 rounded-xl border border-emerald-900/10 bg-gradient-to-r from-emerald-50 via-teal-50 to-sky-50 px-2 py-1 shadow-sm"
         role="group"
-        aria-label="Playback speed"
+        aria-label={tx("Playback speed", "سرعة التشغيل")}
       >
         <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-900/70">
-          Speed
+          {tx("Speed", "السرعة")}
         </span>
         <div className="grid flex-1 grid-cols-4 gap-0.5 rounded-lg bg-white/70 p-0.5 ring-1 ring-emerald-900/5 backdrop-blur">
           {SPEED_OPTIONS.map((opt) => {
@@ -1079,17 +1080,17 @@ export function QuranPlayer({
             </span>
           </div>
           <div className="text-xs text-muted-foreground">
-            Mode: {payload.mode.replaceAll("_", " ")}
-            {payload.reciter ? ` · ${payload.reciter.name_en}` : " · text only"}
-            {payload.word_sync_ready ? " · word sync on" : ""}
-            {hideText ? " · text hidden" : ""}
-            {sourceUrl ? (cacheReady ? " · audio ready" : " · caching audio…") : ""}
+            {tx("Mode:", "الوضع:")} {payload.mode.replaceAll("_", " ")}
+            {payload.reciter ? ` · ${payload.reciter.name_en}` : tx(" · text only", " · نص فقط")}
+            {payload.word_sync_ready ? tx(" · word sync on", " · مزامنة الكلمات مفعّلة") : ""}
+            {hideText ? tx(" · text hidden", " · النص مخفي") : ""}
+            {sourceUrl ? (cacheReady ? tx(" · audio ready", " · الصوت جاهز") : tx(" · caching audio…", " · جارٍ تحميل الصوت…")) : ""}
             {speed !== 1 ? ` · ${speed}×` : ""}
           </div>
         </div>
         <div className="flex gap-2">
           <Button size="sm" disabled={!cachedSrc} onClick={togglePlay}>
-            {playing ? "Pause" : "Play"}
+            {playing ? tx("Pause", "إيقاف") : tx("Play", "تشغيل")}
           </Button>
         </div>
       </div>
@@ -1097,12 +1098,12 @@ export function QuranPlayer({
       {sourceUrl ? (
         <audio ref={audioRef} preload="auto" className="w-full" controls src={cachedSrc || undefined} />
       ) : (
-        <p className="text-sm text-muted-foreground">No audio for this selection. Enable a reciter for listening.</p>
+        <p className="text-sm text-muted-foreground">{tx("No audio for this selection. Enable a reciter for listening.", "لا يوجد صوت لهذا الاختيار. فعّل قارئًا للاستماع.")}</p>
       )}
 
       {hideText ? (
         <p className="rounded-lg border border-dashed bg-muted/30 p-6 text-center text-sm text-muted-foreground">
-          Text hidden — recite from memory. Use Compare later to check against the reciter (no automatic grading).
+          {tx("Text hidden — recite from memory. Use Compare later to check against the reciter (no automatic grading).", "النص مخفي — اقرأ من حفظك. استخدم المقارنة لاحقًا للتحقق مع القارئ (دون تقييم آلي).")}
         </p>
       ) : (
         <div className="space-y-3">
@@ -1127,10 +1128,10 @@ export function QuranPlayer({
 
           <div className="flex items-center justify-between gap-2">
             <Button size="sm" variant="outline" disabled={page <= 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
-              Previous
+              {tx("Previous", "السابق")}
             </Button>
             <span className="text-xs text-muted-foreground" dir="ltr">
-              Page {page + 1} / {pageCount}
+              {tx("Page", "الصفحة")} {page + 1} / {pageCount}
             </span>
             <Button
               size="sm"
@@ -1138,11 +1139,11 @@ export function QuranPlayer({
               disabled={page >= pageCount - 1}
               onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
             >
-              Next
+              {tx("Next", "التالي")}
             </Button>
           </div>
           <p className="text-center text-[11px] text-muted-foreground">
-            Tap a word to hear it · audio caches when the surah opens
+            {tx("Tap a word to hear it · audio caches when the surah opens", "اضغط كلمة لتسمعها · يُحمَّل الصوت عند فتح السورة")}
           </p>
         </div>
       )}

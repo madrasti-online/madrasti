@@ -334,6 +334,9 @@ let uiLang: Lang = "en";
 /** Inline bilingual copy: ui(arabic, english). Components that use it should read useLang() so they re-render. */
 export const ui = (arabic: string, english: string): string => (uiLang === "ar" ? arabic : english);
 
+/** Same as ui() with English first, for English-authored screens: tx(english, arabic). */
+export const tx = (english: string, arabic: string): string => (uiLang === "ar" ? arabic : english);
+
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
   uiLang = lang;

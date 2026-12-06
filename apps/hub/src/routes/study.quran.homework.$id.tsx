@@ -5,24 +5,26 @@ import { QuranPlayer, type PlayerAction, type PlayerPayload } from "@/components
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { quranApi } from "@/lib/quran-api";
+import { tx, useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/study/quran/homework/$id")({
   component: QuranSessionPage,
 });
 
-const STEPS: { id: string; label: string; action: PlayerAction["kind"] }[] = [
-  { id: "revision", label: "مراجعة", action: "restart" },
-  { id: "listen", label: "استماع", action: "restart" },
-  { id: "repeat", label: "تكرار", action: "restart" },
-  { id: "memorise", label: "حفظ", action: "pause" },
-  { id: "record", label: "تسجيل", action: "pause" },
-  { id: "compare", label: "مقارنة", action: "pause" },
-  { id: "submit", label: "إرسال", action: "pause" },
-  { id: "done", label: "تم", action: "pause" },
+const STEPS: { id: string; label: string; ar: string; action: PlayerAction["kind"] }[] = [
+  { id: "revision", label: "Revision", ar: "مراجعة", action: "restart" },
+  { id: "listen", label: "Listen", ar: "استماع", action: "restart" },
+  { id: "repeat", label: "Repeat", ar: "تكرار", action: "restart" },
+  { id: "memorise", label: "Memorise", ar: "حفظ", action: "pause" },
+  { id: "record", label: "Record", ar: "تسجيل", action: "pause" },
+  { id: "compare", label: "Compare", ar: "مقارنة", action: "pause" },
+  { id: "submit", label: "Submit", ar: "إرسال", action: "pause" },
+  { id: "done", label: "Done", ar: "تم", action: "pause" },
 ];
 
 function QuranSessionPage() {
   const { id } = Route.useParams();
+  const { lang } = useLang();
   const [data, setData] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -178,19 +180,19 @@ function QuranSessionPage() {
   }, [rec?.id]);
 
   if (!data && !error) {
-    return <div className="p-6 text-sm text-muted-foreground">Loading…</div>;
+    return <div className="p-6 text-sm text-muted-foreground">{tx("Loading…", "جارٍ التحميل…")}</div>;
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-4" dir="rtl">
+    <div className="mx-auto max-w-3xl space-y-4 p-4" dir={lang === "ar" ? "rtl" : "ltr"}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <Button asChild variant="outline" size="sm">
-            <Link to="/study/quran/homework">رجوع</Link>
+            <Link to="/study/quran/homework">{tx("Back", "رجوع")}</Link>
           </Button>
-          <h1 className="mt-3 text-2xl font-extrabold">{String(assignment.title || "واجب قرآن")}</h1>
-          <p className="text-sm text-muted-foreground" dir="ltr">
-            Surah {String(assignment.chapter_number)} · ayah {String(assignment.ayah_from)}–
+          <h1 className="mt-3 text-2xl font-extrabold">{String(assignment.title || tx("Quran homework", "واجب قرآن"))}</h1>
+          <p className="text-sm text-muted-foreground">
+            {tx("Surah", "سورة")} {String(assignment.chapter_number)} · {tx("ayah", "الآيات")} {String(assignment.ayah_from)}–
             {String(assignment.ayah_to)}
           </p>
         </div>
@@ -198,7 +200,7 @@ function QuranSessionPage() {
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       {readOnly ? (
-        <p className="rounded-lg border bg-muted/40 px-3 py-2 text-sm">عرض ولي الأمر — لا يمكن التسجيل أو الإرسال.</p>
+        <p className="rounded-lg border bg-muted/40 px-3 py-2 text-sm">{tx("Parent view — recording and submitting are disabled.", "عرض ولي الأمر — لا يمكن التسجيل أو الإرسال.")}</p>
       ) : null}
 
       <div className="flex flex-wrap gap-2">
@@ -210,14 +212,14 @@ function QuranSessionPage() {
             disabled={busy || readOnly || String(session?.status) === "submitted" || String(session?.status) === "assessed"}
             onClick={() => goStep(s.id)}
           >
-            {s.label}
+            {tx(s.label, s.ar)}
           </Button>
         ))}
       </div>
 
       {step === "repeat" ? (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          تلقين: مقطع عند وقف المقرئ → دورك تعيد ×٣ → ثم الآية كاملة.
+          {tx("Talqeen: the reciter pauses at each maqta → your turn, repeat ×3 → then the full ayah.", "تلقين: مقطع عند وقف المقرئ → دورك تعيد ×٣ → ثم الآية كاملة.")}
         </p>
       ) : null}
 
@@ -232,20 +234,20 @@ function QuranSessionPage() {
           drillMode={step === "repeat" ? "echo" : "off"}
         />
       ) : (
-        <p className="text-sm text-muted-foreground">Player unavailable for this assignment.</p>
+        <p className="text-sm text-muted-foreground">{tx("Player unavailable for this assignment.", "المشغّل غير متاح لهذا الواجب.")}</p>
       )}
 
       {!readOnly && (step === "record" || step === "compare" || step === "submit") ? (
         <div className="space-y-3 rounded-xl border p-4">
-          <h2 className="font-semibold">التسجيل</h2>
+          <h2 className="font-semibold">{tx("Recording", "التسجيل")}</h2>
           <div className="flex flex-wrap gap-2">
             {!recording ? (
               <Button disabled={busy} onClick={() => void startRec()}>
-                Start recording
+                {tx("Start recording", "ابدأ التسجيل")}
               </Button>
             ) : (
               <Button disabled={busy} variant="destructive" onClick={() => void stopRec()}>
-                Stop &amp; save
+                {tx("Stop & save", "أوقف واحفظ")}
               </Button>
             )}
             <Button
@@ -253,27 +255,27 @@ function QuranSessionPage() {
               variant="outline"
               onClick={() => void goStep("compare")}
             >
-              Compare
+              {tx("Compare", "قارن")}
             </Button>
             <Button disabled={busy || !rec} onClick={() => void submit()}>
-              Submit to teacher
+              {tx("Submit to teacher", "أرسل إلى المعلم")}
             </Button>
           </div>
           {recObjectUrl ? (
             <div>
-              <p className="mb-1 text-xs text-muted-foreground">Your recording (private)</p>
+              <p className="mb-1 text-xs text-muted-foreground">{tx("Your recording (private)", "تسجيلك (خاص)")}</p>
               <audio controls src={recObjectUrl} className="w-full" />
             </div>
           ) : null}
           <p className="text-xs text-muted-foreground">
-            Compare plays your recording and the reciter separately — no automatic Tajweed scoring.
+            {tx("Compare plays your recording and the reciter separately — no automatic Tajweed scoring.", "المقارنة تشغّل تسجيلك وصوت القارئ كلًّا على حدة — دون تقييم آلي للتجويد.")}
           </p>
         </div>
       ) : null}
 
       {assessment ? (
         <div className="rounded-xl border p-4 text-sm">
-          <div className="font-semibold">Assessment: {String(assessment.status)}</div>
+          <div className="font-semibold">{tx("Assessment:", "التقييم:")} {String(assessment.status)}</div>
           {assessment.feedback ? <p className="mt-2">{String(assessment.feedback)}</p> : null}
         </div>
       ) : null}

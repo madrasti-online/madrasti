@@ -15,6 +15,34 @@ import { QuranFontPicker } from "@/components/quran/QuranFontPicker";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { quranApi } from "@/lib/quran-api";
+import { tx, useLang } from "@/lib/i18n";
+
+const STEP_AR: Record<string, string> = {
+  "Revision": "مراجعة",
+  "Warm up — play and follow": "تهيئة — شغّل وتابع",
+  "Audio starts now. Follow the words. Tap any word to hear it again.": "يبدأ الصوت الآن. تابع الكلمات. اضغط أي كلمة لتسمعها مجددًا.",
+  "Listen": "استماع",
+  "Listen carefully": "استمع بانتباه",
+  "Audio restarts from the beginning. Listen without speaking yet.": "يعود الصوت من البداية. استمع دون أن تقرأ بعد.",
+  "Repeat": "ترديد",
+  "Talqeen — repeat the maqta (تلقين)": "التلقين — ردّد المقطع",
+  "Splits at the reciter’s natural pauses (وقف), not by word count or a fixed timer. Each maqta ×3, then the full ayah.": "يُقسَّم عند وقفات القارئ الطبيعية، لا بعدد الكلمات ولا بمؤقت ثابت. كل مقطع ×٣ ثم الآية كاملة.",
+  "Memorise": "حفظ",
+  "From memory": "من الذاكرة",
+  "Text is hidden and audio pauses. Recite from memory. Switch to Listen if stuck.": "يُخفى النص ويتوقف الصوت. اقرأ من حفظك. انتقل إلى الاستماع إن تعثّرت.",
+  "Record": "تسجيل",
+  "Record your voice": "سجّل صوتك",
+  "Audio pauses. Use the red mic on the right — tap once to start, tap again to stop.": "يتوقف الصوت. استخدم الميكروفون الأحمر — اضغط مرة للبدء ومرة للإيقاف.",
+  "Compare": "مقارنة",
+  "Compare and finish": "قارن وأنهِ",
+  "Play your recording on the right, then choose Mastered / Revise / Relearn below.": "شغّل تسجيلك ثم اختر: متقن / مراجعة / إعادة تعلم.",
+  "Self-assess": "تقييم ذاتي",
+  "Open How did I do? and mark Mastered / Revise / Relearn.": "افتح «كيف كان أدائي؟» واختر: متقن / مراجعة / إعادة تعلم.",
+  "Done": "تم",
+  "Finish self-assessment to complete the session.": "أكمل التقييم الذاتي لإنهاء الجلسة.",
+};
+/** Step copy is authored in English; show Arabic when the UI is Arabic. */
+const L = (s: string) => tx(s, STEP_AR[s] ?? s);
 
 const STEPS = [
   {
@@ -102,6 +130,9 @@ const TOOLBAR: Array<{
   },
 ];
 
+const RESULT_AR: Record<string, string> = { mastered: "متقن", needs_revision: "يحتاج مراجعة", needs_relearning: "يحتاج إعادة تعلم", saved: "محفوظة" };
+const statusTx = (s: string) => tx(s.replaceAll("_", " "), RESULT_AR[s] ?? s);
+
 function hideTextForStep(step: string): boolean {
   return step === "memorise";
 }
@@ -120,6 +151,7 @@ export function QuranSessionView({
   sessionId: number;
   onClose?: () => void;
 }) {
+  useLang();
   const [data, setData] = useState<Record<string, unknown> | null>(null);
   const [reciters, setReciters] = useState<Array<Record<string, unknown>>>([]);
   const [error, setError] = useState("");
@@ -211,7 +243,7 @@ export function QuranSessionView({
       setLocalStep("revision");
       setLocalHideText(false);
       setRecUrl(null);
-      setNotice("Next lesson ready. Revision started.");
+      setNotice(tx("Next lesson ready. Revision started.", "الدرس التالي جاهز. بدأت المراجعة."));
       firePlayerAction("restart");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -229,44 +261,44 @@ export function QuranSessionView({
     if (next === "compare") scrollToId("session-finish");
     setNotice(
       meta
-        ? `${meta.label}: ${meta.how}`
-        : `Moved to ${next}`,
+        ? `${L(meta.label)}: ${L(meta.how)}`
+        : `${tx("Moved to", "انتقلت إلى")} ${next}`,
     );
   };
 
   const changeReciter = async (reciterId: number) => {
     setError("");
-    setNotice("Updating voice…");
+    setNotice(tx("Updating voice…", "جارٍ تحديث الصوت…"));
     try {
       await quranApi.me.adjust({ reciter_id: reciterId });
       const row = await refresh();
       const nextPlayer = row.player as PlayerPayload | undefined;
       if (nextPlayer && !(nextPlayer as { error?: string }).error) {
-        setNotice(`Voice updated: ${nextPlayer.reciter?.name_en || "new reciter"}.`);
+        setNotice(`${tx("Voice updated:", "تم تحديث الصوت:")} ${nextPlayer.reciter?.name_en || tx("new reciter", "قارئ جديد")}.`);
         // Restart with the new audio once loaded.
         actionKeyRef.current += 1;
         setPlayerAction({ key: actionKeyRef.current, kind: "restart" });
       } else {
         setError(
           (nextPlayer as { error?: string } | undefined)?.error ||
-            "Voice saved, but audio could not reload. Refresh the page.",
+            tx("Voice saved, but audio could not reload. Refresh the page.", "حُفظ الصوت لكن تعذّر إعادة تحميله. حدّث الصفحة."),
         );
       }
     } catch (e) {
-      setError(e instanceof Error ? `Voice change failed: ${e.message}` : `Voice change failed: ${String(e)}`);
+      setError(`${tx("Voice change failed:", "تعذّر تغيير الصوت:")} ${e instanceof Error ? e.message : String(e)}`);
     }
   };
 
   /** Instant UI change first; sync to server in background (never blocks the buttons). */
   const goStep = (next: string) => {
     if (done) {
-      setError("This session is already finished. Start a new one from Today.");
+      setError(tx("This session is already finished. Start a new one from Today.", "انتهت هذه الجلسة. ابدأ جلسة جديدة من تبويب اليوم."));
       return;
     }
     if (next === step) {
       // Re-trigger the same step action so the button still "does something".
       applyStepLocally(next);
-      setNotice(`Again: ${STEPS.find((s) => s.id === next)?.label || next}`);
+      setNotice(`${tx("Again:", "مرة أخرى:")} ${L(STEPS.find((s) => s.id === next)?.label || next)}`);
       return;
     }
 
@@ -292,8 +324,8 @@ export function QuranSessionView({
       } catch (e) {
         setError(
           e instanceof Error
-            ? `Step shown, but save failed: ${e.message}`
-            : `Step shown, but save failed: ${String(e)}`,
+            ? `${tx("Step shown, but save failed:", "ظهرت الخطوة لكن تعذّر الحفظ:")} ${e.message}`
+            : `${tx("Step shown, but save failed:", "ظهرت الخطوة لكن تعذّر الحفظ:")} ${String(e)}`,
         );
       } finally {
         setSyncing(false);
@@ -316,12 +348,12 @@ export function QuranSessionView({
       startedAtRef.current = Date.now();
       mr.start();
       setRecording(true);
-      setNotice("Recording… tap the mic again to stop and save.");
+      setNotice(tx("Recording… tap the mic again to stop and save.", "جارٍ التسجيل… اضغط الميكروفون مرة أخرى للإيقاف والحفظ."));
     } catch (e) {
       setError(
         e instanceof Error
-          ? `Microphone failed: ${e.message}`
-          : `Microphone failed: ${String(e)}`,
+          ? `${tx("Microphone failed:", "تعذّر تشغيل الميكروفون:")} ${e.message}`
+          : `${tx("Microphone failed:", "تعذّر تشغيل الميكروفون:")} ${String(e)}`,
       );
     }
   };
@@ -329,10 +361,10 @@ export function QuranSessionView({
   const stopRec = async () => {
     const mr = mediaRef.current;
     if (!mr) {
-      setError("No active recording to stop.");
+      setError(tx("No active recording to stop.", "لا يوجد تسجيل نشط لإيقافه."));
       return;
     }
-    setNotice("Saving recording…");
+    setNotice(tx("Saving recording…", "جارٍ حفظ التسجيل…"));
     await new Promise<void>((resolve) => {
       mr.onstop = () => {
         (mr as MediaRecorder & { _stream?: MediaStream })._stream?.getTracks().forEach((t) => t.stop());
@@ -346,7 +378,7 @@ export function QuranSessionView({
       await quranApi.me.uploadRecording(sessionId, blob, Date.now() - startedAtRef.current);
       goStep("compare");
       await refresh();
-      setNotice("Recording saved. Compare, then finish below.");
+      setNotice(tx("Recording saved. Compare, then finish below.", "حُفظ التسجيل. قارن ثم أنهِ بالأسفل."));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -355,11 +387,11 @@ export function QuranSessionView({
   const assess = async (result: string) => {
     setAssessBusy(true);
     setError("");
-    setNotice("Saving your result…");
+    setNotice(tx("Saving your result…", "جارٍ حفظ نتيجتك…"));
     try {
       await quranApi.me.selfAssess(sessionId, result);
       await refresh();
-      setNotice("Session complete.");
+      setNotice(tx("Session complete.", "اكتملت الجلسة."));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -371,11 +403,11 @@ export function QuranSessionView({
     <div className="quran-session quran-session-compact">
       <div className="quran-session-top">
         <button type="button" className="btn soft" onClick={() => onClose?.()}>
-          ← Back
+          {tx("← Back", "→ رجوع")}
         </button>
         {lessonTotal > 0 ? (
-          <span className="lesson-chip" dir="ltr" title="Lesson number in your surah plan">
-            Lesson {lessonNumber} / {lessonTotal}
+          <span className="lesson-chip" dir="ltr" title={tx("Lesson number in your surah plan", "رقم الدرس في خطة السورة")}>
+            {tx("Lesson", "الدرس")} {lessonNumber} / {lessonTotal}
           </span>
         ) : null}
         <select
@@ -386,9 +418,9 @@ export function QuranSessionView({
             const v = Number(e.target.value);
             if (v) void changeReciter(v);
           }}
-          aria-label="Reciter"
+          aria-label={tx("Reciter", "القارئ")}
         >
-          {!currentReciterId ? <option value="">Reciter</option> : null}
+          {!currentReciterId ? <option value="">{tx("Reciter", "القارئ")}</option> : null}
           {reciters.map((r) => (
             <option key={String(r.id)} value={Number(r.id)}>
               {String(r.name_en)}
@@ -396,20 +428,20 @@ export function QuranSessionView({
           ))}
         </select>
         <QuranFontPicker />
-        <p className="session-hint-inline" aria-live="polite" title={stepMeta.how}>
+        <p className="session-hint-inline" aria-live="polite" title={L(stepMeta.how)}>
           <b>
-            {stepIndex + 1}/{STEPS.length} {stepMeta.label}
+            {stepIndex + 1}/{STEPS.length} {L(stepMeta.label)}
           </b>
-          <span>{stepMeta.title}</span>
+          <span>{L(stepMeta.title)}</span>
         </p>
         {!done && nextStep ? (
           <button type="button" className="btn primary session-next" onClick={() => goStep(nextStep.id)}>
-            Next →
+            {tx("Next →", "التالي ←")}
           </button>
         ) : null}
       </div>
 
-      <div className="step-icon-strip" role="group" aria-label="Session steps">
+      <div className="step-icon-strip" role="group" aria-label={tx("Session steps", "خطوات الجلسة")}>
         {TOOLBAR.map((item) => {
           const active =
             item.kind === "done"
@@ -423,7 +455,7 @@ export function QuranSessionView({
               type="button"
               className={`step-icon-btn ${active ? "on" : ""}`}
               disabled={item.kind === "done" ? false : done && item.kind !== "done"}
-              title={item.how}
+              title={L(item.how)}
               aria-current={active ? "step" : undefined}
               onClick={() => {
                 if (item.kind === "done") {
@@ -431,7 +463,7 @@ export function QuranSessionView({
                   else {
                     goStep("compare");
                     scrollToId("session-finish");
-                    setNotice("Mark Mastered / Revise / Relearn to finish.");
+                    setNotice(tx("Mark Mastered / Revise / Relearn to finish.", "اختر: متقن / مراجعة / إعادة تعلم للإنهاء."));
                   }
                   return;
                 }
@@ -446,17 +478,17 @@ export function QuranSessionView({
               <span className="step-icon-circle" aria-hidden>
                 <item.Icon className="step-icon-svg" strokeWidth={1.75} />
               </span>
-              <span className="step-icon-label">{item.label}</span>
+              <span className="step-icon-label">{L(item.label)}</span>
             </button>
           );
         })}
       </div>
 
-      {syncing ? <div className="session-banner info">Saving step…</div> : null}
+      {syncing ? <div className="session-banner info">{tx("Saving step…", "جارٍ حفظ الخطوة…")}</div> : null}
       {error ? (
         <div className="session-banner bad" role="alert">
           <div>
-            <b>Something went wrong</b>
+            <b>{tx("Something went wrong", "حدث خطأ")}</b>
             <p>{error}</p>
           </div>
           <button
@@ -467,13 +499,13 @@ export function QuranSessionView({
               void refresh().catch((e) => setError(e instanceof Error ? e.message : String(e)));
             }}
           >
-            Retry
+            {tx("Retry", "إعادة المحاولة")}
           </button>
         </div>
       ) : null}
       {notice && !error ? <div className="session-banner ok session-banner-slim">{notice}</div> : null}
 
-      {!data && !error ? <p className="muted">Loading session…</p> : null}
+      {!data && !error ? <p className="muted">{tx("Loading session…", "جارٍ تحميل الجلسة…")}</p> : null}
 
       <div className="quran-session-grid">
         <div className="quran-session-main">
@@ -489,8 +521,8 @@ export function QuranSessionView({
           ) : data ? (
             <p className="muted">
               {(player as { error?: string } | undefined)?.error
-                ? `Player error: ${(player as { error?: string }).error}`
-                : "No player content for this session."}
+                ? `${tx("Player error:", "خطأ في المشغّل:")} ${(player as { error?: string }).error}`
+                : tx("No player content for this session.", "لا يوجد محتوى للمشغّل في هذه الجلسة.")}
             </p>
           ) : null}
         </div>
@@ -502,13 +534,13 @@ export function QuranSessionView({
                 className={`quran-side-card ${step === "record" ? "side-card-focus" : ""}`}
                 id="session-record"
               >
-                <div className="eyebrow">Your voice</div>
-                <h3>Record</h3>
+                <div className="eyebrow">{tx("Your voice", "صوتك")}</div>
+                <h3>{tx("Record", "تسجيل")}</h3>
                 <button
                   type="button"
                   className={`rec-fab ${recording ? "live" : ""}`}
                   onClick={() => void (recording ? stopRec() : startRec())}
-                  aria-label={recording ? "Stop and save" : "Record"}
+                  aria-label={recording ? tx("Stop and save", "أوقف واحفظ") : tx("Record", "سجّل")}
                 >
                   {recording ? (
                     <svg viewBox="0 0 24 24">
@@ -521,7 +553,7 @@ export function QuranSessionView({
                     </svg>
                   )}
                 </button>
-                <p className="rec-label">{recording ? "Recording… tap to stop" : "Tap mic to record"}</p>
+                <p className="rec-label">{recording ? tx("Recording… tap to stop", "جارٍ التسجيل… اضغط للإيقاف") : tx("Tap mic to record", "اضغط الميكروفون للتسجيل")}</p>
                 {recUrl ? <audio controls src={recUrl} className="rec-audio" /> : null}
               </div>
 
@@ -529,9 +561,9 @@ export function QuranSessionView({
                 className={`quran-side-card ${step === "compare" ? "side-card-focus" : ""}`}
                 id="session-finish"
               >
-                <div className="eyebrow">How did I do?</div>
-                <h3>Finish</h3>
-                <p className="side-hint">After Compare — next revision day only.</p>
+                <div className="eyebrow">{tx("How did I do?", "كيف كان أدائي؟")}</div>
+                <h3>{tx("Finish", "إنهاء")}</h3>
+                <p className="side-hint">{tx("After Compare — next revision day only.", "بعد المقارنة — يحدد يوم المراجعة القادم فقط.")}</p>
                 <div className="assess-icons">
                   <button
                     type="button"
@@ -544,8 +576,8 @@ export function QuranSessionView({
                         <path d="m5 12 4 4L19 6" />
                       </svg>
                     </span>
-                    <b>Mastered</b>
-                    <small>I know it</small>
+                    <b>{tx("Mastered", "متقن")}</b>
+                    <small>{tx("I know it", "أحفظها")}</small>
                   </button>
                   <button
                     type="button"
@@ -558,8 +590,8 @@ export function QuranSessionView({
                         <path d="M17 1v4M7 1v4M3 9h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />
                       </svg>
                     </span>
-                    <b>Revise</b>
-                    <small>Need practice</small>
+                    <b>{tx("Revise", "مراجعة")}</b>
+                    <small>{tx("Need practice", "أحتاج تدريبًا")}</small>
                   </button>
                   <button
                     type="button"
@@ -572,17 +604,17 @@ export function QuranSessionView({
                         <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" />
                       </svg>
                     </span>
-                    <b>Relearn</b>
-                    <small>Start again</small>
+                    <b>{tx("Relearn", "إعادة تعلم")}</b>
+                    <small>{tx("Start again", "من جديد")}</small>
                   </button>
                 </div>
               </div>
             </>
           ) : (
             <div className="quran-side-card side-card-focus">
-              <div className="eyebrow">Done</div>
-              <h3>Session complete</h3>
-              <p className="side-hint">Result: {String(session.self_assessment || "saved")}</p>
+              <div className="eyebrow">{tx("Done", "تم")}</div>
+              <h3>{tx("Session complete", "اكتملت الجلسة")}</h3>
+              <p className="side-hint">{tx("Result:", "النتيجة:")} {statusTx(String(session.self_assessment || "saved"))}</p>
               <button
                 type="button"
                 className="btn primary"
@@ -590,10 +622,10 @@ export function QuranSessionView({
                 disabled={nextBusy}
                 onClick={() => void startNextLesson()}
               >
-                {nextBusy ? "Preparing…" : "Next lesson ▶"}
+                {nextBusy ? tx("Preparing…", "جارٍ التحضير…") : tx("Next lesson ▶", "الدرس التالي ◀")}
               </button>
               <button type="button" className="btn soft" style={{ width: "100%" }} onClick={() => onClose?.()}>
-                Back to Today
+                {tx("Back to Today", "العودة إلى اليوم")}
               </button>
             </div>
           )}

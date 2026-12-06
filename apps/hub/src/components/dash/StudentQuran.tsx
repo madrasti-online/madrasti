@@ -5,20 +5,40 @@ import { QuranSessionView } from "@/components/quran/QuranSessionView";
 import { QuranFontPicker } from "@/components/quran/QuranFontPicker";
 import { QuranPlanWizard } from "@/components/quran/QuranPlanWizard";
 import { quranApi, type QuranChapter } from "@/lib/quran-api";
-import { useLang } from "@/lib/i18n";
+import { tx, useLang } from "@/lib/i18n";
 import "@/styles/quran-studio.css";
 
 export type QuranTab = "overview" | "today" | "plan" | "progress" | "homework";
 
-const TABS: Array<{ id: QuranTab; label: string }> = [
-  { id: "overview", label: "Overview" },
-  { id: "today", label: "Today" },
-  { id: "plan", label: "Plan" },
-  { id: "progress", label: "Progress" },
-  { id: "homework", label: "Homework" },
+const TABS: Array<{ id: QuranTab; label: string; ar: string }> = [
+  { id: "overview", label: "Overview", ar: "نظرة عامة" },
+  { id: "today", label: "Today", ar: "اليوم" },
+  { id: "plan", label: "Plan", ar: "الخطة" },
+  { id: "progress", label: "Progress", ar: "التقدم" },
+  { id: "homework", label: "Homework", ar: "الواجبات" },
 ];
 
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+const STATUS_AR: Record<string, string> = {
+  completed: "مكتملة",
+  done: "مكتملة",
+  in_progress: "قيد التنفيذ",
+  started: "بدأت",
+  pending: "بانتظار البدء",
+  new: "جديد",
+  recent: "حديث",
+  older: "أقدم",
+  learning: "قيد التعلم",
+  mastered: "متقن",
+  review: "مراجعة",
+  needs_revision: "يحتاج مراجعة",
+  needs_relearning: "يحتاج إعادة تعلم",
+  assigned: "مُسند",
+  submitted: "مُرسل",
+};
+/** Status / queue keys from the API, shown in the current UI language. */
+const statusText = (s: string) => tx(s.replaceAll("_", " "), STATUS_AR[s] ?? s);
 
 export function StudentQuran({
   initialTab = "overview",
@@ -28,6 +48,7 @@ export function StudentQuran({
   initialSessionId?: number | null;
 }) {
   const navigate = useNavigate();
+  const { lang: uiLang } = useLang();
   const [tab, setTab] = useState<QuranTab>(initialTab);
   const [sessionId, setSessionId] = useState<number | null>(initialSessionId);
 
@@ -87,15 +108,15 @@ export function StudentQuran({
   };
 
   return (
-    <div className="quran-studio quran-embed -mx-4 -mb-4 md:-mx-8" dir="ltr">
+    <div className="quran-studio quran-embed -mx-4 -mb-4 md:-mx-8" dir={uiLang === "ar" ? "rtl" : "ltr"}>
       {!sessionId ? (
         <div className="border-b border-[var(--q-line)] bg-[color-mix(in_srgb,var(--q-panel)_92%,transparent)] px-4 pt-2 md:px-8">
           <div className="mb-3">
-            <h1 className="text-xl font-extrabold text-[var(--q-ink)]">Quran</h1>
-            <p className="text-sm text-[var(--q-muted)]">Memorisation · revision · school homework</p>
+            <h1 className="text-xl font-extrabold text-[var(--q-ink)]">{tx("Quran", "القرآن")}</h1>
+            <p className="text-sm text-[var(--q-muted)]">{tx("Memorisation · revision · school homework", "الحفظ · المراجعة · واجبات المدرسة")}</p>
           </div>
           <div className="quran-top-bar">
-            <div className="quran-top-tabs" role="tablist" aria-label="Quran sections">
+            <div className="quran-top-tabs" role="tablist" aria-label={tx("Quran sections", "أقسام القرآن")}>
               {TABS.map((t) => (
                 <button
                   key={t.id}
@@ -105,7 +126,7 @@ export function StudentQuran({
                   className={tab === t.id ? "on" : ""}
                   onClick={() => setTab(t.id)}
                 >
-                  {t.label}
+                  {tx(t.label, t.ar)}
                 </button>
               ))}
             </div>
@@ -229,11 +250,11 @@ function OverviewTab({
 
   const continueSession = async () => {
     if (status && !status.personal_ok) {
-      setError(String(status.personal_reason || "Quran personal mode is locked."));
+      setError(String(status.personal_reason || tx("Quran personal mode is locked.", "وضع القرآن الشخصي مقفل.")));
       return;
     }
     if (!programme) {
-      setError("Create a Personal plan first (Plan tab), then continue memorisation.");
+      setError(tx("Create a personal plan first (Plan tab), then continue memorisation.", "أنشئ خطة شخصية أولًا (تبويب الخطة)، ثم تابع الحفظ."));
       onGo("plan");
       return;
     }
@@ -249,7 +270,7 @@ function OverviewTab({
       const started = session?.id ? await quranApi.me.nextLesson() : await quranApi.me.startSession();
       const sid = (started.session as { id?: number } | undefined)?.id;
       if (!sid) {
-        setError("Session started but no session id returned. Please retry.");
+        setError(tx("Session started but no session id returned. Please retry.", "بدأت الجلسة لكن لم يصل رقمها. حاول مرة أخرى."));
         return;
       }
       onOpenSession(Number(sid));
@@ -265,8 +286,8 @@ function OverviewTab({
       {error ? <p className="muted" style={{ color: "var(--q-rose)" }}>{error}</p> : null}
       {status && !status.personal_ok ? (
         <div className="card-pad">
-          <h2>Quran locked</h2>
-          <p className="muted">{String(status.personal_reason || "Quran is not available yet.")}</p>
+          <h2>{tx("Quran locked", "القرآن مقفل")}</h2>
+          <p className="muted">{String(status.personal_reason || tx("Quran is not available yet.", "القرآن غير متاح بعد."))}</p>
         </div>
       ) : null}
 
@@ -277,7 +298,7 @@ function OverviewTab({
             ? focusInfo
               ? `سورة ${focusInfo.name_arabic}`
               : goalLabel || "…"
-            : "خطة الحفظ"}
+            : tx("Memorisation plan", "خطة الحفظ")}
         </h2>
         <p className="muted" style={{ textAlign: "center" }}>
           {programme
@@ -295,9 +316,9 @@ function OverviewTab({
         </p>
         <div className="row" style={{ marginTop: 16 }}>
           <div>
-            <small className="muted">Today&apos;s session</small>
+            <small className="muted">{tx("Today's session", "جلسة اليوم")}</small>
             <b style={{ display: "block" }}>
-              {session ? `Session #${String(session.id)} · ${String(session.status)}` : "No session yet"}
+              {session ? `${tx("Session", "الجلسة")} #${String(session.id)} · ${statusText(String(session.status))}` : tx("No session yet", "لا توجد جلسة بعد")}
             </b>
           </div>
           <button
@@ -307,17 +328,17 @@ function OverviewTab({
             onClick={() => void continueSession()}
           >
             {busy
-              ? "Opening…"
+              ? tx("Opening…", "جارٍ الفتح…")
               : sessionOpen
-                ? "Continue memorisation"
+                ? tx("Continue memorisation", "تابع الحفظ")
                 : session?.id
-                  ? "Next lesson ▶"
-                  : "Start memorisation"}
+                  ? tx("Next lesson ▶", "الدرس التالي ◀")
+                  : tx("Start memorisation", "ابدأ الحفظ")}
           </button>
         </div>
         {!programme ? (
           <p className="muted" style={{ marginTop: 10, textAlign: "center" }}>
-            Tip: open <button type="button" className="btn soft" style={{ marginInline: 4 }} onClick={() => onGo("plan")}>Plan</button> first if Continue asks you to.
+            {tx("Tip: open", "نصيحة: افتح")} <button type="button" className="btn soft" style={{ marginInline: 4 }} onClick={() => onGo("plan")}>{tx("Plan", "الخطة")}</button> {tx("first if Continue asks you to.", "أولًا إذا طُلب منك ذلك.")}
           </p>
         ) : null}
       </div>
@@ -325,45 +346,45 @@ function OverviewTab({
       <div className="card-pad">
         <div className="list-item">
           <div className="list-body">
-            <b>Today / revision</b>
-            <small>New ayahs + SRS queue</small>
+            <b>{tx("Today / revision", "اليوم / المراجعة")}</b>
+            <small>{tx("New ayahs + revision queue", "آيات جديدة + قائمة المراجعة")}</small>
           </div>
           <button type="button" className="btn soft" onClick={() => onGo("today")}>
-            Open
+            {tx("Open", "فتح")}
           </button>
         </div>
         <div className="list-item">
           <div className="list-body">
-            <b>Personal plan</b>
-            <small>Days, goal, reciter</small>
+            <b>{tx("Personal plan", "الخطة الشخصية")}</b>
+            <small>{tx("Days, goal, reciter", "الأيام، الهدف، القارئ")}</small>
           </div>
           <button type="button" className="btn soft" onClick={() => onGo("plan")}>
-            Open
+            {tx("Open", "فتح")}
           </button>
         </div>
         <div className="list-item">
           <div className="list-body">
-            <b>Progress</b>
-            <small>Ayah mastery</small>
+            <b>{tx("Progress", "التقدم")}</b>
+            <small>{tx("Ayah mastery", "إتقان الآيات")}</small>
           </div>
           <button type="button" className="btn soft" onClick={() => onGo("progress")}>
-            Open
+            {tx("Open", "فتح")}
           </button>
         </div>
         <div className="list-item">
           <div className="list-body">
-            <b>School homework</b>
-            <small>Teacher assignments</small>
+            <b>{tx("School homework", "واجبات المدرسة")}</b>
+            <small>{tx("Teacher assignments", "واجبات المعلم")}</small>
           </div>
           <button type="button" className="btn soft" onClick={() => onGo("homework")}>
-            Open
+            {tx("Open", "فتح")}
           </button>
         </div>
 
         {status?.personal_ok && reciters.length ? (
           <div style={{ marginTop: 12 }}>
             <label htmlFor="dash-quran-reciter" className="muted" style={{ display: "block", marginBottom: 6 }}>
-              Reciter
+              {tx("Reciter", "القارئ")}
             </label>
             <select
               id="dash-quran-reciter"
@@ -375,11 +396,11 @@ function OverviewTab({
                 if (v) void changeReciter(v);
               }}
             >
-              {!currentReciterId ? <option value="">Default (Maher)</option> : null}
+              {!currentReciterId ? <option value="">{tx("Default (Maher)", "الافتراضي (ماهر)")}</option> : null}
               {reciters.map((r) => (
                 <option key={String(r.id)} value={Number(r.id)}>
                   {String(r.name_en)}
-                  {r.is_default ? " · default" : ""}
+                  {r.is_default ? tx(" · default", " · افتراضي") : ""}
                 </option>
               ))}
             </select>
@@ -449,22 +470,22 @@ function TodayTab({ onOpenSession }: { onOpenSession: (id: number) => void }) {
   return (
     <div className="space-y-4">
       <h2 className="text-lg font-extrabold">
-        Today&apos;s revision
+        {tx("Today's revision", "مراجعة اليوم")}
         {lessonTotal > 0 ? (
           <span className="lesson-chip" dir="ltr" style={{ marginInlineStart: 10 }}>
-            Lesson {lessonNumber} / {lessonTotal}
+            {tx("Lesson", "الدرس")} {lessonNumber} / {lessonTotal}
           </span>
         ) : null}
       </h2>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       {!today?.programme ? (
-        <p className="text-sm text-muted-foreground">No programme yet — open the Plan tab to create one.</p>
+        <p className="text-sm text-muted-foreground">{tx("No plan yet — open the Plan tab to create one.", "لا توجد خطة بعد — افتح تبويب الخطة لإنشائها.")}</p>
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-3">
             {(["new", "recent", "older"] as const).map((k) => (
               <div key={k} className="card-pad" style={{ marginTop: 0 }}>
-                <div className="text-xs uppercase text-muted-foreground">{k}</div>
+                <div className="text-xs uppercase text-muted-foreground">{statusText(k)}</div>
                 <div className="mt-1 font-mono text-sm">{((queue[k] as string[]) || []).join(", ") || "—"}</div>
               </div>
             ))}
@@ -473,35 +494,35 @@ function TodayTab({ onOpenSession }: { onOpenSession: (id: number) => void }) {
             {sessionFinished ? (
               <>
                 <Button disabled={busy} onClick={() => void startNext()}>
-                  Next lesson ▶
+                  {tx("Next lesson ▶", "الدرس التالي ◀")}
                 </Button>
                 <Button variant="outline" disabled={busy} onClick={() => void start()}>
-                  Repeat this lesson
+                  {tx("Repeat this lesson", "أعد هذا الدرس")}
                 </Button>
               </>
             ) : (
               <Button disabled={busy} onClick={() => void start()}>
-                {sessionOpen ? "Continue today's session" : "Start today's session"}
+                {sessionOpen ? tx("Continue today's session", "تابع جلسة اليوم") : tx("Start today's session", "ابدأ جلسة اليوم")}
               </Button>
             )}
             {sessionOpen ? (
               <Button variant="outline" onClick={() => onOpenSession(Number(session!.id))}>
-                Open session #{session!.id}
+                {tx("Open session", "افتح الجلسة")} #{session!.id}
               </Button>
             ) : null}
           </div>
         </>
       )}
       <div className="card-pad">
-        <h2>Overdue queue</h2>
+        <h2>{tx("Overdue queue", "المراجعات المتأخرة")}</h2>
         <ul className="mt-2 space-y-1 text-sm font-mono">
           {((revision?.due as Array<Record<string, unknown>>) || []).slice(0, 30).map((d) => (
             <li key={String(d.verse_key)}>
-              {String(d.verse_key)} · {String(d.status)} · due {String(d.due_at || "")}
+              {String(d.verse_key)} · {statusText(String(d.status))} · {tx("due", "موعدها")} {String(d.due_at || "")}
             </li>
           ))}
           {!((revision?.due as unknown[]) || []).length ? (
-            <li className="text-muted-foreground">Nothing overdue</li>
+            <li className="text-muted-foreground">{tx("Nothing overdue", "لا توجد مراجعات متأخرة")}</li>
           ) : null}
         </ul>
       </div>
@@ -643,24 +664,24 @@ function ProgressTab() {
 
   return (
     <div className="space-y-4">
-      <h2 className="text-lg font-extrabold">Progress</h2>
+      <h2 className="text-lg font-extrabold">{tx("Progress", "التقدم")}</h2>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      <p className="text-sm text-muted-foreground">Total cards: {String(data?.total_cards ?? 0)}</p>
+      <p className="text-sm text-muted-foreground">{tx("Total ayahs tracked:", "إجمالي الآيات المتابعة:")} {String(data?.total_cards ?? 0)}</p>
       <div className="flex flex-wrap gap-2">
         {Object.entries(byStatus).map(([k, v]) => (
           <div key={k} className="rounded-lg border px-3 py-2 text-sm">
-            <span className="font-medium">{k}</span>: {v}
+            <span className="font-medium">{statusText(k)}</span>: {v}
           </div>
         ))}
       </div>
       <div className="overflow-auto rounded-xl border">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
-              <th className="p-3">Surah</th>
-              <th className="p-3">Total</th>
-              <th className="p-3">Mastered</th>
-              <th className="p-3">Learning</th>
+            <tr className="border-b bg-muted/40 text-start text-xs text-muted-foreground">
+              <th className="p-3 text-start">{tx("Surah", "السورة")}</th>
+              <th className="p-3 text-start">{tx("Total", "المجموع")}</th>
+              <th className="p-3 text-start">{tx("Mastered", "متقن")}</th>
+              <th className="p-3 text-start">{tx("Learning", "قيد التعلم")}</th>
             </tr>
           </thead>
           <tbody>
@@ -695,16 +716,16 @@ function HomeworkTab() {
   }, []);
 
   return (
-    <div className="space-y-4" dir="rtl">
+    <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-extrabold">واجبات القرآن</h2>
+        <h2 className="text-lg font-extrabold">{tx("Quran homework", "واجبات القرآن")}</h2>
         <p className="text-sm text-muted-foreground">
-          {readOnly ? "عرض ولي الأمر (للقراءة فقط)" : "جلسات الحفظ والتسميع"}
+          {readOnly ? tx("Parent view (read only)", "عرض ولي الأمر (للقراءة فقط)") : tx("Memorisation and recitation sessions", "جلسات الحفظ والتسميع")}
         </p>
       </div>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       {!rows.length && !error ? (
-        <p className="text-sm text-muted-foreground">لا توجد واجبات قرآن منشورة حالياً.</p>
+        <p className="text-sm text-muted-foreground">{tx("No Quran homework has been published yet.", "لا توجد واجبات قرآن منشورة حالياً.")}</p>
       ) : null}
       <div className="space-y-3">
         {rows.map((a) => {
@@ -716,17 +737,17 @@ function HomeworkTab() {
                 <div>
                   <div className="font-semibold">{String(a.title)}</div>
                   <div className="mt-1 text-xs text-muted-foreground" dir="ltr">
-                    Surah {String(a.chapter_number)} · ayah {String(a.ayah_from)}–{String(a.ayah_to)} ·{" "}
+                    {tx("Surah", "سورة")} {String(a.chapter_number)} · {tx("ayah", "الآيات")} {String(a.ayah_from)}–{String(a.ayah_to)} ·{" "}
                     {String(a.class_name || "")}
                   </div>
                   <div className="mt-1 text-xs">
-                    {session ? `Session: ${String(session.status)} / ${String(session.current_step)}` : "Not started"}
-                    {assessment ? ` · Assessment: ${String(assessment.status)}` : ""}
+                    {session ? `${tx("Session:", "الجلسة:")} ${statusText(String(session.status))} / ${String(session.current_step)}` : tx("Not started", "لم تبدأ")}
+                    {assessment ? ` · ${tx("Assessment:", "التقييم:")} ${statusText(String(assessment.status))}` : ""}
                   </div>
                 </div>
                 <Button asChild size="sm">
                   <Link to="/study/quran/homework/$id" params={{ id: String(a.id) }}>
-                    فتح
+                    {tx("Open", "فتح")}
                   </Link>
                 </Button>
               </div>
