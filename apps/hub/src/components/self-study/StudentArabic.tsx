@@ -127,7 +127,7 @@ export function StudentArabic() {
           {tr("← Back to my plan", "→ العودة إلى خطتي")}
         </button>
       ) : null}
-      <AssessmentFlow embedded onOpenLearning={finishAssessment} />
+      <AssessmentFlow embedded onOpenLearning={finishAssessment} planExists={Boolean(ov?.plan)} />
     </div>
   );
 

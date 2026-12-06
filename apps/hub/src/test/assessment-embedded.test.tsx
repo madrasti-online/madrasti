@@ -33,6 +33,27 @@ describe("AssessmentFlow", () => {
     fireEvent.click(screen.getByText("Start assessment"));
   });
 
+  it("after the result it goes straight to plan creation: no email box, no reference code", async () => {
+    setup();
+    vi.spyOn(selfStudyApi, "mine").mockResolvedValue({
+      session: { session_token: "s", status: "completed", subject: "arabic", reference_code: "ABC123", has_result: true, learner_id: 1, created_at: null },
+    });
+    vi.spyOn(selfStudyApi, "result").mockResolvedValue({ result: {}, reference_code: "ABC123" });
+    const onOpen = vi.fn();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <AssessmentFlow embedded onOpenLearning={onOpen} />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(screen.getAllByText("Create my plan →").length).toBeGreaterThan(0));
+    expect(screen.queryByText("Send report")).toBeNull();
+    expect(screen.queryByText("Send report to your email")).toBeNull();
+    expect(screen.queryByText("Reference number")).toBeNull();
+    fireEvent.click(screen.getAllByText("Create my plan →")[0]!);
+    expect(onOpen).toHaveBeenCalled();
+  });
+
   it("keeps the public page chrome when not embedded", async () => {
     setup()(false);
     await waitFor(() => expect(screen.getByText("Start assessment")).toBeTruthy());

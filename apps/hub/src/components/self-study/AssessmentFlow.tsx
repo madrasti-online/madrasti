@@ -291,7 +291,9 @@ function ResultReport({
   referenceCode,
   embedded = false,
   onOpenLearning,
+  planExists = false,
 }: {
+  planExists?: boolean;
   embedded?: boolean;
   onOpenLearning?: (() => void) | undefined;
   result: Record<string, unknown>;
@@ -345,7 +347,7 @@ function ResultReport({
   const planQ = useQuery({
     queryKey: ["ss-plan-preview", sessionToken, isAr ? "ar" : "en"],
     queryFn: () => selfStudyApi.planPreview(sessionToken!, isAr ? "ar" : "en"),
-    enabled: Boolean(sessionToken) && !embeddedPreview?.skills_included,
+    enabled: !embedded && Boolean(sessionToken) && !embeddedPreview?.skills_included,
     retry: false,
   });
   const plan = embeddedPreview || planQ.data;
@@ -358,7 +360,7 @@ function ResultReport({
   const headline =
     (isAr ? report?.headline_ar : report?.headline_en) ||
     (isAr ? fallbackLevel?.label_ar : fallbackLevel?.label_en) ||
-    (isAr ? "نتيجة اختبار تحديد المستوى" : "Placement assessment result");
+    (isAr ? "نتيجة التقييم" : "Assessment result");
   const summary =
     (isAr ? report?.summary_ar : report?.summary_en) ||
     (isAr ? fallbackLevel?.summary_ar : fallbackLevel?.summary_en) ||
@@ -391,6 +393,16 @@ function ResultReport({
           </p>
           <h2 className="mt-2 font-display text-2xl font-bold leading-snug sm:text-3xl">{headline}</h2>
           {summary ? <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/90">{summary}</p> : null}
+          {embedded ? (
+            <button
+              type="button"
+              onClick={() => onOpenLearning?.()}
+              className="mt-5 rounded-full bg-white px-6 py-2.5 text-sm font-bold shadow"
+              style={{ color: SS_TEAL }}
+            >
+              {planExists ? (isAr ? "العودة إلى خطتي ←" : "Back to my plan →") : isAr ? "أنشئ خطتي ←" : "Create my plan →"}
+            </button>
+          ) : null}
         </div>
 
         <div className="space-y-5 px-5 py-6 sm:px-7">
@@ -480,6 +492,7 @@ function ResultReport({
             </section>
           ) : null}
 
+          {!embedded ? (
           <section className="space-y-3 rounded-2xl border border-[#11818F]/12 p-4">
             <h3 className="text-sm font-bold" style={{ color: SS_TEAL }}>
               {isAr ? "معاينة خطة التعلم الشخصية" : "Personalised learning plan preview"}
@@ -518,10 +531,11 @@ function ResultReport({
               </ul>
             ) : null}
           </section>
+          ) : null}
 
           {disclaimer ? <p className="text-xs leading-relaxed text-slate-400">{disclaimer}</p> : null}
 
-          {referenceCode ? (
+          {referenceCode && !embedded ? (
             <div className="rounded-2xl border border-[#11818F]/20 bg-[#F4FBFC] px-4 py-3">
               <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: SS_TEAL }}>
                 {isAr ? "رقم المرجع" : "Reference number"}
@@ -537,6 +551,7 @@ function ResultReport({
             </div>
           ) : null}
 
+          {!embedded ? (
           <div className="rounded-2xl border border-[#11818F]/15 p-4 space-y-3">
             <p className="text-sm font-semibold" style={{ color: SS_INK }}>
               {isAr ? "أرسل التقرير إلى بريدك" : "Send report to your email"}
@@ -574,12 +589,21 @@ function ResultReport({
             {emailMsg ? <p className="text-sm font-medium text-emerald-700">{emailMsg}</p> : null}
             {emailErr ? <p className="text-sm font-medium text-rose-600">{emailErr}</p> : null}
           </div>
+          ) : null}
 
           <div className="rounded-2xl border border-[#11818F]/20 bg-[#F4FBFC] p-4 space-y-3">
             <p className="text-sm font-semibold" style={{ color: SS_INK }}>
-              {isAr
-                ? "النتيجة محفوظة في حسابك"
-                : "This result is saved to your account"}
+              {embedded
+                ? planExists
+                  ? isAr
+                    ? "نتيجتك محفوظة في حسابك."
+                    : "Your result is saved to your account."
+                  : isAr
+                    ? "نتيجتك محفوظة. الخطوة التالية: أنشئ خطة تعلمك، اختر أهدافك ووقتك ثم ابدأ."
+                    : "Your result is saved. Next: create your learning plan — choose your goals and time, then start."
+                : isAr
+                  ? "النتيجة محفوظة في حسابك"
+                  : "This result is saved to your account"}
             </p>
             <div className="flex flex-wrap gap-2">
               {embedded ? (
@@ -589,7 +613,7 @@ function ResultReport({
                   style={{ background: SS_TEAL }}
                   onClick={() => onOpenLearning?.()}
                 >
-                  {isAr ? "متابعة إلى خطتي" : "Continue to my plan"}
+                  {planExists ? (isAr ? "العودة إلى خطتي ←" : "Back to my plan →") : isAr ? "أنشئ خطتي ←" : "Create my plan →"}
                 </Button>
               ) : (
                 <>
@@ -614,9 +638,11 @@ function ResultReport({
 export function AssessmentFlow({
   embedded = false,
   onOpenLearning,
+  planExists = false,
 }: {
   embedded?: boolean;
   onOpenLearning?: () => void;
+  planExists?: boolean;
 }) {
   const { lang, t } = useLang();
   const isAr = lang === "ar";
@@ -1094,6 +1120,7 @@ export function AssessmentFlow({
             referenceCode={referenceCode}
             embedded={embedded}
             onOpenLearning={onOpenLearning}
+            planExists={planExists}
           />
         ) : null}
         {error ? (
