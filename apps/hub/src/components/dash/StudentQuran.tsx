@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { QuranSessionView } from "@/components/quran/QuranSessionView";
 import { QuranFontPicker } from "@/components/quran/QuranFontPicker";
 import { QuranPlanWizard } from "@/components/quran/QuranPlanWizard";
-import { quranApi } from "@/lib/quran-api";
+import { quranApi, type QuranChapter } from "@/lib/quran-api";
 import { useLang } from "@/lib/i18n";
 import "@/styles/quran-studio.css";
 
@@ -152,18 +152,24 @@ function OverviewTab({
   const [status, setStatus] = useState<Record<string, unknown> | null>(null);
   const [reciters, setReciters] = useState<Array<Record<string, unknown>>>([]);
   const [today, setToday] = useState<Record<string, unknown> | null>(null);
+  const [chapters, setChapters] = useState<QuranChapter[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const { lang } = useLang();
+  const isAr = lang === "ar";
+  const tr = (en: string, ar: string) => (isAr ? ar : en);
 
   const refresh = async () => {
-    const [s, r, t] = await Promise.all([
+    const [s, r, t, c] = await Promise.all([
       quranApi.me.status(),
       quranApi.me.reciters().catch(() => ({ reciters: [] as Array<Record<string, unknown>> })),
       quranApi.me.today().catch(() => null),
+      quranApi.me.chapters().catch(() => ({ chapters: [] as QuranChapter[] })),
     ]);
     setStatus(s);
     setReciters(r.reciters || []);
     setToday(t);
+    setChapters(c.chapters || []);
   };
 
   useEffect(() => {
@@ -189,6 +195,37 @@ function OverviewTab({
 
   const sessionOpen =
     session?.id && !["completed", "done"].includes(String(session.status || "").toLowerCase());
+
+  // What the student is working on now, taken from the real plan and today's session.
+  const chapterByNo = new Map(chapters.map((c) => [c.chapter_number, c]));
+  const payload = (session?.payload || {}) as Record<string, unknown>;
+  const keysOf = (k: string) => ((payload[k] as string[] | undefined) || []).filter(Boolean);
+  const focusKeys = keysOf("new").length ? keysOf("new") : keysOf("all");
+  const parse = (k: string) => k.split(":").map(Number) as [number, number];
+  let focusChapter = 0;
+  let ayahFrom = 0;
+  let ayahTo = 0;
+  if (focusKeys.length) {
+    focusChapter = parse(focusKeys[0]!)[0];
+    const nums = focusKeys.map(parse).filter(([c]) => c === focusChapter).map(([, v]) => v);
+    ayahFrom = Math.min(...nums);
+    ayahTo = Math.max(...nums);
+  } else if (programme?.goal_kind === "surah" && programme.goal_chapter) {
+    focusChapter = Number(programme.goal_chapter);
+  }
+  const goalKind = String(programme?.goal_kind || "");
+  const goalLabel =
+    goalKind === "juz"
+      ? tr(`Juz ${programme?.goal_juz}`, `الجزء ${programme?.goal_juz}`)
+      : goalKind === "juz_amma"
+        ? tr("Juz Amma", "جزء عمّ")
+        : goalKind === "full"
+          ? tr("The whole Quran", "القرآن كاملاً")
+          : "";
+  const focusInfo = focusChapter ? chapterByNo.get(focusChapter) : undefined;
+  const lessonInfo = today?.lesson as { number?: number; total?: number } | undefined;
+  const startsOn = String(programme?.starts_on || "");
+  const notStarted = Boolean(startsOn) && startsOn > new Date().toISOString().slice(0, 10);
 
   const continueSession = async () => {
     if (status && !status.personal_ok) {
@@ -234,14 +271,27 @@ function OverviewTab({
       ) : null}
 
       <div className="self-quran-hero">
-        <div className="eyebrow">Current Surah</div>
+        <div className="eyebrow">{programme ? tr("Your current lesson", "درسك الحالي") : tr("Your plan", "خطتك")}</div>
         <h2 className="self-surah" lang="ar" dir="rtl">
-          الفاتحة
+          {programme
+            ? focusInfo
+              ? `سورة ${focusInfo.name_arabic}`
+              : goalLabel || "…"
+            : "خطة الحفظ"}
         </h2>
         <p className="muted" style={{ textAlign: "center" }}>
           {programme
-            ? `${String(programme.status)} · ${String(programme.goal_kind || "personal plan")}`
-            : "Create a personal plan to start"}
+            ? [
+                focusInfo ? (isAr ? `سورة ${focusInfo.name_arabic}` : focusInfo.name_simple) : null,
+                ayahFrom ? tr(`ayah ${ayahFrom}–${ayahTo}`, `الآيات ${ayahFrom}–${ayahTo}`) : null,
+                lessonInfo?.total ? tr(`lesson ${lessonInfo.number} of ${lessonInfo.total}`, `الدرس ${lessonInfo.number} من ${lessonInfo.total}`) : null,
+                goalLabel ? tr(`goal: ${goalLabel}`, `الهدف: ${goalLabel}`) : null,
+                String(programme.status) === "paused" ? tr("paused", "متوقفة مؤقتاً") : null,
+                notStarted ? tr(`starts on ${startsOn}`, `تبدأ في ${startsOn}`) : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            : tr("Create a personal plan to start", "أنشئ خطة شخصية للبدء")}
         </p>
         <div className="row" style={{ marginTop: 16 }}>
           <div>
