@@ -8,6 +8,7 @@ import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { getDashboardUser } from "@/lib/dashboard-session";
 import { useLang } from "@/lib/i18n";
+import { fetchStudentMenuAccess } from "@/lib/student-menu";
 
 type Kpi = { label: string; value: string };
 
@@ -37,6 +38,39 @@ export function RoleOverview({ title, subtitle }: { title: string; subtitle?: st
       setLoading(false);
       return;
     }
+    if (session.role === "student") {
+      // The generic overview returns the parent cards (Children / Open invoices), which make no
+      // sense for a learner. Build the cards from what the student actually has instead.
+      const access = await fetchStudentMenuAccess();
+      const plan = access.subscribed
+        ? access.arabic_access && access.quran_access
+          ? "Arabic + Quran"
+          : access.quran_access
+            ? "Quran"
+            : "Arabic"
+        : "Not subscribed";
+      const cards: Kpi[] = [
+        {
+          label: "Account type",
+          value:
+            access.school_linked && access.show_self_study
+              ? "Self-study + school"
+              : access.school_linked
+                ? "School student"
+                : "Self-study learner",
+        },
+      ];
+      if (access.show_self_study) cards.push({ label: "Self-study plan", value: plan });
+      // School students never get an invoice here: their fees are handled by the school and parent.
+      if (access.school_linked) {
+        cards.push({ label: "School homework", value: "Included" });
+        cards.push({ label: "Fees", value: "Paid through your school" });
+      }
+      setKpis(cards);
+      setOrgName(null);
+      setLoading(false);
+      return;
+    }
     const res = await fetch(`${API_BASE}/modules/ops/overview`, {
       headers: { Authorization: `Bearer ${t}` },
     });
@@ -62,7 +96,7 @@ export function RoleOverview({ title, subtitle }: { title: string; subtitle?: st
       kpis.map((k) => ({
         key: k.label,
         label: t(k.label),
-        value: k.value,
+        value: t(k.value),
         hint: t("Live from your account"),
       })),
     [kpis, t],
