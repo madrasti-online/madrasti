@@ -50,6 +50,7 @@ import { Route as StudyHomeworkRouteImport } from './routes/study.homework'
 import { Route as StudyLibraryRouteImport } from './routes/study.library'
 import { Route as StudyProgressRouteImport } from './routes/study.progress'
 import { Route as StudyQuranRouteImport } from './routes/study.quran'
+import { Route as TutorInviteTokenRouteImport } from './routes/tutor-invite.$token'
 import { Route as TutorsIndexRouteImport } from './routes/tutors.index'
 import { Route as TutorsSlugRouteImport } from './routes/tutors.$slug'
 import { Route as LocaleSchoolsIndexRouteImport } from './routes/$locale.schools.index'
@@ -271,6 +272,11 @@ const StudyQuranRoute = StudyQuranRouteImport.update({
   path: '/quran',
   getParentRoute: () => StudyRoute,
 } as any)
+const TutorInviteTokenRoute = TutorInviteTokenRouteImport.update({
+  id: '/tutor-invite/$token',
+  path: '/tutor-invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TutorsIndexRoute = TutorsIndexRouteImport.update({
   id: '/tutors/',
   path: '/tutors/',
@@ -383,6 +389,7 @@ export interface FileRoutesByFullPath {
   '/study/library': typeof StudyLibraryRoute
   '/study/progress': typeof StudyProgressRoute
   '/study/quran': typeof StudyQuranRouteWithChildren
+  '/tutor-invite/$token': typeof TutorInviteTokenRoute
   '/tutors/$slug': typeof TutorsSlugRoute
   '/$locale/': typeof LocaleIndexRoute
   '/classes/': typeof ClassesIndexRoute
@@ -435,6 +442,7 @@ export interface FileRoutesByTo {
   '/study/homework': typeof StudyHomeworkRouteWithChildren
   '/study/library': typeof StudyLibraryRoute
   '/study/progress': typeof StudyProgressRoute
+  '/tutor-invite/$token': typeof TutorInviteTokenRoute
   '/tutors/$slug': typeof TutorsSlugRoute
   '/$locale': typeof LocaleIndexRoute
   '/classes': typeof ClassesIndexRoute
@@ -494,6 +502,7 @@ export interface FileRoutesById {
   '/study/library': typeof StudyLibraryRoute
   '/study/progress': typeof StudyProgressRoute
   '/study/quran': typeof StudyQuranRouteWithChildren
+  '/tutor-invite/$token': typeof TutorInviteTokenRoute
   '/tutors/$slug': typeof TutorsSlugRoute
   '/$locale/': typeof LocaleIndexRoute
   '/classes/': typeof ClassesIndexRoute
@@ -554,6 +563,7 @@ export interface FileRouteTypes {
     | '/study/library'
     | '/study/progress'
     | '/study/quran'
+    | '/tutor-invite/$token'
     | '/tutors/$slug'
     | '/$locale/'
     | '/classes/'
@@ -606,6 +616,7 @@ export interface FileRouteTypes {
     | '/study/homework'
     | '/study/library'
     | '/study/progress'
+    | '/tutor-invite/$token'
     | '/tutors/$slug'
     | '/$locale'
     | '/classes'
@@ -664,6 +675,7 @@ export interface FileRouteTypes {
     | '/study/library'
     | '/study/progress'
     | '/study/quran'
+    | '/tutor-invite/$token'
     | '/tutors/$slug'
     | '/$locale/'
     | '/classes/'
@@ -711,6 +723,7 @@ export interface RootRouteChildren {
   RegisterTutorRoute: typeof RegisterTutorRoute
   SchoolsSlugRoute: typeof SchoolsSlugRoute
   SelfStudyAssessmentRoute: typeof SelfStudyAssessmentRoute
+  TutorInviteTokenRoute: typeof TutorInviteTokenRoute
   TutorsSlugRoute: typeof TutorsSlugRoute
   ClassesIndexRoute: typeof ClassesIndexRoute
   SchoolsIndexRoute: typeof SchoolsIndexRoute
@@ -1006,6 +1019,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudyQuranRouteImport
       parentRoute: typeof StudyRoute
     }
+    '/tutor-invite/$token': {
+      id: '/tutor-invite/$token'
+      path: '/tutor-invite/$token'
+      fullPath: '/tutor-invite/$token'
+      preLoaderRoute: typeof TutorInviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tutors/': {
       id: '/tutors/'
       path: '/tutors'
@@ -1290,6 +1310,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterTutorRoute: RegisterTutorRoute,
   SchoolsSlugRoute: SchoolsSlugRoute,
   SelfStudyAssessmentRoute: SelfStudyAssessmentRoute,
+  TutorInviteTokenRoute: TutorInviteTokenRoute,
   TutorsSlugRoute: TutorsSlugRoute,
   ClassesIndexRoute: ClassesIndexRoute,
   SchoolsIndexRoute: SchoolsIndexRoute,

@@ -17,6 +17,61 @@ export type SentWork = {
 
 const inputCls = "mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm";
 
+type InviteResult = { url: string; qr_image_url: string; emailed: boolean };
+
+/** Invite the student to their own login by email, with a QR code that opens the join page. */
+function StudentInvite({ bookingId, studentName }: { bookingId: number; studentName: string }) {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<InviteResult | null>(null);
+
+  const invite = async () => {
+    setBusy(true);
+    try {
+      const r = await tt<InviteResult>(`/tutor-bookings/${bookingId}/invite`, {
+        method: "POST",
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      setResult(r);
+      toast.success(
+        r.emailed
+          ? tx("Invite emailed", "تم إرسال الدعوة بالبريد")
+          : tx("Invite created. Share the link or QR code.", "تم إنشاء الدعوة. شارك الرابط أو رمز QR."),
+      );
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : tx("Could not invite", "تعذّر إرسال الدعوة"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-2 border-t pt-3">
+      <h4 className="font-semibold">{tx("Give", "أعطِ")} {studentName} {tx("their own login", "حسابه الخاص")}</h4>
+      <p className="text-xs text-muted-foreground">
+        {tx("They open the link or scan the QR, then sign in with this email.", "يفتح الرابط أو يمسح الـ QR، ثم يسجّل الدخول بهذا البريد.")}
+      </p>
+      <div className="flex gap-2">
+        <input className={inputCls} type="email" dir="ltr" placeholder="student@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Button disabled={busy || !email.includes("@")} onClick={() => void invite()}>
+          {busy ? tx("Sending…", "جارٍ…") : tx("Invite", "دعوة")}
+        </Button>
+      </div>
+      {result ? (
+        <div className="flex items-start gap-3 rounded-xl border bg-muted/30 p-3">
+          <img src={result.qr_image_url} alt="QR" width={120} height={120} className="rounded-lg bg-white" />
+          <div className="min-w-0 space-y-1 text-xs">
+            <p className="break-all font-mono" dir="ltr">{result.url}</p>
+            <Button size="sm" variant="outline" onClick={() => void navigator.clipboard.writeText(result.url).then(() => toast.success(tx("Link copied", "تم نسخ الرابط")))}>
+              {tx("Copy link", "نسخ الرابط")}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /** Freelance tutor sends homework, Quran work or one test lesson to a paid student (confirmed booking). */
 export function TutorSendWorkButton({ bookingId, studentName }: { bookingId: number; studentName: string }) {
   useLang();
@@ -111,6 +166,8 @@ export function TutorSendWorkButton({ bookingId, studentName }: { bookingId: num
             <Button disabled={busy || f.title.trim().length < 2} onClick={() => void send()}>
               <Send className="h-4 w-4" /> {busy ? tx("Sending…", "جارٍ الإرسال…") : tx("Send", "إرسال")}
             </Button>
+
+            <StudentInvite bookingId={bookingId} studentName={studentName} />
 
             <div className="border-t pt-3">
               <h4 className="mb-2 font-semibold">{tx("Sent to this student", "ما تم إرساله لهذا الطالب")}</h4>

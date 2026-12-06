@@ -5,12 +5,12 @@ from __future__ import annotations
 
 import json
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, func, or_, select
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -85,8 +85,54 @@ class TutorAssignment(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class TutorBookingInvite(Base):
+    """Email + QR invite sent to a freelance student for one paid booking."""
+
+    __tablename__ = "tutor_booking_invites"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    booking_id: Mapped[int] = mapped_column(ForeignKey("tutor_bookings.id"), index=True)
+    tutor_profile_id: Mapped[int] = mapped_column(ForeignKey("tutor_profiles.id"), index=True)
+    email: Mapped[str] = mapped_column(String(255), index=True)
+    token: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    short_code: Mapped[str] = mapped_column(String(8), unique=True, index=True)
+    status: Mapped[str] = mapped_column(String(16), default="pending")  # pending | accepted
+    accepted_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class TutorBookingMember(Base):
+    """A student login linked to a paid booking after accepting an invite."""
+
+    __tablename__ = "tutor_booking_members"
+    __table_args__ = (UniqueConstraint("booking_id", "user_id", name="uq_tutor_booking_member"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    booking_id: Mapped[int] = mapped_column(ForeignKey("tutor_bookings.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+_INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+def _is_expired(when: datetime | None) -> bool:
+    if when is None:
+        return False
+    if when.tzinfo is None:  # SQLite returns naive datetimes; stored values are UTC
+        when = when.replace(tzinfo=timezone.utc)
+    return when < datetime.now(timezone.utc)
 _SCHOOL_STAFF_ROLES = {"school_admin", "school_manager", "teacher", "assistant", "accountant"}
 _ASSIGNMENT_KINDS = {"homework": "Homework", "quran": "Quran", "test": "Test lesson"}
+
+
+class InviteBody(BaseModel):
+    email: str = Field(min_length=5, max_length=255)
+
+
+class AcceptBody(BaseModel):
+    token: str = Field(min_length=10, max_length=128)
 
 
 class AssignmentBody(BaseModel):
@@ -377,13 +423,135 @@ def register(router: APIRouter) -> None:
         rows = (await db.execute(stmt)).all()
         return [_assignment_out(a, b, o, t) for a, b, o, t in rows]
 
+    @router.post("/tutor-bookings/{booking_id}/invite")
+    async def invite_student(
+        booking_id: int,
+        body: InviteBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        tp = await _tutor(db, user)
+        booking = await db.get(TutorBooking, booking_id)
+        offering = await db.get(TutorOffering, booking.offering_id) if booking else None
+        if booking is None or offering is None or offering.tutor_profile_id != tp.id:
+            raise HTTPException(status_code=404, detail="Student not found in your classes")
+        if booking.status != "Confirmed":
+            raise HTTPException(status_code=403, detail="Only paid students can be invited. Confirm the booking first.")
+        email = body.email.strip().lower()
+        if "@" not in email or "." not in email.split("@")[-1]:
+            raise HTTPException(status_code=400, detail="Enter a valid email")
+        token = secrets.token_urlsafe(24)
+        short = None
+        for _ in range(20):
+            candidate = "".join(secrets.choice(_INVITE_ALPHABET) for _ in range(6))
+            clash = (
+                await db.execute(select(TutorBookingInvite.id).where(TutorBookingInvite.short_code == candidate))
+            ).first()
+            if clash is None:
+                short = candidate
+                break
+        if short is None:
+            raise HTTPException(status_code=500, detail="Could not create invite code")
+        invite = TutorBookingInvite(
+            booking_id=booking.id,
+            tutor_profile_id=tp.id,
+            email=email,
+            token=token,
+            short_code=short,
+            status="pending",
+            expires_at=datetime.now(timezone.utc) + timedelta(days=30),
+        )
+        db.add(invite)
+        await db.flush()
+        url = f"{settings.hub_public_url.rstrip('/')}/tutor-invite/{token}"
+        from urllib.parse import quote
+
+        qr_img = f"https://api.qrserver.com/v1/create-qr-code/?size=280x280&data={quote(url, safe='')}"
+        emailed = _try_email(
+            email,
+            f"{tp.display_name} invited you to {offering.title} on Madrasti",
+            (
+                f"Hello,\n\n{tp.display_name} invited {booking.student_name} to join {offering.title} on Madrasti.\n\n"
+                f"Open this link or scan the QR code, then sign in (or create an account) with this email:\n{url}\n\n"
+                f"QR code: {qr_img}\n\nThe link is valid for 30 days."
+            ),
+        )
+        await db.commit()
+        return {"invite_id": invite.id, "url": url, "qr_image_url": qr_img, "short_code": short, "emailed": emailed}
+
+    @router.get("/tutor-invites/public/{token}")
+    async def invite_public(token: str, db: AsyncSession = Depends(get_db)) -> dict:
+        invite = (
+            await db.execute(select(TutorBookingInvite).where(TutorBookingInvite.token == token))
+        ).scalar_one_or_none()
+        if invite is None:
+            return {"valid": False, "reason": "not_found"}
+        if invite.status == "accepted":
+            return {"valid": False, "reason": "used"}
+        if _is_expired(invite.expires_at):
+            return {"valid": False, "reason": "expired"}
+        booking = await db.get(TutorBooking, invite.booking_id)
+        offering = await db.get(TutorOffering, booking.offering_id) if booking else None
+        tp = await db.get(TutorProfile, invite.tutor_profile_id)
+        return {
+            "valid": True,
+            "email": invite.email,
+            "student_name": booking.student_name if booking else None,
+            "class_title": offering.title if offering else None,
+            "tutor_name": tp.display_name if tp else None,
+        }
+
+    @router.post("/tutor-invites/accept")
+    async def accept_invite(
+        body: AcceptBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        invite = (
+            await db.execute(select(TutorBookingInvite).where(TutorBookingInvite.token == body.token))
+        ).scalar_one_or_none()
+        if invite is None:
+            raise HTTPException(status_code=404, detail="Invite not found")
+        if invite.status == "accepted":
+            raise HTTPException(status_code=409, detail="This invite was already used.")
+        if _is_expired(invite.expires_at):
+            raise HTTPException(status_code=410, detail="This invite has expired. Ask your tutor for a new one.")
+        if (user.email or "").lower() != invite.email:
+            raise HTTPException(status_code=403, detail="This invite was sent to a different email. Sign in with that email.")
+        booking = await db.get(TutorBooking, invite.booking_id)
+        if booking is None or booking.status != "Confirmed":
+            raise HTTPException(status_code=403, detail="This booking is no longer active.")
+        exists = (
+            await db.execute(
+                select(TutorBookingMember.id).where(
+                    TutorBookingMember.booking_id == booking.id, TutorBookingMember.user_id == user.id
+                )
+            )
+        ).first()
+        if exists is None:
+            db.add(TutorBookingMember(booking_id=booking.id, user_id=user.id))
+        invite.status = "accepted"
+        invite.accepted_user_id = user.id
+        offering = await db.get(TutorOffering, booking.offering_id)
+        tp = await db.get(TutorProfile, invite.tutor_profile_id)
+        await _notify_user(
+            db,
+            tp.user_id if tp else None,
+            title=f"{booking.student_name} joined the class",
+            body=f"{user.full_name or user.email} accepted the invite to {offering.title if offering else 'your class'}.",
+            kind="tutor_invite_accepted",
+        )
+        await db.commit()
+        return {"ok": True, "booking_id": booking.id, "class_title": offering.title if offering else None}
+
     @router.get("/tutor-assignments/inbox")
     async def assignments_for_family(
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> list[dict]:
-        """Parent and student view: work for paid bookings linked to this parent account."""
+        """Parent and student view: work for paid bookings linked to this parent or student account."""
         email = (user.email or "").lower()
+        member_booking_ids = select(TutorBookingMember.booking_id).where(TutorBookingMember.user_id == user.id)
         stmt = (
             select(TutorAssignment, TutorBooking, TutorOffering, TutorProfile)
             .join(TutorBooking, TutorBooking.id == TutorAssignment.booking_id)
@@ -391,7 +559,11 @@ def register(router: APIRouter) -> None:
             .join(TutorProfile, TutorProfile.id == TutorAssignment.tutor_profile_id)
             .where(
                 TutorBooking.status == "Confirmed",
-                or_(TutorBooking.parent_user_id == user.id, func.lower(TutorBooking.parent_email) == email),
+                or_(
+                    TutorBooking.parent_user_id == user.id,
+                    func.lower(TutorBooking.parent_email) == email,
+                    TutorBooking.id.in_(member_booking_ids),
+                ),
             )
             .order_by(TutorAssignment.created_at.desc())
             .limit(200)
