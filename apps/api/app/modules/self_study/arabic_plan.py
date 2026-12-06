@@ -20,7 +20,7 @@ from app.core.config import settings
 from app.core.deps import get_current_user
 from app.db.session import get_db
 from app.models import GlobalRole, User
-from app.models.self_study import SelfStudyLearner
+from app.models.self_study import PlacementSession, SelfStudyLearner
 from app.models.self_study_curriculum import SelfStudyCurriculum, SelfStudySchedule, SelfStudySession
 from app.modules.self_study import access as ss_access
 from app.modules.self_study import curriculum_engine as cur_eng
@@ -308,6 +308,58 @@ async def _materialise(
 
 
 def register_arabic_plan_routes(router: APIRouter) -> None:
+    @router.post("/arabic-plan/link-assessment")
+    async def link_assessment(
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        """Attach the caller's latest finished assessment to their own learner (created if missing)."""
+        sess = (
+            await db.execute(
+                select(PlacementSession)
+                .where(
+                    PlacementSession.user_id == user.id,
+                    PlacementSession.status.in_(("completed", "claimed")),
+                    PlacementSession.result_json.is_not(None),
+                )
+                .order_by(PlacementSession.id.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if sess is None:
+            raise HTTPException(status_code=404, detail="No finished assessment on this account")
+        if sess.claimed_by_user_id not in (None, user.id):
+            raise HTTPException(status_code=409, detail="Assessment belongs to another account")
+
+        answers = json.loads(sess.questionnaire_json or "{}")
+        learner = await ss_access.learner_for_user(db, user.id)
+        if learner is None:
+            learner = SelfStudyLearner(
+                user_id=user.id,
+                display_name=(user.full_name or "Learner").strip(),
+                learner_kind="adult",
+                age_band="adult",
+                preferred_language=answers.get("preferred_language") or user.preferred_language or "ar",
+                profile_json="{}",
+                status="active",
+            )
+            db.add(learner)
+            await db.flush()
+
+        profile = _profile(learner)
+        if profile.get("placement_session_id") != sess.id:
+            profile["questionnaire"] = {**answers, **(profile.get("questionnaire") or {})}
+            profile["placement_result"] = json.loads(sess.result_json or "{}")
+            profile["placement_session_id"] = sess.id
+            learner.profile_json = json.dumps(profile, ensure_ascii=False)
+        if sess.status != "claimed":
+            sess.status = "claimed"
+            sess.claimed_by_user_id = user.id
+            sess.claimed_learner_id = learner.id
+            sess.claimed_at = datetime.now(timezone.utc)
+        await db.commit()
+        return {"learner_id": learner.id}
+
     @router.get("/learners/{learner_id}/arabic-plan")
     async def get_arabic_plan(
         learner_id: int,

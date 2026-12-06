@@ -166,6 +166,37 @@ async def main():
         r = await c.post(f"{P}/learners/{lida}/arabic-plan/pause", headers=tb)
         ok("other user cannot pause -> 403", r.status_code == 403)
 
+    # --- Link a finished assessment to an account that has no learner yet ---
+    from datetime import datetime, timezone
+
+    from app.models.self_study import PlacementSession
+
+    async with AsyncSessionLocal() as db:
+        uc = User(email=f"c-{uuid.uuid4().hex[:6]}@t.test", full_name="C", password_hash=hash_password("x" * 8))
+        ud = User(email=f"d-{uuid.uuid4().hex[:6]}@t.test", full_name="D", password_hash=hash_password("x" * 8))
+        db.add_all([uc, ud])
+        await db.flush()
+        db.add(PlacementSession(session_token=uuid.uuid4().hex, claim_token=uuid.uuid4().hex, status="completed", user_id=uc.id,
+                                expires_at=datetime.now(timezone.utc) + timedelta(days=7), questionnaire_json=json.dumps({"learner_kind": "adult"}),
+                                result_json=json.dumps(PLACEMENT)))
+        await db.commit()
+        idc, idd = uc.id, ud.id
+    tc = {"Authorization": "Bearer " + create_token(subject=str(idc), token_type="access")}
+    td = {"Authorization": "Bearer " + create_token(subject=str(idd), token_type="access")}
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
+        r = await c.get(f"{P}/learners/me", headers=tc)
+        ok("before link: no learner", r.status_code == 200 and r.json().get("learner") is None, r.text[:120])
+        r = await c.post(f"{P}/arabic-plan/link-assessment", headers=tc)
+        ok("link creates learner", r.status_code == 200 and r.json().get("learner_id"), r.text[:160])
+        lid = r.json()["learner_id"]
+        r = await c.get(f"{P}/learners/{lid}/arabic-plan", headers=tc)
+        j = r.json()
+        ok("linked learner has the result -> wizard state", j["placement"]["has_result"] and j["state"] == "none", r.text[:160])
+        r = await c.post(f"{P}/arabic-plan/link-assessment", headers=tc)
+        ok("link again is safe (same learner)", r.status_code == 200 and r.json()["learner_id"] == lid)
+        r = await c.post(f"{P}/arabic-plan/link-assessment", headers=td)
+        ok("no finished assessment -> 404", r.status_code == 404, str(r.status_code))
+
     await engine.dispose()
     print("ALL PASS")
 

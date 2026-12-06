@@ -111,10 +111,24 @@ export function StudentArabic() {
     );
   }
 
-  const finishAssessment = () => {
+  const finishAssessment = async () => {
+    setErr("");
+    if (!learnerId || !ov?.placement.has_result) {
+      setBusy(true);
+      try {
+        await selfStudyApi.linkAssessment();
+      } catch (e) {
+        setErr(e instanceof Error ? e.message : String(e));
+        setBusy(false);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      setBusy(false);
+    }
     setViewingResult(false);
-    void qc.invalidateQueries({ queryKey: ["ar-me"] });
-    void qc.invalidateQueries({ queryKey: ["ar-plan"] });
+    await qc.invalidateQueries({ queryKey: ["ar-me"] });
+    await qc.invalidateQueries({ queryKey: ["ar-plan"] });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const inDashboardAssessment = (
     <div className="space-y-4">
@@ -127,7 +141,9 @@ export function StudentArabic() {
           {tr("← Back to my plan", "→ العودة إلى خطتي")}
         </button>
       ) : null}
-      <AssessmentFlow embedded onOpenLearning={finishAssessment} planExists={Boolean(ov?.plan)} />
+      {busy ? <p className="font-semibold text-[#51418e]">{tr("Preparing your plan…", "جارٍ تجهيز خطتك…")}</p> : null}
+      {err ? <p className="font-semibold text-[#b33b3b]">{err}</p> : null}
+      <AssessmentFlow embedded onOpenLearning={() => void finishAssessment()} planExists={Boolean(ov?.plan)} />
     </div>
   );
 

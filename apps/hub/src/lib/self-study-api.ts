@@ -270,6 +270,7 @@ export const selfStudyApi = {
     ssFetch<{ learner: { id: number; learner_kind?: string; age_band?: string } | null; entitlements: Record<string, unknown> | null }>(
       "/learners/me",
     ),
+  linkAssessment: () => ssFetch<{ learner_id: number }>("/arabic-plan/link-assessment", { method: "POST" }),
   arabicPlan: (learnerId: number) => ssFetch<ArabicPlanOverview>(`/learners/${learnerId}/arabic-plan`),
   arabicPreview: (learnerId: number, body: ArabicPlanInput, lang: string = "en") =>
     ssFetch<{ preview: ArabicPlanPreview }>(`/learners/${learnerId}/arabic-plan/preview?lang=${encodeURIComponent(lang)}`, {
