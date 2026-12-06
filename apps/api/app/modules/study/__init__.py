@@ -929,8 +929,19 @@ def register(router: APIRouter) -> None:
             raise HTTPException(status_code=404, detail="Lesson not found")
         if body.status == "approved" and lesson.status not in ("draft", "review", "approved"):
             raise HTTPException(status_code=400, detail="Only draft/review lessons can be approved")
-        if body.status == "published" and lesson.status not in ("approved", "published"):
-            raise HTTPException(status_code=400, detail="Human approval required before publishing")
+        if (
+            body.status == "published"
+            and lesson.status not in ("approved", "published")
+            and not (
+                bool(getattr(lesson, "linguistic_approved", False))
+                and bool(getattr(lesson, "educational_approved", False))
+            )
+        ):
+            # Publishing is allowed once both human approvals (linguistic + educational) are on.
+            raise HTTPException(
+                status_code=400,
+                detail="Human approval required before publishing: turn on both the linguistic and educational approvals",
+            )
         if body.status in ("approved", "published"):
             # Lightweight publish validation
             if not (lesson.title or "").strip():
