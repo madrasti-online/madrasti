@@ -15,6 +15,7 @@ from app.modules import (  # noqa: F401
     onboarding,
     ops,
     quran,
+    school_tools,
     seo,
     self_study,
     study,

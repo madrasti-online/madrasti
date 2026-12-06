@@ -387,6 +387,23 @@ def register(router: APIRouter) -> None:
             ref = inv.due_on or (inv.created_at.date() if inv.created_at else None)
             year_label = semester_name = None
             semester_range = None
+            from app.modules.school_tools.models import FeeInvoiceMeta
+
+            meta = (
+                await db.execute(select(FeeInvoiceMeta).where(FeeInvoiceMeta.invoice_id == inv.id))
+            ).scalar_one_or_none()
+            if meta is not None and meta.class_group_id:
+                billed_class = await db.get(ClassGroup, meta.class_group_id)
+                if billed_class is not None:
+                    klass = billed_class
+            if meta is not None and meta.semester_id:
+                for y, s in sem_cache[org.id]:
+                    if s is not None and s.id == meta.semester_id:
+                        year_label, semester_name = y.label, s.name
+                        if s.start_date and s.end_date:
+                            semester_range = [s.start_date.isoformat(), s.end_date.isoformat()]
+                        ref = None
+                        break
             if ref:
                 for y, s in sem_cache[org.id]:
                     lo = (s.start_date if s else None) or y.start_date

@@ -78,6 +78,36 @@ export async function sendDirectMessage(
   return data;
 }
 
+/** Fetch helper for any /modules/<code> API (JSON in, JSON out, readable error messages). */
+export async function mod<T = Record<string, unknown>>(code: string, path: string, init: RequestInit = {}): Promise<T> {
+  const token = getAccessToken();
+  const res = await fetch(`${API_BASE}/modules/${code}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...((init.headers as Record<string, string> | undefined) ?? {}),
+    },
+  });
+  if (res.status === 204) return {} as T;
+  const data = (await res.json().catch(() => ({}))) as { detail?: unknown };
+  if (!res.ok) {
+    const d = data.detail;
+    const msg = Array.isArray(d)
+      ? d.map((x) => (x as { msg?: string }).msg).filter(Boolean).join(", ") || `Request failed (${res.status})`
+      : typeof d === "string"
+        ? d
+        : (d as { message?: string } | undefined)?.message || `Request failed (${res.status})`;
+    throw new Error(msg);
+  }
+  return data as T;
+}
+
+/** Fetch helper for /modules/school_tools (school home, linking, fees, inbox, timetable, grades). */
+export function st<T = Record<string, unknown>>(path: string, init: RequestInit = {}): Promise<T> {
+  return mod<T>("school_tools", path, init);
+}
+
 /** Fetch helper for /modules/ops (tutor endpoints that already exist). */
 export async function ops<T = Record<string, unknown>>(path: string, init: RequestInit = {}): Promise<T> {
   const token = getAccessToken();

@@ -31,6 +31,13 @@ import { ParentSchools } from "@/components/dash/ParentSchools";
 import { ParentActivities } from "@/components/dash/ParentActivities";
 import { SchoolActivities } from "@/components/dash/SchoolActivities";
 import { SchoolHome } from "@/components/dash/SchoolHome";
+import { SchoolLinking } from "@/components/dash/school/SchoolLinking";
+import { SchoolFeesPro } from "@/components/dash/school/SchoolFeesPro";
+import { SchoolInbox } from "@/components/dash/school/SchoolInbox";
+import { SchoolTimetable } from "@/components/dash/school/SchoolTimetable";
+import { SchoolGradebook } from "@/components/dash/school/SchoolGradebook";
+import { SchoolRoles } from "@/components/dash/school/SchoolRoles";
+import { ParentReportCards, ParentTimetable } from "@/components/dash/school/ParentSchoolViews";
 import { ParentExtras } from "@/components/dash/ParentExtras";
 import { SchoolStaff } from "@/components/dash/SchoolStaff";
 import { RoleOverview } from "@/components/dash/RoleOverview";
@@ -170,7 +177,13 @@ function PageView() {
     if (page === "modules") return <SchoolModules />;
     if (page === "parents" || page === "families") return <SchoolParents />;
     if (page === "qr") return <SchoolJoinQr />;
-    if (page === "finance") return <SchoolFees />;
+    if (page === "finance") return <SchoolFeesPro />;
+    if (page === "feesLegacy") return <SchoolFees />;
+    if (page === "linking") return <SchoolLinking />;
+    if (page === "timetable") return <SchoolTimetable />;
+    if (page === "grades") return <SchoolGradebook />;
+    if (page === "roles") return <SchoolRoles />;
+    if (page === "messages") return <SchoolInbox />;
     if (page === "expenses") return <SchoolExpenses />;
     if (page === "reports") return <SchoolReports />;
     if (page === "hr") return <SchoolHr />;
@@ -204,7 +217,9 @@ function PageView() {
     if (page === "classes" || page === "students" || page === "attendance") return <SchoolOps page={page} />;
     if (page === "live") return <SchoolLive />;
     if (page === "announcements") return <SchoolAnnouncements />;
-    if (page === "messages") return <SchoolStaff page="messages" />;
+    if (page === "timetable") return <SchoolTimetable />;
+    if (page === "grades") return <SchoolGradebook />;
+    if (page === "messages") return <SchoolInbox />;
     if (page === "availability") return <ParentMeetingsPanel mode="school" />;
     if (page === "account") return <ParentExtras page="account" />;
     if (page === "ilLibrary") return <SchoolInteractiveLearning page="library" />;
@@ -287,6 +302,8 @@ function PageView() {
     }
     if (page === "myschools") return <ParentSchools />;
     if (page === "activities") return <ParentActivities />;
+    if (page === "timetable") return <ParentTimetable />;
+    if (page === "grades") return <ParentReportCards />;
     if (page === "messages") return <MessagesInbox audience="parent" />;
     if (page === "courses" || page === "account") {
       return <ParentExtras page={page} />;
