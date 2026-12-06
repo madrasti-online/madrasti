@@ -3,6 +3,7 @@ import { Pause, Play, RotateCcw, Volume2 } from "lucide-react";
 import { mediaUrl } from "@/lib/api";
 import { Switch } from "@/components/ui/switch";
 
+import { ui } from "@/lib/i18n";
 export type WordTiming = {
   index?: number;
   text: string;
@@ -215,13 +216,13 @@ export function WordHighlightNarration({
           <>
             <button type="button" className="whn-btn primary" onClick={() => void toggle()}>
               {playing ? <Pause size={16} /> : <Play size={16} />}
-              {playing ? "إيقاف مؤقت" : "استمع إلى القراءة الصحيحة"}
+              {playing ? ui("إيقاف مؤقت", "Pause") : ui("استمع إلى القراءة الصحيحة", "Listen to the correct reading")}
             </button>
             <button type="button" className="whn-btn" onClick={() => void replay()}>
-              <RotateCcw size={16} /> إعادة
+              <RotateCcw size={16} /> {ui("إعادة", "Replay")}
             </button>
             <label className="whn-rate">
-              السرعة
+              {ui("السرعة", "Speed")}
               <select value={rate} onChange={(e) => setRate(Number(e.target.value))}>
                 <option value={0.75}>0.75×</option>
                 <option value={1}>1×</option>
@@ -230,21 +231,21 @@ export function WordHighlightNarration({
             </label>
             <label className="whn-toggle">
               <Switch checked={highlightOn} onCheckedChange={setHighlightOn} />
-              تلوين الكلمات أثناء القراءة
+              {ui("تلوين الكلمات أثناء القراءة", "Highlight words while reading")}
             </label>
           </>
         ) : (
           <span className="whn-muted">
-            <Volume2 size={16} /> لا يوجد صوت سرد معتمد بعد
+            <Volume2 size={16} /> {ui("لا يوجد صوت سرد معتمد بعد", "No approved narration audio yet")}
           </span>
         )}
       </div>
 
       {src && alignmentStatus === "failed" ? (
-        <p className="whn-warn">مزامنة الكلمات تحتاج مراجعة — لن يُعرض تمييز غير موثوق.</p>
+        <p className="whn-warn">{ui("مزامنة الكلمات تحتاج مراجعة — لن يُعرض تمييز غير موثوق.", "Word sync needs review — unreliable highlighting will not be shown.")}</p>
       ) : null}
       {src && alignmentStatus === "review" && highlightOn ? (
-        <p className="whn-note">المزامنة جزئية — الكلمات غير المتطابقة لا تُلوَّن.</p>
+        <p className="whn-note">{ui("المزامنة جزئية — الكلمات غير المتطابقة لا تُلوَّن.", "Sync is partial — unmatched words are not highlighted.")}</p>
       ) : null}
     </div>
   );

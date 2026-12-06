@@ -11,7 +11,7 @@ import { DIcon } from "@/components/dash/DashPage";
 import { BrandLogo } from "@/components/BrandLogo";
 import { API_BASE, mediaUrl } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
-import { useLang } from "@/lib/i18n";
+import { STORAGE_KEY, useLang } from "@/lib/i18n";
 import { filterStudentPages, useStudentMenuAccess } from "@/lib/student-menu";
 
 type DashNotification = {
@@ -47,7 +47,7 @@ function DashLayout() {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<DashNotification[]>([]);
   const [notifOpen, setNotifOpen] = useState(false);
-  const { t } = useLang();
+  const { t, setLang } = useLang();
   const menuAccessQ = useStudentMenuAccess(user.role === "student", user.id);
   const allPages = dashboards[user.role];
   const pages =
@@ -115,8 +115,11 @@ function DashLayout() {
     void fetch(`${API_BASE}/modules/ops/account`, { headers })
       .then(async (res) => {
         if (!res.ok) return;
-        const data = (await res.json()) as { avatar_url?: string | null };
+        const data = (await res.json()) as { avatar_url?: string | null; preferred_language?: string | null };
         setAvatarUrl(mediaUrl(data.avatar_url || null));
+        // Profile language applies on a new device / browser (no choice saved here yet).
+        const pref = data.preferred_language;
+        if ((pref === "ar" || pref === "en") && !window.localStorage.getItem(STORAGE_KEY)) setLang(pref);
       })
       .catch(() => undefined);
     if (isSchoolRole) {

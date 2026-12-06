@@ -17,6 +17,22 @@ const ar: Record<string, string> = {
   "Live classes": "الحصص المباشرة",
   "Account": "الحساب",
   "More": "المزيد",
+  "Student home": "الرئيسية",
+  "Your learning home.": "بيتك التعليمي.",
+  "Refresh": "تحديث",
+  "Live data from your Madrasti account.": "بيانات مباشرة من حسابك في مدرستي.",
+  "Live from your account": "مباشر من حسابك",
+  "Metrics unavailable": "المؤشرات غير متاحة",
+  "No metrics yet — add data from the other pages.": "لا توجد مؤشرات بعد — أضف بيانات من الصفحات الأخرى.",
+  "Email": "البريد الإلكتروني",
+  "Full name": "الاسم الكامل",
+  "Save": "حفظ",
+  "No photo": "لا توجد صورة",
+  "Change photo": "تغيير الصورة",
+  "Uploading…": "جارٍ الرفع…",
+  "Account updated": "تم تحديث الحساب",
+  "Photo updated": "تم تحديث الصورة",
+  "The whole site switches to this language straight away.": "يتحوّل الموقع كله إلى هذه اللغة فورًا.",
   "Your own Quran memorisation plan.": "خطتك الخاصة لحفظ القرآن.",
   "Your own Arabic learning path.": "مسارك الخاص لتعلم العربية.",
   "Homework set by your school.": "الواجبات التي تحددها مدرستك.",
@@ -310,10 +326,17 @@ const LanguageContext = createContext<LangState>({
   opt: (v) => v,
 });
 
-const STORAGE_KEY = "madrasti-lang";
+export const STORAGE_KEY = "madrasti-lang";
+
+/** Current UI language for non-hook code (lesson player + games). Kept in sync by LanguageProvider. */
+let uiLang: Lang = "en";
+
+/** Inline bilingual copy: ui(arabic, english). Components that use it should read useLang() so they re-render. */
+export const ui = (arabic: string, english: string): string => (uiLang === "ar" ? arabic : english);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
+  uiLang = lang;
 
   // The saved choice is read in an effect so the first render matches SSR.
   useEffect(() => {

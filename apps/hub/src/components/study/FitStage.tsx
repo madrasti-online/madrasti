@@ -91,13 +91,13 @@ export function FitStage({
 
   if (!enabled) {
     return (
-      <div ref={setOuter} className={className}>
+      <div ref={setOuter} className={className} dir="rtl">
         {children}
       </div>
     );
   }
   return (
-    <div ref={setOuter} className={`${className ?? ""} kid-fit-stage`}>
+    <div ref={setOuter} className={`${className ?? ""} kid-fit-stage`} dir="rtl">
       <div ref={innerRef} className="kid-fit-inner">
         {children}
       </div>

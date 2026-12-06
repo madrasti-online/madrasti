@@ -5,6 +5,7 @@ import { mediaUrl } from "@/lib/api";
 import { FeedbackBanner, KidGameCard, useAutoClearFeedback, useKidSound } from "./KidGameChrome";
 import { saveGameAttempt, shuffle } from "./game-utils";
 
+import { ui } from "@/lib/i18n";
 type Card = { id: string; text: string; image?: string; order: number };
 
 export function StorySequenceGame({
@@ -57,7 +58,7 @@ export function StorySequenceGame({
           source: "kid-story-sequence",
           result: { order },
         });
-        toast.success("تم حفظ ترتيب القصة");
+        toast.success(ui("تم حفظ ترتيب القصة", "Story order saved"));
       } catch (e) {
         toast.error(e instanceof Error ? e.message : String(e));
       }
@@ -68,7 +69,7 @@ export function StorySequenceGame({
   };
 
   return (
-    <KidGameCard title={title || "رتّب أحداث القصة"} eyebrow="تسلسل القصة" icon={<Images />}>
+    <KidGameCard title={title || ui("رتّب أحداث القصة", "Put the story in order")} eyebrow={ui("تسلسل القصة", "Story sequence")} icon={<Images />}>
       <div className="kid-sequence">
         {order.map((id, idx) => {
           const c = byId[id];
@@ -97,11 +98,11 @@ export function StorySequenceGame({
       </div>
       <div className="kid-actions">
         <button type="button" className="kid-btn primary" onClick={() => void check()} disabled={done}>
-          تحقق من الترتيب
+          {ui("تحقق من الترتيب", "Check the order")}
         </button>
       </div>
       <FeedbackBanner kind={feedback} />
-      {done ? <div className="kid-result">قصة مرتبة بشكل جميل ⭐</div> : null}
+      {done ? <div className="kid-result">{ui("قصة مرتبة بشكل جميل ⭐", "A beautifully ordered story ⭐")}</div> : null}
     </KidGameCard>
   );
 }

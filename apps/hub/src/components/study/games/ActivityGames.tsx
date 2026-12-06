@@ -38,6 +38,7 @@ import {
 } from "./ExtraGames";
 import { ReadRecordGame } from "./ReadRecordGame";
 
+import { ui } from "@/lib/i18n";
 type Activity = Record<string, unknown>;
 
 function tfFromStory(pages: LessonPage[]) {
@@ -95,7 +96,7 @@ export type ActivityRenderCtx = {
 export function renderSingleActivity(act: Activity, ctx: ActivityRenderCtx) {
   const type = String(act.activity_type || "");
   const engine = String(act.engine || "custom");
-  const title = String(act.title || "لعبة");
+  const title = String(act.title || ui("لعبة", "Activity"));
   const payload = (act.payload || {}) as Record<string, unknown>;
   const activityId = Number(act.id);
   const common = {
@@ -124,7 +125,7 @@ export function renderSingleActivity(act: Activity, ctx: ActivityRenderCtx) {
         <PendingMediaGame
           key={`rr-pending-${activityId}`}
           {...common}
-          reason="يلزم نص مشكّل لنشاط اقرأ وسجّل صوتك"
+          reason={ui("يلزم نص مشكّل لنشاط اقرأ وسجّل صوتك", "This activity needs fully vowelled text")}
         />
       );
     }
@@ -154,7 +155,7 @@ export function renderSingleActivity(act: Activity, ctx: ActivityRenderCtx) {
         <PendingMediaGame
           key={`pending-${activityId}`}
           {...common}
-          reason={String(payload.reason || act.description || "يحتاج وسائط عربية معتمدة قبل التفعيل")}
+          reason={String(payload.reason || act.description || ui("يحتاج وسائط عربية معتمدة قبل التفعيل", "Needs approved Arabic media before it is enabled"))}
         />
       );
     }
@@ -405,7 +406,7 @@ export function renderSingleActivity(act: Activity, ctx: ActivityRenderCtx) {
       <header className="kid-game-head">
         <h2 style={{ margin: 0 }}>{title}</h2>
       </header>
-      <p className="text-sm text-muted-foreground">نوع النشاط: {type || engine || "غير معروف"}</p>
+      <p className="text-sm text-muted-foreground">{ui("نوع النشاط:", "Activity type:")} {type || engine || ui("غير معروف", "unknown")}</p>
     </div>
   );
 }

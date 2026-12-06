@@ -20,6 +20,7 @@ import { mediaUrl } from "@/lib/api";
 import { lessonCoverUrl } from "@/lib/category-covers";
 import { studyApi } from "@/lib/study-api";
 import { selfStudyApi } from "@/lib/self-study-api";
+import { ui, useLang } from "@/lib/i18n";
 import "@/styles/study-player.css";
 import "@/styles/study-player-fit.css";
 import { FitStage } from "@/components/study/FitStage";
@@ -102,6 +103,8 @@ function readPublishQueue(): PublishQueueState | null {
 }
 
 function LessonPlayerPage() {
+  const { lang } = useLang();
+  const rtl = lang === "ar";
   const { id } = Route.useParams();
   const lessonId = Number(id);
   const exitHref = useMemo(() => resolveLessonExitHref(), []);
@@ -452,12 +455,12 @@ function LessonPlayerPage() {
             })
             .then(() => {
               setCompleted((prev) => ({ ...prev, [current.key]: true }));
-              toast.success("تم حفظ نتيجة النشاط التفاعلي");
+              toast.success(ui("تم حفظ نتيجة النشاط التفاعلي", "Activity result saved"));
             })
             .catch(() => undefined);
         });
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "تعذّر تحميل اللعبة التعليمية");
+        toast.error(e instanceof Error ? e.message : ui("تعذّر تحميل اللعبة التعليمية", "Could not load the activity"));
       }
     })();
     return () => {
@@ -482,7 +485,7 @@ function LessonPlayerPage() {
 
   const go = async (dir: -1 | 1) => {
     if (dir === 1 && !canAdvance()) {
-      toast.message("أكمل النشاط الحالي قبل المتابعة");
+      toast.message(ui("أكمل النشاط الحالي قبل المتابعة", "Finish the current activity first"));
       return;
     }
     const next = playIndex + dir;
@@ -536,7 +539,7 @@ function LessonPlayerPage() {
         <div className="kid-player-shell text-center">
           <p className="text-destructive">{error}</p>
           <Button asChild className="mt-4" variant="outline">
-            <a href={exitHref}>العودة</a>
+            <a href={exitHref}>{ui("العودة", "Back")}</a>
           </Button>
         </div>
       </div>
@@ -547,7 +550,7 @@ function LessonPlayerPage() {
     return (
       <div className="kid-player">
         <div className="kid-player-shell text-center">
-          <p>جاري تحميل الدرس…</p>
+          <p>{ui("جاري تحميل الدرس…", "Loading the lesson…")}</p>
         </div>
       </div>
     );
@@ -568,10 +571,10 @@ function LessonPlayerPage() {
   const storyPageSteps = storySteps.filter((s) => s.kind === "page");
   const stepMetaLabel =
     current?.kind === "results"
-      ? "النتائج"
+      ? ui("النتائج", "Results")
       : current?.kind === "page"
-        ? `شرح ${(playSteps.filter((s) => s.kind === "page").findIndex((s) => s.key === current.key) + 1) || 1}`
-        : `لعبة ${activityOrdinal} من ${Math.max(activityCount, 1)}`;
+        ? `${ui("شرح", "Explanation")} ${(playSteps.filter((s) => s.kind === "page").findIndex((s) => s.key === current.key) + 1) || 1}`
+        : `${ui("لعبة", "Activity")} ${activityOrdinal} ${ui("من", "of")} ${Math.max(activityCount, 1)}`;
   const studentLessonTitle = String(lesson?.title || "…")
     .replace(/\s+[—–-]\s+(اختيار|تمييز|ترتيب|مطابقة|إكمال).*$/u, "")
     .trim();
@@ -581,17 +584,17 @@ function LessonPlayerPage() {
       const pageTitle = String((current.page as { title?: string } | undefined)?.title || "").trim();
       if (pageTitle) return pageTitle;
       const raw = String(current.title || "");
-      if (/قصة/u.test(raw)) return "الشرح";
-      return raw || "الشرح";
+      if (/قصة/u.test(raw)) return ui("الشرح", "Explanation");
+      return raw || ui("الشرح", "Explanation");
     }
-    return String(current.title || "النشاط");
+    return String(current.title || ui("النشاط", "Activity"));
   })();
 
   const publishPos = queueIds.indexOf(lessonId);
   const publishRemaining = Math.max(queueIds.length - (publishPos >= 0 ? publishPos : 0), 0);
 
   return (
-    <div className={`kid-player ${fullscreen ? "kid-fs" : ""} ${sequential ? "kid-fit" : ""}`} dir="rtl" ref={shellRef}>
+    <div className={`kid-player ${fullscreen ? "kid-fs" : ""} ${sequential ? "kid-fit" : ""}`} dir={rtl ? "rtl" : "ltr"} ref={shellRef}>
       <div className={`kid-player-shell kid-sequential ${sequential ? "kid-sequential-only" : "kid-story-pinned"}`}>
         {publishCtx.active ? (
           <div className="publish-review-bar">
@@ -641,19 +644,19 @@ function LessonPlayerPage() {
             <h1>{studentLessonTitle || "…"}</h1>
             <p>
               {String(lesson.category || "")} · {String(lesson.age_band || "")}
-              {saving ? " · جاري الحفظ…" : ""}
+              {saving ? ` · ${ui("جاري الحفظ…", "Saving…")}` : ""}
             </p>
           </div>
           <div className="kid-toolbar">
             {!sequential ? (
-              <button type="button" className="kid-icon-btn" onClick={jumpToStory} title="العودة للقصة">
+              <button type="button" className="kid-icon-btn" onClick={jumpToStory} title={ui("العودة للقصة", "Back to the story")}>
                 <BookOpen size={18} />
               </button>
             ) : null}
-            <button type="button" className="kid-icon-btn" onClick={() => setMuted((m) => !m)} title="الصوت">
+            <button type="button" className="kid-icon-btn" onClick={() => setMuted((m) => !m)} title={ui("الصوت", "Sound")}>
               {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
             </button>
-            <button type="button" className="kid-icon-btn" onClick={() => void toggleFullscreen()} title="ملء الشاشة">
+            <button type="button" className="kid-icon-btn" onClick={() => void toggleFullscreen()} title={ui("ملء الشاشة", "Full screen")}>
               {fullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
             </button>
             <Button
@@ -661,13 +664,13 @@ function LessonPlayerPage() {
               size="sm"
               onClick={() =>
                 void persist({}).then(() => {
-                  toast.success("تم حفظ التقدّم");
+                  toast.success(ui("تم حفظ التقدّم", "Progress saved"));
                   window.location.href = exitHref;
                 })
               }
             >
               <X size={16} className="ms-1" />
-              خروج
+              {ui("خروج", "Exit")}
             </Button>
           </div>
         </div>
@@ -783,7 +786,7 @@ function LessonPlayerPage() {
                           }}
                         />
                       ) : null}
-                      <h2 className="kid-page-heading">{current.title || String(page.title || "صفحة")}</h2>
+                      <h2 className="kid-page-heading">{current.title || String(page.title || ui("صفحة", "Page"))}</h2>
                       <WordHighlightNarration
                         text={String(page.text || "")}
                         audioUrl={String(page.audio || page.audio_url || "") || undefined}
@@ -814,7 +817,7 @@ function LessonPlayerPage() {
                     return (
                       <div className="kid-game">
                         <header className="kid-game-head">
-                          <h2 style={{ margin: 0 }}>{String(act.title || "نشاط تفاعلي")}</h2>
+                          <h2 style={{ margin: 0 }}>{String(act.title || ui("نشاط تفاعلي", "Interactive activity"))}</h2>
                         </header>
                         <div className="kid-h5p-wrap" dir="rtl">
                           <div ref={h5pRef} className="min-h-[280px]" />
@@ -836,25 +839,25 @@ function LessonPlayerPage() {
                 {current.required !== false && !completed[current.key] ? (
                   <p className="kid-gate-hint">
                     {sequential
-                      ? "أكمل النشاط لتفعيل زر التالي"
-                      : "أكمل اللعبة لتفعيل زر التالي — يمكنك الرجوع للقصة أعلاه في أي وقت"}
+                      ? ui("أكمل النشاط لتفعيل زر التالي", "Finish the activity to unlock Next")
+                      : ui("أكمل اللعبة لتفعيل زر التالي — يمكنك الرجوع للقصة أعلاه في أي وقت", "Finish the activity to unlock Next — you can go back to the story above at any time")}
                   </p>
                 ) : null}
                 {!sequential ? (
                   <button type="button" className="kid-back-to-story" onClick={jumpToStory}>
                     <BookOpen size={16} />
-                    راجع القصة
+                    {ui("راجع القصة", "Review the story")}
                   </button>
                 ) : null}
               </section>
             ) : null}
 
           {current?.kind === "results" ? (
-            <section className="kid-results">
+            <section className="kid-results" dir={rtl ? "rtl" : "ltr"}>
               <div className="kid-results-hero">
                 <Star className="kid-results-star" />
-                <h2>أحسنت! أنهيت الألعاب</h2>
-                <p>يمكنك إعادة قراءة القصة أعلاه في أي وقت</p>
+                <h2>{ui("أحسنت! أنهيت الألعاب", "Well done! You finished the activities")}</h2>
+                <p>{ui("يمكنك إعادة قراءة القصة أعلاه في أي وقت", "You can re-read the story above at any time")}</p>
               </div>
               {totalMax > 0 ? (
                 <div className="kid-result-score">
@@ -868,13 +871,13 @@ function LessonPlayerPage() {
                     <li key={s.key} className={completed[s.key] ? "done" : ""}>
                       <span>{s.title || s.kind}</span>
                       <span>
-                        {completed[s.key] ? "مكتمل" : "—"}
+                        {completed[s.key] ? ui("مكتمل", "Done") : "—"}
                         {scores[s.key] ? ` · ${scores[s.key].score}/${scores[s.key].maxScore}` : ""}
                       </span>
                     </li>
                   ))}
               </ul>
-              <p className="kid-encourage">واصل التعلّم — أنت نجم اليوم! ⭐</p>
+              <p className="kid-encourage">{ui("واصل التعلّم — أنت نجم اليوم! ⭐", "Keep learning — you are a star today! ⭐")}</p>
               {ssSessionId ? (
                 <div className="kid-results-actions">
                   {ssResult?.next_lesson_id ? (
@@ -882,32 +885,32 @@ function LessonPlayerPage() {
                       className="kid-nav-btn primary"
                       href={`/study/lesson/${ssResult.next_lesson_id}?from=self_study&ss_session=${ssSessionId}`}
                     >
-                      الدرس التالي ←
+                      {ui("الدرس التالي ←", "Next lesson →")}
                     </a>
                   ) : ssResult?.session_complete ? (
                     <a className="kid-nav-btn primary" href="/dashboard/arabic">
-                      أنهيت جلسة اليوم ✓ العودة إلى خطتي
+                      {ui("أنهيت جلسة اليوم ✓ العودة إلى خطتي", "Today's session done ✓ Back to my plan")}
                     </a>
                   ) : null}
                 </div>
               ) : null}
               <div className="kid-results-actions">
                 <button type="button" className="kid-nav-btn" onClick={jumpToStory}>
-                  اقرأ القصة من جديد
+                  {ui("اقرأ القصة من جديد", "Read the story again")}
                 </button>
                 <button type="button" className="kid-nav-btn primary" onClick={restartPlay}>
-                  أعد الألعاب
+                  {ui("أعد الألعاب", "Replay the activities")}
                 </button>
               </div>
             </section>
           ) : null}
 
           {!current && !playSteps.length ? (
-            <section className="kid-page">
-              <p>لا توجد ألعاب مرتبطة بعد — استمتع بقراءة القصة أعلاه.</p>
+            <section className="kid-page" dir={rtl ? "rtl" : "ltr"}>
+              <p>{ui("لا توجد ألعاب مرتبطة بعد — استمتع بقراءة القصة أعلاه.", "No activities yet — enjoy reading the story above.")}</p>
               {ssSessionId && !ssResult ? (
                 <button type="button" className="kid-nav-btn primary" onClick={() => void markSelfStudyDone()}>
-                  أنهيت الدرس ✓
+                  {ui("أنهيت الدرس ✓", "I finished the lesson ✓")}
                 </button>
               ) : null}
               {ssSessionId ? (
@@ -917,11 +920,11 @@ function LessonPlayerPage() {
                       className="kid-nav-btn primary"
                       href={`/study/lesson/${ssResult.next_lesson_id}?from=self_study&ss_session=${ssSessionId}`}
                     >
-                      الدرس التالي ←
+                      {ui("الدرس التالي ←", "Next lesson →")}
                     </a>
                   ) : ssResult?.session_complete ? (
                     <a className="kid-nav-btn primary" href="/dashboard/arabic">
-                      أنهيت جلسة اليوم ✓ العودة إلى خطتي
+                      {ui("أنهيت جلسة اليوم ✓ العودة إلى خطتي", "Today's session done ✓ Back to my plan")}
                     </a>
                   ) : null}
                 </div>
@@ -933,8 +936,8 @@ function LessonPlayerPage() {
           {playSteps.length ? (
             <div className="kid-nav">
               <button type="button" className="kid-nav-btn" disabled={playIndex <= 0} onClick={() => void go(-1)}>
-                <ChevronRight size={20} />
-                السابق
+                {rtl ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
+                {ui("السابق", "Previous")}
               </button>
               <button
                 type="button"
@@ -942,8 +945,8 @@ function LessonPlayerPage() {
                 disabled={playIndex >= playSteps.length - 1 || !canAdvance()}
                 onClick={() => void go(1)}
               >
-                التالي
-                <ChevronLeft size={20} />
+                {ui("التالي", "Next")}
+                {rtl ? <ChevronLeft size={20} /> : <ChevronRight size={20} />}
               </button>
             </div>
           ) : null}

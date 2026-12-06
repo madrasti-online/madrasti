@@ -7,10 +7,12 @@ import { KpiGrid, type KpiItem } from "@/components/dash/KpiCard";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { getDashboardUser } from "@/lib/dashboard-session";
+import { useLang } from "@/lib/i18n";
 
 type Kpi = { label: string; value: string };
 
 export function RoleOverview({ title, subtitle }: { title: string; subtitle?: string }) {
+  const { t } = useLang();
   const [kpis, setKpis] = useState<Kpi[]>([]);
   const [orgName, setOrgName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -59,21 +61,21 @@ export function RoleOverview({ title, subtitle }: { title: string; subtitle?: st
     () =>
       kpis.map((k) => ({
         key: k.label,
-        label: k.label,
+        label: t(k.label),
         value: k.value,
-        hint: "Live from your account",
+        hint: t("Live from your account"),
       })),
-    [kpis],
+    [kpis, t],
   );
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">{title}</h1>
+          <h1 className="text-3xl font-bold">{t(title)}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {orgName ? `${orgName} · ` : ""}
-            {subtitle || "Live data from your Madrasti account."}
+            {t(subtitle || "Live data from your Madrasti account.")}
           </p>
         </div>
         <Button
@@ -86,13 +88,13 @@ export function RoleOverview({ title, subtitle }: { title: string; subtitle?: st
             })
           }
         >
-          <RefreshCw className="h-4 w-4" /> Refresh
+          <RefreshCw className="h-4 w-4" /> {t("Refresh")}
         </Button>
       </div>
 
       {error && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-          <p className="font-semibold">Metrics unavailable</p>
+          <p className="font-semibold">{t("Metrics unavailable")}</p>
           <p className="mt-1">{error}</p>
           <p className="mt-2">
             Use{" "}
@@ -111,7 +113,7 @@ export function RoleOverview({ title, subtitle }: { title: string; subtitle?: st
         loading={loading && !error}
         empty={
           !error ? (
-            <p className="text-sm text-muted-foreground">No metrics yet — add data from the other pages.</p>
+            <p className="text-sm text-muted-foreground">{t("No metrics yet — add data from the other pages.")}</p>
           ) : null
         }
       />

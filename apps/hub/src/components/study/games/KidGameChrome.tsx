@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Volume2, VolumeX, Star } from "lucide-react";
 
+import { ui } from "@/lib/i18n";
 type SoundApi = {
   muted: boolean;
   toggleMute: () => void;
@@ -98,9 +99,9 @@ export function KidSoundProvider({ children }: { children: ReactNode }) {
 export function MuteButton() {
   const { muted, toggleMute } = useKidSound();
   return (
-    <button type="button" className="kid-mute" onClick={toggleMute} aria-label={muted ? "تشغيل الصوت" : "كتم الصوت"}>
+    <button type="button" className="kid-mute" onClick={toggleMute} aria-label={muted ? ui("تشغيل الصوت", "Turn sound on") : ui("كتم الصوت", "Mute")}>
       {muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
-      <span>{muted ? "صامت" : "صوت"}</span>
+      <span>{muted ? ui("صامت", "Muted") : ui("صوت", "Sound")}</span>
     </button>
   );
 }
@@ -118,8 +119,8 @@ export function StarsBurst({ show }: { show: boolean }) {
 
 export function FeedbackBanner({
   kind,
-  correctText = "أحسنت! إجابة رائعة ⭐",
-  wrongText = "حاول مرة أخرى، أنت قادر!",
+  correctText = ui("أحسنت! إجابة رائعة ⭐", "Well done! Great answer ⭐"),
+  wrongText = ui("حاول مرة أخرى، أنت قادر!", "Try again — you can do it!"),
 }: {
   kind: "correct" | "wrong" | null;
   correctText?: string;

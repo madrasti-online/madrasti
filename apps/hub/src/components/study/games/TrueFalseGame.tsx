@@ -5,6 +5,7 @@ import { mediaUrl } from "@/lib/api";
 import { FeedbackBanner, KidGameCard, useAutoClearFeedback, useKidSound } from "./KidGameChrome";
 import { saveGameAttempt } from "./game-utils";
 
+import { ui } from "@/lib/i18n";
 type Q = {
   question: string;
   correct: boolean;
@@ -66,7 +67,7 @@ export function TrueFalseGame({
             source: "kid-true-false",
             result: { total: questions.length },
           });
-          toast.success(`تم حفظ النتيجة ${nextScore}/${questions.length}`);
+          toast.success(`${ui("تم حفظ النتيجة", "Score saved")} ${nextScore}/${questions.length}`);
         } catch (e) {
           toast.error(e instanceof Error ? e.message : String(e));
         }
@@ -80,38 +81,38 @@ export function TrueFalseGame({
   const playInstruction = () => {
     const url = mediaUrl(instructionAudioUrl || "") || instructionAudioUrl;
     if (!url) {
-      toast.message("لا يوجد صوت تعليمات بعد");
+      toast.message(ui("لا يوجد صوت تعليمات بعد", "No instruction audio yet"));
       return;
     }
-    void new Audio(url).play().catch(() => toast.error("تعذّر تشغيل التعليمات"));
+    void new Audio(url).play().catch(() => toast.error(ui("تعذّر تشغيل التعليمات", "Could not play the instructions")));
   };
 
   return (
-    <KidGameCard title={title || "صح أم خطأ"} eyebrow="لعبة تفاعلية" icon={<Sparkles />}>
+    <KidGameCard title={title || ui("صح أم خطأ", "True or false")} eyebrow={ui("لعبة تفاعلية", "Interactive game")} icon={<Sparkles />}>
       {instructionText || instructionAudioUrl ? (
         <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
           {instructionText ? <p className="m-0 flex-1">{instructionText}</p> : null}
           {instructionAudioUrl ? (
             <button type="button" className="kid-btn" onClick={playInstruction}>
-              <Volume2 size={16} /> استمع للتعليمات
+              <Volume2 size={16} /> {ui("استمع للتعليمات", "Listen to the instructions")}
             </button>
           ) : null}
         </div>
       ) : null}
       <div className="kid-progress">
         <span>
-          سؤال {Math.min(index + 1, questions.length)} / {questions.length}
+          {ui("سؤال", "Question")} {Math.min(index + 1, questions.length)} / {questions.length}
         </span>
-        <span>النقاط {score}</span>
+        <span>{ui("النقاط", "Points")} {score}</span>
       </div>
       {!done ? (
         <>
           <div className="kid-prompt-card" dir="rtl">
-            <span className="kid-prompt-label">السؤال {index + 1}</span>
+            <span className="kid-prompt-label">{ui("السؤال", "Question")} {index + 1}</span>
             <span className="kid-prompt-text">{q.question}</span>
           </div>
           <div className="kid-select-hint is-pick-word" role="status">
-            اضغط صح أو خطأ
+            {ui("اضغط صح أو خطأ", "Tap True or False")}
           </div>
           <div className="kid-tf-row">
             <button
@@ -123,7 +124,7 @@ export function TrueFalseGame({
               <span className="kid-tf-icon">
                 <Check size={42} strokeWidth={3} />
               </span>
-              صح
+              {ui("صح", "True")}
             </button>
             <button
               type="button"
@@ -134,13 +135,13 @@ export function TrueFalseGame({
               <span className="kid-tf-icon">
                 <X size={42} strokeWidth={3} />
               </span>
-              خطأ
+              {ui("خطأ", "False")}
             </button>
           </div>
           <FeedbackBanner
             kind={feedback}
-            correctText={q.feedback?.correct || "أحسنت! ⭐"}
-            wrongText={q.feedback?.incorrect || "لا بأس، جرّب السؤال التالي!"}
+            correctText={q.feedback?.correct || ui("أحسنت! ⭐", "Well done! ⭐")}
+            wrongText={q.feedback?.incorrect || ui("لا بأس، جرّب السؤال التالي!", "No problem — try the next question!")}
           />
         </>
       ) : (
@@ -148,7 +149,7 @@ export function TrueFalseGame({
           <div className="kid-result-score">
             {score}/{questions.length}
           </div>
-          <p>انتهت اللعبة — أحسنت على المحاولة!</p>
+          <p>{ui("انتهت اللعبة — أحسنت على المحاولة!", "Game over — well done for trying!")}</p>
         </div>
       )}
     </KidGameCard>

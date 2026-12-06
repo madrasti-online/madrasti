@@ -5,6 +5,7 @@ import { mediaUrl } from "@/lib/api";
 import { FeedbackBanner, KidGameCard, useAutoClearFeedback, useKidSound } from "./KidGameChrome";
 import { saveGameAttempt, shuffle } from "./game-utils";
 
+import { ui } from "@/lib/i18n";
 type Card = {
   id: string;
   pairId: string;
@@ -62,7 +63,7 @@ export function MemoryGame({
               maxScore: deck.length / 2,
               source: "kid-memory",
             });
-            toast.success("تم حفظ نتيجة الذاكرة");
+            toast.success(ui("تم حفظ نتيجة الذاكرة", "Memory result saved"));
           } catch (e) {
             toast.error(e instanceof Error ? e.message : String(e));
           }
@@ -77,7 +78,7 @@ export function MemoryGame({
   };
 
   return (
-    <KidGameCard title={title || "لعبة الذاكرة"} eyebrow="اقلب البطاقات" icon={<Brain />}>
+    <KidGameCard title={title || ui("لعبة الذاكرة", "Memory game")} eyebrow={ui("اقلب البطاقات", "Flip the cards")} icon={<Brain />}>
       <div className="kid-memory-grid">
         {deck.map((c) => {
           const open = flipped.includes(c.id) || matched.includes(c.id);
@@ -101,7 +102,7 @@ export function MemoryGame({
         })}
       </div>
       <FeedbackBanner kind={feedback} />
-      {done ? <div className="kid-result">ممتاز! وجدت كل الأزواج ⭐</div> : null}
+      {done ? <div className="kid-result">{ui("ممتاز! وجدت كل الأزواج ⭐", "Excellent! You found every pair ⭐")}</div> : null}
     </KidGameCard>
   );
 }

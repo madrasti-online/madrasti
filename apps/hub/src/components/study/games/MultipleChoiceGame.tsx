@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { FeedbackBanner, KidGameCard, useAutoClearFeedback, useKidSound } from "./KidGameChrome";
 import { saveGameAttempt } from "./game-utils";
 
+import { ui } from "@/lib/i18n";
 type Choice = { id: string; label: string; correct: boolean };
 type Question = { id: string; question: string; choices: Choice[] };
 
@@ -59,7 +60,7 @@ export function MultipleChoiceGame({
             maxScore: questions.length,
             source: "kid-multiple-choice",
           });
-          toast.success(`تم حفظ النتيجة ${nextScore}/${questions.length}`);
+          toast.success(`${ui("تم حفظ النتيجة", "Score saved")} ${nextScore}/${questions.length}`);
         } catch (e) {
           toast.error(e instanceof Error ? e.message : String(e));
         }
@@ -71,21 +72,21 @@ export function MultipleChoiceGame({
   };
 
   return (
-    <KidGameCard title={title || "اختر الإجابة"} eyebrow="اختيار من متعدد" icon={<CircleHelp />}>
+    <KidGameCard title={title || ui("اختر الإجابة", "Choose the answer")} eyebrow={ui("اختيار من متعدد", "Multiple choice")} icon={<CircleHelp />}>
       <div className="kid-progress">
         <span>
           {index + 1} / {questions.length}
         </span>
-        <span>{score} نقطة</span>
+        <span>{score} {ui("نقطة", "points")}</span>
       </div>
       {!done ? (
         <>
           <div className="kid-prompt-card" dir="rtl">
-            <span className="kid-prompt-label">السؤال {index + 1}</span>
+            <span className="kid-prompt-label">{ui("السؤال", "Question")} {index + 1}</span>
             <span className="kid-prompt-text">{q.question}</span>
           </div>
           <div className="kid-select-hint is-pick-word" role="status">
-            اضغط على الإجابة الصحيحة من القائمة
+            {ui("اضغط على الإجابة الصحيحة من القائمة", "Tap the correct answer from the list")}
           </div>
           <div className="kid-choice-grid">
             {q.choices.map((c, i) => (
@@ -112,7 +113,7 @@ export function MultipleChoiceGame({
           <div className="kid-result-score">
             {score}/{questions.length}
           </div>
-          <p>انتهى الاختبار اللطيف!</p>
+          <p>{ui("انتهى الاختبار اللطيف!", "The quiz is finished!")}</p>
         </div>
       )}
     </KidGameCard>
