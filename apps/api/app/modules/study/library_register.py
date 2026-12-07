@@ -4,7 +4,9 @@ test drafts.
 A library lesson is one with ``external_id`` MAD-AR-dddd, ``library_meta_json`` and a
 sequential player content block, exactly as ``curriculum_batch_import`` writes them. Codes
 MAD-AR-0001..0800 belong to the curriculum pack catalog (a later batch import of the same
-code would refresh that lesson), so codes handed out here start at MAD-AR-0801.
+code would refresh that lesson), so codes handed out here start at MAD-AR-0801. A draft or review lesson can be moved onto a FREE
+catalog code only with change_code=true and only when that code has a curriculum plan entry
+(exercise-catalog.json); level, category and age then come from that plan entry.
 """
 
 from __future__ import annotations
@@ -22,7 +24,7 @@ from app.db.session import get_db
 from app.models import User
 from app.models.study import StudyActivity, StudyLesson, StudyLessonVersion
 from app.modules.study.access import require_study_admin
-from app.modules.study.curriculum_batch_import import CATEGORY_LABELS, LEVEL_TO_AGE
+from app.modules.study.curriculum_batch_import import CATEGORY_LABELS, LEVEL_TO_AGE, resolve_pack_root
 from app.modules.study.lesson_flow import build_default_flow, ensure_flow, parse_content
 
 CATALOG_MAX = 800
@@ -103,20 +105,77 @@ async def _next_code(db: AsyncSession) -> str:
     return f"MAD-AR-{max([CATALOG_MAX, *nums]) + 1:04d}"
 
 
-async def _check_new_code(db: AsyncSession, lesson: StudyLesson, external_id: str) -> str:
+_PLAN_CACHE: dict[str, dict[str, Any]] | None = None
+
+
+def _plan_entries() -> dict[str, dict[str, Any]]:
+    """Curriculum catalog plan (exercise-catalog.json): MAD-AR-dddd -> plan entry."""
+    global _PLAN_CACHE
+    if _PLAN_CACHE is None:
+        path = resolve_pack_root() / "exercise-catalog.json"
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise HTTPException(500, f"Curriculum catalog plan could not be read: {exc}") from exc
+        _PLAN_CACHE = {
+            str(a["id"]): a for a in data.get("activities", []) if isinstance(a, dict) and a.get("id")
+        }
+    return _PLAN_CACHE
+
+
+def _is_catalog_code(code: str | None) -> bool:
+    m = _CODE_RE.match(code or "")
+    return bool(m) and 1 <= int(m.group(1)) <= CATALOG_MAX  # type: ignore[union-attr]
+
+
+def _plan_entry(code: str) -> dict[str, Any]:
+    entry = _plan_entries().get(code)
+    if not entry:
+        raise HTTPException(400, f"{code} has no entry in the curriculum catalog plan")
+    return entry
+
+
+async def _check_new_code(
+    db: AsyncSession, lesson: StudyLesson, external_id: str, change_code: bool = False
+) -> str:
     m = _CODE_RE.match(external_id)
     if not m:
         raise HTTPException(400, "external_id must look like MAD-AR-0801")
     if int(m.group(1)) <= CATALOG_MAX:
-        raise HTTPException(
-            400, f"MAD-AR-0001..{CATALOG_MAX:04d} are reserved for the curriculum catalog; leave external_id empty"
-        )
+        if not change_code:
+            raise HTTPException(
+                400,
+                f"MAD-AR-0001..{CATALOG_MAX:04d} are reserved for the curriculum catalog; "
+                "send change_code=true to give a draft lesson a free catalog code from the plan, "
+                "or leave external_id empty",
+            )
+        if lesson.status not in ("draft", "review"):
+            raise HTTPException(400, "A catalog code can only be assigned while the lesson is draft or review")
+        _plan_entry(external_id)  # must exist in the plan
     taken = (
         await db.execute(select(StudyLesson.id).where(StudyLesson.external_id == external_id))
     ).scalar_one_or_none()
     if taken and taken != lesson.id:
         raise HTTPException(409, f"{external_id} is already used by lesson {taken}")
     return external_id
+
+
+def _apply_plan_to_body(body: "LibraryRegisterIn", code: str) -> dict[str, Any]:
+    """A lesson on a catalog code takes level, category and age from the plan entry. Values the
+    caller sends that disagree with the plan are refused instead of silently overridden."""
+    plan = _plan_entry(code)
+    for field in ("level_id", "category_id"):
+        given = getattr(body, field)
+        if given and given != plan.get(field):
+            raise HTTPException(400, f"{code} is planned as {field}={plan.get(field)}; got {given}")
+        setattr(body, field, plan.get(field))
+    for field in ("age_min", "age_max"):
+        given = getattr(body, field)
+        if given is not None and given != plan.get(field):
+            raise HTTPException(400, f"{code} is planned as {field}={plan.get(field)}; got {given}")
+        if plan.get(field) is not None:
+            setattr(body, field, int(plan[field]))
+    return plan
 
 
 def _swap_prefix(value: Any, old: str, new: str) -> Any:
@@ -348,16 +407,21 @@ def register_library_register_routes(router: APIRouter) -> None:
                     raise HTTPException(
                         400, f"lesson already has code {code}; send change_code=true to replace it (draft only)"
                     )
-                if int(_CODE_RE.match(code).group(1)) <= CATALOG_MAX:  # type: ignore[union-attr]
+                if _is_catalog_code(code):
                     raise HTTPException(400, "Curriculum catalog codes cannot be changed")
                 if lesson.status not in ("draft", "review"):
                     raise HTTPException(400, "The code can only be changed while the lesson is draft or review")
                 old_code = code
-                code = await _check_new_code(db, lesson, body.external_id)
+                code = await _check_new_code(db, lesson, body.external_id, body.change_code)
         elif body.external_id:
-            code = await _check_new_code(db, lesson, body.external_id)
+            code = await _check_new_code(db, lesson, body.external_id, body.change_code)
         else:
             code = await _next_code(db)
+
+        # A catalog code (only reachable with change_code=true) takes level/category/age from the plan.
+        plan_entry: dict[str, Any] | None = None
+        if body.change_code and body.external_id == code and code != lesson.external_id and _is_catalog_code(code):
+            plan_entry = _apply_plan_to_body(body, code)
 
         try:
             meta = json.loads(lesson.library_meta_json or "{}")
@@ -379,6 +443,13 @@ def register_library_register_routes(router: APIRouter) -> None:
         meta["publication_allowed"] = False
         meta["content_pipeline"] = {**(meta.get("content_pipeline") or {}), "source": "studio_mcp"}
         _apply_meta(meta, body)
+        if plan_entry is not None:
+            meta["age_min"] = plan_entry.get("age_min")
+            if plan_entry.get("age_max") is None:
+                meta.pop("age_max", None)  # open-ended band such as 15+
+            else:
+                meta["age_max"] = plan_entry["age_max"]
+            meta["catalog_plan_code"] = code
         level_id = meta.get("level_id")
         category_id = meta.get("category_id")
         if level_id not in LEVEL_IDS or category_id not in CATEGORY_LABELS:

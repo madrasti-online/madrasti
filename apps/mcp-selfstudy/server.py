@@ -1517,9 +1517,13 @@ async def register_lesson_in_library(
     send them again to change the level or category later.
     Repairs: rebuild_flow=true rebuilds the slide order from the pages and the activities'
     sequence (page slides, one slide per activity, results, no cover). change_code=true with
-    external_id replaces the lesson's current MAD-AR code (draft or review only, never a
-    MAD-0001..0800 catalog code, refused if a recording job already has work); question ids and
-    recording job ids are renamed to the new code. Approved or published lessons are refused."""
+    external_id replaces the lesson's current MAD-AR code (draft or review only, refused if a
+    recording job already has work); question ids and recording job ids are renamed to the new
+    code. A lesson that already sits on a MAD-AR-0001..0800 catalog code keeps it. With
+    change_code=true external_id may also be a FREE catalog code (0001..0800) that has an entry
+    in the curriculum plan (exercise-catalog.json): level, category and age are then taken from
+    that plan entry (a conflicting level_id/category_id is refused). Approved or published
+    lessons are refused."""
     body = _lib_body(level_id, category_id, external_id, difficulty, estimated_minutes, library)
     if rebuild_flow:
         body["rebuild_flow"] = True
