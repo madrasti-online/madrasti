@@ -5,6 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import {
   ChevronLeft,
   ChevronRight,
+  Languages,
   Maximize2,
   Minimize2,
   Volume2,
@@ -169,6 +170,8 @@ function LessonPlayerPage() {
   >({});
   const [fullscreen, setFullscreen] = useState(false);
   const [muted, setMuted] = useState(false);
+  /** English caption (translate button): hidden until the learner taps it */
+  const [showEnglish, setShowEnglish] = useState(false);
   const [saving, setSaving] = useState(false);
   /** Bumps when user taps «اقرأ القصة من جديد» so narration remounts + autoplays */
   const [readAgainNonce, setReadAgainNonce] = useState(0);
@@ -744,6 +747,44 @@ function LessonPlayerPage() {
     return String(current.title || ui("النشاط", "Activity"));
   })();
 
+  /* English caption for the translate button.
+     Page:     text_en (or translation.en), explanation_en, definitions[].text_en.
+               page.show_translation: "on_request" (button, default) | "always" | "never".
+     Question: prompt_en, options_en[], explanation_en (after the question is answered). */
+  const englishCaption = (() => {
+    if (!current) return null;
+    const asText = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+    if (current.kind === "page") {
+      const page = (current.page || pages.find((p) => p.id === current.page_id) || {}) as Record<string, unknown>;
+      const mode = page.show_translation;
+      if (mode === "never" || mode === false) return null;
+      const main = asText(page.text_en) || asText((page.translation as { en?: unknown } | undefined)?.en);
+      const extra = asText(page.explanation_en);
+      const defs = Array.isArray(page.definitions)
+        ? (page.definitions as Record<string, unknown>[]).map((d) => asText(d?.text_en)).filter(Boolean)
+        : [];
+      const lines = [main, extra && extra !== main ? extra : "", ...defs].filter(Boolean);
+      return lines.length ? { lines, always: mode === "always" } : null;
+    }
+    if (current.kind === "activity" && current.activity) {
+      const payload = (current.activity.payload || {}) as Record<string, unknown>;
+      const qs = Array.isArray(payload.questions) ? (payload.questions as Record<string, unknown>[]) : [];
+      const answered = Boolean(completed[current.key]);
+      const lines: string[] = [];
+      for (const q of qs) {
+        const prompt = asText(q?.prompt_en);
+        if (prompt) lines.push(prompt);
+        const opts = Array.isArray(q?.options_en) ? (q.options_en as unknown[]).map(asText).filter(Boolean) : [];
+        if (opts.length) lines.push(opts.join(" · "));
+        const why = asText(q?.explanation_en);
+        if (answered && why) lines.push(why);
+      }
+      return lines.length ? { lines, always: false } : null;
+    }
+    return null;
+  })();
+  const englishOpen = Boolean(englishCaption && (showEnglish || englishCaption.always));
+
   const publishPos = queueIds.indexOf(lessonId);
   const publishRemaining = Math.max(queueIds.length - (publishPos >= 0 ? publishPos : 0), 0);
 
@@ -878,6 +919,17 @@ function LessonPlayerPage() {
             {!sequential ? (
               <button type="button" className="kid-icon-btn" onClick={jumpToStory} title={ui("العودة للقصة", "Back to the story")}>
                 <BookOpen size={18} />
+              </button>
+            ) : null}
+            {englishCaption ? (
+              <button
+                type="button"
+                className={`kid-icon-btn${englishOpen ? " kid-icon-btn--on" : ""}`}
+                onClick={() => setShowEnglish((v) => !v)}
+                title={ui("الترجمة الإنجليزية", "English translation")}
+                aria-pressed={englishOpen}
+              >
+                <Languages size={18} />
               </button>
             ) : null}
             <button type="button" className="kid-icon-btn" onClick={() => setMuted((m) => !m)} title={ui("الصوت", "Sound")}>
@@ -1106,6 +1158,14 @@ function LessonPlayerPage() {
                 ) : null}
               </section>
             ) : null}
+
+          {englishOpen && englishCaption ? (
+            <div className="kid-en-caption" dir="ltr" lang="en">
+              {englishCaption.lines.map((line, i) => (
+                <p key={i}>{line}</p>
+              ))}
+            </div>
+          ) : null}
 
           {current?.kind === "results" ? (
             <section className="kid-results" dir={rtl ? "rtl" : "ltr"}>

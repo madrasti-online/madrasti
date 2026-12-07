@@ -1106,6 +1106,28 @@
   cursor: pointer;
   color: var(--kid-ink);
 }
+.kid-icon-btn--on {
+  background: rgba(31, 157, 106, 0.12);
+  border-color: #1f9d6a;
+}
+.kid-en-caption {
+  margin: 0 0 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(31, 157, 106, 0.25);
+  background: #f6fbf8;
+  color: var(--kid-ink);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  text-align: left;
+  white-space: pre-line;
+}
+.kid-en-caption p {
+  margin: 0;
+}
+.kid-en-caption p + p {
+  margin-top: 6px;
+}
 .kid-step-meter {
   height: 10px;
   background: rgba(31, 157, 106, 0.12);

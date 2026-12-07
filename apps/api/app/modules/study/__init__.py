@@ -65,12 +65,14 @@ from app.modules.study.asset_library import persist_asset_bytes, register_asset_
 from app.modules.study.audio_routes import register_audio_routes
 from app.modules.study.recorder_routes import register_recorder_routes
 from app.modules.study.recording_scripts_admin import register_recording_scripts_admin
+from app.modules.study.library_register import register_library_register_routes
 from app.modules.study.characters import register_character_routes
 from app.modules.study.lesson_flow import (
     absolute_media_url,
     absolutize_payload_media,
     ensure_flow,
     lesson_counts,
+    media_basename,
     normalize_page_media,
     parse_content,
     resolve_flow_steps,
@@ -560,6 +562,11 @@ def register(router: APIRouter) -> None:
             status="draft",
             current_version=1,
             cover_url=body.cover_url,
+            description=body.description,
+            proficiency=body.proficiency,
+            difficulty=body.difficulty,
+            estimated_minutes=body.estimated_minutes,
+            tags_json=json.dumps(body.tags, ensure_ascii=False) if body.tags else None,
             created_by_user_id=user.id,
         )
         db.add(lesson)
@@ -776,20 +783,34 @@ def register(router: APIRouter) -> None:
         content = parse_content(ver.content_json)
         if body.pages is not None:
             content["pages"] = body.pages
-            # Keep content.images aligned with page-level media
-            synced_images: list[dict[str, Any]] = []
+            # Keep content.images aligned with page-level media; keep each image's own metadata
+            # (id, role, source, studio_brief_ar, alt_ar...) and images not tied to a page.
+            old_images = [im for im in (content.get("images") or []) if isinstance(im, dict)]
+            by_url = {media_basename(str(im.get("url") or "")): im for im in old_images if im.get("url")}
+            by_page = {str(im.get("page_id")): im for im in old_images if im.get("page_id")}
+            page_ids = {str(p.get("id")) for p in body.pages if isinstance(p, dict)}
+            synced_images: list[dict[str, Any]] = [
+                im for im in old_images if not im.get("page_id") and str(im.get("role") or "") == "cover"
+            ]
             for p in body.pages:
                 if not isinstance(p, dict):
                     continue
                 url = p.get("image_url") or p.get("image")
                 if url:
+                    prev = by_url.get(media_basename(str(url))) or by_page.get(str(p.get("id"))) or {}
                     synced_images.append(
                         {
+                            **prev,
                             "url": url,
                             "page_id": p.get("id"),
-                            "alt": p.get("image_alt") or "",
+                            "alt": p.get("image_alt") or prev.get("alt") or "",
                         }
                     )
+            for im in old_images:
+                if im.get("page_id") and str(im.get("page_id")) not in page_ids:
+                    continue
+                if not im.get("page_id") and str(im.get("role") or "") != "cover" and im not in synced_images:
+                    synced_images.append(im)
             content["images"] = synced_images
         content["flow"] = body.flow
         ver.content_json = json.dumps(content, ensure_ascii=False)
@@ -3240,6 +3261,7 @@ def register(router: APIRouter) -> None:
     register_audio_routes(router)
     register_recorder_routes(router)
     register_recording_scripts_admin(router)
+    register_library_register_routes(router)
     register_character_routes(router)
     register_school_routes(router)
 

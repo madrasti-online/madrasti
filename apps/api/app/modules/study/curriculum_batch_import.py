@@ -511,11 +511,13 @@ def strip_student_payload(payload: dict[str, Any]) -> dict[str, Any]:
             q.pop("answer_index", None)
             q.pop("correct_option_ids", None)
             q.pop("explanation", None)
+            q.pop("explanation_en", None)
     for it in out.get("items") or []:
         if isinstance(it, dict):
             it.pop("answer", None)
             it.pop("answers", None)
             it.pop("explanation", None)
+            it.pop("explanation_en", None)
     out.pop("role", None)
     out.pop("case", None)
     out.pop("mark", None)
