@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+﻿import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
@@ -31,9 +31,15 @@ type LearnerMe = {
   } | null;
 };
 
+/**
+ * The design zip has no kids themes (students get Playful / Clean styles instead), so the kids
+ * look is switched off. Flip this to bring the old kids themes back.
+ */
+export const KIDS_THEME_ENABLED = false;
+
 export function KidsThemeProvider({ children }: { children: React.ReactNode }) {
   const { user, role } = useAuth();
-  const enabled = role === "student";
+  const enabled = KIDS_THEME_ENABLED && role === "student";
   const [band, setBand] = useState<KidsAgeBand>("7-9");
   const [starCount, setStarCount] = useState(0);
   const [tick, setTick] = useState(0);

@@ -1,0 +1,12 @@
+﻿<!doctype html><html data-role="parent"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="madrasti.css"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet"></head><body><div class="app-shell" id="app">
+  <div class="status"><span id="clock">09:41</span><span>5G · 92%</span></div>
+  <header class="header">
+    <div class="brand"><img src="/madrasti-logo.png" alt="Madrasti"><div class="brand-text"><strong>Madrasti</strong></div></div>
+    <button class="role-pill" onclick="openDrawer('profile')" aria-label="My profile"><span class="role-dot" id="roleInitial">P</span><span id="roleLabel">Parent</span></button>
+    <button class="icon-btn" onclick="openDrawer('notifications')" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
+  </header>
+  <main class="main" id="main"></main>
+  <nav class="bottom-nav" id="bottomNav"></nav>
+  <div class="drawer-backdrop" id="backdrop" onclick="closeDrawer()"></div>
+  <section class="drawer" id="drawer"><div class="handle"></div><div class="drawer-head"><div><h2 id="drawerTitle">Menu</h2><div class="muted" id="drawerSub"></div></div><button class="icon-btn" onclick="closeDrawer()" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="drawer-body" id="drawerBody"></div></section>
+  <div class="toast" id="toast"></div></div><script src="madrasti.js"></script></body></html>

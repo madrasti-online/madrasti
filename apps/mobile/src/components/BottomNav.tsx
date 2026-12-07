@@ -1,16 +1,4 @@
-import {
-  BookOpen,
-  Calendar,
-  CheckSquare,
-  CreditCard,
-  FileText,
-  Home,
-  MessageCircle,
-  Store,
-  UserRound,
-  Users,
-} from "lucide-react-native";
-import React from "react";
+﻿import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -18,8 +6,9 @@ import type { TeacherKind } from "../api/auth";
 import { useI18n } from "../i18n";
 import { useTabletLayout } from "../layout/useTabletLayout";
 import { type AppRole } from "../theme/colors";
-import { useKidsTheme } from "../theme/KidsThemeContext";
+import { studyNav } from "../theme/designTokens";
 import { useTheme } from "../theme/ThemeContext";
+import { Icon, type IconName } from "./icons/Icon";
 
 export type TabId =
   | "home"
@@ -37,81 +26,70 @@ export type TabId =
   | "availability"
   | "market"
   | "more";
+type NavItem = { id: TabId; labelKey: string; icon: IconName };
 
-type NavItem = { id: TabId; labelKey: string; Icon: typeof Home };
-
+/** Same tabs, labels and icons as the design (madrasti.js `nav`). */
 const NAV: Record<AppRole, NavItem[]> = {
   parent: [
-    { id: "home", labelKey: "nav.home", Icon: Home },
-    { id: "children", labelKey: "nav.children", Icon: Users },
-    { id: "messages", labelKey: "nav.messages", Icon: MessageCircle },
-    { id: "payments", labelKey: "nav.payments", Icon: CreditCard },
-    { id: "more", labelKey: "nav.account", Icon: UserRound },
+    { id: "home", labelKey: "nav.home", icon: "home" },
+    { id: "children", labelKey: "nav.children", icon: "people" },
+    { id: "messages", labelKey: "nav.messages", icon: "msg" },
+    { id: "payments", labelKey: "nav.payments", icon: "money" },
+    { id: "more", labelKey: "nav.account", icon: "user" },
   ],
   teacher: [
-    { id: "home", labelKey: "nav.home", Icon: Home },
-    { id: "classes", labelKey: "nav.classes", Icon: BookOpen },
-    { id: "attendance", labelKey: "nav.attendance", Icon: CheckSquare },
-    { id: "homework", labelKey: "nav.homework", Icon: FileText },
-    { id: "more", labelKey: "nav.more", Icon: UserRound },
+    { id: "home", labelKey: "nav.home", icon: "home" },
+    { id: "classes", labelKey: "nav.classes", icon: "book" },
+    { id: "attendance", labelKey: "nav.attendance", icon: "check" },
+    { id: "homework", labelKey: "nav.homework", icon: "file" },
+    { id: "more", labelKey: "nav.more", icon: "user" },
   ],
   student: [
-    { id: "home", labelKey: "nav.home", Icon: Home },
-    { id: "classes", labelKey: "nav.classes", Icon: BookOpen },
-    { id: "homework", labelKey: "nav.homework", Icon: FileText },
-    { id: "more", labelKey: "nav.more", Icon: UserRound },
+    { id: "home", labelKey: "nav.home", icon: "home" },
+    { id: "classes", labelKey: "nav.classes", icon: "book" },
+    { id: "homework", labelKey: "nav.homework", icon: "file" },
+    { id: "progress", labelKey: "nav.progress", icon: "chart" },
+    { id: "more", labelKey: "nav.more", icon: "user" },
   ],
 };
 
 /** Private tutor: Home, Classes, Calendar, Market, More. */
 const PRIVATE_TEACHER_NAV: NavItem[] = [
-  { id: "home", labelKey: "nav.home", Icon: Home },
-  { id: "classes", labelKey: "nav.classes", Icon: BookOpen },
-  { id: "availability", labelKey: "nav.calendar", Icon: Calendar },
-  { id: "market", labelKey: "nav.market", Icon: Store },
-  { id: "more", labelKey: "nav.more", Icon: UserRound },
+  { id: "home", labelKey: "nav.home", icon: "home" },
+  { id: "classes", labelKey: "nav.classes", icon: "book" },
+  { id: "availability", labelKey: "nav.calendar", icon: "cal" },
+  { id: "market", labelKey: "nav.market", icon: "money" },
+  { id: "more", labelKey: "nav.more", icon: "user" },
 ];
 
+/**
+ * Floating dark pill nav — design `.bottom-nav` / `.nav-btn`:
+ * left/right 12, bottom 14, height 70, radius 26, padding 7, buttons radius 19,
+ * 10px/600 labels at 55% white, active = solid yellow (--m-select) with --m-on-select ink.
+ * `study` is the Self Study context (teal nav, white labels).
+ */
 export function BottomNav({
   role,
   teacherKind,
   active,
   onChange,
+  study = false,
 }: {
   role: AppRole;
   teacherKind?: TeacherKind | null;
   active: TabId;
   onChange: (id: TabId) => void;
+  study?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const { t } = useI18n();
-  const { colors } = useTheme();
-  const kids = useKidsTheme();
+  const { colors, resolved } = useTheme();
   const { isTablet, width } = useTabletLayout();
   const items = role === "teacher" && teacherKind === "private" ? PRIVATE_TEACHER_NAV : NAV[role];
   const primaryIds = new Set(items.map((i) => i.id));
   const highlight = primaryIds.has(active) ? active : "more";
-  const kidsNav = kids.enabled && role === "student";
-  const navBg = kidsNav
-    ? kids.band === "13-16"
-      ? kids.theme.hero0
-      : "rgba(255,255,255,0.95)"
-    : colors.solid;
-  const onColor = kidsNav
-    ? kids.band === "13-16"
-      ? "#FFFFFF"
-      : kids.theme.hero0
-    : colors.onSelect;
-  const offColor = kidsNav
-    ? kids.band === "13-16"
-      ? "rgba(255,255,255,0.55)"
-      : colors.muted
-    : "rgba(255,255,255,0.55)";
-  const onBg = kidsNav
-    ? kids.band === "13-16"
-      ? "rgba(255,255,255,0.15)"
-      : kids.theme.navOn
-    : colors.select;
+  const navBg = study ? studyNav[resolved] : colors.solid;
+  const offColor = study ? colors.onBrand : "rgba(255,255,255,0.55)";
   const navSide = isTablet ? Math.max(40, (width - Math.min(width - 80, 720)) / 2) : 12;
 
   return (
@@ -121,28 +99,26 @@ export function BottomNav({
         {
           bottom: Math.max(insets.bottom, 14),
           backgroundColor: navBg,
-          borderWidth: kidsNav && kids.band !== "13-16" ? 1 : 0,
-          borderColor: kids.theme.cardBorder,
           left: navSide,
           right: navSide,
           height: isTablet ? 76 : 70,
+          shadowColor: colors.solid,
         },
       ]}
     >
-      {items.map(({ id, labelKey, Icon }) => {
+      {items.map(({ id, labelKey, icon }) => {
         const on = highlight === id;
+        const fg = on ? colors.onSelect : offColor;
         return (
           <Pressable
             key={id}
             onPress={() => onChange(id)}
-            style={[styles.btn, on && { backgroundColor: onBg }]}
+            style={[styles.btn, on && { backgroundColor: colors.select }]}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
           >
-            <Icon size={20} color={on ? onColor : offColor} strokeWidth={1.9} />
-            <Text style={[styles.label, { color: offColor }, on && { color: onColor, fontWeight: "700" }]}>
-              {t(labelKey)}
-            </Text>
+            <Icon name={icon} size={20} color={fg} strokeWidth={1.9} />
+            <Text style={[styles.label, { color: fg }]}>{t(labelKey)}</Text>
           </Pressable>
         );
       })}
@@ -153,17 +129,15 @@ export function BottomNav({
 const styles = StyleSheet.create({
   wrap: {
     position: "absolute",
-    left: 12,
-    right: 12,
     height: 70,
     borderRadius: 26,
     flexDirection: "row",
     padding: 7,
-    shadowColor: "#0A1A20",
-    shadowOpacity: 0.4,
+    // 0 20px 40px -12px solid/55%
+    shadowOpacity: 0.55,
     shadowRadius: 20,
-    shadowOffset: { width: 0, height: 12 },
-    elevation: 10,
+    shadowOffset: { width: 0, height: 14 },
+    elevation: 12,
   },
   btn: {
     flex: 1,
@@ -172,5 +146,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 4,
   },
-  label: { fontSize: 10, fontWeight: "600", color: "rgba(255,255,255,0.55)" },
+  label: { fontSize: 10, fontWeight: "600" },
 });

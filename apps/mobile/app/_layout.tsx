@@ -1,4 +1,4 @@
-import {
+﻿import {
   BricolageGrotesque_700Bold,
   useFonts as useDisplayFonts,
 } from "@expo-google-fonts/bricolage-grotesque";
@@ -6,8 +6,15 @@ import {
   PlusJakartaSans_400Regular,
   PlusJakartaSans_600SemiBold,
   PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
   useFonts as useBodyFonts,
 } from "@expo-google-fonts/plus-jakarta-sans";
+import {
+  IBMPlexSansArabic_400Regular,
+  IBMPlexSansArabic_600SemiBold,
+  IBMPlexSansArabic_700Bold,
+  useFonts as useArabicFonts,
+} from "@expo-google-fonts/ibm-plex-sans-arabic";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -22,10 +29,13 @@ import { AppErrorBoundary } from "../src/components/AppErrorBoundary";
 import { BootSplash, splashColors } from "../src/components/BootSplash";
 import { I18nProvider } from "../src/i18n";
 import { getOnboardingDoneCached, loadOnboardingDone, subscribeBootAfterOnboarding } from "../src/onboarding/storage";
+import { installGlobalFonts } from "../src/theme/fonts";
 import { KidsThemeProvider } from "../src/theme/KidsThemeContext";
 import { ThemeProvider, useTheme } from "../src/theme/ThemeContext";
 
 /** LiveKit registerGlobals runs lazily in LiveClassRoomNative — never at app boot (native crash risk). */
+
+installGlobalFonts();
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   /* already hidden / unavailable in some environments */
@@ -39,9 +49,15 @@ function RootNavigator() {
     PlusJakartaSans_400Regular,
     PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
+  });
+  const [arabicLoaded] = useArabicFonts({
+    IBMPlexSansArabic_400Regular,
+    IBMPlexSansArabic_600SemiBold,
+    IBMPlexSansArabic_700Bold,
   });
   const [onboardingReady, setOnboardingReady] = useState(false);
-  const fontsReady = displayLoaded && bodyLoaded;
+  const fontsReady = displayLoaded && bodyLoaded && arabicLoaded;
   const appReady = ready && fontsReady && onboardingReady;
 
   const [nativeHidden, setNativeHidden] = useState(false);

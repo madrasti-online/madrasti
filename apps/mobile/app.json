@@ -13,7 +13,7 @@
       "en": "./locales/en.json"
     },
     "splash": {
-      "image": "./assets/splash/logo-lockup-boot.png",
+      "image": "./assets/splash/logo-green-boot.png",
       "resizeMode": "contain",
       "backgroundColor": "#FFFFFF"
     },
@@ -66,19 +66,19 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#FFFFFF",
-          "image": "./assets/splash/logo-lockup-boot.png",
-          "imageWidth": 220,
+          "image": "./assets/splash/logo-green-boot.png",
+          "imageWidth": 274,
           "resizeMode": "contain",
           "ios": {
             "backgroundColor": "#FFFFFF",
-            "image": "./assets/splash/logo-lockup-boot.png",
+            "image": "./assets/splash/logo-green-boot.png",
             "resizeMode": "contain",
-            "imageWidth": 220
+            "imageWidth": 274
           },
           "android": {
             "backgroundColor": "#FFFFFF",
-            "image": "./assets/splash/logo-lockup-boot.png",
-            "imageWidth": 220,
+            "image": "./assets/splash/logo-green-boot.png",
+            "imageWidth": 274,
             "resizeMode": "contain"
           }
         }
