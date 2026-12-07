@@ -354,6 +354,31 @@ def _resolve_lesson(snap: dict, lesson_id: int | str) -> dict:
     return rec
 
 
+async def _lesson_any(snap: dict, lesson_id: int | str) -> tuple[dict, dict]:
+    """Like _resolve_lesson, but also finds lessons that are not (yet) in the library, so work
+    saved with create_lesson / set_lesson_pages can always be read back. Returns (record, raw row)."""
+    try:
+        rec = _resolve_lesson(snap, lesson_id)
+        return rec, snap["raw"][rec["id"]]
+    except SelfStudyError:
+        pass
+    if isinstance(lesson_id, str) and lesson_id.upper().startswith("MAD-AR-"):
+        found = await rows(f"SELECT {LESSON_COLS} FROM study_lessons l WHERE l.external_id = %s", (lesson_id.upper(),))
+    else:
+        try:
+            found = await rows(f"SELECT {LESSON_COLS} FROM study_lessons l WHERE l.id = %s", (int(lesson_id),))
+        except (TypeError, ValueError):
+            found = []
+    if not found:
+        raise SelfStudyError(f"lesson {lesson_id} not found")
+    raw = found[0]
+    lid = int(raw["id"])
+    n = await rows("SELECT COUNT(*) AS n FROM study_activities WHERE lesson_id = %s", (lid,))
+    rec = _lesson_record(raw, {lid: int(n[0]["n"]) if n else 0}, {})
+    rec["in_library"] = str(raw.get("external_id") or "").startswith("MAD-AR-")
+    return rec, raw
+
+
 # ----------------------------------------------------------------- text search helpers
 
 _MARKS = re.compile("[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]")
@@ -633,25 +658,48 @@ async def list_lessons(
     status: str | None = None,
     limit: int = DEFAULT_LIMIT,
     offset: int = 0,
+    outside_library: bool = False,
 ) -> dict:
     """List Self Study lessons. level_id: L1-L6 or a band id. skill_id: a taxonomy skill (letters)
-    or an objective id (OBJ-...). status: draft|review|approved|published|archived."""
+    or an objective id (OBJ-...). status: draft|review|approved|published|archived.
+    outside_library=true lists the studio lessons that have no MAD-AR code yet (for example
+    drafts saved before library registration); fix them with register_lesson_in_library."""
     _check_level(level_id)
     _check_status(status)
+    if outside_library:
+        found = await rows(
+            f"SELECT {LESSON_COLS} FROM study_lessons l "
+            "WHERE (l.external_id IS NULL OR l.external_id NOT LIKE 'MAD-AR-%%') ORDER BY l.id",
+            (),
+        )
+        counts = await rows(
+            "SELECT a.lesson_id, COUNT(*) AS n FROM study_activities a GROUP BY a.lesson_id", ()
+        )
+        n_by = {int(c["lesson_id"]): int(c["n"]) for c in counts}
+        recs = []
+        for r in found:
+            rec = _lesson_record(r, n_by, {})
+            rec["in_library"] = False
+            recs.append(rec)
+        return _page([r for r in recs if not status or r["status"] == status], limit, offset)
     snap = await _snapshot()
     _check_skill(skill_id, snap)
     items = [r for r in snap["records"] if _lesson_matches(r, level_id=level_id, skill_id=skill_id, status=status)]
     return _page(items, limit, offset)
 
 
-async def _activity_records(snap: dict, lesson_ids: list[int], *, with_payload: bool, activity_id: int | None = None) -> list[dict]:
+async def _activity_records(
+    snap: dict, lesson_ids: list[int], *, with_payload: bool, activity_id: int | None = None,
+    extra: dict[int, dict] | None = None,
+) -> list[dict]:
+    """Activities of the given lessons. extra holds lesson records that are not in the snapshot."""
     if not lesson_ids:
         return []
     marks = ",".join(["%s"] * len(lesson_ids))
     cols = "a.id, a.lesson_id, a.lesson_version, a.activity_type, a.title, a.description, a.sequence, a.max_score, a.standalone_available, a.depends_on_lesson, a.estimated_minutes, a.created_at"
     if with_payload:
         cols += ", a.payload_json"
-    sql = f"SELECT {cols} FROM study_activities a JOIN study_lessons l ON l.id = a.lesson_id WHERE {SCOPE_SQL} AND a.lesson_id IN ({marks})"
+    sql = f"SELECT {cols} FROM study_activities a WHERE a.lesson_id IN ({marks})"
     params: tuple = tuple(lesson_ids)
     if activity_id is not None:
         sql += " AND a.id = %s"
@@ -659,7 +707,7 @@ async def _activity_records(snap: dict, lesson_ids: list[int], *, with_payload: 
     sql += " ORDER BY a.lesson_id, a.sequence, a.id"
     out = []
     for a in await rows(sql, params):
-        lesson = snap["by_id"].get(int(a["lesson_id"]))
+        lesson = snap["by_id"].get(int(a["lesson_id"])) or (extra or {}).get(int(a["lesson_id"]))
         if not lesson:
             continue
         rec = {
@@ -697,15 +745,17 @@ async def _activity_records(snap: dict, lesson_ids: list[int], *, with_payload: 
 @mcp.tool()
 async def get_lesson(lesson_id: int | str) -> dict:
     """Full lesson: metadata, learning objectives, pages/flow of the current version, skill-map
-    entries and all activities with their payloads. lesson_id is the numeric id or MAD-AR-xxxx."""
+    entries and all activities with their payloads. lesson_id is the numeric id or MAD-AR-xxxx.
+    Works for every lesson, including drafts that are not in the library yet (in_library=false):
+    use it to check work right after create_lesson, set_lesson_pages or add_lesson_activity."""
     snap = await _snapshot()
-    rec = _resolve_lesson(snap, lesson_id)
-    raw = snap["raw"][rec["id"]]
+    rec, raw = await _lesson_any(snap, lesson_id)
+    rec.setdefault("in_library", True)
     meta = _loads(raw.get("library_meta_json"), {})
     ver = await rows(
         "SELECT v.version, v.status, v.content_json, v.objectives, v.change_note, v.created_at "
-        "FROM study_lesson_versions v JOIN study_lessons l ON l.id = v.lesson_id "
-        f"WHERE {SCOPE_SQL} AND v.lesson_id = %s AND v.version = %s",
+        "FROM study_lesson_versions v "
+        "WHERE v.lesson_id = %s AND v.version = %s",
         (rec["id"], raw["current_version"]),
     )
     content = _loads(ver[0]["content_json"], {}) if ver else {}
@@ -726,7 +776,7 @@ async def get_lesson(lesson_id: int | str) -> dict:
                 else None
             ),
             "content": content,
-            "activities": await _activity_records(snap, [rec["id"]], with_payload=True),
+            "activities": await _activity_records(snap, [rec["id"]], with_payload=True, extra={rec["id"]: rec}),
         }
     )
 
@@ -748,14 +798,19 @@ async def list_activities(
     _check_status(production_status, "production_status")
     snap = await _snapshot()
     _check_skill(skill_id, snap)
-    only = _resolve_lesson(snap, lesson_id)["id"] if lesson_id is not None else None
+    extra: dict[int, dict] = {}
+    if lesson_id is not None:
+        rec, _raw = await _lesson_any(snap, lesson_id)  # also lessons outside the library
+        extra[rec["id"]] = rec
+        pool = [rec]
+    else:
+        pool = snap["records"]
     ids = [
         r["id"]
-        for r in snap["records"]
-        if (only is None or r["id"] == only)
-        and _lesson_matches(r, level_id=level_id, skill_id=skill_id, status=production_status, category_id=category_id)
+        for r in pool
+        if _lesson_matches(r, level_id=level_id, skill_id=skill_id, status=production_status, category_id=category_id)
     ]
-    items = await _activity_records(snap, ids, with_payload=False)
+    items = await _activity_records(snap, ids, with_payload=False, extra=extra)
     return _page(items, limit, offset)
 
 
@@ -763,15 +818,15 @@ async def list_activities(
 async def get_activity(activity_id: int) -> dict:
     """One activity with its full payload (questions, options, answers, audio references)."""
     snap = await _snapshot()
-    found = await rows(
-        f"SELECT a.lesson_id FROM study_activities a JOIN study_lessons l ON l.id = a.lesson_id WHERE {SCOPE_SQL} AND a.id = %s",
-        (int(activity_id),),
-    )
+    found = await rows("SELECT a.lesson_id FROM study_activities a WHERE a.id = %s", (int(activity_id),))
     if not found:
-        raise SelfStudyError(f"activity {activity_id} not found in the Self Study library")
-    recs = await _activity_records(snap, [int(found[0]["lesson_id"])], with_payload=True, activity_id=int(activity_id))
+        raise SelfStudyError(f"activity {activity_id} not found")
+    rec, _raw = await _lesson_any(snap, int(found[0]["lesson_id"]))
+    recs = await _activity_records(
+        snap, [rec["id"]], with_payload=True, activity_id=int(activity_id), extra={rec["id"]: rec}
+    )
     if not recs:
-        raise SelfStudyError(f"activity {activity_id} not found in the Self Study library")
+        raise SelfStudyError(f"activity {activity_id} not found")
     return recs[0]
 
 
@@ -1450,14 +1505,26 @@ async def register_lesson_in_library(
     external_id: str | None = None,
     difficulty: str | None = None,
     estimated_minutes: int | None = None,
+    rebuild_flow: bool = False,
+    change_code: bool = False,
 ) -> dict:
-    """Put an existing draft lesson into the Self Study library: MAD-AR code (next free from
-    MAD-AR-0801 unless external_id is given), level, band, library meta (same keys as
-    create_lesson library), sequential player (explanation and each question on their own
-    slides) and MAD-AR question ids for provisional ones such as L339-Q01. Safe to run again:
-    it keeps the code and slide order, adds new activities to the flow and renumbers new
-    provisional question ids. level_id and category_id are needed only the first time."""
+    """Put an existing draft lesson into the Self Study library, or repair one already in it:
+    MAD-AR code (next free from MAD-AR-0801 unless external_id is given), level, band, library
+    meta (same keys as create_lesson library), sequential player (explanation and each question
+    on their own slides) and MAD-AR question ids for provisional ones such as L339-Q01.
+    Safe to run again: it keeps the code and slide order, adds new activities to the flow and
+    renumbers new provisional question ids. level_id and category_id are needed the first time;
+    send them again to change the level or category later.
+    Repairs: rebuild_flow=true rebuilds the slide order from the pages and the activities'
+    sequence (page slides, one slide per activity, results, no cover). change_code=true with
+    external_id replaces the lesson's current MAD-AR code (draft or review only, never a
+    MAD-0001..0800 catalog code, refused if a recording job already has work); question ids and
+    recording job ids are renamed to the new code. Approved or published lessons are refused."""
     body = _lib_body(level_id, category_id, external_id, difficulty, estimated_minutes, library)
+    if rebuild_flow:
+        body["rebuild_flow"] = True
+    if change_code:
+        body["change_code"] = True
     return await studio("POST", f"/lessons/{int(lesson_id)}/library-register", body=body)
 
 
@@ -1490,7 +1557,8 @@ async def add_recording_jobs(lesson_id: int, jobs: list[dict[str, Any]]) -> dict
 
 @mcp.tool()
 async def delete_draft_lesson(lesson_id: int, confirm: bool = False) -> dict:
-    """Delete a test draft lesson with its activities and versions. Only draft or archived
+    """Delete a test draft lesson with its activities and versions (or archive it instead with
+    set_lesson_status status=archived; nothing here publishes or approves). Only draft or archived
     lessons that were never published, approved or sent to schools, and that no learner,
     homework or school curriculum uses. Curriculum catalog lessons (MAD-AR-0001..0800) are
     never deleted. Without confirm=true it only shows what would go."""

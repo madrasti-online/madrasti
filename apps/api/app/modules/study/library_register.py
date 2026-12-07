@@ -65,6 +65,9 @@ class LibraryRegisterIn(BaseModel):
     age_max: int | None = None
     audio_required: bool = False
     learner_profile: str | None = None
+    # Repair options for lessons that are already registered.
+    rebuild_flow: bool = False  # rebuild the slide order from pages and activities (no cover)
+    change_code: bool = False  # allow external_id to replace the lesson's current MAD-AR code (draft only)
 
 
 class LibraryMetaPatch(BaseModel):
@@ -98,6 +101,66 @@ async def _next_code(db: AsyncSession) -> str:
     ).scalars().all()
     nums = [int(m.group(1)) for e in rows if e and (m := _CODE_RE.match(e))]
     return f"MAD-AR-{max([CATALOG_MAX, *nums]) + 1:04d}"
+
+
+async def _check_new_code(db: AsyncSession, lesson: StudyLesson, external_id: str) -> str:
+    m = _CODE_RE.match(external_id)
+    if not m:
+        raise HTTPException(400, "external_id must look like MAD-AR-0801")
+    if int(m.group(1)) <= CATALOG_MAX:
+        raise HTTPException(
+            400, f"MAD-AR-0001..{CATALOG_MAX:04d} are reserved for the curriculum catalog; leave external_id empty"
+        )
+    taken = (
+        await db.execute(select(StudyLesson.id).where(StudyLesson.external_id == external_id))
+    ).scalar_one_or_none()
+    if taken and taken != lesson.id:
+        raise HTTPException(409, f"{external_id} is already used by lesson {taken}")
+    return external_id
+
+
+def _swap_prefix(value: Any, old: str, new: str) -> Any:
+    if isinstance(value, str) and (value == old or value.startswith(old + "-")):
+        return new + value[len(old):]
+    return value
+
+
+def _recode_meta(meta: dict[str, Any], old: str, new: str) -> None:
+    """Move recording job ids (<code>-AUnn) to the new code. Refused once any job was recorded,
+    because the recorded clips are linked by job id."""
+    jobs = meta.get("recording_jobs") if isinstance(meta.get("recording_jobs"), list) else []
+    for job in jobs:
+        if not isinstance(job, dict):
+            continue
+        recorded = any(job.get(k) for k in ("audio_url", "clip_id", "audio_clip_id", "recorded_audio_url")) or (
+            str(job.get("recording_status") or "queued_for_human") != "queued_for_human"
+        )
+        if recorded:
+            raise HTTPException(400, f"Recording job {job.get('id')} already has work on it; the code cannot be changed")
+    for job in jobs:
+        if isinstance(job, dict):
+            job["id"] = _swap_prefix(job.get("id"), old, new)
+    meta["external_id"] = new
+
+
+def _recode_activities(acts: list[StudyActivity], old: str, new: str) -> None:
+    """Question ids <old>-Qnn become <new>-Qnn."""
+    for act in acts:
+        try:
+            payload = json.loads(act.payload_json or "{}")
+        except json.JSONDecodeError:
+            continue
+        touched = False
+        if isinstance(payload, dict) and isinstance(payload.get("questions"), list):
+            for q in payload["questions"]:
+                if isinstance(q, dict):
+                    nid = _swap_prefix(q.get("id"), old, new)
+                    if nid != q.get("id"):
+                        q["id"] = nid
+                        touched = True
+        if touched:
+            act.payload_json = json.dumps(payload, ensure_ascii=False)
+        act.description = _swap_prefix(act.description, old, new)
 
 
 async def _current_version(db: AsyncSession, lesson: StudyLesson) -> StudyLessonVersion:
@@ -177,12 +240,15 @@ def _renumber_questions(acts: list[StudyActivity], code: str) -> int:
     return changed
 
 
-def _flow_keep_order(content: dict[str, Any], acts: list[StudyActivity]) -> list[dict[str, Any]]:
+def _flow_keep_order(
+    content: dict[str, Any], acts: list[StudyActivity], rebuild: bool = False
+) -> list[dict[str, Any]]:
     """Library flow: page steps, one step per activity, results. No cover step.
-    An existing order is kept; stale steps are dropped and missing pages/activities added."""
+    An existing order is kept; stale steps are dropped and missing pages/activities added.
+    With rebuild=True the order is rebuilt from the pages and the activities' sequence."""
     pages = content.get("pages") if isinstance(content.get("pages"), list) else []
     existing = content.get("flow")
-    if not (isinstance(existing, list) and existing):
+    if rebuild or not (isinstance(existing, list) and existing):
         return build_default_flow(pages=pages, activities=acts, has_cover=False)
     flow = [s for s in ensure_flow(content, activities=acts, cover_url=None) if s.get("kind") != "cover"]
     present = {str(s.get("page_id")) for s in flow if s.get("kind") == "page"}
@@ -226,7 +292,9 @@ def _check_level_category(level_id: str | None, category_id: str | None) -> None
         raise HTTPException(400, f"category_id must be one of {sorted(CATEGORY_LABELS)}")
 
 
-def _sync_version_content(ver: StudyLessonVersion, meta: dict[str, Any], acts: list[StudyActivity]) -> dict:
+def _sync_version_content(
+    ver: StudyLessonVersion, meta: dict[str, Any], acts: list[StudyActivity], rebuild_flow: bool = False
+) -> dict:
     content = parse_content(ver.content_json)
     content.pop("schemaVersion", None)
     content.setdefault("images", [])
@@ -235,7 +303,7 @@ def _sync_version_content(ver: StudyLessonVersion, meta: dict[str, Any], acts: l
     content["player_mode"] = "sequential"
     content["library_meta"] = meta
     content.setdefault("curriculum_pack", "madrasti-studio")
-    content["flow"] = _flow_keep_order(content, acts)
+    content["flow"] = _flow_keep_order(content, acts, rebuild_flow)
     ver.content_json = json.dumps(content, ensure_ascii=False)
     return content
 
@@ -272,24 +340,22 @@ def register_library_register_routes(router: APIRouter) -> None:
             raise HTTPException(400, "Approved or published lessons cannot be re-registered")
         _check_level_category(body.level_id, body.category_id)
 
+        old_code: str | None = None
         if lesson.external_id and _CODE_RE.match(lesson.external_id):
             code = lesson.external_id
             if body.external_id and body.external_id != code:
-                raise HTTPException(400, f"lesson already has code {code}")
+                if not body.change_code:
+                    raise HTTPException(
+                        400, f"lesson already has code {code}; send change_code=true to replace it (draft only)"
+                    )
+                if int(_CODE_RE.match(code).group(1)) <= CATALOG_MAX:  # type: ignore[union-attr]
+                    raise HTTPException(400, "Curriculum catalog codes cannot be changed")
+                if lesson.status not in ("draft", "review"):
+                    raise HTTPException(400, "The code can only be changed while the lesson is draft or review")
+                old_code = code
+                code = await _check_new_code(db, lesson, body.external_id)
         elif body.external_id:
-            m = _CODE_RE.match(body.external_id)
-            if not m:
-                raise HTTPException(400, "external_id must look like MAD-AR-0801")
-            if int(m.group(1)) <= CATALOG_MAX:
-                raise HTTPException(
-                    400, f"MAD-AR-0001..{CATALOG_MAX:04d} are reserved for the curriculum catalog; leave external_id empty"
-                )
-            taken = (
-                await db.execute(select(StudyLesson.id).where(StudyLesson.external_id == body.external_id))
-            ).scalar_one_or_none()
-            if taken and taken != lesson.id:
-                raise HTTPException(409, f"{body.external_id} is already used by lesson {taken}")
-            code = body.external_id
+            code = await _check_new_code(db, lesson, body.external_id)
         else:
             code = await _next_code(db)
 
@@ -299,6 +365,8 @@ def register_library_register_routes(router: APIRouter) -> None:
             meta = {}
         if not isinstance(meta, dict):
             meta = {}
+        if old_code:
+            _recode_meta(meta, old_code, code)
         meta.setdefault("revision", 1)
         meta.setdefault("batch", 0)
         meta.setdefault("recording_jobs", [])
@@ -340,8 +408,10 @@ def register_library_register_routes(router: APIRouter) -> None:
 
         ver = await _current_version(db, lesson)
         acts = await _lesson_activities(db, lesson)
+        if old_code:
+            _recode_activities(acts, old_code, code)
         renumbered = _renumber_questions(acts, code)
-        content = _sync_version_content(ver, meta, acts)
+        content = _sync_version_content(ver, meta, acts, body.rebuild_flow)
         if body.objectives_ar and not (ver.objectives or "").strip():
             ver.objectives = "\n".join(body.objectives_ar)
         out = _summary(lesson, meta, content, renumbered)
