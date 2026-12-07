@@ -10,6 +10,7 @@ import { AuthContext, type AuthState } from "../src/auth/AuthContext";
 import { PreviewFrame } from "../src/dev/PreviewFrame";
 import { pages as parent } from "../src/dev/preview/parent";
 import { pages as self } from "../src/dev/preview/self";
+import { pages as shared } from "../src/dev/preview/shared";
 import { pages as student } from "../src/dev/preview/student";
 import { pages as teacher } from "../src/dev/preview/teacher";
 import { pages as tutor } from "../src/dev/preview/tutor";
@@ -18,8 +19,8 @@ import type { PreviewPage } from "../src/dev/preview/types";
 import { useI18n } from "../src/i18n";
 import { useTheme } from "../src/theme/ThemeContext";
 
-const REG: Record<string, Record<string, PreviewPage>> = { parent, teacher, tutor, student, self, tutorstudent };
-const APP_ROLE = { parent: "parent", teacher: "teacher", tutor: "teacher", student: "student", self: "student", tutorstudent: "student" } as const;
+const REG: Record<string, Record<string, PreviewPage>> = { parent, teacher, tutor, student, self, tutorstudent, shared };
+const APP_ROLE = { parent: "parent", teacher: "teacher", tutor: "teacher", student: "student", self: "student", tutorstudent: "student", shared: "parent" } as const;
 
 export default function DesignPreview() {
   const q = useLocalSearchParams<{ role?: string; page?: string; theme?: string; rtl?: string }>();
@@ -64,13 +65,19 @@ export default function DesignPreview() {
       </View>
     );
   void I18nManager;
+  const pageKey = q.page || "home";
+  const focus =
+    role === "self" &&
+    /^(lesson|quran-player|practice-run|m-placement)/.test(pageKey);
   return (
     <AuthContext.Provider value={auth}>
       <PreviewFrame
         role={APP_ROLE[role]}
         privateTutor={role === "tutor"}
         tab={page.tab}
-        study={role === "self" || role === "tutorstudent"}
+        study={role === "self"}
+        tutorStudent={role === "tutorstudent"}
+        focus={focus}
       >
         {page.render()}
       </PreviewFrame>

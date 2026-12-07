@@ -34,7 +34,7 @@ import {
   type ProgressRow,
 } from "../../src/api/learning";
 import { userMessageFromError } from "../../src/api/client";
-import { opsApi, type ParentBooking, type ParentMeeting, type TutorProfit } from "../../src/api/ops";
+import { opsApi, type ParentBooking, type ParentMeeting, type TutorOffering, type TutorProfit } from "../../src/api/ops";
 import { useAuth } from "../../src/auth/AuthContext";
 import { AppHeader } from "../../src/components/AppHeader";
 import { BottomNav, type TabId } from "../../src/components/BottomNav";
@@ -78,6 +78,7 @@ import { colors as palette } from "../../src/theme/colors";
 import { useKidsTheme } from "../../src/theme/KidsThemeContext";
 import { useSurfaceBg } from "../../src/theme/useSurfaceBg";
 import { useTheme } from "../../src/theme/ThemeContext";
+import { RoleTabs } from "../../src/screens/wired/RoleTabs";
 
 function initials(name: string) {
   return name
@@ -114,6 +115,7 @@ function AppHomeSession() {
   const [tutorClassCount, setTutorClassCount] = useState(0);
   const [tutorStudentCount, setTutorStudentCount] = useState(0);
   const [tutorSubjectCount, setTutorSubjectCount] = useState(0);
+  const [tutorOfferings, setTutorOfferings] = useState<TutorOffering[]>([]);
 
   const [children, setChildren] = useState<Child[]>([]);
   const [childId, setChildId] = useState<number | null>(null);
@@ -183,6 +185,7 @@ function AppHomeSession() {
           ...offerings.map((o) => (o.level || "").trim()).filter(Boolean),
         ];
         setTutorSubjectCount(new Set(subjectParts).size || offerings.length);
+        setTutorOfferings(offerings);
         setTutorProfit(profit);
         setMessages(msgs);
       } else if (role === "teacher") {
@@ -237,6 +240,7 @@ function AppHomeSession() {
     setTutorClassCount(0);
     setTutorStudentCount(0);
     setTutorSubjectCount(0);
+    setTutorOfferings([]);
     void load();
   }, [user?.id, role, isPrivateTutor]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -302,256 +306,49 @@ function AppHomeSession() {
         <Screen>
           {error ? <Text style={styles.err}>{error}</Text> : null}
 
-          {tab === "home" && (role === "parent" || role === "student") ? (
-            <View style={{ marginBottom: 18 }}>
-              <LiveClassroomPanel mode="student" refreshKey={liveRefreshKey} embedded />
-            </View>
-          ) : null}
-
-          {tab === "home" && role === "parent" && (
-            <View>
-              <Text style={[styles.welcomeLine, { color: colors.muted }]}>Welcome</Text>
-              <Title>{user?.full_name?.split(" ")[0] || t("role.parent")}</Title>
-
-              {!children.length ? (
-                <Card style={{ marginTop: 14 }}>
-                  <Text style={styles.cardTitle}>{t("auth.connect_school")}</Text>
-                  <Text style={styles.childSub}>{t("auth.connect_school_hint")}</Text>
-                  <Button label={t("auth.scan_qr")} onPress={() => router.push(CONNECT_SCHOOL)} />
-                </Card>
-              ) : null}
-
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 14 }} contentContainerStyle={{ gap: 10 }}>
-                {children.map((c) => (
-                  <Pressable
-                    key={c.id}
-                    onPress={() => setChildId(c.id)}
-                    style={[
-                      styles.childCard,
-                      { borderColor: colors.line, backgroundColor: colors.panel },
-                      selectedChild?.id === c.id && { borderColor: colors.brand, borderWidth: 2 },
-                    ]}
-                  >
-                    <Avatar initials={initials(c.full_name)} tone={c.id % 2 ? "violet" : "brand"} />
-                    <View>
-                      <Text style={[styles.childName, { color: colors.ink }]}>{c.full_name.split(" ")[0]}</Text>
-                      <Text style={[styles.childSub, { color: colors.muted }]}>{c.class_name || c.school_name}</Text>
-                    </View>
-                  </Pressable>
-                ))}
-              </ScrollView>
-
-              <View style={{ marginTop: 16 }}>
-                <Hero
-                  role="parent"
-                  eyebrow={selectedChild?.school_name || t("app.name")}
-                  title={selectedChild?.full_name || t("nav.children")}
-                  subtitle={selectedChild?.class_name || t("common.empty")}
-                />
-              </View>
-
-              {(parentBookings.some((b) => b.status === "Pending") ||
-                parentMeetings.some((m) => m.status === "Pending")) && (
-                <View style={{ marginTop: 22 }}>
-                  <Text style={styles.section}>{t("home.confirm_bookings")}</Text>
-                  <Card>
-                    {parentMeetings
-                      .filter((m) => m.status === "Pending")
-                      .map((m) => (
-                        <View key={`m-${m.id}`} style={styles.bookingBlock}>
-                          <ListItem
-                            title={t("home.parents_evening")}
-                            subtitle={[m.child_name, m.starts_at?.slice(0, 16), m.format].filter(Boolean).join(" · ")}
-                            right={<Chip tone="amber">{m.status}</Chip>}
-                          />
-                          <View style={styles.bookingActions}>
-                            <Button
-                              label={t("home.confirm")}
-                              disabled={bookingBusy === m.id}
-                              onPress={() => {
-                                setBookingBusy(m.id);
-                                void opsApi
-                                  .parentMeetingPatch(m.id, "Confirmed")
-                                  .then(() => load())
-                                  .catch((e) => setError(userMessageFromError(e, t("common.error"))))
-                                  .finally(() => setBookingBusy(null));
-                              }}
-                            />
-                            <Button
-                              label={t("home.decline")}
-                              variant="secondary"
-                              disabled={bookingBusy === m.id}
-                              onPress={() => {
-                                setBookingBusy(m.id);
-                                void opsApi
-                                  .parentMeetingPatch(m.id, "Declined")
-                                  .then(() => load())
-                                  .catch((e) => setError(userMessageFromError(e, t("common.error"))))
-                                  .finally(() => setBookingBusy(null));
-                              }}
-                            />
-                          </View>
-                        </View>
-                      ))}
-                    {parentBookings
-                      .filter((b) => b.status === "Pending")
-                      .map((b) => (
-                        <View key={`b-${b.id}`} style={styles.bookingBlock}>
-                          <ListItem
-                            title={b.offering}
-                            subtitle={[b.student_name, b.requested_slot].filter(Boolean).join(" · ")}
-                            right={<Chip tone="amber">{b.status}</Chip>}
-                          />
-                          <View style={styles.bookingActions}>
-                            <Button
-                              label={t("home.confirm")}
-                              disabled={bookingBusy === b.id}
-                              onPress={() => {
-                                setBookingBusy(b.id);
-                                void opsApi
-                                  .parentBookingPatch(b.id, "Confirmed")
-                                  .then(() => load())
-                                  .catch((e) => setError(userMessageFromError(e, t("common.error"))))
-                                  .finally(() => setBookingBusy(null));
-                              }}
-                            />
-                            <Button
-                              label={t("home.decline")}
-                              variant="secondary"
-                              disabled={bookingBusy === b.id}
-                              onPress={() => {
-                                setBookingBusy(b.id);
-                                void opsApi
-                                  .parentBookingPatch(b.id, "Declined")
-                                  .then(() => load())
-                                  .catch((e) => setError(userMessageFromError(e, t("common.error"))))
-                                  .finally(() => setBookingBusy(null));
-                              }}
-                            />
-                          </View>
-                        </View>
-                      ))}
-                  </Card>
-                </View>
-              )}
-
-              <View style={styles.kpiRow}>
-                <Kpi label="Attendance" value={selectedChild?.attendance_rate || "—"} Icon={CheckSquare} />
-                <Kpi label="Homework" value={String(dueCount)} tone="saffron" Icon={FileText} />
-                <Kpi
-                  label="Due"
-                  value={unpaid[0] ? unpaid[0].amount_label || `£${unpaid[0].amount_gbp}` : "—"}
-                  tone="sky"
-                  Icon={CreditCard}
-                />
-              </View>
-
-              <View style={{ marginTop: 22 }}>
-                <SectionHead title={t("home.today")} actionLabel="Children" onAction={() => setTab("children")} />
-                <Card>
-                  {homework.slice(0, 3).map((h) => (
-                    <ListItem
-                      key={h.id}
-                      title={h.title}
-                      subtitle={[h.class_name, h.due_on].filter(Boolean).join(" · ")}
-                      right={<Chip tone="amber">Due</Chip>}
-                    />
-                  ))}
-                  {!homework.length ? <Empty text={t("common.empty")} /> : null}
-                </Card>
-              </View>
-
-              <View style={styles.quickGrid}>
-                <QuickTile
-                  title="Progress"
-                  subtitle={selectedChild?.class_name || "Child progress"}
-                  Icon={ChartColumn}
-                  onPress={() => setTab("children")}
-                />
-                <QuickTile
-                  title="Message"
-                  subtitle="Teacher or school office"
-                  Icon={MessageCircle}
-                  onPress={() => setTab("messages")}
-                />
-                <QuickTile
-                  title="Certificates"
-                  subtitle="Documents and files"
-                  Icon={FileText}
-                  onPress={() => setTab("more")}
-                />
-                <QuickTile
-                  title="Payments"
-                  subtitle={unpaid[0] ? unpaid[0].amount_label || `£${unpaid[0].amount_gbp}` : "Invoices"}
-                  Icon={CreditCard}
-                  onPress={() => setTab("payments")}
-                />
-              </View>
-
-              <View style={{ marginTop: 22 }}>
-                <SectionHead title={t("nav.announcements")} />
-                <Card>
-                  {announcements.slice(0, 4).map((a) => (
-                    <ListItem key={a.id} title={a.title} subtitle={a.body.slice(0, 90)} />
-                  ))}
-                  {!announcements.length ? <Empty text={t("common.empty")} /> : null}
-                </Card>
-              </View>
-            </View>
-          )}
-
-          {tab === "home" && isPrivateTutor && (
-            <View>
-              <View style={styles.greetingRow}>
-                <Avatar
-                  initials={initials(user?.full_name || "T")}
-                  uri={mediaUrl(user?.avatar_url) || undefined}
-                  size={48}
-                />
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.welcomeLine, { color: colors.muted }]}>Welcome</Text>
-                  <Title>{user?.full_name || t("profile.kind_private")}</Title>
-                </View>
-                <Button label="+ Class" onPress={() => setTutorCreateOpen(true)} />
-              </View>
-              <TabletSplit
-                style={{ marginTop: 16 }}
-                left={
-                  <View style={{ gap: isTablet ? gap : 0 }}>
-                    <Hero
-                      role="teacher"
-                      privateTutor
-                      eyebrow="Expected this week"
-                      title={`${tutorProfit?.currency || "GBP"} ${Number(tutorProfit?.estimated_total ?? 0).toFixed(2)}`}
-                      subtitle={`${tutorClassCount} classes · ${tutorStudentCount} students booked`}
-                    >
-                      <View style={styles.heroActions}>
-                        <Button label="View profit" variant="onHero" onPress={() => setTab("progress")} />
-                        <Button label={t("nav.calendar")} variant="ghostHero" onPress={() => setTab("availability")} />
-                      </View>
-                    </Hero>
-                    <View style={[styles.quickGrid, isTablet && styles.quickGridTablet]}>
-                      <QuickTile
-                        title={t("freelancer.my_classes")}
-                        subtitle={`${tutorClassCount} active`}
-                        Icon={BookOpen}
-                        onPress={() => setTab("classes")}
-                      />
-                      <QuickTile
-                        title={t("nav.market")}
-                        subtitle={`${tutorSubjectCount || 0} listed`}
-                        Icon={Wallet}
-                        onPress={() => setTab("market")}
-                      />
-                    </View>
-                  </View>
-                }
-                right={
-                  <View style={{ marginTop: isTablet ? 0 : 22 }}>
-                    <TutorSessionCards todayOnly refreshKey={liveRefreshKey} />
-                  </View>
-                }
-              />
+          <RoleTabs
+            tab={tab}
+            setTab={setTab}
+            role={role}
+            teacherKind={teacherKind}
+            isPrivateTutor={isPrivateTutor}
+            isSchoolTeacher={isSchoolTeacher}
+            userName={user?.full_name || ""}
+            locale={locale}
+            setLocale={setLocale}
+            logout={() => void logout()}
+            children_={children}
+            childId={childId}
+            setChildId={setChildId}
+            classes={classes}
+            homework={homework}
+            progress={progress}
+            invoices={invoices}
+            messages={messages}
+            notifications={notifications}
+            announcements={announcements}
+            attendance={attendance}
+            parentBookings={parentBookings}
+            parentMeetings={parentMeetings}
+            bookingBusy={bookingBusy}
+            onBooking={(kind, id, status) => {
+              setBookingBusy(id);
+              const req = kind === "meeting" ? opsApi.parentMeetingPatch(id, status) : opsApi.parentBookingPatch(id, status);
+              void req
+                .then(() => load())
+                .catch((e) => setError(userMessageFromError(e, t("common.error"))))
+                .finally(() => setBookingBusy(null));
+            }}
+            tutorProfit={tutorProfit}
+            tutorOfferings={tutorOfferings}
+            tutorClassCount={tutorClassCount}
+            tutorStudentCount={tutorStudentCount}
+            reload={load}
+            setError={setError}
+            liveStudent={<LiveClassroomPanel mode="student" refreshKey={liveRefreshKey} embedded />}
+            liveTutor={<LiveClassroomPanel mode="tutor" refreshKey={liveRefreshKey} embedded />}
+            tutorSessions={<TutorSessionCards todayOnly refreshKey={liveRefreshKey} />}
+            tutorCreate={
               <TutorCreateClassDrawer
                 open={tutorCreateOpen}
                 onClose={() => setTutorCreateOpen(false)}
@@ -560,250 +357,28 @@ function AppHomeSession() {
                   void load();
                 }}
               />
-            </View>
-          )}
-
-          {tab === "home" && isSchoolTeacher && (
-            <View>
-              <Text style={[styles.welcomeLine, { color: colors.muted }]}>Welcome</Text>
-              <Title>{user?.full_name?.split(" ")[0] || t("role.teacher")}</Title>
-              <TabletSplit
-                style={{ marginTop: 16 }}
-                left={
-                  <View style={{ gap: isTablet ? gap : 0 }}>
-                    <Hero
-                      role="teacher"
-                      eyebrow="Next class"
-                      title={classes[0]?.name || `${classes.length} classes`}
-                      subtitle={`${classes[0]?.student_count ?? 0} students · ${classes[0]?.room || "—"}`}
-                    >
-                      <View style={styles.heroActions}>
-                        <Button label="Take attendance" variant="onHero" onPress={() => setTab("attendance")} />
-                        <Button label="Open class" variant="ghostHero" onPress={() => setTab("classes")} />
-                      </View>
-                    </Hero>
-                    <View style={[styles.kpiRow, isTablet && { marginTop: 4 }]}>
-                      <Kpi label="Classes" value={String(classes.length)} Icon={BookOpen} />
-                      <Kpi label="To review" value={String(homework.length)} tone="saffron" Icon={FileText} />
-                      <Kpi label="Messages" value={String(messages.length)} tone="sky" Icon={MessageCircle} />
-                    </View>
-                    <View style={[styles.quickGrid, isTablet && styles.quickGridTablet]}>
-                      <QuickTile title="Attendance" subtitle="Log today's class" Icon={CheckSquare} onPress={() => setTab("attendance")} />
-                      <QuickTile title="Assign" subtitle="Create homework" Icon={FileText} onPress={() => setTab("homework")} />
-                      <QuickTile title="Review" subtitle={`${homework.length} tasks`} Icon={BookOpen} onPress={() => setTab("homework")} />
-                      <QuickTile title="Message" subtitle="Class conversations" Icon={MessageCircle} onPress={() => setTab("messages")} />
-                    </View>
-                  </View>
-                }
-                right={
-                  <View style={{ marginTop: isTablet ? 0 : 22 }}>
-                    <SectionHead title="Today" actionLabel="Full schedule" onAction={() => setTab("classes")} />
-                    <Card>
-                      {classes.slice(0, isTablet ? 8 : 5).map((c) => (
-                        <ListItem
-                          key={c.id}
-                          title={c.name}
-                          subtitle={`${c.student_count} students · ${c.room || "—"}`}
-                          right={<Chip>{c.status}</Chip>}
-                        />
-                      ))}
-                      {!classes.length ? <Empty text={t("common.empty")} /> : null}
-                    </Card>
-                  </View>
-                }
-              />
-            </View>
-          )}
-
-          {tab === "home" && role === "student" && (
-            <View>
-              {kids.enabled ? (
-                <KidsHero
-                  title={user?.full_name?.split(" ")[0] || t("role.student")}
-                  subtitle={`Welcome · ${classes[0]?.name || t("nav.classes")}`}
-                  chips={[
-                    `${homework.length} homework`,
-                    `${classes.length} classes`,
-                    kids.band !== "adult" ? kids.band : "",
-                  ].filter(Boolean)}
-                  initials={initials(user?.full_name || "S")}
-                  avatarUri={mediaUrl(user?.avatar_url)}
-                >
-                  <View style={styles.heroActions}>
-                    <Button label="Open homework" variant="onHero" onPress={() => setTab("homework")} />
-                    <Button label="Classes" variant="ghostHero" onPress={() => setTab("classes")} />
-                  </View>
-                </KidsHero>
-              ) : (
-                <>
-                  <View style={styles.nameWithAvatar}>
-                    <Avatar
-                      initials={initials(user?.full_name || "S")}
-                      uri={mediaUrl(user?.avatar_url) || undefined}
-                      size={52}
-                    />
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={[styles.welcomeLine, { color: colors.muted }]}>Welcome</Text>
-                      <Title>{user?.full_name?.split(" ")[0] || t("role.student")}</Title>
-                    </View>
-                  </View>
-                  <View style={{ marginTop: 16 }}>
-                    <Hero
-                      role="student"
-                      eyebrow="Next lesson"
-                      title={classes[0]?.name || t("nav.classes")}
-                      subtitle={`${homework.length} homework assigned`}
-                    >
-                      <View style={styles.heroActions}>
-                        <Button label="Calendar" variant="onHero" onPress={() => setTab("more")} />
-                      </View>
-                    </Hero>
-                  </View>
-                </>
-              )}
-              <View style={styles.kpiRow}>
-                <Kpi label="Classes" value={String(classes.length)} Icon={BookOpen} />
-                <Kpi label="Homework" value={String(homework.length)} tone="saffron" Icon={FileText} />
-                <Kpi
-                  label="Progress"
-                  value={progress[0]?.percent != null ? `${progress[0].percent}%` : String(progress.length)}
-                  tone="sky"
-                  Icon={ChartColumn}
-                />
-              </View>
-              <View style={{ marginTop: 22 }}>
-                <SectionHead title="What to do next" actionLabel="All" onAction={() => setTab("homework")} />
-                <Card>
-                  {homework.slice(0, 4).map((h) => (
-                    <ListItem
-                      key={h.id}
-                      title={h.title}
-                      subtitle={[h.class_name, h.due_on].filter(Boolean).join(" · ")}
-                      right={
-                        <Chip tone={h.my_submission?.status === "returned" ? "good" : "amber"}>
-                          {h.my_submission?.status || "Open"}
-                        </Chip>
-                      }
-                    />
-                  ))}
-                  {!homework.length ? <Empty text={t("common.empty")} /> : null}
-                </Card>
-              </View>
-              <View style={styles.quickGrid}>
-                <QuickTile title="Homework" subtitle={`${homework.length} open`} Icon={FileText} onPress={() => setTab("homework")} />
-                <QuickTile title="Classes" subtitle={`${classes.length} classes`} Icon={BookOpen} onPress={() => setTab("classes")} />
-                <QuickTile title="Progress" subtitle="Results and scores" Icon={ChartColumn} onPress={() => setTab("progress")} />
-                <QuickTile title="Messages" subtitle="School and class" Icon={MessageCircle} onPress={() => setTab("messages")} />
-              </View>
-            </View>
-          )}
-
-          {tab === "children" && (
-            <View>
-              <Eyebrow>{t("nav.children")}</Eyebrow>
-              <Title>Family learning</Title>
-              <Button label={t("account.connect_school")} variant="soft" onPress={() => router.push(CONNECT_SCHOOL)} />
-              {children.map((c) => (
-                <Card key={c.id} style={{ marginTop: 14 }}>
-                  <View style={styles.row}>
-                    <View style={{ flexDirection: "row", gap: 10, alignItems: "center", flex: 1 }}>
-                      <Avatar initials={initials(c.full_name)} />
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.cardTitle}>{c.full_name}</Text>
-                        <Text style={styles.childSub}>{c.school_name}</Text>
-                      </View>
-                    </View>
-                    <Button
-                      label="Open"
-                      variant="secondary"
-                      onPress={() => {
-                        setChildId(c.id);
-                        setTab("home");
-                      }}
-                    />
-                  </View>
-                  <ListItem title={c.class_name || "No class"} subtitle={c.teacher_name || ""} right={<Chip>{c.attendance_rate}</Chip>} />
-                </Card>
-              ))}
-              {!children.length ? <Empty text={t("common.empty")} /> : null}
-
-              <View style={{ marginTop: 22 }}>
-                <Text style={styles.section}>{t("nav.attendance")}</Text>
-                <Card>
-                  {attendance.slice(0, 12).map((a, i) => (
-                    <ListItem key={`${a.date}-${a.child}-${i}`} title={a.child} subtitle={`${a.date} · ${a.session}`} right={<Chip>{a.status}</Chip>} />
-                  ))}
-                  {!attendance.length ? <Empty text={t("common.empty")} /> : null}
-                </Card>
-              </View>
-            </View>
-          )}
-
-          {tab === "messages" && (
-            <View>
-              <Eyebrow>{t("nav.messages")}</Eyebrow>
-              <Title>{t("nav.messages")}</Title>
-              <View style={{ marginTop: 14 }}>
-                <SectionHead title="Inbox" />
-              </View>
-              <Card>
-                {messages.map((m) => (
-                  <ListItem key={m.id} title={m.subject || "Message"} subtitle={m.body.slice(0, 80)} />
-                ))}
-                {!messages.length ? <Empty text={t("common.empty")} /> : null}
-              </Card>
-              <Card style={{ marginTop: 14 }}>
-                <Field label="To (email)" value={msgTo} onChangeText={setMsgTo} autoCapitalize="none" />
-                <Field label="Message" value={msgBody} onChangeText={setMsgBody} multiline />
-                <Button
-                  label="Send message"
-                  onPress={async () => {
-                    await learningApi.sendMessage({
-                      recipient_email: msgTo,
-                      subject: "Message from Madrasti app",
-                      body: msgBody,
-                    });
-                    setMsgBody("");
-                    await load();
-                  }}
-                />
-              </Card>
-            </View>
-          )}
-
-          {tab === "payments" && (
-            <View>
-              <Eyebrow>{t("nav.payments")}</Eyebrow>
-              <Title>{t("nav.payments")}</Title>
-              <View style={{ marginTop: 14 }}>
-                <SectionHead title="Invoices" />
-              </View>
-              <Card>
-                {invoices.map((inv) => (
-                  <ListItem
-                    key={inv.id}
-                    title={inv.description}
-                    subtitle={`${inv.invoice_no} · ${inv.school_name || ""}`}
-                    right={<Chip tone={inv.status === "Paid" ? "good" : "amber"}>{inv.amount_label || `£${inv.amount_gbp}`}</Chip>}
-                  />
-                ))}
-                {!invoices.length ? <Empty text={t("common.empty")} /> : null}
-              </Card>
-            </View>
-          )}
-
-          {tab === "more" && (
-            <MoreMenu
-              role={role}
-              teacherKind={isPrivateTutor ? "private" : teacherKind}
-              onTab={setTab}
-              displayName={user?.full_name || ""}
-              onOpenNotifications={() => setDrawer("notifications")}
-              onLanguage={() => setLocale(locale === "ar" ? "en" : "ar")}
-              onLogout={() => void logout()}
-            />
-          )}
-
+            }
+            onTutorCreate={() => setTutorCreateOpen(true)}
+            logClassId={logClassId}
+            setLogClassId={setLogClassId}
+            roster={roster}
+            marks={marks}
+            setMarks={setMarks}
+            savingLog={savingLog}
+            onSaveLog={() => {
+              if (!logClassId) return;
+              setSavingLog(true);
+              const payload = roster.map((s) => ({
+                student_id: s.student_id,
+                status: (marks[s.student_id] || "present") as "present" | "absent" | "late",
+              }));
+              void learningApi
+                .takeAttendance({ class_group_id: logClassId, marks: payload })
+                .then(() => load())
+                .catch((e) => setError(userMessageFromError(e, t("common.error"))))
+                .finally(() => setSavingLog(false));
+            }}
+          />
           {tab === "account" && (
             <ProfilePanel
               user={user}
@@ -858,37 +433,6 @@ function AppHomeSession() {
 
           {tab === "market" && isPrivateTutor ? <FreelancerClassesPanel mode="classes" /> : null}
 
-          {tab === "classes" && role === "student" ? (
-            <View style={{ gap: 18 }}>
-              <LiveClassroomPanel mode="student" refreshKey={liveRefreshKey} embedded />
-              <View>
-                <Eyebrow>{t("nav.classes")}</Eyebrow>
-                <Title>{t("nav.classes")}</Title>
-                <Card style={{ marginTop: 14 }}>
-                  {classes.map((c) => (
-                    <ListItem key={c.id} title={c.name} subtitle={`${c.student_count} students`} right={<Chip>{c.status}</Chip>} />
-                  ))}
-                  {!classes.length ? <Empty text={t("common.empty")} /> : null}
-                </Card>
-              </View>
-            </View>
-          ) : null}
-
-          {tab === "classes" && isSchoolTeacher && (
-            <View style={{ gap: 18 }}>
-              <LiveClassroomPanel mode="tutor" refreshKey={liveRefreshKey} embedded />
-              <View>
-                <Eyebrow>{t("nav.classes")}</Eyebrow>
-                <Title>{t("nav.classes")}</Title>
-                <Card style={{ marginTop: 14 }}>
-                  {classes.map((c) => (
-                    <ListItem key={c.id} title={c.name} subtitle={`${c.student_count} students`} right={<Chip>{c.status}</Chip>} />
-                  ))}
-                  {!classes.length ? <Empty text={t("common.empty")} /> : null}
-                </Card>
-              </View>
-            </View>
-          )}
 
           {tab === "attendance" && role !== "teacher" && (
             <View>
@@ -908,58 +452,6 @@ function AppHomeSession() {
             </View>
           )}
 
-          {tab === "attendance" && role === "teacher" && (
-            <View>
-              <Eyebrow>{t("nav.log")}</Eyebrow>
-              <Title>{t("nav.log")}</Title>
-              <Text style={styles.childSub}>{t("log.swipe_hint")}</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginVertical: 10 }}>
-                {classes.map((c) => (
-                  <Pressable key={c.id} onPress={() => setLogClassId(c.id)} style={[styles.lang, logClassId === c.id && styles.langOn]}>
-                    <Text style={[styles.langText, logClassId === c.id && styles.langTextOn]}>{c.name}</Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
-              <Card style={{ marginTop: 4, overflow: "hidden", padding: 0 }}>
-                {roster.map((s) => (
-                  <SwipeAttendanceRow
-                    key={s.student_id}
-                    name={s.full_name}
-                    status={marks[s.student_id] || null}
-                    onPresent={() => setMarks((m) => ({ ...m, [s.student_id]: "present" }))}
-                    onAbsent={() => setMarks((m) => ({ ...m, [s.student_id]: "absent" }))}
-                  />
-                ))}
-                {!roster.length ? (
-                  <View style={{ padding: 16 }}>
-                    <Empty text={t("common.empty")} />
-                  </View>
-                ) : null}
-              </Card>
-              {logClassId && roster.length ? (
-                <Button
-                  label={savingLog ? t("common.loading") : t("log.save")}
-                  loading={savingLog}
-                  onPress={async () => {
-                    setSavingLog(true);
-                    try {
-                      const payload = roster.map((s) => ({
-                        student_id: s.student_id,
-                        status: (marks[s.student_id] || "present") as "present" | "absent" | "late",
-                      }));
-                      await learningApi.takeAttendance({ class_group_id: logClassId, marks: payload });
-                      await load();
-                    } catch (e) {
-                      setError(userMessageFromError(e, t("common.error")));
-                    } finally {
-                      setSavingLog(false);
-                    }
-                  }}
-                />
-              ) : null}
-              {!classes.length ? <Empty text={t("common.empty")} /> : null}
-            </View>
-          )}
 
           {tab === "homework" && (
             <View>
@@ -982,26 +474,6 @@ function AppHomeSession() {
 
           {tab === "progress" && isPrivateTutor ? <FreelancerClassesPanel mode="profit" /> : null}
 
-          {tab === "progress" && !isPrivateTutor && (
-            <View>
-              <Eyebrow>{t("nav.progress")}</Eyebrow>
-              <Title>{t("nav.progress")}</Title>
-              <View style={{ marginTop: 14 }}>
-                <SectionHead title="Results" />
-              </View>
-              <Card>
-                {progress.map((p) => (
-                  <ListItem
-                    key={p.id}
-                    title={p.title}
-                    subtitle={[p.class_name, p.score_label].filter(Boolean).join(" · ")}
-                    right={p.percent != null ? <Chip>{p.percent}%</Chip> : undefined}
-                  />
-                ))}
-                {!progress.length ? <Empty text={t("common.empty")} /> : null}
-              </Card>
-            </View>
-          )}
         </Screen>
       </ScrollView>
 

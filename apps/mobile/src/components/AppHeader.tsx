@@ -45,7 +45,7 @@ export function AppHeader({
   const surfaceBg = useSurfaceBg();
   const { isTablet, pagePad, contentMax } = useTabletLayout();
   const isPrivateTutor = role === "teacher" && teacherKind === "private";
-  const pillLabel = isPrivateTutor ? "Freelancer" : t(roleLabelKey[role]);
+  const pillLabel = isPrivateTutor ? "Tutor" : t(roleLabelKey[role]);
   const initial = pillLabel.trim().charAt(0).toUpperCase() || "?";
   const avatarUri = mediaUrl(user?.avatar_url);
   void unreadCount;

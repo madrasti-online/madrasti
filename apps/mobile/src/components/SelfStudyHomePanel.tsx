@@ -14,6 +14,7 @@ import { KidsHero } from "./kids/KidsHero";
 import { QuranStudentPanel } from "./quran/QuranStudentPanel";
 import { PlacementWebPanel } from "./self-study/PlacementWebPanel";
 import { ArabicLessonPlayer } from "./study/ArabicLessonPlayer";
+import { SelfHome } from "../screens/self/learning/SelfHome";
 import { useKidsTheme } from "../theme/KidsThemeContext";
 import { parseKidsAgeBand, ageBandFromYears } from "../theme/kidsThemes";
 import { useTheme } from "../theme/ThemeContext";
@@ -280,45 +281,67 @@ export function SelfStudyHomePanel() {
               </Text>
             </View>
           ) : (
-            <View style={[styles.card, { borderColor: cardBorder, borderRadius: cardRadius }]}>
-              <Text style={[styles.cardTitle, { color: colors.ink }]}>Today&apos;s session</Text>
-              {primary ? (
-                <>
-                  <Text style={{ color: colors.muted, marginTop: 6 }}>
-                    {primary.session_kind} · {primary.estimated_minutes} min
-                  </Text>
-                  {(primary.why_ar || primary.why) ? (
-                    <Text style={{ color: colors.muted, marginTop: 4 }}>
-                      Why: {primary.why_ar || primary.why}
-                    </Text>
-                  ) : null}
-                  {(primary.activities || []).slice(0, 4).map((a, i) => (
-                    <Text key={i} style={{ color: colors.ink, marginTop: 4 }}>
-                      {i + 1}. {a.title || `Lesson ${a.lesson_id}`}
-                    </Text>
-                  ))}
-                  {primary.lesson_id ? (
-                    <Pressable
-                      style={[styles.cta, { backgroundColor: accent, borderRadius: cardRadius - 4 }]}
-                      onPress={() => openLesson(Number(primary.lesson_id), primary.id)}
-                    >
-                      <Text style={[styles.ctaText, { color: accentInk }]}>
-                        {primary.action === "continue" ? "Continue in app" : "Start in app"}
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                </>
-              ) : today?.next_session ? (
-                <Text style={{ color: colors.muted, marginTop: 6 }}>
-                  Not a study day. Next: {today.next_session.scheduled_on} ·{" "}
-                  {today.next_session.estimated_minutes} min
-                </Text>
-              ) : (
-                <Text style={{ color: colors.muted, marginTop: 6 }}>
-                  No scheduled session yet. Curriculum must be activated first.
-                </Text>
-              )}
-            </View>
+            <SelfHome
+              avatar={(learner.display_name || "SS").slice(0, 2).toUpperCase()}
+              eyebrow={learner.age_band ? `Self Study · ${learner.age_band}` : "Self Study"}
+              title={`Assalamu alaikum, ${learner.display_name.split(" ")[0]}`}
+              access={{
+                arabic: Boolean(me?.entitlements?.arabic_access),
+                quran: Boolean(me?.entitlements?.quran_access),
+              }}
+              goalMinutes={0}
+              goalTarget={Math.max(1, primary?.estimated_minutes || today?.session_minutes || 20)}
+              streak=""
+              showDemo={false}
+              current={
+                primary?.lesson_id
+                  ? {
+                      id: String(primary.lesson_id),
+                      title: primary.activities?.[0]?.title || primary.session_kind,
+                      ar: primary.why_ar || "",
+                      art: "school",
+                      mins: primary.estimated_minutes,
+                      pct: 0,
+                      minsLeft: primary.estimated_minutes,
+                    }
+                  : null
+              }
+              quran={{
+                surah: "Quran",
+                surahAr: "",
+                target: "Today",
+                recent: today?.next_session?.scheduled_on || "",
+              }}
+              arabicUnit={primary?.why || "Today's Arabic"}
+              arabicPct={0}
+              quranPct={0}
+              week={["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day, i) => ({
+                day,
+                state: i === new Date().getDay() ? "today" : "rest",
+              }))}
+              badges={[]}
+              onOpenLesson={(id) => openLesson(Number(id), primary?.id)}
+              onStartQuran={() => setShowQuran(true)}
+              onOpenLearn={(kind) => {
+                if (kind === "quran") setShowQuran(true);
+                else setTab("learn");
+              }}
+              onTimetable={() => setTab("progress")}
+              onAssessments={() => {
+                if (assessmentOn) setShowPlacement(true);
+              }}
+              onAchievements={() => setTab("progress")}
+              labels={{
+                streakSuffix: "streak not recorded yet",
+                monthlyAssessment: today?.next_session ? "Next session" : "Coming up",
+                assessmentSubArabic: today?.next_session
+                  ? `${today.next_session.scheduled_on} · ${today.next_session.estimated_minutes} min`
+                  : "Nothing scheduled",
+                assessmentSubQuran: today?.next_session?.why || "Nothing scheduled",
+                arabicTime: "",
+                revisionSub: today?.next_session?.scheduled_on || "",
+              }}
+            />
           )}
         </View>
       ) : null}

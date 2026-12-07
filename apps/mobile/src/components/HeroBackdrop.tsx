@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+﻿import React, { useId, useState } from "react";
 import { I18nManager, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import Svg, {
   Circle,
@@ -33,6 +33,8 @@ type Props = {
  */
 export function HeroBackdrop({ role, privateTutor = false, flat, rtl, plain = false }: Props) {
   const { resolved } = useTheme();
+  // Unique SVG ids per instance: several heroes/headers on one page would otherwise share gradients.
+  const uid = `hb${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const [size, setSize] = useState({ w: 0, h: 0 });
   const g = heroGradient(role, privateTutor, resolved);
   const isRtl = rtl ?? I18nManager.isRTL;
@@ -66,12 +68,12 @@ export function HeroBackdrop({ role, privateTutor = false, flat, rtl, plain = fa
       {w > 0 ? (
         <Svg width={w} height={h}>
           <Defs>
-            <SvgLinear id="hbase" gradientUnits="userSpaceOnUse" {...base}>
+            <SvgLinear id={`${uid}-hbase`} gradientUnits="userSpaceOnUse" {...base}>
               <Stop offset="0" stopColor={flat ?? g.from} />
               <Stop offset="1" stopColor={flat ?? g.to} />
             </SvgLinear>
             <RadialGradient
-              id="hglow"
+              id={`${uid}-hglow`}
               gradientUnits="userSpaceOnUse"
               cx={isRtl ? 0 : w}
               cy={0}
@@ -81,20 +83,20 @@ export function HeroBackdrop({ role, privateTutor = false, flat, rtl, plain = fa
               <Stop offset="0" stopColor={g.glow} stopOpacity={1} />
               <Stop offset={g.glowEnd / 100} stopColor={g.glow} stopOpacity={0} />
             </RadialGradient>
-            <SvgLinear id="hmaskg" gradientUnits="userSpaceOnUse" {...maskLine}>
+            <SvgLinear id={`${uid}-hmaskg`} gradientUnits="userSpaceOnUse" {...maskLine}>
               <Stop offset="0.4" stopColor="#000" />
               <Stop offset="1" stopColor="#fff" />
             </SvgLinear>
-            <Mask id="hmask" x="0" y="0" width={w} height={h}>
-              <Rect x="0" y="0" width={w} height={h} fill="url(#hmaskg)" />
+            <Mask id={`${uid}-hmask`} x="0" y="0" width={w} height={h}>
+              <Rect x="0" y="0" width={w} height={h} fill={`url(#${uid}-hmaskg)`} />
             </Mask>
-            <Pattern id="hdots" width="14" height="14" patternUnits="userSpaceOnUse">
+            <Pattern id={`${uid}-hdots`} width="14" height="14" patternUnits="userSpaceOnUse">
               <Circle cx="0.7" cy="0.7" r="0.7" fill="#fff" fillOpacity={0.14} />
             </Pattern>
           </Defs>
-          <Rect x="0" y="0" width={w} height={h} fill="url(#hbase)" />
-          {flat ? null : <Rect x="0" y="0" width={w} height={h} fill="url(#hglow)" />}
-          {plain ? null : <Rect x="0" y="0" width={w} height={h} fill="url(#hdots)" mask="url(#hmask)" />}
+          <Rect x="0" y="0" width={w} height={h} fill={`url(#${uid}-hbase)`} />
+          {flat ? null : <Rect x="0" y="0" width={w} height={h} fill={`url(#${uid}-hglow)`} />}
+          {plain ? null : <Rect x="0" y="0" width={w} height={h} fill={`url(#${uid}-hdots)`} mask={`url(#${uid}-hmask)`} />}
           {plain ? null : (
             <Circle
               cx={isRtl ? -70 + 90 : w + 70 - 90}

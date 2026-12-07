@@ -40,23 +40,28 @@ export function installGlobalFonts(): void {
   const original = anyText.render;
   if (typeof original !== "function") return;
   anyText.render = function patched(this: unknown, props, ref) {
-    const el = original.call(this, props, ref);
     try {
-      const flat = (StyleSheet.flatten(el.props.style as never) || {}) as {
+      const flat = (StyleSheet.flatten(props?.style as never) || {}) as {
         fontFamily?: string;
         fontWeight?: string | number;
       };
       const rtl = I18nManager.isRTL;
       const fam = flat.fontFamily;
       // Keep any explicit non-brand family (monospace, Quran mushaf fonts, icons ...).
-      if (fam && !fam.startsWith("Bricolage") && !fam.startsWith("PlusJakarta") && !fam.startsWith("IBMPlex")) return el;
-      let family: string;
-      if (rtl) family = PLEX[bucket(flat.fontWeight ?? (fam?.startsWith("Bricolage") ? 700 : 400))];
-      else if (fam?.startsWith("Bricolage")) return el;
-      else family = JAKARTA[bucket(flat.fontWeight)];
-      return React.cloneElement(el, { style: [el.props.style, { fontFamily: family, fontWeight: "normal" }] });
+      if (fam && !fam.startsWith("Bricolage") && !fam.startsWith("PlusJakarta") && !fam.startsWith("IBMPlex")) {
+        return original.call(this, props, ref);
+      }
+      if (!rtl && fam?.startsWith("Bricolage")) return original.call(this, props, ref);
+      const family = rtl
+        ? PLEX[bucket(flat.fontWeight ?? (fam?.startsWith("Bricolage") ? 700 : 400))]
+        : JAKARTA[bucket(flat.fontWeight)];
+      // Set the family on the props before render. On web, styling the element
+      // afterwards never becomes a CSS class, so the body font stays the system font.
+      // One object (not an array): an array style on a nested web <span> throws.
+      const next = { ...props, style: { ...flat, fontFamily: family, fontWeight: "normal" as const } };
+      return original.call(this, next, ref);
     } catch {
-      return el;
+      return original.call(this, props, ref);
     }
   };
 }

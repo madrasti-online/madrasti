@@ -5,6 +5,7 @@ import { ScrollView, View } from "react-native";
 import { AppHeader } from "../components/AppHeader";
 import { BottomNav, type TabId } from "../components/BottomNav";
 import type { AppRole } from "../theme/colors";
+import { selfStudyBg } from "../theme/designTokens";
 import { useTheme } from "../theme/ThemeContext";
 
 export function PreviewFrame({
@@ -12,15 +13,21 @@ export function PreviewFrame({
   privateTutor,
   tab,
   study,
+  tutorStudent = false,
+  focus = false,
   children,
 }: {
   role: AppRole;
   privateTutor: boolean;
   tab: string;
   study: boolean;
+  tutorStudent?: boolean;
+  /** Zip focus mode: lesson, Quran player, practice run and placement hide the header and nav. */
+  focus?: boolean;
   children: React.ReactNode;
 }) {
-  const { colors } = useTheme();
+  const { colors, resolved } = useTheme();
+  const pageBg = study || tutorStudent ? selfStudyBg[resolved] : colors.bg;
   return (
     <View style={{ flex: 1, backgroundColor: "#d9d4c8", alignItems: "center", justifyContent: "center" }}>
       <View
@@ -28,22 +35,29 @@ export function PreviewFrame({
           width: 390,
           height: 844,
           maxHeight: "100%",
-          backgroundColor: colors.bg,
+          backgroundColor: pageBg,
           overflow: "hidden",
           borderRadius: 28,
         }}
       >
-        <AppHeader onOpenNotifications={() => undefined} teacherKind={privateTutor ? "private" : "school"} />
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 110 }}>
+        {focus ? null : (
+          <AppHeader onOpenNotifications={() => undefined} teacherKind={privateTutor ? "private" : "school"} />
+        )}
+        <ScrollView
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: focus ? 20 : 8, paddingBottom: focus ? 28 : 110 }}
+        >
           {children}
         </ScrollView>
-        <BottomNav
-          role={role}
-          teacherKind={privateTutor ? "private" : "school"}
-          active={tab as TabId}
-          onChange={() => undefined}
-          study={study}
-        />
+        {focus ? null : (
+          <BottomNav
+            role={role}
+            teacherKind={privateTutor ? "private" : "school"}
+            active={tab as TabId}
+            onChange={() => undefined}
+            study={study}
+            tutorStudent={tutorStudent}
+          />
+        )}
       </View>
     </View>
   );

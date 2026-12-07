@@ -99,7 +99,7 @@ export function Eyebrow({ children }: { children: React.ReactNode }) {
         color: colors.brand,
         fontWeight: "800",
         textTransform: "uppercase",
-        letterSpacing: 1.32,
+        letterSpacing: 0,
       }}
     >
       {children}
@@ -117,7 +117,7 @@ export function Title({ children }: { children: React.ReactNode }) {
         fontSize: 28,
         lineHeight: 29.4,
         color: colors.ink,
-        letterSpacing: -0.98,
+        letterSpacing: 0,
         marginTop: 4,
       }}
     >
@@ -132,7 +132,7 @@ export function Subtitle({ children }: { children: React.ReactNode }) {
   return <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 18 }}>{children}</Text>;
 }
 
-/** `.card` — panel, 1px line, radius 24, `--m-shadow-sm`. `pad`: `list` = .pad (6/16), default 14/16. */
+/** `.card` — panel, 1px line, radius 16. The running design sets `data-student-style` on every role, so `--m-style-radius` (16) wins over the base 24. `pad`: `list` = .pad (6/16), default 14/16. */
 export function Card({
   children,
   style,
@@ -151,7 +151,7 @@ export function Card({
           backgroundColor: colors.panel,
           borderColor: colors.line,
           borderWidth: 1,
-          borderRadius: 24,
+          borderRadius: 16,
           paddingVertical: pad === "list" ? 6 : pad === "md" ? 14 : 0,
           paddingHorizontal: pad === "none" ? 0 : 16,
         },
@@ -259,9 +259,7 @@ export function Ring({
           strokeWidth={stroke}
           fill="none"
           strokeDasharray={`${(c * pct) / 100} ${c}`}
-          rotation={-90}
-          originX={size / 2}
-          originY={size / 2}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </Svg>
       <View
@@ -667,7 +665,7 @@ const styles = StyleSheet.create({
   heroMuted: { color: "rgba(255,255,255,0.78)", fontSize: 12, lineHeight: 18 },
   heroTitle: {
     fontFamily: "BricolageGrotesque_700Bold",
-    letterSpacing: -0.38,
+    letterSpacing: 0,
     marginTop: 3,
   },
   sectionHead: {
@@ -679,7 +677,7 @@ const styles = StyleSheet.create({
   sectionHeadTitle: {
     fontFamily: "BricolageGrotesque_700Bold",
     fontSize: 18,
-    letterSpacing: -0.36,
+    letterSpacing: 0,
   },
   quick: {
     flex: 1,

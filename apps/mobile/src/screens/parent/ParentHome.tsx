@@ -6,9 +6,10 @@
 import React from "react";
 import { ScrollView, Text, View } from "react-native";
 
-import { ChildCard, ContextCard, Greeting, Section, stripStyle } from "../../components/parts";
-import { Avatar, Card, Chip, Eyebrow, Hero, Kpi, ListItem, QuickTile, SectionHead, Title } from "../../components/ui";
+import { ChildCard, Greeting, Section, stripStyle } from "../../components/parts";
+import { Avatar, Card, Chip, Eyebrow, Hero, Kpi, ListItem, SectionHead, Title } from "../../components/ui";
 import { useTheme } from "../../theme/ThemeContext";
+import { ContextCardExact, QuickTileExact } from "./parts";
 
 export type ParentChild = { id: string; name: string; age: string; avatar: string; tone?: "brand" | "violet" };
 export type ParentContext = { id: string; type: string; title: string; sub: string };
@@ -80,7 +81,8 @@ export function ParentHome(p: ParentHomeProps) {
         <Title>{p.title}</Title>
       </Greeting>
 
-      <Section style={{ marginTop: 0 }}>
+      {/* .greeting margin-bottom 16 collapses with .section margin-top 22 → 22 */}
+      <Section style={{ marginTop: 6 }}>
         <SectionHead title={L.chooseChild} actionLabel={L.manage} onAction={p.onManage} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={stripStyle}>
           {p.children_.map((c) => (
@@ -101,7 +103,7 @@ export function ParentHome(p: ParentHomeProps) {
         <SectionHead title={`${p.childName} · ${L.schoolAndCourses}`} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={stripStyle}>
           {p.contexts.map((c) => (
-            <ContextCard
+            <ContextCardExact
               key={c.id}
               tag={c.type}
               title={c.title}
@@ -142,12 +144,12 @@ export function ParentHome(p: ParentHomeProps) {
 
       <Section>
         <View style={{ flexDirection: "row", gap: 10 }}>
-          <QuickTile icon="chart" title={L.progress} subtitle={d.progress} onPress={p.onProgress} />
-          <QuickTile icon="msg" title={L.message} subtitle={L.messageSub} onPress={p.onMessage} />
+          <QuickTileExact icon="chart" title={L.progress} subtitle={d.progress} onPress={p.onProgress} />
+          <QuickTileExact icon="msg" title={L.message} subtitle={L.messageSub} onPress={p.onMessage} />
         </View>
         <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
-          <QuickTile icon="file" title={L.certificates} subtitle={L.certificatesSub} onPress={p.onCertificates} />
-          <QuickTile icon="money" title={L.payments} subtitle={L.paymentsSub} onPress={p.onPayments} />
+          <QuickTileExact icon="file" title={L.certificates} subtitle={L.certificatesSub} onPress={p.onCertificates} />
+          <QuickTileExact icon="money" title={L.payments} subtitle={L.paymentsSub} onPress={p.onPayments} />
         </View>
       </Section>
 

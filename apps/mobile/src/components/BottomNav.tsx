@@ -25,7 +25,10 @@ export type TabId =
   | "schools"
   | "availability"
   | "market"
-  | "more";
+  | "more"
+  | "learn"
+  | "practice"
+  | "calendar";
 type NavItem = { id: TabId; labelKey: string; icon: IconName };
 
 /** Same tabs, labels and icons as the design (madrasti.js `nav`). */
@@ -53,6 +56,23 @@ const NAV: Record<AppRole, NavItem[]> = {
   ],
 };
 
+/** Self-study student: Home, Learn, Practice, Progress, More. Teal bar. */
+const SELF_NAV: NavItem[] = [
+  { id: "home", labelKey: "nav.home", icon: "home" },
+  { id: "learn", labelKey: "nav.learn", icon: "book" },
+  { id: "practice", labelKey: "nav.practice", icon: "game" },
+  { id: "progress", labelKey: "nav.progress", icon: "chart" },
+  { id: "more", labelKey: "nav.more", icon: "user" },
+];
+
+/** Student with a private tutor: Home, Calendar, Progress, More. Dark bar. */
+const TUTOR_STUDENT_NAV: NavItem[] = [
+  { id: "home", labelKey: "nav.home", icon: "home" },
+  { id: "calendar", labelKey: "nav.calendar", icon: "cal" },
+  { id: "progress", labelKey: "nav.progress", icon: "chart" },
+  { id: "more", labelKey: "nav.more", icon: "user" },
+];
+
 /** Private tutor: Home, Classes, Calendar, Market, More. */
 const PRIVATE_TEACHER_NAV: NavItem[] = [
   { id: "home", labelKey: "nav.home", icon: "home" },
@@ -66,7 +86,8 @@ const PRIVATE_TEACHER_NAV: NavItem[] = [
  * Floating dark pill nav — design `.bottom-nav` / `.nav-btn`:
  * left/right 12, bottom 14, height 70, radius 26, padding 7, buttons radius 19,
  * 10px/600 labels at 55% white, active = solid yellow (--m-select) with --m-on-select ink.
- * `study` is the Self Study context (teal nav, white labels).
+ * `study` is the Self Study context (teal nav, white labels, Learn/Practice tabs).
+ * `tutorStudent` is the 1:1 tutor context (dark nav, Calendar/Progress tabs).
  */
 export function BottomNav({
   role,
@@ -74,18 +95,26 @@ export function BottomNav({
   active,
   onChange,
   study = false,
+  tutorStudent = false,
 }: {
   role: AppRole;
   teacherKind?: TeacherKind | null;
   active: TabId;
   onChange: (id: TabId) => void;
   study?: boolean;
+  tutorStudent?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const { t } = useI18n();
   const { colors, resolved } = useTheme();
   const { isTablet, width } = useTabletLayout();
-  const items = role === "teacher" && teacherKind === "private" ? PRIVATE_TEACHER_NAV : NAV[role];
+  const items = tutorStudent
+    ? TUTOR_STUDENT_NAV
+    : study
+      ? SELF_NAV
+      : role === "teacher" && teacherKind === "private"
+        ? PRIVATE_TEACHER_NAV
+        : NAV[role];
   const primaryIds = new Set(items.map((i) => i.id));
   const highlight = primaryIds.has(active) ? active : "more";
   const navBg = study ? studyNav[resolved] : colors.solid;

@@ -1,0 +1,126 @@
+/** Self Study · Learn › Quran — port of the zip's `selfQuranDash()` (+ `selfMarkChips`). */
+import React from "react";
+import { Pressable, Text, View } from "react-native";
+
+import { useTheme } from "../../../theme/ThemeContext";
+import {
+  AR_FONT_BOLD,
+  AyahNo,
+  ListBody,
+  MarkChips,
+  SBtn,
+  SCard,
+  SEyebrow,
+  SListItem,
+  SMuted,
+  SSection,
+  SSectionHead,
+  SelectBox,
+} from "./parts";
+import type { SelfQuranPlan } from "./types";
+
+export type SelfQuranDashProps = {
+  plan: SelfQuranPlan;
+  reciters: string[];
+  onSetReciter: (r: string) => void;
+  onStartQuran: (kind: "new" | "revision" | "older") => void;
+  onOpenVerse: (i: number) => void;
+  labels?: Partial<typeof defaultLabels>;
+};
+
+const defaultLabels = {
+  currentSurah: "Current Surah",
+  target: "Target",
+  todaysNewVerses: "Today's new verses",
+  ayah: "Ayah",
+  and: "&",
+  continueMemorisation: "Continue memorisation",
+  recentRevision: "Recent revision",
+  everyTwoDays: "every 2 days",
+  olderRevision: "Older revision",
+  olderSub: "Surah Al-Ikhlas · weekly",
+  personalPlan: "Personal plan",
+  personalPlanSub: "2 new verses a day · 5 days a week",
+  reciter: "Reciter",
+  verseStatus: "Verse status",
+  practised: "Practised",
+  selfReported: "Self-reported",
+  parentConfirmed: "Parent-confirmed",
+  note: "Practice and self-reports are not verified. Only a parent can confirm memorisation.",
+};
+
+/** `.self-quran-hero` — saffron-soft panel, radius 24, padding 20, inner 1px frame inset 8. */
+export function QuranHeroPanel({ children }: { children: React.ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ padding: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.saffronSoft, borderRadius: 24 }}>
+      <View
+        pointerEvents="none"
+        style={{ position: "absolute", top: 8, bottom: 8, start: 8, end: 8, borderWidth: 1, borderColor: colors.line, borderRadius: 18 }}
+      />
+      {children}
+    </View>
+  );
+}
+
+export function SelfQuranDash(p: SelfQuranDashProps) {
+  const L = { ...defaultLabels, ...(p.labels || {}) };
+  const { colors } = useTheme();
+  const q = p.plan;
+  const marksLabels = { practised: L.practised, self: L.selfReported, parent: L.parentConfirmed };
+  return (
+    <View>
+      <SSection>
+        <QuranHeroPanel>
+          <SEyebrow>{L.currentSurah}</SEyebrow>
+          <Text style={{ fontFamily: AR_FONT_BOLD, fontSize: 32, lineHeight: 48, textAlign: "center", marginVertical: 12, color: colors.ink }}>
+            {q.surahAr}
+          </Text>
+          <SMuted>{`${q.surah} · ${L.target} ${q.target ?? ""}`}</SMuted>
+          <View style={{ marginTop: 22, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+            <View style={{ flexDirection: "row", alignItems: "baseline", flexWrap: "wrap" }}>
+              <Text style={{ fontSize: 12, lineHeight: 18, color: colors.muted }}>{L.todaysNewVerses}</Text>
+              <Text style={{ fontSize: 16, lineHeight: 20, fontWeight: "700", color: colors.ink }}>
+                {` ${L.ayah} ${(q.today || []).map((i) => i + 1).join(` ${L.and} `)}`}
+              </Text>
+            </View>
+            <SBtn variant="primary" icon="play" label={L.continueMemorisation} onPress={() => p.onStartQuran("new")} />
+          </View>
+        </QuranHeroPanel>
+      </SSection>
+
+      <SSection style={{ zIndex: 2 }}>
+        <SCard>
+          <Pressable onPress={() => p.onStartQuran("revision")} style={{ paddingVertical: 1, paddingHorizontal: 6 }}>
+            <SListItem icon="repeat" title={L.recentRevision} sub={`${q.recent ?? ""} · ${L.everyTwoDays}`} />
+          </Pressable>
+          <Pressable onPress={() => p.onStartQuran("older")} style={{ paddingVertical: 1, paddingHorizontal: 6 }}>
+            <SListItem icon="repeat" tone="violet" title={L.olderRevision} sub={L.olderSub} />
+          </Pressable>
+          <SListItem icon="target" tone="blue" title={L.personalPlan} sub={L.personalPlanSub} divider />
+          <View style={{ marginTop: 22, marginBottom: 12 }}>
+            <Text style={{ fontSize: 11, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.66, color: colors.muted, marginBottom: 6 }}>
+              {L.reciter}
+            </Text>
+            <SelectBox value={q.reciter} options={p.reciters} onChange={p.onSetReciter} accessibilityLabel={L.reciter} />
+          </View>
+        </SCard>
+      </SSection>
+
+      <SSection>
+        <SCard>
+          <SSectionHead title={L.verseStatus} />
+          {q.marks.map((m, i) => (
+            <Pressable key={i} onPress={() => p.onOpenVerse(i)} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 }}>
+              <AyahNo n={i + 1} />
+              <ListBody title={`${L.ayah} ${i + 1}`}>
+                <MarkChips marks={m} labels={marksLabels} />
+              </ListBody>
+            </Pressable>
+          ))}
+          <SMuted>{L.note}</SMuted>
+        </SCard>
+      </SSection>
+    </View>
+  );
+}
