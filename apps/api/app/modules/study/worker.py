@@ -155,7 +155,7 @@ async def _deepseek_json(db, *, system: str, user: str, job_id: int, user_id: in
     return result
 
 
-async def _study_image(
+async def _recraft_image(
     db,
     *,
     prompt: str,
@@ -166,30 +166,39 @@ async def _study_image(
     await _assert_budget(db, estimate_image_cost_usd(1))
 
     async def _call():
-        # Grok preferred; Recraft only when STUDY_IMAGE_PROVIDER=recraft
-        return await provider_clients.generate_study_image(prompt=prompt)
+        return await provider_clients.recraft_generate_image(
+            prompt=prompt,
+            random_seed=random_seed,
+        )
 
-    provider_label = provider_clients.active_image_provider()
-    data = await _retry_call(
-        _call,
-        retries=settings.study_deepseek_max_retries,
-        label=f"{provider_label}:image",
-    )
-    raw = await provider_clients.extract_image_bytes(data)
-    ext = ".png"
+    data = await _retry_call(_call, retries=settings.study_deepseek_max_retries, label="recraft:image")
+    items = data.get("data") or []
+    if not items:
+        raise RuntimeError("Recraft returned no images")
+    item = items[0]
+    url = item.get("url")
+    b64 = item.get("b64_json")
+    if url:
+        raw = await provider_clients.download_bytes(url)
+        ext = ".png"
+    elif b64:
+        import base64
+
+        raw = base64.b64decode(b64)
+        ext = ".png"
+    else:
+        raise RuntimeError("Recraft image missing url/b64_json")
+
     fname = new_image_filename(ext)
     dest = image_root() / fname
     dest.write_bytes(raw)
     public = public_image_url(fname)
     cost = estimate_image_cost_usd(1)
-    model = data.get("_model") or (
-        settings.study_xai_image_model if provider_label == "grok" else settings.study_recraft_model
-    )
     await _record_usage(
         db,
-        provider=provider_label,
+        provider="recraft",
         operation="images.generations",
-        model=str(model),
+        model=settings.study_recraft_model,
         images=1,
         cost_usd=cost,
         job_id=job_id,
@@ -203,7 +212,7 @@ async def _study_image(
         file_path=str(dest),
         public_url=public,
         mime_type="image/png",
-        provider=provider_label,
+        provider="recraft",
         created_by_user_id=user_id,
     )
     db.add(asset)
@@ -381,10 +390,7 @@ async def _step_images(db, job: StudyGenerationJob, ctx: dict[str, Any], prev: d
     wizard: WizardPayload = ctx["wizard"]
     if not wizard.images_enabled or wizard.image_count <= 0:
         return {"images": [], "skipped": "images disabled"}
-    provider = provider_clients.active_image_provider()
-    if provider == "grok" and not provider_clients.xai_api_key():
-        raise RuntimeError("xAI / Grok API key missing — cannot generate illustrations")
-    if provider == "recraft" and not settings.study_recraft_api_key:
+    if not settings.study_recraft_api_key:
         raise RuntimeError("Recraft API key missing — cannot generate illustrations")
 
     cur: StudyCurriculumEntry | None = ctx.get("curriculum")
@@ -419,14 +425,14 @@ async def _step_images(db, job: StudyGenerationJob, ctx: dict[str, Any], prev: d
     seed = seed_base % 2_147_483_647 if wizard.character_consistency else None
     assets = []
     for prompt in prompts:
-        asset = await _study_image(
+        asset = await _recraft_image(
             db,
             prompt=str(prompt),
             job_id=job.id,
             user_id=job.created_by_user_id,
             random_seed=seed,
         )
-        assets.append({"id": asset.id, "url": asset.public_url, "prompt": prompt, "provider": provider})
+        assets.append({"id": asset.id, "url": asset.public_url, "prompt": prompt})
     return {"images": assets}
 
 
@@ -453,21 +459,6 @@ async def _step_validate_and_persist(db, job: StudyGenerationJob, ctx: dict[str,
     cur: StudyCurriculumEntry | None = ctx.get("curriculum")
     age = (cur.age_band if cur else None) or (ctx.get("payload") or {}).get("age_band") or "7-9"
     category = (cur.category if cur else None) or (ctx.get("payload") or {}).get("category") or "القصص وفهم المقروء"
-    
-    # Content Quality gate
-    from app.modules.study.content_pipeline import gate_generated_content
-    gate_result = gate_generated_content(
-        title=content.title,
-        pages=[p.model_dump() for p in content.pages],
-        objectives=content.objectives,
-        category=category,
-        activities=[a.model_dump() for a in acts.activities],
-        allow_duplicate=intentional,
-    )
-    if not gate_result.get("ok"):
-        errors = gate_result.get("errors") or []
-        raise RuntimeError(f"Generated content blocked by quality gate: {'; '.join(errors[:5])}")
-    
     cover = images[0]["url"] if images else None
 
     lesson = None

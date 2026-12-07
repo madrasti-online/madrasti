@@ -69,6 +69,51 @@ export const studyApi = {
       });
     },
     recordingQueue: () => studyFetch<{ status?: string; jobs: Record<string, unknown>[] }>("/library/recording-queue"),
+    recordingScripts: (opts?: { q?: string; listening_only?: boolean; lesson_id?: number; external_id?: string }) => {
+      const sp = new URLSearchParams();
+      if (opts?.q) sp.set("q", opts.q);
+      if (opts?.listening_only) sp.set("listening_only", "true");
+      if (opts?.lesson_id != null) sp.set("lesson_id", String(opts.lesson_id));
+      if (opts?.external_id) sp.set("external_id", opts.external_id);
+      const s = sp.toString();
+      return studyFetch<{
+        total: number;
+        listening_count: number;
+        jobs: Record<string, unknown>[];
+      }>(`/library/recording-scripts${s ? `?${s}` : ""}`);
+    },
+    getRecordingScript: (jobId: string) =>
+      studyFetch<{ job: Record<string, unknown> }>(`/library/recording-scripts/${encodeURIComponent(jobId)}`),
+    patchRecordingScript: (
+      jobId: string,
+      body: { text: string; script_status?: string; mark_ready_to_record?: boolean },
+    ) =>
+      studyFetch<{
+        ok: boolean;
+        job_id: string;
+        updated_lesson_ids: number[];
+        job: Record<string, unknown>;
+        note_ar?: string;
+      }>(`/library/recording-scripts/${encodeURIComponent(jobId)}`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      }),
+    attachRecordingScriptAudio: (
+      jobId: string,
+      body: { audio_id: number; approve_for_playback?: boolean },
+    ) =>
+      studyFetch<{
+        ok: boolean;
+        job_id: string;
+        audio_id: number;
+        updated_lesson_ids: number[];
+        job: Record<string, unknown>;
+        clip: Record<string, unknown>;
+        note_ar?: string;
+      }>(`/library/recording-scripts/${encodeURIComponent(jobId)}/attach-audio`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
     imageQueue: () =>
       studyFetch<{
         status?: string;
@@ -116,6 +161,11 @@ export const studyApi = {
       }
       return r;
     },
+    setMediaApproval: (id: number, approved: boolean) =>
+      studyFetch<Record<string, unknown>>(`/lessons/${id}/media-approval?approved=${approved}`, {
+        method: "PATCH",
+        body: "{}",
+      }),
   },
   recorder: {
     home: () =>
@@ -131,6 +181,7 @@ export const studyApi = {
         done: number;
         items: {
           id: string;
+          text?: string;
           activity_title_ar?: string;
           card_label_ar?: string;
           text_preview?: string;
@@ -165,6 +216,11 @@ export const studyApi = {
         json: false,
       });
     },
+    dismiss: (jobId: string) =>
+      studyFetch<{ ok: boolean; group_key: string }>(`/recorder/jobs/${encodeURIComponent(jobId)}/dismiss`, {
+        method: "POST",
+        body: "{}",
+      }),
   },
   curriculum: {
     list: (q?: { age_band?: string; status?: string }) => {
@@ -285,6 +341,49 @@ export const studyApi = {
     testGrok: () => studyFetch<Record<string, unknown>>("/providers/grok/test", { method: "POST", body: "{}" }),
     testDeepgram: () => studyFetch<Record<string, unknown>>("/providers/deepgram/test", { method: "POST", body: "{}" }),
     testDeepinfra: () => studyFetch<Record<string, unknown>>("/providers/deepinfra/test", { method: "POST", body: "{}" }),
+    testElevenlabs: () => studyFetch<Record<string, unknown>>("/providers/elevenlabs/test", { method: "POST", body: "{}" }),
+    elevenlabsVoices: () =>
+      studyFetch<{
+        ok?: boolean;
+        count?: number;
+        voices: {
+          voice_id?: string;
+          name?: string;
+          category?: string;
+          description?: string;
+          preview_url?: string;
+          language?: string;
+          accent?: string;
+          gender?: string;
+          labels?: Record<string, unknown>;
+        }[];
+        selected_voice_id?: string | null;
+        selected_voice_name?: string | null;
+        note?: string;
+      }>("/providers/elevenlabs/voices"),
+    elevenlabsPreview: (body?: { text?: string; voice_id?: string; model?: string }) =>
+      studyFetch<{
+        ok: boolean;
+        mime_type: string;
+        audio_base64: string;
+        chars: number;
+        estimate_usd: number;
+        model: string;
+        voice_id: string;
+        text: string;
+        character_cost_header?: string | null;
+      }>("/providers/elevenlabs/preview", { method: "POST", body: JSON.stringify(body || {}) }),
+    elevenlabsSelectVoice: (body: { voice_id: string; voice_name?: string; model?: string; enable?: boolean }) =>
+      studyFetch<{
+        ok: boolean;
+        tts_voice_id: string;
+        tts_voice_name?: string | null;
+        tts_model: string;
+        tts_enabled: boolean;
+        tts_provider: string;
+        school_reads_with_tashkeel: boolean;
+        note_ar?: string;
+      }>("/providers/elevenlabs/select-voice", { method: "POST", body: JSON.stringify(body) }),
     usage: () => studyFetch<Record<string, unknown>>("/providers/usage"),
   },
   audioLab: {
@@ -363,6 +462,24 @@ export const studyApi = {
         label: string;
         not_pronunciation_accuracy: boolean;
       }>("/reading/analyze", { method: "POST", body: form, json: false });
+    },
+    /** Send a recorded take to the teacher — stored privately, no comparison with the text. */
+    submit: async (args: {
+      file: File;
+      lesson_id: number;
+      activity_id?: number | undefined;
+      lesson_version?: number | undefined;
+    }) => {
+      const form = new FormData();
+      form.append("file", args.file);
+      form.append("lesson_id", String(args.lesson_id));
+      if (args.activity_id != null) form.append("activity_id", String(args.activity_id));
+      form.append("lesson_version", String(args.lesson_version ?? 1));
+      return studyFetch<{ ok: boolean; attempt_id: number; teacher_review_status: string }>("/reading/submit", {
+        method: "POST",
+        body: form,
+        json: false,
+      });
     },
     teacherReview: (attemptId: number, body: Record<string, unknown>) =>
       studyFetch<Record<string, unknown>>(`/reading/attempts/${attemptId}/teacher-review`, {
@@ -660,6 +777,11 @@ export const studyApi = {
     curricula: () => studyFetch<Record<string, unknown>[]>("/school/curricula"),
     createCurriculum: (body: Record<string, unknown>) =>
       studyFetch<Record<string, unknown>>("/school/curricula", { method: "POST", body: JSON.stringify(body) }),
+    setCurriculumLesson: (body: { lesson_id: number; action: "add" | "remove" }) =>
+      studyFetch<Record<string, unknown>>("/school/curricula/lesson", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
     createHomework: (body: Record<string, unknown>) =>
       studyFetch<Record<string, unknown>>("/school/homework", { method: "POST", body: JSON.stringify(body) }),
     homeworkList: () => studyFetch<Record<string, unknown>[]>("/school/homework"),

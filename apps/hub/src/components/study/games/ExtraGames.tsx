@@ -74,29 +74,47 @@ export function TokenOrderGame({
     }
   };
 
+  const chipClass = mode === "letter" ? "kid-letter-tile" : "kid-word-chip";
+
   return (
     <KidGameCard title={title} eyebrow={mode === "letter" ? ui("ترتيب الحروف", "Letter order") : ui("ترتيب الجملة", "Sentence order")} icon={<Layers />}>
-      {instruction ? (
-        <aside className="vt-note mb-3" aria-label={ui("ملاحظة", "Note")}>
-          <strong>{ui("ملاحظة", "Note")}</strong>
-          <p>{instruction}</p>
-        </aside>
-      ) : null}
-      <div className="kid-letter-target" aria-label={ui("الترتيب الحالي", "Current order")}>
-        {built.length ? built.map((b) => <span key={b.id}>{b.t}</span>) : <em>{ui("اختر العناصر بالترتيب", "Choose the items in order")}</em>}
+      {instruction ? <p className="kid-order-ask" dir="rtl">{instruction}</p> : null}
+
+      <div className="kid-order-slots" dir="rtl" aria-label={ui("الترتيب الحالي", "Current order")}>
+        {target.map((_, i) => {
+          const item = built[i];
+          return (
+            <div key={`slot-${i}`} className={`kid-order-slot ${item ? "filled" : ""}`}>
+              {item ? item.t : i + 1}
+            </div>
+          );
+        })}
       </div>
-      <div className="kid-letter-pool">
+
+      <div className="kid-letter-pool kid-order-pool" dir="rtl">
         {pool.map((p) => (
-          <button key={p.id} type="button" onClick={() => pick(p.id)} disabled={done}>
+          <button
+            key={p.id}
+            type="button"
+            className={chipClass}
+            onClick={() => pick(p.id)}
+            disabled={done}
+          >
             {p.t}
           </button>
         ))}
       </div>
-      <div className="flex gap-2 mt-3">
+
+      <div className="kid-actions">
         <button type="button" className="kid-btn" onClick={undo} disabled={done || !built.length}>
           {ui("تراجع", "Undo")}
         </button>
-        <button type="button" className="kid-btn primary" onClick={() => void check()} disabled={done || built.length < target.length}>
+        <button
+          type="button"
+          className="kid-btn primary"
+          onClick={() => void check()}
+          disabled={done || built.length < target.length}
+        >
           {ui("تحقّق", "Check")}
         </button>
       </div>
@@ -354,35 +372,54 @@ export function ParsingGame({
   };
 
   if (!current) return null;
-  const highlightWord = (text: string, word: string) => {
-    if (!word || !text.includes(word)) return text;
-    const parts = text.split(word);
-    return parts.map((part, i) => (
-      <span key={i}>
-        {part}
-        {i < parts.length - 1 ? <mark className="kid-word-highlight">{word}</mark> : null}
-      </span>
-    ));
+
+  const stripHarakat = (s: string) =>
+    s.replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/[^\u0600-\u06FF0-9A-Za-z]/g, "");
+
+  const renderSentence = (text: string, word: string) => {
+    const raw = (text || "").trim();
+    const target = (word || "").trim();
+    if (!raw) return null;
+    const tokens = raw.split(/(\s+)/);
+    const targetKey = stripHarakat(target);
+    let matched = false;
+    return tokens.map((tok, i) => {
+      if (!tok.trim()) {
+        return <span key={i}>{tok}</span>;
+      }
+      const isTarget =
+        !matched &&
+        !!targetKey &&
+        (tok === target || stripHarakat(tok) === targetKey);
+      if (isTarget) matched = true;
+      return (
+        <span key={i} className={isTarget ? "kid-parse-token is-target" : "kid-parse-token"}>
+          {tok}
+        </span>
+      );
+    });
   };
+
   return (
     <KidGameCard title={title} eyebrow={ui("إعراب", "Parsing (i‘rab)")} icon={<BookOpen />}>
-      {instruction ? <p className="kid-game-instruction mb-2">{instruction}</p> : null}
-      <div className="kid-select-hint is-pick-word" role="status">
-        {ui("انظر للكلمة المظلّلة ثم اختر من القوائم", "Look at the highlighted word, then choose from the lists")}
+      <p className="kid-parse-ask" dir="rtl">
+        {instruction?.trim() || "أَعْرِبِ الْكَلِمَةَ الْمُحَدَّدَةَ."}
+        {items.length > 1 ? ` (${idx + 1}/${items.length})` : ""}
+      </p>
+
+      <div className="kid-prompt-card kid-parse-sentence-card" dir="rtl">
+        <span className="kid-prompt-text kid-parse-sentence">{renderSentence(sentence, current.word)}</span>
       </div>
-      <div className="kid-prompt-card" dir="rtl">
-        <span className="kid-prompt-label">{ui("الجملة", "Sentence")}</span>
-        <span className="kid-prompt-text">{highlightWord(sentence, current.word)}</span>
-      </div>
-      <div className="kid-target-word-banner" dir="rtl">
-        {ui("أعرب الكلمة:", "Parse the word:")} <strong>{current.word}</strong>
-        {items.length > 1 ? <span> · {idx + 1}/{items.length}</span> : null}
-      </div>
+
+      <p className="kid-parse-word-line" dir="rtl">
+        {ui("الكلمة:", "Word:")} <strong>{current.word}</strong>
+      </p>
+
       <div className="grid gap-3">
         <label className="kid-parse-field">
-          {ui("١) الوظيفة — اختر من القائمة", "1) Function — choose from the list")}
+          {ui("١) الوظيفة", "1) Function")}
           <select className="kid-parse-select" value={role} onChange={(e) => setRole(e.target.value)} disabled={done}>
-            <option value="">{ui("اضغط للاختيار…", "Tap to choose…")}</option>
+            <option value="">{ui("اختر…", "Choose…")}</option>
             {roles.map((r) => (
               <option key={r} value={r}>
                 {r}
@@ -391,9 +428,9 @@ export function ParsingGame({
           </select>
         </label>
         <label className="kid-parse-field">
-          {ui("٢) الحالة — اختر من القائمة", "2) Case — choose from the list")}
+          {ui("٢) الحالة", "2) Case")}
           <select className="kid-parse-select" value={caze} onChange={(e) => setCaze(e.target.value)} disabled={done}>
-            <option value="">{ui("اضغط للاختيار…", "Tap to choose…")}</option>
+            <option value="">{ui("اختر…", "Choose…")}</option>
             {cases.map((r) => (
               <option key={r} value={r}>
                 {r}
@@ -402,9 +439,9 @@ export function ParsingGame({
           </select>
         </label>
         <label className="kid-parse-field">
-          {ui("٣) العلامة — اختر من القائمة", "3) Mark — choose from the list")}
+          {ui("٣) العلامة", "3) Mark")}
           <select className="kid-parse-select" value={mark} onChange={(e) => setMark(e.target.value)} disabled={done}>
-            <option value="">{ui("اضغط للاختيار…", "Tap to choose…")}</option>
+            <option value="">{ui("اختر…", "Choose…")}</option>
             {marks.map((r) => (
               <option key={r} value={r}>
                 {r}

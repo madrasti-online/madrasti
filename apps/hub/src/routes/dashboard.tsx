@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { dashboards } from "@/data/dashboards";
 import { DIcon } from "@/components/dash/DashPage";
 import { BrandLogo } from "@/components/BrandLogo";
-import { API_BASE, mediaUrl } from "@/lib/api";
+import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { STORAGE_KEY, useLang } from "@/lib/i18n";
 import { filterStudentPages, useStudentMenuAccess } from "@/lib/student-menu";
@@ -44,10 +44,21 @@ function DashLayout() {
   const [hrFinance, setHrFinance] = useState<{ open: boolean; export_only: boolean; mode: string } | null>(null);
   const HR_PAGES = new Set(["hr", "finance", "expenses", "teacherPay", "leave", "accounting", "reports", "hrSettings"]);
   const [tutorSlug, setTutorSlug] = useState<string | null>(null);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<DashNotification[]>([]);
   const [notifOpen, setNotifOpen] = useState(false);
   const { t, setLang } = useLang();
+  // Profile language applies on a new device / browser (no choice saved here yet).
+  useEffect(() => {
+    const token = getAccessToken();
+    if (!token || window.localStorage.getItem(STORAGE_KEY)) return;
+    void fetch(`${API_BASE}/modules/ops/account`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const pref = ((await res.json()) as { preferred_language?: string | null }).preferred_language;
+        if (pref === "ar" || pref === "en") setLang(pref);
+      })
+      .catch(() => undefined);
+  }, []);
   const menuAccessQ = useStudentMenuAccess(user.role === "student", user.id);
   const allPages = dashboards[user.role];
   const pages =
@@ -112,16 +123,6 @@ function DashLayout() {
     const token = getAccessToken();
     if (!token) return;
     const headers: HeadersInit = { Authorization: `Bearer ${token}` };
-    void fetch(`${API_BASE}/modules/ops/account`, { headers })
-      .then(async (res) => {
-        if (!res.ok) return;
-        const data = (await res.json()) as { avatar_url?: string | null; preferred_language?: string | null };
-        setAvatarUrl(mediaUrl(data.avatar_url || null));
-        // Profile language applies on a new device / browser (no choice saved here yet).
-        const pref = data.preferred_language;
-        if ((pref === "ar" || pref === "en") && !window.localStorage.getItem(STORAGE_KEY)) setLang(pref);
-      })
-      .catch(() => undefined);
     if (isSchoolRole) {
       void fetch(`${API_BASE}/modules/ops/school/management`, { headers })
         .then(async (res) => {
@@ -148,10 +149,8 @@ function DashLayout() {
       void fetch(`${API_BASE}/modules/ops/tutor/profile`, { headers })
         .then(async (res) => {
           if (!res.ok) return;
-          const data = (await res.json()) as { slug?: string; photo_url?: string | null };
+          const data = (await res.json()) as { slug?: string };
           if (data.slug) setTutorSlug(data.slug);
-          const photo = mediaUrl(data.photo_url || null);
-          if (photo) setAvatarUrl(photo);
         })
         .catch(() => undefined);
     }
@@ -202,11 +201,7 @@ function DashLayout() {
       {nav}
       <div className="border-t border-card/10 p-4">
         <div className="flex items-center gap-3">
-          {avatarUrl ? (
-            <img src={avatarUrl} alt="" className="h-10 w-10 rounded-full object-cover bg-primary" />
-          ) : (
-            <div className="grid h-10 w-10 place-items-center rounded-full bg-primary font-bold text-primary-foreground">{user.initials}</div>
-          )}
+          <div className="grid h-10 w-10 place-items-center rounded-full bg-primary font-bold text-primary-foreground">{user.initials}</div>
           <div className="min-w-0 flex-1"><div className="truncate text-sm font-semibold">{user.name}</div><div className="truncate text-xs opacity-60">{user.org}</div></div>
             <Button variant="ghost" size="icon" onClick={() => void signOut()} aria-label="Sign out"><LogOut /></Button>
         </div>

@@ -1,16 +1,15 @@
 import { useEffect, useState } from "react";
-import { Camera, RefreshCw, Save, Send } from "lucide-react";
+import { RefreshCw, Save, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { API_BASE, mediaUrl } from "@/lib/api";
+import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { tx, useLang, type Lang } from "@/lib/i18n";
 
 type Page = "myschools" | "courses" | "messages" | "account";
 
-function headers(json = true): HeadersInit {
-  const h: Record<string, string> = {};
-  if (json) h["Content-Type"] = "application/json";
+function headers(): HeadersInit {
+  const h: Record<string, string> = { "Content-Type": "application/json" };
   const t = getAccessToken();
   if (t) h.Authorization = `Bearer ${t}`;
   return h;
@@ -19,31 +18,15 @@ function headers(json = true): HeadersInit {
 export function ParentExtras({ page }: { page: Page }) {
   const { t, setLang } = useLang();
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
-  const [account, setAccount] = useState({
-    full_name: "",
-    preferred_language: "en",
-    email: "",
-    avatar_url: "" as string | null,
-  });
+  const [account, setAccount] = useState({ full_name: "", preferred_language: "en", email: "" });
   const [msg, setMsg] = useState({ recipient_email: "", subject: "", body: "", related_child: "" });
-  const [uploading, setUploading] = useState(false);
 
   const load = async () => {
     if (page === "account") {
       const res = await fetch(`${API_BASE}/modules/ops/account`, { headers: headers() });
       if (!res.ok) throw new Error(`Account failed (${res.status})`);
-      const a = (await res.json()) as {
-        full_name: string;
-        preferred_language: string;
-        email: string;
-        avatar_url?: string | null;
-      };
-      setAccount({
-        full_name: a.full_name,
-        preferred_language: a.preferred_language || "en",
-        email: a.email,
-        avatar_url: a.avatar_url || null,
-      });
+      const a = (await res.json()) as { full_name: string; preferred_language: string; email: string };
+      setAccount({ full_name: a.full_name, preferred_language: a.preferred_language || "en", email: a.email });
       return;
     }
     const path =
@@ -72,28 +55,6 @@ export function ParentExtras({ page }: { page: Page }) {
     toast.success(t("Account updated"));
   };
 
-  const uploadAvatar = async (file: File | null) => {
-    if (!file) return;
-    setUploading(true);
-    try {
-      const form = new FormData();
-      form.append("file", file);
-      const res = await fetch(`${API_BASE}/modules/ops/account/avatar`, {
-        method: "POST",
-        headers: headers(false),
-        body: form,
-      });
-      if (!res.ok) throw new Error((await res.json()).detail || "Upload failed");
-      const out = (await res.json()) as { avatar_url?: string };
-      setAccount((a) => ({ ...a, avatar_url: out.avatar_url || a.avatar_url }));
-      toast.success(t("Photo updated"));
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Upload failed");
-    } finally {
-      setUploading(false);
-    }
-  };
-
   const sendMessage = async () => {
     const res = await fetch(`${API_BASE}/modules/ops/messages`, {
       method: "POST",
@@ -111,26 +72,6 @@ export function ParentExtras({ page }: { page: Page }) {
       <div className="space-y-6">
         <h1 className="text-3xl font-bold">{t("Account")}</h1>
         <div className="grid max-w-xl gap-3 rounded-2xl border bg-card p-4">
-          <div className="flex items-center gap-4">
-            <div className="h-20 w-20 overflow-hidden rounded-2xl border bg-muted">
-              {mediaUrl(account.avatar_url) ? (
-                <img src={mediaUrl(account.avatar_url)!} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <div className="grid h-full place-items-center text-xs text-muted-foreground">{t("No photo")}</div>
-              )}
-            </div>
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm">
-              <Camera className="h-4 w-4" />
-              {uploading ? t("Uploading…") : t("Change photo")}
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                className="hidden"
-                disabled={uploading}
-                onChange={(e) => void uploadAvatar(e.target.files?.[0] || null)}
-              />
-            </label>
-          </div>
           <label className="text-sm">{t("Email")}<input className="mt-1 w-full rounded-md border px-3 py-2 bg-muted" value={account.email} disabled /></label>
           <label className="text-sm">{t("Full name")}<input className="mt-1 w-full rounded-md border px-3 py-2" value={account.full_name} onChange={(e) => setAccount({ ...account, full_name: e.target.value })} /></label>
           <label className="text-sm">{t("Language")}

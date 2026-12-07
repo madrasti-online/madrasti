@@ -90,14 +90,33 @@ export type ActivityRenderCtx = {
   cover?: string;
   lessonId: number;
   lessonVersion: number;
+  libraryMeta?: Record<string, unknown>;
 };
+
+function mergeLibraryPayload(
+  act: Activity,
+  libraryMeta?: Record<string, unknown>,
+): Record<string, unknown> {
+  const payload = { ...((act.payload || {}) as Record<string, unknown>) };
+  const meta = libraryMeta || {};
+  if (!payload.questions && Array.isArray(meta.questions)) {
+    payload.questions = meta.questions;
+  }
+  if (!payload.recording_jobs && Array.isArray(meta.recording_jobs)) {
+    payload.recording_jobs = meta.recording_jobs;
+  }
+  if (!payload.instruction_ar && meta.instruction_ar) {
+    payload.instruction_ar = meta.instruction_ar;
+  }
+  return payload;
+}
 
 /** Render a single linked activity — no auto-appended unrelated games. */
 export function renderSingleActivity(act: Activity, ctx: ActivityRenderCtx) {
   const type = String(act.activity_type || "");
   const engine = String(act.engine || "custom");
   const title = String(act.title || ui("لعبة", "Activity"));
-  const payload = (act.payload || {}) as Record<string, unknown>;
+  const payload = mergeLibraryPayload(act, ctx.libraryMeta);
   const activityId = Number(act.id);
   const common = {
     title,
@@ -196,6 +215,16 @@ export function renderSingleActivity(act: Activity, ctx: ActivityRenderCtx) {
   if (type === "assessment" || type === "dialogue" || type === "multiple_choice") {
     const choices = normalizeChoices(payload);
     if (choices.length) {
+      // Audio-dependent questions stay locked until an approved human recording is attached.
+      if (choices.some((c) => c.audioRequired && !c.audioUrl)) {
+        return (
+          <PendingMediaGame
+            key={`mc-pending-${activityId}`}
+            {...common}
+            reason={ui("يحتاج تسجيلًا صوتيًا معتمدًا قبل التفعيل", "Needs an approved recording before it is enabled")}
+          />
+        );
+      }
       return <MultipleChoiceGame key={`mc-${activityId}`} {...common} questions={choices} />;
     }
   }
@@ -418,6 +447,7 @@ export function ActivityStep({
   cover,
   lessonId,
   lessonVersion,
+  libraryMeta,
 }: {
   activity: Activity;
   pages: LessonPage[];
@@ -425,10 +455,11 @@ export function ActivityStep({
   cover?: string;
   lessonId: number;
   lessonVersion: number;
+  libraryMeta?: Record<string, unknown>;
 }) {
   return (
     <KidSoundProvider>
-      {renderSingleActivity(activity, { pages, images, cover, lessonId, lessonVersion })}
+      {renderSingleActivity(activity, { pages, images, cover, lessonId, lessonVersion, libraryMeta })}
     </KidSoundProvider>
   );
 }

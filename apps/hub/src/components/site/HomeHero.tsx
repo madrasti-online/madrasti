@@ -1,25 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowRight, BookOpen, ClipboardList, GraduationCap, Smartphone, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowRight, BookOpen, GraduationCap, Smartphone, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLang } from "@/lib/i18n";
-import { selfStudyApi } from "@/lib/self-study-api";
 import logo from "@/assets/madrasti-logo.png.asset.json";
 import classroom from "@/assets/madrasti-hero-classroom.jpg";
 
 export function HomeHero() {
-  const { t, lang } = useLang();
-  const isAr = lang === "ar";
-  const ssStatus = useQuery({
-    queryKey: ["self-study-public-status"],
-    queryFn: () => selfStudyApi.publicStatus(),
-    retry: false,
-    staleTime: 60_000,
-  });
-  const showAssessment = Boolean(
-    ssStatus.data?.module_enabled && ssStatus.data?.public_assessment_enabled,
-  );
-  const assessmentCta = isAr ? "اكتشف مستوى طفلك في اللغة العربية" : "Discover Your Child’s Arabic Level";
+  const { t } = useLang();
   return (
     <section className="home-hero relative isolate overflow-hidden" aria-labelledby="home-hero-title">
       <img src={classroom} alt={t("Learning. Belonging. Growing.")} width={1920} height={1024} fetchPriority="high" className="home-hero-photo absolute inset-0 h-full w-full object-cover" />
@@ -33,15 +20,7 @@ export function HomeHero() {
           <p className="hero-enter hero-promise mt-4 font-display font-bold leading-tight text-foreground">{t("Little learners.")}<br /><span className="hero-underline relative inline-block">{t("Limitless futures.")}</span></p>
           <p className="hero-enter mt-5 max-w-sm text-base leading-relaxed text-muted-foreground">{t("Find their perfect school, an inspiring tutor, or a new passion. A world of learning, close to home.")}</p>
           <div className="hero-enter mt-7 flex flex-wrap items-center gap-3">
-            {showAssessment ? (
-              <Button asChild size="lg" className="h-12 rounded-full px-6 font-semibold shadow-[var(--shadow-soft)]">
-                <Link to="/self-study/assessment">
-                  <ClipboardList /> {assessmentCta}
-                </Link>
-              </Button>
-            ) : (
-              <Button asChild size="lg" className="h-12 rounded-full px-6 font-semibold shadow-[var(--shadow-soft)]"><a href="#search">{t("Find your next adventure")} <ArrowRight /></a></Button>
-            )}
+            <Button asChild size="lg" className="h-12 rounded-full px-6 font-semibold shadow-[var(--shadow-soft)]"><a href="#search">{t("Find your next adventure")} <ArrowRight /></a></Button>
             <Button asChild variant="outline" size="lg" className="h-12 rounded-full border-primary/20 bg-card/80 px-5"><Link to="/parent-app"><Smartphone /> {t("Parent app")}</Link></Button>
           </div>
           <div className="hero-enter mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-primary">

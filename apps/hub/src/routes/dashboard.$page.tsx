@@ -67,13 +67,11 @@ import { QuranPlatform } from "@/components/dash/QuranPlatform";
 import { SchoolQuran } from "@/components/dash/SchoolQuran";
 import { ParentQuran } from "@/components/dash/ParentQuran";
 import { StudentQuran, type QuranTab } from "@/components/dash/StudentQuran";
-
-const QURAN_TABS = new Set(["overview", "today", "plan", "progress", "homework"]);
-import { SelfStudyAdmin } from "@/components/dash/SelfStudyAdmin";
-import { ParentSelfStudy } from "@/components/dash/ParentSelfStudy";
 import { StudentArabic } from "@/components/self-study/StudentArabic";
 import { StudentMenuLocked } from "@/components/dash/StudentMenuLocked";
 import { SCHOOL_PAGE_IDS, SELF_STUDY_PAGE_IDS, filterStudentPages, useStudentMenuAccess } from "@/lib/student-menu";
+
+const QURAN_TABS = new Set(["overview", "today", "plan", "progress", "homework"]);
 
 export const Route = createFileRoute("/dashboard/$page")({
   validateSearch: (
@@ -130,19 +128,6 @@ function PageView() {
       page === "quranMonitor"
     ) {
       return <QuranPlatform page={page} />;
-    }
-    if (
-      page === "quranOverview" ||
-      page === "quranLibrary" ||
-      page === "quranReciters" ||
-      page === "quranMemorisation" ||
-      page === "quranSettings" ||
-      page === "quranMonitor"
-    ) {
-      return <QuranPlatform page={page} />;
-    }
-    if (page.startsWith("ss")) {
-      return <SelfStudyAdmin page={page} />;
     }
     if (page === "cashouts") return <AdminCashouts />;
     if (page === "bookingPayments") return <AdminBookingPayments />;
@@ -297,7 +282,6 @@ function PageView() {
     if (page === "live") return <ParentLiveClasses />;
     if (page === "updates") return <ParentUpdates />;
     if (page === "tutorWork") return <FamilyTutorWork />;
-    if (page === "selfStudy") return <ParentSelfStudy />;
     if (page === "children" || page === "attendance") return <ParentLive page={page} />;
     if (
       page === "quranParent" ||

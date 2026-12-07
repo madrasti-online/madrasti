@@ -120,14 +120,19 @@ class Settings(BaseSettings):
     study_deepinfra_max_cost_usd: float = 0.05
     study_deepinfra_daily_limit_usd: float = 0.0  # 0 = use generation budget only
     study_deepinfra_monthly_limit_usd: float = 0.0
+    # ElevenLabs Arabic TTS (admin-selected voice_id; Multilingual v2 recommended for MSA)
+    study_elevenlabs_api_key: str | None = None
+    study_elevenlabs_base_url: str = "https://api.elevenlabs.io"
+    study_elevenlabs_tts_model: str = "eleven_multilingual_v2"
+    study_elevenlabs_tts_voice_id: str | None = None
+    study_elevenlabs_tts_voice_name: str | None = None
+    study_elevenlabs_tts_output_format: str = "mp3_44100_128"
+    study_elevenlabs_tts_enabled: bool = False
+    study_elevenlabs_timeout_seconds: int = 120
+    # Preferred school/lab TTS engine when multiple providers are configured
+    study_tts_provider: str = "deepinfra"  # deepinfra | elevenlabs
     study_generation_budget_usd: float = 0.0
     study_duplicate_similarity_threshold: float = 0.86
-
-    # Quran Foundation Content API — dedicated credential encryption key (NOT jwt_secret)
-    quran_qf_credentials_key: str | None = None  # Fernet key or long secret → QURAN_QF_CREDENTIALS_KEY
-    quran_qf_environment: str = "production"  # production | prelive
-    quran_qf_client_id: str | None = None
-    quran_qf_client_secret: str | None = None  # prefer admin UI encrypted storage
 
 
 @lru_cache

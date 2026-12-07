@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -14,7 +15,6 @@ import { Toaster } from "@/components/ui/sonner";
 import { LanguageProvider } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { SeoBootstrap } from "@/components/site/SeoBootstrap";
-import { applyStoredQuranFont } from "@/lib/quran-font";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -94,7 +94,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&family=Noto+Kufi+Arabic:wght@400;500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&family=Noto+Kufi+Arabic:wght@500;700&display=swap",
       },
       { rel: "icon", href: "/favicon-v5.png?v=5", type: "image/png", sizes: "64x64" },
       { rel: "shortcut icon", href: "/favicon-v5.png?v=5", type: "image/png" },
@@ -122,12 +122,16 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Studio / lesson player: toasts on the right-bottom so they never cover top action buttons. */
+function AppToaster() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const inStudy = pathname.startsWith("/study");
+  return <Toaster position={inStudy ? "bottom-right" : "top-center"} richColors />;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
-  useEffect(() => {
-    applyStoredQuranFont();
-  }, []);
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(event => {
       if (!["SIGNED_IN", "SIGNED_OUT", "USER_UPDATED"].includes(event)) return;
@@ -144,7 +148,7 @@ function RootComponent() {
         <SeoBootstrap />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
-        <Toaster position="top-center" richColors />
+        <AppToaster />
       </LanguageProvider>
     </QueryClientProvider>
   );

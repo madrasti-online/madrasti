@@ -585,9 +585,6 @@ function Index() {
       {/* HERO */}
       <HomeHero />
 
-      {/* SELF STUDY — only when public assessment flag is on (HomeHero also gates CTA) */}
-      <SelfStudyHomeSection />
-
       {/* SEARCH */}
       <section id="search" className="relative pb-12 pt-8">
         <div className="pattern absolute inset-0 opacity-50 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />

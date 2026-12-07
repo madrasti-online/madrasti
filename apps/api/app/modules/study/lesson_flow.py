@@ -167,15 +167,22 @@ def build_default_flow(
     flow: list[dict[str, Any]] = []
     if has_cover:
         flow.append({"key": "cover", "kind": "cover", "required": False, "title": "الغلاف"})
+    visible_i = 0
     for i, page in enumerate(pages):
+        if not isinstance(page, dict):
+            continue
+        # Empty illustration-only pages marked student_hidden must not appear in learner flow.
+        if page.get("student_hidden") is True:
+            continue
         pid = str(page.get("id") or f"p{i + 1}")
+        visible_i += 1
         flow.append(
             {
                 "key": f"page:{pid}",
                 "kind": "page",
                 "page_id": pid,
                 "required": True,
-                "title": f"صفحة القصة {i + 1}",
+                "title": f"صفحة القصة {visible_i}",
             }
         )
     for act in activities:
@@ -223,7 +230,11 @@ def ensure_flow(
                 continue
             kind = step.get("kind")
             if kind == "page":
-                if str(step.get("page_id")) not in page_ids:
+                pid = str(step.get("page_id"))
+                if pid not in page_ids:
+                    continue
+                page_obj = next((p for p in pages if isinstance(p, dict) and str(p.get("id")) == pid), None)
+                if isinstance(page_obj, dict) and page_obj.get("student_hidden") is True:
                     continue
             if kind == "activity":
                 try:
@@ -304,6 +315,8 @@ def resolve_flow_steps(
             item["image_url"] = cov or fallback
         elif kind == "page":
             page = page_map.get(str(step.get("page_id")))
+            if isinstance(page, dict) and page.get("student_hidden") is True:
+                continue
             if isinstance(page, dict):
                 page = normalize_page_media(page)
             item["page"] = page

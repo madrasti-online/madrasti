@@ -17,6 +17,10 @@ ALLOWED_MIME = {
     "audio/ogg",
     "audio/mpeg",
     "audio/mp4",
+    "audio/m4a",
+    "audio/x-m4a",
+    "audio/aac",
+    "audio/x-caf",
     "audio/wav",
     "audio/x-wav",
     "video/webm",  # MediaRecorder often labels webm this way

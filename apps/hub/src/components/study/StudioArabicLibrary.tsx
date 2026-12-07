@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Eye, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -345,23 +344,14 @@ export function StudioArabicLibrary() {
                         {String(meta.audio_availability || "—")}
                       </div>
                     </div>
-                    <div className="book-footer-icons flex items-center gap-1.5 shrink-0">
-                      <Button size="icon" variant="outline" className="h-8 w-8" asChild>
-                        <a
-                          href={`/study/lesson/${id}?preview=1&from=studio`}
-                          title="معاينة"
-                          aria-label="معاينة"
-                        >
-                          <Eye />
-                        </a>
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" variant="outline" asChild>
+                        <a href={`/study/lesson/${id}?preview=1&from=studio`}>معاينة</a>
                       </Button>
                       {st === "draft" ? (
                         <Button
-                          size="icon"
+                          size="sm"
                           variant="outline"
-                          className="h-8 w-8"
-                          title="إرسال للمراجعة"
-                          aria-label="إرسال للمراجعة"
                           onClick={() =>
                             void studyApi.lessons
                               .setStatus(id, "review")
@@ -372,7 +362,7 @@ export function StudioArabicLibrary() {
                               .catch((e) => toast.error(String(e)))
                           }
                         >
-                          <Send />
+                          إرسال للمراجعة
                         </Button>
                       ) : null}
                     </div>

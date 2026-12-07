@@ -67,6 +67,39 @@ KIND_TO_TYPE = {
 }
 
 
+# Production delivery limit (was 50). Catalog batches may now arrive as several partial
+# deliveries (e.g. batch 6 part 01 = MAD-AR-0251..0270). Original catalog IDs and the
+# original ``batch`` number are preserved; only the per-delivery size check changes.
+MAX_LESSONS_PER_DELIVERY = 20
+LEGACY_FULL_BATCHES = frozenset({1, 2, 3, 4, 5})
+_MAD_ID_RE = re.compile(r"^MAD-AR-\d{4}$")
+
+
+def validate_delivery_shape(batch: dict[str, Any], *, batch_num: int, partial: bool) -> list[str]:
+    """Return structural problems for a delivery file (empty list = OK). Never edits content."""
+    problems: list[str] = []
+    acts = batch.get("activities") or []
+    if int(batch.get("batch") or 0) != int(batch_num):
+        problems.append(f"batch_mismatch: file says {batch.get('batch')}, expected {batch_num}")
+    if partial or batch_num not in LEGACY_FULL_BATCHES:
+        if not (1 <= len(acts) <= MAX_LESSONS_PER_DELIVERY):
+            problems.append(
+                f"delivery_size: {len(acts)} lessons; allowed 1..{MAX_LESSONS_PER_DELIVERY} per delivery"
+            )
+    elif len(acts) != 50:
+        problems.append(f"legacy_batch_size: expected 50 activities, found {len(acts)}")
+    ids = [str(a.get("id") or "") for a in acts if isinstance(a, dict)]
+    if len(set(ids)) != len(ids):
+        problems.append("duplicate_activity_ids")
+    for a in acts:
+        mad_id = str(a.get("id") or "")
+        if not _MAD_ID_RE.match(mad_id):
+            problems.append(f"bad_catalog_id: {mad_id!r}")
+        if int(a.get("batch") or 0) != int(batch_num):
+            problems.append(f"activity_batch_mismatch: {mad_id} batch={a.get('batch')}")
+    return problems
+
+
 def resolve_pack_root() -> Path:
     for p in PACK_ROOT_CANDIDATES:
         if (p / "batches" / "batch-001.json").is_file() or (p / "exercise-catalog.json").is_file():
@@ -185,20 +218,28 @@ def question_to_payload(q: dict[str, Any]) -> tuple[str, dict[str, Any]]:
                     answer_index = i
             else:
                 texts.append(str(opt))
-        return activity_type, {
-            "questions": [
-                {
-                    "id": q.get("id"),
-                    "prompt": q.get("prompt"),
-                    "options": texts,
-                    "answer_index": answer_index,
-                    "correct_option_ids": list(correct_ids),
-                    "explanation": feedback,
-                }
-            ],
+        block: dict[str, Any] = {
+            "id": q.get("id"),
+            "prompt": q.get("prompt"),
+            "options": texts,
+            "answer_index": answer_index,
+            "correct_option_ids": list(correct_ids),
+            "explanation": feedback,
+        }
+        mc_payload: dict[str, Any] = {
+            "questions": [block],
             "exchange_kind": kind,
             "grading": q.get("grading") or "automatic",
         }
+        audio_job_id = str(q.get("audio_job_id") or "").strip()
+        if audio_job_id:
+            # Audio-dependent question: keep the link to its human recording job and flag it so the
+            # player holds the question back until an approved recording exists.
+            block["audio_job_id"] = audio_job_id
+            block["audio_required"] = True
+            mc_payload["audio_job_id"] = audio_job_id
+            mc_payload["audio_required"] = True
+        return activity_type, mc_payload
 
     if kind == "fill_blank":
         accepted = [
@@ -470,12 +511,14 @@ def strip_student_payload(payload: dict[str, Any]) -> dict[str, Any]:
             q.pop("answer_index", None)
             q.pop("correct_option_ids", None)
             q.pop("explanation", None)
+            q.pop("explanation_en", None)
     is_parsing = bool(out.get("exchange_kind") == "parsing" or out.get("target_word") or out.get("answer_fields"))
     for it in out.get("items") or []:
         if isinstance(it, dict):
             it.pop("answer", None)
             it.pop("answers", None)
             it.pop("explanation", None)
+            it.pop("explanation_en", None)
             if is_parsing:
                 it.pop("role", None)
                 it.pop("case", None)
@@ -489,6 +532,71 @@ def strip_student_payload(payload: dict[str, Any]) -> dict[str, Any]:
     # listening / hidden passage must not leak via payload
     out.pop("hidden_script", None)
     out.pop("listening_script_ar", None)
+    return out
+
+
+# Keys on a recording job / page that carry the spoken text or word-level timing of the transcript.
+_TRANSCRIPT_JOB_KEYS = (
+    "text",
+    "text_vocalised",
+    "script_ar",
+    "tts_input",
+    "script_sha256",
+    "alignment",
+    "word_timings",
+    "words",
+    "tokens",
+    "timings",
+)
+_TRANSCRIPT_PAGE_KEYS = ("recording_script_ar", "word_timings", "alignment")
+
+
+def is_hidden_transcript_job(job: Any) -> bool:
+    """True for listening jobs whose transcript must stay hidden from students."""
+    if not isinstance(job, dict):
+        return False
+    return (
+        str(job.get("visibility") or "") == "audio_only_before_answer"
+        or str(job.get("student_transcript_visibility") or "") == "after_submission_only"
+        or str(job.get("target_ref") or "") == "hidden_listening_passage"
+    )
+
+
+def sanitize_library_meta_for_student(meta: Any) -> Any:
+    """Student copy of lesson ``library_meta``: no passage / recording preparation, and no spoken
+    text or word timings for hidden-transcript listening jobs. The stored data is not changed."""
+    if not isinstance(meta, dict):
+        return meta
+    out = dict(meta)
+    out.pop("passage_ar", None)
+    out.pop("recording_text_preparation", None)
+    jobs = out.get("recording_jobs")
+    if isinstance(jobs, list):
+        safe_jobs: list[Any] = []
+        for job in jobs:
+            if is_hidden_transcript_job(job):
+                job = {k: v for k, v in job.items() if k not in _TRANSCRIPT_JOB_KEYS}
+            safe_jobs.append(job)
+        out["recording_jobs"] = safe_jobs
+    return out
+
+
+def sanitize_content_for_student(content: Any) -> Any:
+    """Student copy of lesson ``content``: sanitized ``library_meta`` and no transcript fields on
+    pages that are marked ``student_transcript_visibility = after_submission_only``."""
+    if not isinstance(content, dict):
+        return content
+    out = dict(content)
+    if isinstance(out.get("library_meta"), dict):
+        out["library_meta"] = sanitize_library_meta_for_student(out["library_meta"])
+    pages = out.get("pages")
+    if isinstance(pages, list):
+        safe_pages: list[Any] = []
+        for p in pages:
+            if isinstance(p, dict) and str(p.get("student_transcript_visibility") or "") == "after_submission_only":
+                p = {k: v for k, v in p.items() if k not in _TRANSCRIPT_PAGE_KEYS}
+            safe_pages.append(p)
+        out["pages"] = safe_pages
     return out
 
 
@@ -527,16 +635,18 @@ async def import_batch(
     batch_num: int = 1,
     dry_run: bool = True,
     user_id: int | None = None,
+    delivery_file: Path | None = None,
 ) -> dict[str, Any]:
+    """Import a catalog batch (full legacy batch, or a partial delivery via ``delivery_file``)."""
     root = resolve_pack_root()
-    batch_path = batch_file_path(root, batch_num)
+    partial = delivery_file is not None
+    batch_path = Path(delivery_file) if partial else batch_file_path(root, batch_num)
     if not batch_path.is_file():
         raise FileNotFoundError(f"Missing authored batch file: {batch_path}")
     batch = json.loads(batch_path.read_text(encoding="utf-8"))
-    if int(batch.get("batch") or 0) != int(batch_num):
-        raise ValueError(f"Batch file says batch={batch.get('batch')}, expected {batch_num}")
-    if len(batch.get("activities") or []) != 50:
-        raise ValueError(f"Expected 50 activities, found {len(batch.get('activities') or [])}")
+    shape_problems = validate_delivery_shape(batch, batch_num=batch_num, partial=partial)
+    if shape_problems:
+        raise ValueError("; ".join(shape_problems))
 
     skills_path = root / "skills.json"
     skills_list = json.loads(skills_path.read_text(encoding="utf-8")) if skills_path.is_file() else []
@@ -546,6 +656,9 @@ async def import_batch(
     report["pack_root"] = str(root)
     report["dry_run"] = dry_run
     report["batch_file"] = str(batch_path)
+    report["partial_delivery"] = partial
+    report["delivery_ids"] = [str(a.get("id")) for a in batch.get("activities") or []]
+    report.setdefault("skipped_activities", [])
     if report["unsupported"]:
         report["ok"] = False
         return report

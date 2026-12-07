@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pause, Play, RotateCcw, Volume2 } from "lucide-react";
+import { Gauge, Highlighter, Pause, Play, RotateCcw, Volume2 } from "lucide-react";
 import { mediaUrl } from "@/lib/api";
 import { Switch } from "@/components/ui/switch";
 
-import { ui } from "@/lib/i18n";
 export type WordTiming = {
   index?: number;
   text: string;
@@ -22,6 +21,13 @@ type Props = {
   title?: string;
   className?: string;
   autoPlay?: boolean;
+  /** Compact listen control without showing a passage body */
+  listenOnly?: boolean;
+  /**
+   * Studio/admin only. Student lesson pages must never show sync/ops notes —
+   * text + listen still work; highlight simply stays off until timings exist.
+   */
+  adminNotes?: boolean;
 };
 
 const AR_WORD = /[\u0600-\u06FF0-9]+(?:[ـ\u064B-\u0652\u0670]*[\u0600-\u06FF0-9]+)*/g;
@@ -43,6 +49,8 @@ function tokenizePreserving(text: string): { words: string[]; parts: TextPart[] 
     const re = new RegExp(AR_WORD.source, "g");
     let m: RegExpExecArray | null;
     while ((m = re.exec(line))) {
+      // A lone ؟ ، ؛ is punctuation, not a spoken word: keep it as a separator so word indexes match the timings.
+      if (/^[\u060C\u061B\u061F]+$/.test(m[0])) continue;
       const before = line.slice(last, m.index);
       if (before) parts.push({ kind: "sep", text: before });
       words.push(m[0]);
@@ -55,17 +63,12 @@ function tokenizePreserving(text: string): { words: string[]; parts: TextPart[] 
   return { words, parts };
 }
 
-function tokenize(text: string): string[] {
-  return tokenizePreserving(text).words;
-}
-
 function activeIndexAt(timings: WordTiming[], t: number): number {
   for (let i = 0; i < timings.length; i++) {
     const w = timings[i];
     if (w.start == null || w.end == null) continue;
     if (t >= w.start && t < w.end) return i;
   }
-  // nearest previous timed word if between gaps
   let best = -1;
   for (let i = 0; i < timings.length; i++) {
     const w = timings[i];
@@ -88,6 +91,8 @@ export function WordHighlightNarration({
   title,
   className,
   autoPlay = false,
+  listenOnly = false,
+  adminNotes = false,
 }: Props) {
   const parsed = useMemo(() => tokenizePreserving(text), [text]);
 
@@ -98,9 +103,14 @@ export function WordHighlightNarration({
 
   const parts = useMemo((): TextPart[] => {
     if (wordTimings?.length) {
-      // Timed mode: keep original separators when word count still matches source tokens
       if (wordTimings.length === parsed.words.length) return parsed.parts;
-      return wordTimings.map((w, i) => ({ kind: "word" as const, text: w.text, wordIndex: i }));
+      // Counts differ: show the timed words with spaces so the text still wraps inside its box.
+      const out: TextPart[] = [];
+      wordTimings.forEach((w, i) => {
+        if (i > 0) out.push({ kind: "sep", text: " " });
+        out.push({ kind: "word", text: w.text, wordIndex: i });
+      });
+      return out;
     }
     return parsed.parts;
   }, [wordTimings, parsed]);
@@ -116,12 +126,15 @@ export function WordHighlightNarration({
   const [active, setActive] = useState(-1);
   const [highlightOn, setHighlightOn] = useState(true);
   const [rate, setRate] = useState(1);
+  const hasTimedWords = timings.some((w) => w.start != null && w.end != null);
   const canHighlight =
+    !listenOnly &&
     highlightOn &&
     Boolean(src) &&
+    Boolean(String(text || "").trim()) &&
     audioApproved !== false &&
     (alignmentStatus === "aligned" || alignmentStatus === "review") &&
-    timings.some((w) => w.start != null && w.end != null);
+    hasTimedWords;
 
   const highlightRef = useRef(canHighlight);
   highlightRef.current = canHighlight;
@@ -184,68 +197,116 @@ export function WordHighlightNarration({
     await el.play();
   };
 
+  const showText = !listenOnly && Boolean(String(text || "").trim());
+  const showHighlightToggle = showText && Boolean(src) && hasTimedWords;
+
+  const audioControls = (
+    <div className={`whn-controls whn-controls-b ${listenOnly ? "is-listen-only" : ""}`}>
+      {src && audioApproved !== false ? (
+        <>
+          <div className="whn-row whn-row-main">
+            <button
+              type="button"
+              className={`whn-b-play ${playing ? "is-playing" : ""}`}
+              onClick={() => void toggle()}
+              aria-label={playing ? "إيقاف" : "استمع"}
+            >
+              {playing ? <Pause size={22} /> : <Play size={22} />}
+            </button>
+            <div className="whn-b-meta">
+              <strong>{playing ? "إيقاف" : "استمع للنص"}</strong>
+              <span>مرة أو مرتين ثم تابع</span>
+            </div>
+            <button type="button" className="whn-chip whn-replay" onClick={() => void replay()} aria-label="إعادة">
+              <RotateCcw size={16} />
+              <span>إعادة</span>
+            </button>
+          </div>
+          <div className="whn-row whn-row-tools">
+            <div className="whn-chip whn-speed" role="group" aria-label="السرعة">
+              <Gauge size={16} />
+              <span className="whn-chip-label">السرعة</span>
+              {[0.75, 1, 1.25].map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  className={`whn-speed-opt ${rate === r ? "on" : ""}`}
+                  aria-pressed={rate === r}
+                  onClick={() => setRate(r)}
+                >
+                  {r}×
+                </button>
+              ))}
+            </div>
+            {showHighlightToggle ? (
+              <label className={`whn-chip whn-toggle ${highlightOn ? "on" : ""}`}>
+                <Highlighter size={16} />
+                <span>تلوين الكلمات</span>
+                <Switch checked={highlightOn} onCheckedChange={setHighlightOn} />
+              </label>
+            ) : null}
+          </div>
+        </>
+      ) : adminNotes ? (
+        <span className="whn-muted">
+          <Volume2 size={15} /> لا يوجد صوت معتمد بعد
+        </span>
+      ) : null}
+    </div>
+  );
+
   return (
-    <div className={`whn ${className || ""}`} dir="rtl">
+    <div
+      className={`whn ${listenOnly ? "whn-listen-only" : ""} ${className || ""}`}
+      dir="rtl"
+      lang="ar"
+      translate="no"
+    >
       {title ? <div className="whn-title">{title}</div> : null}
-      <p className="whn-text" aria-live="polite">
-        {parts.map((part, i) => {
-          if (part.kind === "break") return <br key={`br-${i}`} />;
-          if (part.kind === "sep") {
+
+      {/* Speaker first — listen before reading. No empty box when there is no approved audio. */}
+      {src && audioApproved !== false ? (
+        audioControls
+      ) : adminNotes ? (
+        <p className="whn-muted">
+          <Volume2 size={15} /> لا يوجد صوت معتمد بعد
+        </p>
+      ) : null}
+
+      {showText ? (
+        <p className="whn-text" aria-live="polite">
+          {parts.map((part, i) => {
+            if (part.kind === "break") return <br key={`br-${i}`} />;
+            if (part.kind === "sep") {
+              return (
+                <span key={`sep-${i}`} className="whn-sep">
+                  {part.text}
+                </span>
+              );
+            }
+            const timed = timings[part.wordIndex];
+            const isActive = canHighlight && part.wordIndex === active;
+            const unaligned = timed?.start == null;
             return (
-              <span key={`sep-${i}`} className="whn-sep">
+              <span
+                key={`w-${part.wordIndex}-${part.text}`}
+                className={`whn-word ${isActive ? "whn-active" : ""} ${unaligned && canHighlight ? "whn-untimed" : ""}`}
+              >
                 {part.text}
               </span>
             );
-          }
-          const timed = timings[part.wordIndex];
-          const isActive = canHighlight && part.wordIndex === active;
-          const unaligned = timed?.start == null;
-          return (
-            <span
-              key={`w-${part.wordIndex}-${part.text}`}
-              className={`whn-word ${isActive ? "whn-active" : ""} ${unaligned && canHighlight ? "whn-untimed" : ""}`}
-            >
-              {part.text}
-            </span>
-          );
-        })}
-      </p>
-
-      <div className="whn-controls">
-        {src && audioApproved !== false ? (
-          <>
-            <button type="button" className="whn-btn primary" onClick={() => void toggle()}>
-              {playing ? <Pause size={16} /> : <Play size={16} />}
-              {playing ? ui("إيقاف مؤقت", "Pause") : ui("استمع إلى القراءة الصحيحة", "Listen to the correct reading")}
-            </button>
-            <button type="button" className="whn-btn" onClick={() => void replay()}>
-              <RotateCcw size={16} /> {ui("إعادة", "Replay")}
-            </button>
-            <label className="whn-rate">
-              {ui("السرعة", "Speed")}
-              <select value={rate} onChange={(e) => setRate(Number(e.target.value))}>
-                <option value={0.75}>0.75×</option>
-                <option value={1}>1×</option>
-                <option value={1.25}>1.25×</option>
-              </select>
-            </label>
-            <label className="whn-toggle">
-              <Switch checked={highlightOn} onCheckedChange={setHighlightOn} />
-              {ui("تلوين الكلمات أثناء القراءة", "Highlight words while reading")}
-            </label>
-          </>
-        ) : (
-          <span className="whn-muted">
-            <Volume2 size={16} /> {ui("لا يوجد صوت سرد معتمد بعد", "No approved narration audio yet")}
-          </span>
-        )}
-      </div>
-
-      {src && alignmentStatus === "failed" ? (
-        <p className="whn-warn">{ui("مزامنة الكلمات تحتاج مراجعة — لن يُعرض تمييز غير موثوق.", "Word sync needs review — unreliable highlighting will not be shown.")}</p>
+          })}
+        </p>
       ) : null}
-      {src && alignmentStatus === "review" && highlightOn ? (
-        <p className="whn-note">{ui("المزامنة جزئية — الكلمات غير المتطابقة لا تُلوَّن.", "Sync is partial — unmatched words are not highlighted.")}</p>
+
+      {adminNotes && src && showText && !hasTimedWords ? (
+        <p className="whn-note">النص ظاهر — تلوين الكلمات يحتاج مزامنة صوتية معتمدة.</p>
+      ) : null}
+      {adminNotes && src && alignmentStatus === "failed" ? (
+        <p className="whn-warn">مزامنة الكلمات تحتاج مراجعة — لن يُعرض تمييز غير موثوق.</p>
+      ) : null}
+      {adminNotes && src && alignmentStatus === "review" && highlightOn && showHighlightToggle ? (
+        <p className="whn-note">المزامنة جزئية — الكلمات غير المتطابقة لا تُلوَّن.</p>
       ) : null}
     </div>
   );

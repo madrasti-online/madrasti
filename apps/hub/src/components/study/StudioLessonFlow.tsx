@@ -428,10 +428,10 @@ export function StudioLessonFlow({ initialLessonId }: { initialLessonId?: number
                   {step.kind === "activity" ? (
                     <>
                       <Button size="sm" variant="outline" asChild>
-                        <Link to="/study/lesson/$id" params={{ id: String(lessonId) }}>
+                        <a href={`/study/lesson/${lessonId}?preview=1`}>
                           <Eye size={14} className="ms-1" />
                           معاينة
-                        </Link>
+                        </a>
                       </Button>
                       <label className="flex items-center gap-2 text-xs">
                         مستقل

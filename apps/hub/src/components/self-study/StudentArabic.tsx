@@ -6,6 +6,8 @@ import { ArabicPlanWizard, AR_BRAND, AR_DEEP, AR_SOFT, levelText } from "@/compo
 import { skillLabel } from "@/components/self-study/skillThemes";
 import { selfStudyApi, type ArabicPlanOverview, type ArabicSessionRow } from "@/lib/self-study-api";
 import { useLang } from "@/lib/i18n";
+import { H5pCourseLesson } from "@/components/study/H5pCourseLesson";
+import { studyApi } from "@/lib/study-api";
 
 const DAYS_EN: Record<string, string> = { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" };
 const DAYS_AR: Record<string, string> = {
@@ -257,6 +259,50 @@ function Overview({
   const totalPlanned = ov.skills_progress.reduce((n, p) => n + p.planned, 0);
   const totalDone = ov.skills_progress.reduce((n, p) => n + p.completed, 0);
 
+  // H5P Course lessons open inside the portal content area; everything else uses the full-page player.
+  const [inline, setInline] = useState<{
+    id: number;
+    lesson: Record<string, unknown>;
+    activity: Record<string, unknown>;
+  } | null>(null);
+  const [opening, setOpening] = useState(false);
+  const openLesson = async (id: number, href: string) => {
+    if (opening) return;
+    setOpening(true);
+    try {
+      const data = (await studyApi.lessons.get(id)) as Record<string, unknown>;
+      const content = ((data.version as Record<string, unknown> | undefined)?.content || {}) as {
+        player_mode?: string;
+      };
+      const act = ((data.activities as Record<string, unknown>[] | undefined) || []).find(
+        (a) => a.engine === "h5p" && a.h5p_package_path,
+      );
+      if (content.player_mode === "h5p_course" && act) {
+        setInline({ id, lesson: data, activity: act });
+        return;
+      }
+    } catch {
+      /* fall through to the normal player */
+    } finally {
+      setOpening(false);
+    }
+    window.location.href = href;
+  };
+  if (inline) {
+    return (
+      <H5pCourseLesson
+        embedded
+        lessonId={inline.id}
+        version={Number(inline.lesson.current_version || 1)}
+        title={String(inline.lesson.title || "")}
+        activity={inline.activity as Parameters<typeof H5pCourseLesson>[0]["activity"]}
+        exitHref="/dashboard/arabic"
+        onExit={() => setInline(null)}
+        practiceReturnHref="/dashboard/arabic"
+      />
+    );
+  }
+
   return (
     <>
       <div
@@ -369,6 +415,13 @@ function Overview({
               {nextLessonId ? (
                 <a
                   href={`/study/lesson/${nextLessonId}?from=self_study&ss_session=${startable.id}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    void openLesson(
+                      nextLessonId,
+                      `/study/lesson/${nextLessonId}?from=self_study&ss_session=${startable.id}`,
+                    );
+                  }}
                   className="inline-block rounded-xl px-6 py-3 font-bold text-white"
                   style={{ background: AR_BRAND, boxShadow: `0 4px 0 ${AR_DEEP}` }}
                 >

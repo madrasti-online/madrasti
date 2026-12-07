@@ -30,7 +30,6 @@ class UserOut(BaseModel):
     preferred_language: str
     phone: str | None = None
     country_code: str | None = None
-    avatar_url: str | None = None
     global_role: str
     memberships: list[dict] = []
     tutor_profile: dict | None = None

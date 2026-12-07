@@ -12,7 +12,7 @@ import {
   type RegistrationRole,
 } from "@/data/registration";
 import { toast } from "sonner";
-import { API_BASE, fetchTeachingOptionLabels, mediaUrl } from "@/lib/api";
+import { API_BASE, fetchTeachingOptionLabels } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import type { Step } from "@/components/wizard/Wizard";
 
@@ -418,8 +418,8 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
               {isContact && role === "tutor" && (
                 <div className="md:col-span-2 flex flex-col items-center gap-3 border-b pb-4">
                   <div className="relative h-24 w-24 overflow-hidden rounded-full border bg-muted">
-                    {mediaUrl(photoUrl) ? (
-                      <img src={mediaUrl(photoUrl)!} alt="Avatar" className="h-full w-full object-cover" />
+                    {photoUrl ? (
+                      <img src={photoUrl} alt="Avatar" className="h-full w-full object-cover" />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">No photo</div>
                     )}

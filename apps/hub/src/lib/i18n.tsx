@@ -468,10 +468,16 @@ export const STORAGE_KEY = "madrasti-lang";
 let uiLang: Lang = "en";
 
 /** Inline bilingual copy: ui(arabic, english). Components that use it should read useLang() so they re-render. */
-export const ui = (arabic: string, english: string): string => (uiLang === "ar" ? arabic : english);
+/** Lesson player forces Arabic regardless of the site language (set on mount, cleared on unmount). */
+let uiLangOverride: Lang | null = null;
+export const setUiLangOverride = (l: Lang | null) => {
+  uiLangOverride = l;
+};
+
+export const ui = (arabic: string, english: string): string => ((uiLangOverride ?? uiLang) === "ar" ? arabic : english);
 
 /** Same as ui() with English first, for English-authored screens: tx(english, arabic). */
-export const tx = (english: string, arabic: string): string => (uiLang === "ar" ? arabic : english);
+export const tx = (english: string, arabic: string): string => ((uiLangOverride ?? uiLang) === "ar" ? arabic : english);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");

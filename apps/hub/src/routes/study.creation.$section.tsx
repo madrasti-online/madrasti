@@ -7,6 +7,7 @@ import {
   StudioLessons,
   StudioMedia,
   StudioProviders,
+  StudioPublishedCatalog,
   StudioPublishing,
   StudioQuality,
   StudioQueue,
@@ -25,7 +26,6 @@ import { StudioMediaCompletion } from "@/components/study/StudioMediaCompletion"
 import { StudioPronunciationLab } from "@/components/study/StudioPronunciationLab";
 import { StudioArabicLibrary } from "@/components/study/StudioArabicLibrary";
 import { StudioAudioStudio } from "@/components/study/StudioAudioStudio";
-import { StudioImageJobs } from "@/components/study/StudioImageJobs";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 
@@ -48,7 +48,7 @@ const map: Record<string, () => JSX.Element> = {
   lessons: StudioLessons,
   "arabic-library": StudioArabicLibrary,
   "audio-studio": StudioAudioStudio,
-  "image-jobs": StudioImageJobs,
+  "image-jobs": () => <StudioMediaHub tab="images" />,
   editor: StudioEditor,
   templates: StudioTemplates,
   games: StudioTemplates,
@@ -67,7 +67,9 @@ const map: Record<string, () => JSX.Element> = {
   rewards: () => <StudioMediaHub tab="rewards" />,
   "h5p-admin": () => <StudioMediaHub tab="h5p-admin" />,
   quality: StudioQuality,
-  publishing: StudioPublishing,
+  publishing: () => <StudioPublishing mode="approved" />,
+  review: () => <StudioPublishing mode="review" />,
+  published: StudioPublishedCatalog,
   schools: StudioSchools,
   providers: StudioProviders,
   costs: StudioCosts,

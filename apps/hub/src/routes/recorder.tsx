@@ -20,11 +20,16 @@ export const Route = createFileRoute("/recorder")({
 type Bucket = { id: string; title_ar: string; subtitle_ar?: string; todo: number; done: number };
 type ListItem = {
   id: string;
+  text?: string;
   activity_title_ar?: string;
   card_label_ar?: string;
   text_preview?: string;
   done: boolean;
   reuse_count?: number;
+  lesson_id?: number | string | null;
+  lesson_ids?: Array<number | string>;
+  lesson_numbers_ar?: string;
+  رقم_الدرس?: string;
 };
 type JobDetail = {
   id: string;
@@ -34,8 +39,27 @@ type JobDetail = {
   done: boolean;
   reuse_count?: number;
   activity_titles?: string[];
+  lesson_id?: number | string | null;
+  lesson_ids?: Array<number | string>;
+  lesson_numbers_ar?: string;
+  رقم_الدرس?: string;
   clip?: { public_url?: string; version?: number } | null;
 };
+
+function lessonNumbersLabel(row: {
+  رقم_الدرس?: string;
+  lesson_numbers_ar?: string;
+  lesson_ids?: Array<number | string>;
+  lesson_id?: number | string | null;
+}) {
+  const direct = String(row.رقم_الدرس || row.lesson_numbers_ar || "").trim();
+  if (direct) return direct;
+  if (Array.isArray(row.lesson_ids) && row.lesson_ids.length) {
+    return row.lesson_ids.map(String).join("، ");
+  }
+  if (row.lesson_id != null && String(row.lesson_id).trim()) return String(row.lesson_id);
+  return "";
+}
 
 type View =
   | { name: "home" }
@@ -72,14 +96,14 @@ function RecorderPage() {
     if (view.name === "home") return "تسجيل الصوت";
     if (view.name === "bucket") return view.bucket.title_ar;
     if (view.name === "list") return view.filter === "todo" ? "للتسجيل" : "تم التسجيل";
-    return job?.card_label_ar || job?.activity_title_ar || "تسجيل";
-  }, [view, job]);
+    return "تسجيل النص";
+  }, [view]);
 
   const subtitle = useMemo(() => {
     if (view.name === "home") return "نص واضح · سجّل · استمع · احفظ";
     if (view.name === "bucket") return view.bucket.subtitle_ar || "";
     if (view.name === "list") return view.bucket.title_ar;
-    return job?.activity_title_ar || "";
+    return job && lessonNumbersLabel(job) ? `رقم الدرس: ${lessonNumbersLabel(job)}` : "";
   }, [view, job]);
 
   const boot = async () => {
@@ -229,6 +253,41 @@ function RecorderPage() {
     }
   };
 
+  const dismissItem = async (it: ListItem) => {
+    const label = it.text || it.text_preview || it.card_label_ar || it.id;
+    if (!window.confirm(`حذف «${label}» من قائمة التسجيل؟`)) return;
+    setMsg("");
+    try {
+      await studyApi.recorder.dismiss(it.id);
+      setItems((prev) => prev.filter((row) => row.id !== it.id));
+      if (view.name === "list") {
+        const fresh = await studyApi.recorder.bucket(view.bucket.id, view.filter);
+        setItems(fresh.items || []);
+      }
+      setMsg("تم الحذف من القائمة");
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const nextItem =
+    view.name === "job"
+      ? (() => {
+          const idx = items.findIndex((it) => it.id === view.jobId);
+          return idx >= 0 ? items[idx + 1] : undefined;
+        })()
+      : undefined;
+
+  const skipToNext = () => {
+    if (view.name !== "job" || recording) return;
+    if (!nextItem) {
+      setMsg("لا يوجد عنصر بعد هذا");
+      return;
+    }
+    setMsg("");
+    setView({ name: "job", bucket: view.bucket, filter: view.filter, jobId: nextItem.id });
+  };
+
   const savedUrl = mediaUrl(job?.clip?.public_url);
   const listenUrl = blobUrl || savedUrl;
 
@@ -351,20 +410,32 @@ function RecorderPage() {
           {view.name === "list" ? (
             items.length ? (
               items.map((it) => (
-                <button
-                  key={it.id}
-                  type="button"
-                  className="rec-card rec-list-item"
-                  onClick={() =>
-                    setView({ name: "job", bucket: view.bucket, filter: view.filter, jobId: it.id })
-                  }
-                >
-                  <span className="label">{it.card_label_ar || it.text_preview || it.id}</span>
-                  <span className="meta">{it.activity_title_ar}</span>
-                  {(it.reuse_count || 1) > 1 ? (
-                    <span className="rec-reuse">تسجيل واحد لـ {it.reuse_count} مواضع</span>
-                  ) : null}
-                </button>
+                <div key={it.id} className="rec-list-row">
+                  <button
+                    type="button"
+                    className="rec-card rec-list-item"
+                    onClick={() =>
+                      setView({ name: "job", bucket: view.bucket, filter: view.filter, jobId: it.id })
+                    }
+                  >
+                    <span className="label">{it.text || it.text_preview || it.card_label_ar || it.id}</span>
+                    {lessonNumbersLabel(it) ? (
+                      <span className="meta">{`رقم الدرس: ${lessonNumbersLabel(it)}`}</span>
+                    ) : null}
+                    {(it.reuse_count || 1) > 1 ? (
+                      <span className="rec-reuse">تسجيل واحد لـ {it.reuse_count} مواضع</span>
+                    ) : null}
+                  </button>
+                  <button
+                    type="button"
+                    className="rec-dismiss"
+                    aria-label="حذف من القائمة"
+                    title="حذف من القائمة"
+                    onClick={() => void dismissItem(it)}
+                  >
+                    ×
+                  </button>
+                </div>
               ))
             ) : (
               <div className="rec-empty">لا توجد عناصر هنا</div>
@@ -373,6 +444,9 @@ function RecorderPage() {
 
           {view.name === "job" && job ? (
             <>
+              {lessonNumbersLabel(job) ? (
+                <div className="rec-status">رقم الدرس: {lessonNumbersLabel(job)}</div>
+              ) : null}
               {(job.reuse_count || 1) > 1 ? (
                 <div className="rec-status">
                   سجّل مرة واحدة — يُستخدم في {job.reuse_count} مواضع
@@ -395,7 +469,7 @@ function RecorderPage() {
                     {job.done || blob ? "تسجيل من جديد" : "تسجيل"}
                   </button>
                 ) : (
-                  <button type="button" className="rec-btn ghost" onClick={stopRec}>
+                  <button type="button" className="rec-btn danger" onClick={stopRec}>
                     إيقاف
                   </button>
                 )}
@@ -418,6 +492,15 @@ function RecorderPage() {
                   onClick={() => void save()}
                 >
                   {busy ? "جارٍ الحفظ…" : job.done ? "حفظ واستبدال القديم" : "حفظ"}
+                </button>
+                <button
+                  type="button"
+                  className="rec-btn ghost"
+                  style={{ gridColumn: "1 / -1" }}
+                  disabled={recording || busy || !nextItem}
+                  onClick={skipToNext}
+                >
+                  تخطي — العنصر التالي
                 </button>
               </div>
             </>

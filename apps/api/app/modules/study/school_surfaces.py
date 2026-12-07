@@ -56,6 +56,9 @@ def _loads(raw: str | None, default: Any = None) -> Any:
         return default if default is not None else []
 
 
+NEW_LESSON_DAYS = 14  # a lesson counts as "new" this long after it was published or last updated
+
+
 def _library_card(
     lesson: StudyLesson,
     *,
@@ -64,9 +67,16 @@ def _library_card(
 ) -> dict:
     tags = _loads(lesson.tags_json, [])
     acts = activities or []
+    _stamps = [d for d in (getattr(lesson, "updated_at", None), lesson.published_at) if d]
+    _ref = (
+        max((d if d.tzinfo else d.replace(tzinfo=timezone.utc)) for d in _stamps) if _stamps else None
+    )
+    is_new = bool(_ref and (datetime.now(timezone.utc) - _ref).days < NEW_LESSON_DAYS)
     return {
         "id": lesson.id,
         "kind": "lesson",
+        "is_new": is_new,
+        "updated_at": _ref.isoformat() if _ref else None,
         "title": lesson.title,
         "description": lesson.description,
         "cover_url": lesson.cover_url,
@@ -100,6 +110,12 @@ def _library_card(
             if a.standalone_available
         ],
     }
+
+
+class CurriculumLessonIn(BaseModel):
+    lesson_id: int
+    action: Literal["add", "remove"] = "add"
+    curriculum_id: int | None = None
 
 
 class CurriculumIn(BaseModel):
@@ -180,6 +196,24 @@ def register_school_routes(router: APIRouter) -> None:
             "can_view_reports": status["mode"] in ("open", "export_only") and school_surfaces_on(),
         }
 
+    async def _curriculum_ids(db: AsyncSession, org_id: int) -> set[int]:
+        ids: set[int] = set()
+        rows = (
+            await db.execute(
+                select(StudySchoolCurriculum).where(StudySchoolCurriculum.organisation_id == org_id)
+            )
+        ).scalars().all()
+        for crow in rows:
+            for item in _loads(crow.lesson_ids_json, []):
+                try:
+                    if isinstance(item, dict) and item.get("lesson_id"):
+                        ids.add(int(item["lesson_id"]))
+                    elif isinstance(item, int):
+                        ids.add(item)
+                except (TypeError, ValueError):
+                    pass
+        return ids
+
     @router.get("/school/library")
     async def school_library(
         organisation_id: int | None = None,
@@ -188,13 +222,6 @@ def register_school_routes(router: APIRouter) -> None:
         difficulty: str | None = None,
         activity_type: str | None = None,
         q: str | None = None,
-        level_id: str | None = None,
-        unit: str | None = None,
-        topic: str | None = None,
-        content_type: str | None = None,
-        interaction_type: str | None = None,
-        audio_availability: str | None = None,
-        duration_max: int | None = None,
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
@@ -241,35 +268,13 @@ def register_school_routes(router: APIRouter) -> None:
                 elif isinstance(item, int):
                     curriculum_ids.add(item)
 
-        def _meta_ok(lesson: StudyLesson) -> bool:
-            meta = _loads(getattr(lesson, "library_meta_json", None), {})
-            if not isinstance(meta, dict):
-                meta = {}
-            if level_id and meta.get("level_id") != level_id:
-                return False
-            if unit and unit not in str(meta.get("unit_ar") or ""):
-                return False
-            if topic:
-                topics = meta.get("topics") or []
-                if topic not in topics and topic not in str(meta.get("topic") or ""):
-                    return False
-            if content_type and meta.get("content_type") != content_type:
-                return False
-            if interaction_type and meta.get("interaction_type") != interaction_type:
-                return False
-            if audio_availability and meta.get("audio_availability") != audio_availability:
-                return False
-            if duration_max is not None:
-                mins = meta.get("estimated_minutes") or lesson.estimated_minutes or 0
-                if int(mins or 0) > int(duration_max):
-                    return False
-            return True
+        # Teachers only see what the school admin approved into the school curriculum.
+        if school_role_for(user, org.id) == MembershipRole.teacher:
+            lessons = [x for x in lessons if x.id in curriculum_ids]
 
         seen: set[int] = set()
         for lesson in lessons:
             if not lesson_visible_to_schools(lesson):
-                continue
-            if not _meta_ok(lesson):
                 continue
             seen.add(lesson.id)
             acts = (
@@ -321,6 +326,8 @@ def register_school_routes(router: APIRouter) -> None:
                 page_count = len(content.get("pages") or []) if isinstance(content, dict) else 0
                 out.append(_library_card(lesson, activities=list(acts), page_count=page_count))
 
+        for card in out:
+            card["in_curriculum"] = int(card["id"]) in curriculum_ids
         return {
             "organisation_id": org.id,
             "mode": status["mode"],
@@ -401,6 +408,8 @@ def register_school_routes(router: APIRouter) -> None:
 
         if not lesson_visible_to_schools(lesson):
             raise HTTPException(status_code=404, detail="Published lesson not found")
+        if school_role_for(user, org.id) == MembershipRole.teacher and lesson.id not in await _curriculum_ids(db, org.id):
+            raise HTTPException(status_code=404, detail="هذا الدرس ليس ضمن منهج المدرسة")
         ver = (
             await db.execute(
                 select(StudyLessonVersion).where(
@@ -468,6 +477,75 @@ def register_school_routes(router: APIRouter) -> None:
             }
             for r in rows
         ]
+
+    @router.post("/school/curricula/lesson")
+    async def curriculum_set_lesson(
+        body: CurriculumLessonIn,
+        organisation_id: int | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        """Add a library lesson to the school's curriculum (or remove it again).
+
+        Without curriculum_id the school's latest curriculum is used; one named
+        «Curriculum <year>» is created on first add.
+        """
+        from app.modules.study.access import lesson_visible_to_schools
+
+        org, _ = await require_school_study_access(db=db, user=user, organisation_id=organisation_id)
+        if school_role_for(user, org.id) == MembershipRole.teacher:
+            raise HTTPException(status_code=403, detail="اختيار دروس المنهج لمشرف المدرسة فقط")
+        lesson = await db.get(StudyLesson, body.lesson_id)
+        if not lesson or lesson.status != "published":
+            raise HTTPException(status_code=404, detail="الدرس غير موجود أو غير منشور")
+        if body.action == "add" and not lesson_visible_to_schools(lesson):
+            raise HTTPException(status_code=400, detail="هذا الدرس غير موزّع على المدارس")
+
+        def _lid(item: Any) -> int | None:
+            if isinstance(item, dict) and item.get("lesson_id"):
+                try:
+                    return int(item["lesson_id"])
+                except (TypeError, ValueError):
+                    return None
+            return item if isinstance(item, int) else None
+
+        rows = (
+            await db.execute(
+                select(StudySchoolCurriculum)
+                .where(StudySchoolCurriculum.organisation_id == org.id)
+                .order_by(StudySchoolCurriculum.id.desc())
+            )
+        ).scalars().all()
+        if body.curriculum_id:
+            rows = [r for r in rows if r.id == body.curriculum_id]
+            if not rows:
+                raise HTTPException(status_code=404, detail="المنهج غير موجود")
+
+        if body.action == "remove":
+            for row in rows:
+                items = _loads(row.lesson_ids_json, [])
+                kept = [it for it in items if _lid(it) != lesson.id]
+                if len(kept) != len(items):
+                    row.lesson_ids_json = json.dumps(kept, ensure_ascii=False)
+            await db.commit()
+            return {"lesson_id": lesson.id, "in_curriculum": False}
+
+        row = rows[0] if rows else None
+        if row is None:
+            row = StudySchoolCurriculum(
+                organisation_id=org.id,
+                name=f"Curriculum {date.today().year}",
+                lesson_ids_json="[]",
+                created_by_user_id=user.id,
+            )
+            db.add(row)
+        items = _loads(row.lesson_ids_json, [])
+        if not any(_lid(it) == lesson.id for it in items):
+            items.append({"kind": "lesson", "lesson_id": lesson.id, "title": lesson.title})
+            row.lesson_ids_json = json.dumps(items, ensure_ascii=False)
+        await db.commit()
+        await db.refresh(row)
+        return {"lesson_id": lesson.id, "in_curriculum": True, "curriculum_id": row.id, "items": len(items)}
 
     @router.post("/school/curricula")
     async def create_curriculum(
@@ -546,6 +624,11 @@ def register_school_routes(router: APIRouter) -> None:
         if not cg or cg.organisation_id != org.id:
             raise HTTPException(status_code=404, detail="Class not found")
         items = await _validate_items(db, body.items)
+        if role == MembershipRole.teacher:
+            allowed = await _curriculum_ids(db, org.id)
+            bad = [str(i.get("title")) for i in items if i.get("kind") == "lesson" and int(i.get("lesson_id") or 0) not in allowed]
+            if bad:
+                raise HTTPException(status_code=403, detail="هذه الدروس ليست ضمن منهج المدرسة: " + "، ".join(bad))
         primary_lesson = next((i["lesson_id"] for i in items if i.get("lesson_id")), None)
         audience = body.student_ids if body.student_ids else None
         hw = HomeworkAssignment(

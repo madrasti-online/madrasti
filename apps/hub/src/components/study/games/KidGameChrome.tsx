@@ -120,7 +120,7 @@ export function StarsBurst({ show }: { show: boolean }) {
 export function FeedbackBanner({
   kind,
   correctText = ui("أحسنت! إجابة رائعة ⭐", "Well done! Great answer ⭐"),
-  wrongText = ui("حاول مرة أخرى، أنت قادر!", "Try again — you can do it!"),
+  wrongText = ui("إجابة غير صحيحة — سُجّلت في التقرير، يمكنك المتابعة", "Not quite — it is recorded in your report, you can continue"),
 }: {
   kind: "correct" | "wrong" | null;
   correctText?: string;

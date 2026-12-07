@@ -16,7 +16,6 @@ from app.core.config import settings
 DEEPSEEK_INPUT_PER_1M = Decimal("0.14")
 DEEPSEEK_OUTPUT_PER_1M = Decimal("0.28")
 RECRAFT_IMAGE_USD = Decimal("0.04")
-GROK_IMAGE_USD = Decimal("0.04")  # grok-imagine-image-2.0 low / 1k ~$0.04/image
 
 ContentType = Literal["story", "grammar", "morphology", "vocabulary", "lesson"]
 Difficulty = Literal["easy", "medium", "hard"]
@@ -95,9 +94,7 @@ def estimate_chat_cost_usd(*, tokens_in: int, tokens_out: int) -> Decimal:
 
 
 def estimate_image_cost_usd(n: int = 1) -> Decimal:
-    provider = (getattr(settings, "study_image_provider", None) or "grok").strip().lower()
-    unit = GROK_IMAGE_USD if provider != "recraft" else RECRAFT_IMAGE_USD
-    return (unit * Decimal(max(n, 0))).quantize(Decimal("0.000001"))
+    return (RECRAFT_IMAGE_USD * Decimal(max(n, 0))).quantize(Decimal("0.000001"))
 
 
 def estimate_wizard_cost(payload: WizardPayload) -> dict[str, Any]:
@@ -113,15 +110,12 @@ def estimate_wizard_cost(payload: WizardPayload) -> dict[str, Any]:
         + estimate_chat_cost_usd(tokens_in=acts_in, tokens_out=acts_out)
     )
     images = payload.image_count if payload.images_enabled else 0
-    image_usd = estimate_image_cost_usd(images)
-    total = deepseek + image_usd
-    provider = (getattr(settings, "study_image_provider", None) or "grok").strip().lower()
+    recraft = estimate_image_cost_usd(images)
+    total = deepseek + recraft
     return {
         "currency": "USD",
         "deepseek_usd": float(deepseek),
-        "image_provider": provider,
-        "image_usd": float(image_usd),
-        "recraft_usd": float(image_usd),  # legacy key (now active image provider)
+        "recraft_usd": float(recraft),
         "total_usd": float(total),
         "images": images,
         "deepseek_calls": 2 + (1 if acts_in else 0),
@@ -192,11 +186,9 @@ def plan_system_prompt(wizard: WizardPayload | None = None) -> str:
     )
 
 
-def content_system_prompt(wizard: WizardPayload | None = None, category_id: str | None = None) -> str:
+def content_system_prompt(wizard: WizardPayload | None = None) -> str:
     w = wizard or WizardPayload()
-    from app.modules.study.content_schemas import generation_json_schema_hint
-    
-    base_prompt = (
+    return (
         "اكتب صفحات درس عربية للأطفال. أعد JSON فقط: "
         '{"title":string,"objectives":string,"pages":[{"id":string,"text":string,'
         '"image_concept":string,"audio_script":string,"vocabulary":[string]}],'
@@ -212,19 +204,8 @@ def content_system_prompt(wizard: WizardPayload | None = None, category_id: str 
         "حدّد متطلبات الوسائط لكل صفحة (مفهوم الصورة ونص السرد) دون تخطيط بصري يدوي. "
         "أنتج audio_requirements بنص مشكّل كامل وغرض تعليمي (story|reading|vocab|letter|grammar|morphology|dictation|conversation). "
         "لا تولّد الصوت بنفسك — المنصة تبحث في المكتبة المعتمدة ثم DeepInfra بعد الاعتماد. "
-        "لا تضع نصاً عربياً داخل أوامر الصور — النحو والألوان عبر قوالب الشرح المرئي. "
+        "لا تضع نصاً عربياً داخل أوامر الصور — النحو والألوان عبر قوالب الشرح المرئي."
     )
-    
-    if category_id:
-        schema_hint = generation_json_schema_hint(category_id)
-        base_prompt += (
-            f"\n{schema_hint}\n"
-            "استخدم sections منفصلة للقواعد والأمثلة (لا تدمجها في فقرة واحدة). "
-            "للقصص: استخدم story_pages مع فقرة كاملة لكل صفحة (لا تقسم عند الفاصلة). "
-            "علامات الترقيم العربية فقط (ممنوع النقطة الأردية ۔)."
-        )
-    
-    return base_prompt
 
 
 def activities_system_prompt(wizard: WizardPayload | None = None) -> str:

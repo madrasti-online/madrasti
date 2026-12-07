@@ -18,7 +18,6 @@ from app.models.study import (
     StudyLessonVersion,
     StudyVocabularyEntry,
 )
-from app.modules.study.content_integrity import validate_referential_integrity
 from app.modules.study.lesson_flow import build_default_flow
 from app.modules.study.template_registry import TEMPLATE_TYPE_MAP, ensure_templates_seeded
 
@@ -505,27 +504,6 @@ async def import_template_seed_pack(
         # Build flow after activities exist
         flow = build_default_flow(pages=pages, activities=activity_rows, has_cover=False)
         content["flow"] = flow
-        integrity = validate_referential_integrity(
-            {
-                "id": lesson_row.id,
-                "status": "draft",
-                "version_status": "draft",
-                "school_distributed": False,
-                "content": content,
-                "activities": [
-                    {
-                        "id": a.id,
-                        "title": a.title,
-                        "activity_type": a.activity_type,
-                        "sequence": a.sequence,
-                    }
-                    for a in activity_rows
-                ],
-            }
-        )
-        if not integrity.get("ok"):
-            codes = [i.get("code") for i in (integrity.get("issues") or [])[:8]]
-            raise ValueError(f"seed import integrity failed for {slug}: {codes}")
 
         db.add(
             StudyLessonVersion(

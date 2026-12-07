@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { studyApi } from "@/lib/study-api";
+import { tx } from "@/lib/i18n";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { CategoryStrip } from "@/components/study/CategoryStrip";
@@ -93,6 +94,7 @@ export function SchoolInteractiveLearning({
   const [libUnit, setLibUnit] = useState("");
   const [libContentType, setLibContentType] = useState("");
   const [libAudio, setLibAudio] = useState("");
+  const [libNewOnly, setLibNewOnly] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const locked = status && status.mode === "locked";
@@ -238,15 +240,57 @@ export function SchoolInteractiveLearning({
     return m;
   }, [library]);
 
+  /** Lessons the school added to its curriculum (all curricula, no duplicates) — the teacher picks from these. */
+  const curriculumLessons = useMemo(() => {
+    const seen = new Set<number>();
+    const out: Record<string, unknown>[] = [];
+    for (const c of curricula) {
+      for (const raw of (c.items as unknown[]) || []) {
+        const it = (typeof raw === "object" && raw ? raw : { lesson_id: raw }) as Record<string, unknown>;
+        const id = Number(it.lesson_id);
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        out.push(
+          library.find((l) => Number(l.id) === id) || {
+            id,
+            title: String(it.title || `#${id}`),
+            current_version: 1,
+          },
+        );
+      }
+    }
+    return out;
+  }, [curricula, library]);
+
+  /** Add (or remove) a library lesson in the school's curriculum; the card colour follows. */
+  const toggleCurriculum = async (lesson: Record<string, unknown>) => {
+    const id = Number(lesson.id);
+    const next = !lesson.in_curriculum;
+    setLibrary((list) => list.map((x) => (Number(x.id) === id ? { ...x, in_curriculum: next } : x)));
+    try {
+      await studyApi.school.setCurriculumLesson({ lesson_id: id, action: next ? "add" : "remove" });
+      toast.success(
+        next
+          ? tx("Lesson added to your school curriculum", "أُضيف الدرس إلى منهج المدرسة")
+          : tx("Lesson removed from your school curriculum", "أُزيل الدرس من منهج المدرسة"),
+      );
+      void studyApi.school.curricula().then(setCurricula).catch(() => undefined);
+    } catch (e) {
+      setLibrary((list) => list.map((x) => (Number(x.id) === id ? { ...x, in_curriculum: !next } : x)));
+      toast.error(e instanceof Error ? e.message : String(e));
+    }
+  };
+
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase();
     return library.filter((l) => {
       if (libCategory && String(l.category || "") !== libCategory) return false;
+      if (libNewOnly && !l.is_new) return false;
       if (!s) return true;
       const hay = `${l.title || ""} ${l.category || ""} ${l.external_id || ""}`.toLowerCase();
       return hay.includes(s);
     });
-  }, [library, q, libCategory]);
+  }, [library, q, libCategory, libNewOnly]);
 
   return (
     <div className="space-y-4" dir="ltr">
@@ -383,6 +427,10 @@ export function SchoolInteractiveLearning({
               <option value="optional">optional</option>
               <option value="required">required</option>
             </select>
+            <label className="flex items-center gap-1 self-center whitespace-nowrap text-sm">
+              <input type="checkbox" checked={libNewOnly} onChange={(e) => setLibNewOnly(e.target.checked)} />
+              {tx("New / updated only", "جديد / محدَّث فقط")} ({library.filter((l) => Boolean(l.is_new)).length})
+            </label>
             <Button variant="outline" onClick={() => void load()}>
               تحديث
             </Button>
@@ -390,9 +438,12 @@ export function SchoolInteractiveLearning({
           </div>
           <div className="library-grid">
             {filtered.map((l) => (
-              <article className="book" key={String(l.id)}>
+              <article className={`book${fullNav && l.in_curriculum ? " book--in-curriculum" : ""}`} key={String(l.id)}>
                 <div className={`cover ${String(l.cover_url || "").trim() ? "" : "cover-category"}`.trim()}>
                   <img src={lessonCoverUrl(l)} alt={String(l.title || "")} loading="lazy" />
+                  {fullNav && l.in_curriculum ? (
+                    <span className="curriculum-badge">{tx("In curriculum ✓", "في المنهج ✓")}</span>
+                  ) : null}
                 </div>
                 <div className="book-title-block" style={categoryTitleStyle(String(l.category || ""))}>
                   <h3>{String(l.title)}</h3>
@@ -409,16 +460,48 @@ export function SchoolInteractiveLearning({
                     <Button size="sm" variant="outline" asChild>
                       <a href={`/study/lesson/${l.id}?from=school`}>Preview</a>
                     </Button>
-                    <Button size="sm" disabled={Boolean(exportOnly)} onClick={() => addItem(l)}>
-                      Add full lesson
-                    </Button>
+                    {fullNav ? (
+                      <Button
+                        size="sm"
+                        variant={l.in_curriculum ? "secondary" : "default"}
+                        disabled={Boolean(exportOnly)}
+                        onClick={() => void toggleCurriculum(l)}
+                      >
+                        {l.in_curriculum
+                          ? tx("In curriculum ✓ — Remove", "✓ في المنهج — إزالة")
+                          : tx("Add to curriculum", "أضف للمنهج")}
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant={
+                          selected.some((s) => s.kind === "lesson" && Number(s.lesson_id) === Number(l.id))
+                            ? "secondary"
+                            : "default"
+                        }
+                        disabled={
+                          Boolean(exportOnly) ||
+                          selected.some((s) => s.kind === "lesson" && Number(s.lesson_id) === Number(l.id))
+                        }
+                        onClick={() => addItem(l)}
+                      >
+                        {selected.some((s) => s.kind === "lesson" && Number(s.lesson_id) === Number(l.id))
+                          ? tx("Added ✓", "تمت الإضافة ✓")
+                          : tx("Add to homework", "أضف للواجب")}
+                      </Button>
+                    )}
                   </div>
                 </div>
               </article>
             ))}
             {!filtered.length ? (
               <p className="text-sm text-muted-foreground">
-                لا دروس موزّعة على مدرستك بعد. دروس الاستوديو التجريبية لا تظهر للمعلمين حتى يعتمدها المشرف ويوزّعها.
+                {fullNav
+                  ? "لا دروس موزّعة على مدرستك بعد. دروس الاستوديو التجريبية لا تظهر للمعلمين حتى يعتمدها المشرف ويوزّعها."
+                  : tx(
+                      "No lessons yet. Your school admin has not added any lessons to the school curriculum.",
+                      "لا توجد دروس بعد. لم يضف مشرف المدرسة أي دروس إلى منهج المدرسة.",
+                    )}
               </p>
             ) : null}
           </div>
@@ -507,6 +590,39 @@ export function SchoolInteractiveLearning({
                 ))}
               </select>
             </label>
+            <div className="space-y-2">
+              <div className="font-semibold text-sm">
+                {tx("School curriculum", "منهج المدرسة")} ({curriculumLessons.length})
+              </div>
+              {curriculumLessons.length ? (
+                curriculumLessons.map((l) => {
+                  const added = selected.some((s) => s.kind === "lesson" && Number(s.lesson_id) === Number(l.id));
+                  return (
+                    <div
+                      key={`cur-${String(l.id)}`}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2 text-sm"
+                    >
+                      <span className="font-medium">{String(l.title)}</span>
+                      <Button
+                        size="sm"
+                        variant={added ? "secondary" : "outline"}
+                        disabled={added || Boolean(exportOnly)}
+                        onClick={() => addItem(l)}
+                      >
+                        {added ? tx("Added ✓", "تمت الإضافة ✓") : tx("Add to homework", "أضف للواجب")}
+                      </Button>
+                    </div>
+                  );
+                })
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {tx(
+                    "Your school curriculum is empty. Add lessons from the Learning library first.",
+                    "منهج المدرسة فارغ. أضف دروسًا من مكتبة التعلم أولًا.",
+                  )}
+                </p>
+              )}
+            </div>
             <div className="space-y-2">
               <div className="font-semibold text-sm">Selected items ({selected.length})</div>
               {selected.map((it, idx) => (
@@ -602,6 +718,18 @@ export function SchoolInteractiveLearning({
             <div key={String(c.id)} className="rounded-xl border p-3">
               <div className="font-semibold">{String(c.name)}</div>
               <div className="text-xs text-muted-foreground">{((c.items as unknown[]) || []).length} items</div>
+              <ol className="mt-2 list-decimal space-y-1 ps-5 text-sm" dir="rtl">
+                {((c.items as unknown[]) || []).map((raw, i) => {
+                  const it = (typeof raw === "object" && raw ? raw : { lesson_id: raw }) as Record<string, unknown>;
+                  return (
+                    <li key={`${String(c.id)}-${i}`}>
+                      <a className="underline" href={`/study/lesson/${String(it.lesson_id)}?from=school`}>
+                        {String(it.title || `#${String(it.lesson_id)}`)}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ol>
             </div>
           ))}
         </div>

@@ -134,9 +134,35 @@
   gap: 0.25rem;
   align-items: stretch;
 }
+.rec-list-row {
+  position: relative;
+}
+.rec-list-row .rec-list-item {
+  padding-left: 3.2rem;
+}
+.rec-dismiss {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 0;
+  border-radius: 999px;
+  background: #ffe4e1;
+  color: #c62828;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+.rec-dismiss:active {
+  transform: scale(0.94);
+}
 .rec-list-item .label {
   font-weight: 800;
   font-size: 1.05rem;
+  white-space: pre-line;
+  line-height: 1.85;
 }
 .rec-list-item .meta {
   color: #5b6f72;

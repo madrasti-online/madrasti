@@ -28,7 +28,6 @@ import { Route as ClassesSlugRouteImport } from './routes/classes.$slug'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as DashboardPageRouteImport } from './routes/dashboard.$page'
 import { Route as FeesPayRouteImport } from './routes/fees.pay'
-import { Route as H5pLabRouteImport } from './routes/h5p.lab'
 import { Route as InviteParentRouteImport } from './routes/invite.parent'
 import { Route as InviteSchoolRouteImport } from './routes/invite.school'
 import { Route as InviteTeacherRouteImport } from './routes/invite.teacher'
@@ -160,11 +159,6 @@ const DashboardPageRoute = DashboardPageRouteImport.update({
 const FeesPayRoute = FeesPayRouteImport.update({
   id: '/fees/pay',
   path: '/fees/pay',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const H5pLabRoute = H5pLabRouteImport.update({
-  id: '/h5p/lab',
-  path: '/h5p/lab',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InviteParentRoute = InviteParentRouteImport.update({
@@ -370,7 +364,6 @@ export interface FileRoutesByFullPath {
   '/classes/$slug': typeof ClassesSlugRoute
   '/dashboard/$page': typeof DashboardPageRoute
   '/fees/pay': typeof FeesPayRoute
-  '/h5p/lab': typeof H5pLabRoute
   '/invite/parent': typeof InviteParentRoute
   '/invite/school': typeof InviteSchoolRoute
   '/invite/teacher': typeof InviteTeacherRoute
@@ -425,7 +418,6 @@ export interface FileRoutesByTo {
   '/classes/$slug': typeof ClassesSlugRoute
   '/dashboard/$page': typeof DashboardPageRoute
   '/fees/pay': typeof FeesPayRoute
-  '/h5p/lab': typeof H5pLabRoute
   '/invite/parent': typeof InviteParentRoute
   '/invite/school': typeof InviteSchoolRoute
   '/invite/teacher': typeof InviteTeacherRoute
@@ -483,7 +475,6 @@ export interface FileRoutesById {
   '/classes/$slug': typeof ClassesSlugRoute
   '/dashboard/$page': typeof DashboardPageRoute
   '/fees/pay': typeof FeesPayRoute
-  '/h5p/lab': typeof H5pLabRoute
   '/invite/parent': typeof InviteParentRoute
   '/invite/school': typeof InviteSchoolRoute
   '/invite/teacher': typeof InviteTeacherRoute
@@ -544,7 +535,6 @@ export interface FileRouteTypes {
     | '/classes/$slug'
     | '/dashboard/$page'
     | '/fees/pay'
-    | '/h5p/lab'
     | '/invite/parent'
     | '/invite/school'
     | '/invite/teacher'
@@ -599,7 +589,6 @@ export interface FileRouteTypes {
     | '/classes/$slug'
     | '/dashboard/$page'
     | '/fees/pay'
-    | '/h5p/lab'
     | '/invite/parent'
     | '/invite/school'
     | '/invite/teacher'
@@ -656,7 +645,6 @@ export interface FileRouteTypes {
     | '/classes/$slug'
     | '/dashboard/$page'
     | '/fees/pay'
-    | '/h5p/lab'
     | '/invite/parent'
     | '/invite/school'
     | '/invite/teacher'
@@ -714,7 +702,6 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   ClassesSlugRoute: typeof ClassesSlugRoute
   FeesPayRoute: typeof FeesPayRoute
-  H5pLabRoute: typeof H5pLabRoute
   InviteParentRoute: typeof InviteParentRoute
   InviteSchoolRoute: typeof InviteSchoolRoute
   InviteTeacherRoute: typeof InviteTeacherRoute
@@ -863,13 +850,6 @@ declare module '@tanstack/react-router' {
       path: '/fees/pay'
       fullPath: '/fees/pay'
       preLoaderRoute: typeof FeesPayRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/h5p/lab': {
-      id: '/h5p/lab'
-      path: '/h5p/lab'
-      fullPath: '/h5p/lab'
-      preLoaderRoute: typeof H5pLabRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/invite/parent': {
@@ -1301,7 +1281,6 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   ClassesSlugRoute: ClassesSlugRoute,
   FeesPayRoute: FeesPayRoute,
-  H5pLabRoute: H5pLabRoute,
   InviteParentRoute: InviteParentRoute,
   InviteSchoolRoute: InviteSchoolRoute,
   InviteTeacherRoute: InviteTeacherRoute,
