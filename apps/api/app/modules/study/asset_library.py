@@ -572,6 +572,7 @@ def register_asset_routes(router: APIRouter) -> None:
             user_id=user.id,
         )
         await db.commit()
+        await db.refresh(row)
         return {"created": created, "asset": _asset_out(row), "optimized": optimized_meta or None}
 
     @router.post("/assets/bulk-category")
