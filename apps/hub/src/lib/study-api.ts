@@ -88,11 +88,33 @@ export const studyApi = {
         method: "POST",
         body: JSON.stringify(body),
       }),
-    setApprovals: (id: number, body: { linguistic_approved?: boolean; educational_approved?: boolean }) => {
+    setApprovals: async (
+      id: number,
+      body: { linguistic_approved?: boolean; educational_approved?: boolean },
+    ): Promise<Record<string, unknown>> => {
       const sp = new URLSearchParams();
       if (body.linguistic_approved != null) sp.set("linguistic_approved", String(body.linguistic_approved));
       if (body.educational_approved != null) sp.set("educational_approved", String(body.educational_approved));
-      return studyFetch<Record<string, unknown>>(`/lessons/${id}/approvals?${sp}`, { method: "PATCH", body: "{}" });
+      const r = await studyFetch<Record<string, unknown>>(`/lessons/${id}/approvals?${sp}`, {
+        method: "PATCH",
+        body: "{}",
+      });
+      // Both human approvals on: always move draft/review lessons to «معتمد — جاهز للنشر».
+      const st = String(r.status || "");
+      if (r.linguistic_approved && r.educational_approved && (st === "draft" || st === "review")) {
+        try {
+          const promoted = await studyApi.lessons.setStatus(id, "approved");
+          return { ...r, ...promoted };
+        } catch (e) {
+          const m = e instanceof Error ? e.message : String(e);
+          const askedAndDeclined =
+            /^(جودة المحتوى|صور الصفحات|الصوت المطلوب|نشاط الفيديو|نشاط الإملاء)/.test(m);
+          if (!askedAndDeclined && typeof window !== "undefined") {
+            window.alert(`تعذّر نقل الدرس إلى «معتمد — جاهز للنشر»:\n${m}`);
+          }
+        }
+      }
+      return r;
     },
   },
   recorder: {
