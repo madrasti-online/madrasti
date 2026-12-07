@@ -1,0 +1,1 @@
+function menuLink(icon,title,subtitle,page){return `<button class="menu-link" onclick="go('${page}')"><span class="list-icon">${I[icon]}</span><span class="list-body"><b>${title}</b><small>${subtitle}</small></span><span aria-hidden="true">›</span></button>`}

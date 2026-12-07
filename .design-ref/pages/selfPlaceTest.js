@@ -1,0 +1,1 @@
+function selfPlaceTest(i){const s=state.placeStep-PLACE_Q.length,item=selfPlacementQuestions()[s];if(!item)return false;if(s===0)state.placeScore=0;if(i===item.a)state.placeScore++;state.placeStep++;render();return true}

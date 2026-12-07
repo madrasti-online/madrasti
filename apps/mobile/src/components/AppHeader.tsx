@@ -1,4 +1,4 @@
-import { Image } from "expo-image";
+﻿import { Image } from "expo-image";
 import React from "react";
 import { Image as RNImage, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -46,7 +46,7 @@ export function AppHeader({
   const { isTablet, pagePad, contentMax } = useTabletLayout();
   const isPrivateTutor = role === "teacher" && teacherKind === "private";
   const pillLabel = isPrivateTutor ? "Freelancer" : t(roleLabelKey[role]);
-  const initial = (user?.full_name || pillLabel).trim().charAt(0).toUpperCase() || "?";
+  const initial = pillLabel.trim().charAt(0).toUpperCase() || "?";
   const avatarUri = mediaUrl(user?.avatar_url);
   void unreadCount;
 

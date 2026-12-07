@@ -1,0 +1,1 @@
+function activeNav(){if(state.role==='student'&&state.studentContext==='self')return SELF_NAV;if(state.role==='student'&&state.studentContext==='tutor')return TUTOR_STUDENT_NAV;return nav[state.role]}

@@ -1,0 +1,1 @@
+function savePreferences(){userPreferences[state.role]={language:document.getElementById('prefLanguage').value,email:document.getElementById('prefEmail').checked,push:document.getElementById('prefPush').checked,reduced:document.getElementById('prefReduced').checked};render();showToast('Preferences updated for this preview')}

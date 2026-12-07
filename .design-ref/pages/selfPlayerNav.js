@@ -1,0 +1,1 @@
+function selfPlayerNav(prev,canNext){return `<div class="self-player-nav"><button class="btn" ${prev?'':'disabled'} onclick="selfStep(-1)">${I.prev} Previous</button><button class="btn primary" ${canNext?'':'disabled'} onclick="selfStep(1)">Next ${I.next}</button></div>`}

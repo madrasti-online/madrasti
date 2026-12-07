@@ -1,0 +1,1 @@
+function studentLiveAction(){const c=studentNextSession();return canJoinSession(c.id)?`<button class="btn mt12 on-hero" onclick="joinSession('${c.id}')">${I.camera} Join</button>`:`<button class="btn mt12 on-hero" onclick="go('calendar')">Calendar</button>`}

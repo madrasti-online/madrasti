@@ -1,4 +1,4 @@
-import * as SecureStore from "expo-secure-store";
+﻿import * as SecureStore from "expo-secure-store";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import * as authApi from "../api/auth";
@@ -10,7 +10,7 @@ import type { AppRole } from "../theme/colors";
 const ACCESS_KEY = "madrasti_access";
 const REFRESH_KEY = "madrasti_refresh";
 
-type AuthState = {
+export type AuthState = {
   ready: boolean;
   user: UserOut | null;
   accessToken: string | null;
@@ -39,7 +39,7 @@ function teacherKindFromUser(user: UserOut | null): TeacherKind | null {
   return null;
 }
 
-const AuthContext = createContext<AuthState | null>(null);
+export const AuthContext = createContext<AuthState | null>(null);
 
 function rolesFromUser(user: UserOut | null): AppRole[] {
   if (!user) return ["parent"];

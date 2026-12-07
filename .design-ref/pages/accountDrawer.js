@@ -1,0 +1,1 @@
+function accountDrawer(){return `${cardList('','settings','Preferences','Language, accessibility and appearance')}${cardList('blue','bell','Notifications','Push and email preferences')}${cardList('','shield','Privacy & security','Password, devices and data')}`}

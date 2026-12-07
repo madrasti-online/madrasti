@@ -1,0 +1,1 @@
+function selfStartPlacement(){selfStopAll();state.role='student';state.studentContext='self';state.page='placement';state.placeStep=0;state.placeScore=0;state.placeFrom='subscription';state.placeAnswers={};render()}

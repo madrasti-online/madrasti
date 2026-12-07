@@ -1,0 +1,1 @@
+function toggleSel(id,e){e&&e.stopPropagation();if(!classesData[state.cls]?.students.some(s=>s.id===id))return;const s=state.sel||(state.sel=[]);const i=s.indexOf(id);i<0?s.push(id):s.splice(i,1);render()}

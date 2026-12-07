@@ -1,0 +1,1 @@
+function hwStatusChip(s){return s==='submitted'?'<span class="status-chip">Submitted</span>':s==='revise'?'<span class="status-chip rose">Needs revision</span>':'<span class="status-chip amber">To do</span>'}

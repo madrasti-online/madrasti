@@ -1,0 +1,1 @@
+function selfHead(eyebrow,title,back){return `<div class="greeting"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1></div>${back?`<button class="btn" onclick="sGo('${back}')">Back</button>`:''}</div>`}

@@ -1,0 +1,1 @@
+function profilePhoto(input,edit){const f=input.files&&input.files[0];if(!f||!f.type.startsWith('image/'))return showToast('Choose an image');staffPhoto[state.role]=URL.createObjectURL(f);openDrawer(edit?'profileEdit':'profile');render();showToast('Photo updated')}

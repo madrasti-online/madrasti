@@ -1,0 +1,1 @@
+function selfNavPage(){return ['lesson','quranplayer'].includes(state.page)?'learn':state.page==='practicerun'?'practice':['home','learn','practice','progress'].includes(state.page)?state.page:'account'}

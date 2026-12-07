@@ -1,0 +1,1 @@
+function tutorClasses(){return `<div class="greeting"><div><div class="eyebrow">Teaching</div><h1>My classes</h1></div><button class="btn primary" onclick="openDrawer('tutorNew')">+ New</button></div>${tutorData.classes.map(tutorClassCard).join('')}`}

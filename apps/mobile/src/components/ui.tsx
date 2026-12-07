@@ -176,6 +176,7 @@ export function Hero({
   children,
   privateTutor = false,
   titleSize = 19,
+  right,
 }: {
   role: AppRole;
   eyebrow?: string;
@@ -184,6 +185,8 @@ export function Hero({
   children?: React.ReactNode;
   privateTutor?: boolean;
   titleSize?: number;
+  /** Content on the right of the title block (e.g. a dark avatar), as .hero > .row. */
+  right?: React.ReactNode;
 }) {
   const { colors } = useTheme();
   const [from] = heroColors(role, privateTutor);
@@ -195,9 +198,14 @@ export function Hero({
       ]}
     >
       <HeroBackdrop role={role} privateTutor={privateTutor} />
-      {eyebrow ? <Text style={styles.heroMuted}>{eyebrow}</Text> : null}
-      <Text style={[styles.heroTitle, { color: colors.onBrand, fontSize: titleSize }]}>{title}</Text>
-      {subtitle ? <Text style={styles.heroMuted}>{subtitle}</Text> : null}
+      <View style={right ? styles.heroRow : undefined}>
+        <View style={right ? { flex: 1, minWidth: 0 } : undefined}>
+          {eyebrow ? <Text style={styles.heroMuted}>{eyebrow}</Text> : null}
+          <Text style={[styles.heroTitle, { color: colors.onBrand, fontSize: titleSize }]}>{title}</Text>
+          {subtitle ? <Text style={styles.heroMuted}>{subtitle}</Text> : null}
+        </View>
+        {right}
+      </View>
       {children}
     </View>
   );
@@ -297,6 +305,9 @@ export function Kpi({
 }) {
   const { colors } = useTheme();
   const shadow = useShadow("sm");
+  // decorateRings(): a value like "96%" turns the icon into a progress ring.
+  const auto = ring === undefined ? /^(\d{1,3})%$/.exec(value.trim()) : null;
+  if (auto) ring = Math.min(100, Number(auto[1]));
   const t = tone === "saffron" ? "amber" : tone === "sky" ? "blue" : "brand";
   const { bg, fg } = toneColors(colors, t);
   return (
@@ -652,6 +663,7 @@ const styles = StyleSheet.create({
     padding: 20,
     overflow: "hidden",
   },
+  heroRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   heroMuted: { color: "rgba(255,255,255,0.78)", fontSize: 12, lineHeight: 18 },
   heroTitle: {
     fontFamily: "BricolageGrotesque_700Bold",

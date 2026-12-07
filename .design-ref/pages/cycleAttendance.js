@@ -1,0 +1,1 @@
+function cycleAttendance(btn,e){e.stopPropagation();const vals=['Not set','Present','Late','Absent'];const classes=['','present','late','absent'];let i=vals.indexOf(btn.textContent.trim());i=(i+1)%vals.length;btn.textContent=vals[i];btn.className='swipe-state '+classes[i]}

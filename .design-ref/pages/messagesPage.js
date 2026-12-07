@@ -1,0 +1,1 @@
+function messagesPage(){return menuHeading('Messages')+`<button class="btn primary" onclick="openDrawer('message')">${I.plus} New message</button><div class="section">${cardList('','msg','School office','School and registration enquiries')}${cardList('blue','msg','Class conversations','No new messages')}</div>`}

@@ -1,0 +1,1 @@
+function selfBadges(){return [{icon:I.star,name:'First lesson',earned:true},{icon:I.flame,name:'4-day streak',earned:true},{icon:I.book,name:'Al-Fatiha revised',earned:true},{icon:I.crown,name:'Unit 2 complete',earned:selfProgress.done.includes('c2')},{icon:I.target,name:'Monthly assessment',earned:selfProgress.done.includes('m1')},{icon:I.book,name:'Juz progress',earned:false}]}

@@ -1,0 +1,1 @@
+function cardList(iconClass,icon,title,sub,right=''){return `<div class="list-item"><div class="list-icon ${iconClass}">${I[icon]}</div><div class="list-body"><b>${title}</b><small>${sub}</small></div>${right}</div>`}

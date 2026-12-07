@@ -1,0 +1,1 @@
+function hwStopRec(){if(!hwRec.on)return;hwRec.on=false;clearInterval(hwRec.timer);hwRec.secs=Math.max(1,Math.floor((Date.now()-hwRec.start)/1000));if(hwRec.rec&&hwRec.rec.state!=='inactive')hwRec.rec.stop();hwRec.rec=null;render()}

@@ -1,0 +1,1 @@
+function themeControl(){return `<div class="segment" role="group" aria-label="Appearance">${[['light','Light'],['dark','Dark'],['system','System']].map(([k,l])=>`<button type="button" class="${themePref===k?'active':''}" aria-pressed="${themePref===k}" onclick="setTheme('${k}')">${l}</button>`).join('')}</div>`}

@@ -1,0 +1,1 @@
+function hwListen(total){hwStopListen();hwRec.word=0;hwRec.listen=setInterval(()=>{hwRec.word++;if(hwRec.word>=total){hwStopListen();hwRec.word=-1;render();return}document.querySelectorAll('.qw').forEach(el=>{const i=+el.dataset.w;el.classList.toggle('on',i===hwRec.word);el.classList.toggle('read',i<hwRec.word)})},650);render()}

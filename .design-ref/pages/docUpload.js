@@ -1,0 +1,1 @@
+function docUpload(id,input){const f=input.files&&input.files[0];const x=staffDocs[state.role].find(d=>d.id===id);if(!f||!x)return;x.file=f.name;x.status='pending';delete x.exp;if(state.page==='documents'){render()}else{openDrawer('docs');render()}showToast('Document added for review in this preview')}

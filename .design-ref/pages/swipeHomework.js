@@ -1,0 +1,1 @@
+function swipeHomework(title,sub){return `<div class="swipe-row" data-kind="review"><div class="swipe-actions"><button class="swipe-action left">Review</button><button class="swipe-action right amber">Revise</button></div><div class="swipe-card list-item"><div class="list-body"><b>${title}</b><small>${sub}</small></div><span class="status-chip amber">Swipe</span></div></div>`}

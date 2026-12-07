@@ -1,0 +1,1 @@
+function studentAccount(){return staffMore()}

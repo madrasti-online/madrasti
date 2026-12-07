@@ -1,0 +1,1 @@
+function finishPractice(){const k=state.selfPracticeCat;if(!inSelf()||state.selfAnswer!==selfPracticeQuestion(k).answer||!(k in selfProgress.practice))return false;selfProgress.practice[k]=Math.min(100,selfProgress.practice[k]+10);selfProgress.stars+=3;sGo('practice');showToast('Practice complete · +3 stars');return true}

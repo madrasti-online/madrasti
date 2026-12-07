@@ -1,0 +1,1 @@
+function tutorStudentNotifications(){return selfHead('Notifications','Notifications','account')+`<div class="card pad">${cardList('blue','bell','Next lesson','Thursday · 16:00 · Ustadha Huda')}${cardList('','chart','Tutor feedback ready','Your Arabic reading')}</div>`}

@@ -1,0 +1,1 @@
+function selfMarkChips(m){return `<span class="self-marks"><span class="self-mark ${m.practised?'on':''}">${I.headphones} Practised</span><span class="self-mark ${m.self?'on':''}">${I.check} Self-reported</span><span class="self-mark parent ${m.parent?'on':''}">${I.shield} Parent-confirmed</span></span>`}

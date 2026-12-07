@@ -1,0 +1,1 @@
+function parentAccount(){return staffMore()}

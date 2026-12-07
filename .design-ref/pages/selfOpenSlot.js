@@ -1,0 +1,1 @@
+function selfOpenSlot(t){if(t==='r')return selfStartQuran('revision');if(t==='q')return selfStartQuran('new');if(t==='p')return sGo('practice');if(t==='a')return sGo('assessments');if(t)openSelfLesson(selfLessonStatus(t)==='done'||selfLessonStatus(t)==='current'?t:(selfCurrentLesson()||{}).id)}

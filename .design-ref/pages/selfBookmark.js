@@ -1,0 +1,1 @@
+function selfBookmark(kind,id){const key=kind+':'+id,i=selfProgress.saved.indexOf(key);i<0?selfProgress.saved.push(key):selfProgress.saved.splice(i,1);render();showToast(i<0?'Saved to your content':'Bookmark removed')}

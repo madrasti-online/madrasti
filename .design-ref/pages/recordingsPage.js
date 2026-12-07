@@ -1,0 +1,1 @@
+function recordingsPage(){return menuHeading('Lesson recordings')+`<div class="empty-menu"><span class="list-icon blue">${I.camera}</span><h2>No recordings yet</h2><p class="muted">Published lesson recordings will appear here.</p></div>`}

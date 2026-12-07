@@ -1,0 +1,1 @@
+function renderNav(){const current=inSelf()?selfNavPage():state.page;document.getElementById('bottomNav').innerHTML=activeNav().map(([id,label,icon])=>`<button class="nav-btn ${current===id?'active':''}" onclick="go('${id}')">${I[icon]}<span>${label}</span></button>`).join('')}

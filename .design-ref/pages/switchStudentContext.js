@@ -1,0 +1,1 @@
+function switchStudentContext(id){if(state.role!=='student'||!studentContexts.some(c=>c.id===id))return false;selfStopAll();state.studentContext=id;state.page='home';closeDrawer();go('home');showToast('Switched to '+studentContexts.find(c=>c.id===id).label);return true}

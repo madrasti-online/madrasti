@@ -1,0 +1,1 @@
+function openBundle(id){const b=homeworkBundles.find(b=>b.id===id);if(!b||!['teacher','student'].includes(state.role)||(state.role==='student'&&!b.recipients.includes('yousef')))return;state.bundle=id;go('bundle')}

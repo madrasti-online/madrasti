@@ -1,0 +1,1 @@
+function openPractice(k){if(!PRACTICE_CATS.some(c=>c[0]===k))return false;if(k==='quran'){if(!selfAccess('quran')){sGo('subscription');return false}selfStartQuran('revision');return true}if(!selfAccess('arabic')){sGo('subscription');return false}sGo('practicerun',{selfPracticeCat:k,selfAnswer:null});return true}

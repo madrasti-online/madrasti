@@ -1,0 +1,1 @@
+function selfNotifications(){return selfHead('Notifications','Notifications','account')+`<div class="card pad">${cardList('amber','star','4-day streak reached','Keep learning tomorrow')}${cardList('','book','Arabic lesson ready','My family · Unit 2')}${cardList('blue','repeat','Revision reminder','Surah Al-Fatiha · Friday')}</div>`}

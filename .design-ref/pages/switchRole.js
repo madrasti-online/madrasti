@@ -1,0 +1,1 @@
+function switchRole(role){selfStopAll();state.role=role;state.page='home';try{localStorage.setItem('madrasti',JSON.stringify({role,page:'home'}))}catch(e){};closeDrawer();render();showToast('Switched to '+roleInfo[role].label+' view');document.documentElement.dataset.role=role}

@@ -1,0 +1,1 @@
+function languagePage(){const lang=userPreferences[state.role]?.language||'English';return menuHeading('Language / اللغة')+`<div class="segment"><button class="${lang==='English'?'active':''}" onclick="setLanguage('English')">English</button><button class="${lang==='Arabic'?'active':''}" onclick="setLanguage('Arabic')">العربية</button></div>`}

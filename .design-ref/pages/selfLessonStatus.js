@@ -1,0 +1,1 @@
+function selfLessonStatus(id){const all=selfAllLessons(),i=all.findIndex(l=>l.id===id);if(i<0)return null;if(!selfAccess('arabic'))return 'locked';if(selfProgress.done.includes(id))return 'done';const cur=all.findIndex(l=>!selfProgress.done.includes(l.id));if(i===cur)return 'current';return all[i].unit===all[cur]?.unit?'upcoming':'locked'}

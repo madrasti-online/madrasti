@@ -1,0 +1,1 @@
+function liveTiming(c){const timing=sessionTiming(c.id);return timing?`<div class="live-timing" data-live-timing="${c.id}"><span>Elapsed <strong data-elapsed>${timerText(timing.elapsed)}</strong></span><span>Remaining <strong data-remaining>${timerText(timing.remaining)}</strong></span></div>`:''}

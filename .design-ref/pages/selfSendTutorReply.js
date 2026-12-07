@@ -1,0 +1,1 @@
+function selfSendTutorReply(){const el=document.getElementById('tutorReply'),value=el?.value.trim();if(!value){showToast('Write a message first');return false}document.getElementById('tutorReplyResult').innerHTML=cardList('','msg','You',tEsc(value));el.value='';showToast('Message added (preview)');return true}

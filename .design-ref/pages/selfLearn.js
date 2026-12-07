@@ -1,0 +1,2 @@
+function selfLearn(){const tab=state.selfTab||(selfAccess('arabic')?'arabic':'quran');const seg=`<div class="segment" role="group" aria-label="Subject"><button class="${tab==='arabic'?'active':''}" aria-pressed="${tab==='arabic'}" onclick="sGo('learn',{selfTab:'arabic'})">Arabic Learning</button><button class="${tab==='quran'?'active':''}" aria-pressed="${tab==='quran'}" onclick="sGo('learn',{selfTab:'quran'})">Quran Learning</button></div>`;
+ return selfHead('Learn','My learning')+seg+(tab==='arabic'?selfArabicJourney():selfQuranDash())}

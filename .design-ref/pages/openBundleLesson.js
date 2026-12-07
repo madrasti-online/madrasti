@@ -1,0 +1,1 @@
+function openBundleLesson(id){const b=homeworkBundles.find(b=>b.id===state.bundle);if(state.role!=='student'||!b?.recipients.includes('yousef')||!b.lessons.includes(id))return;state.bundleLesson=id;openDrawer('bundleLesson')}

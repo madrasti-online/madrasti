@@ -1,0 +1,1 @@
+function selfAnswer(i){const l=selfAllLessons().find(l=>l.id===state.selfLesson);if(!l)return false;const c=selfLessonContent(l);state.selfAnswer=i;state.selfLessonPassed=i===c.answer;if(i!==c.answer&&!selfProgress.mistakes.some(m=>m.lesson===l.id))selfProgress.mistakes.push({lesson:l.id,q:c.q,answer:c.choices[c.answer]});render();return i===c.answer}

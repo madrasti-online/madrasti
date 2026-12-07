@@ -1,0 +1,1 @@
+function activePages(){if(state.role==='student'&&state.studentContext==='self')return selfPages;if(state.role==='student'&&state.studentContext==='tutor')return tutorStudentPages;return pages[state.role]}

@@ -1,0 +1,1 @@
+function openSelfLesson(id){const s=selfLessonStatus(id);if(!inSelf()||!(s==='done'||s==='current')){showToast(s==='upcoming'?'Finish the current lesson first':'This lesson is locked');return false}state.selfLesson=id;state.selfStep=0;state.selfAnswer=null;state.selfLessonPassed=false;sGo('lesson');return true}

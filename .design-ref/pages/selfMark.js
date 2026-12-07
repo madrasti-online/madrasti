@@ -1,0 +1,1 @@
+function selfMark(i,kind){const q=currentSelfQuran();if(!inSelf()||!selfAccess('quran')||!['practised','self'].includes(kind)||!q.marks[i])return false;q.marks[i][kind]=true;if(kind==='self')q.marks[i].practised=true;render();showToast(kind==='self'?'Self-report saved · waiting for parent':'Practice marked as completed');return true}

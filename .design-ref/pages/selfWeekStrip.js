@@ -1,0 +1,1 @@
+function selfWeekStrip(){const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],st=['done','done','rest','done','today','next','rest'];return `<div class="self-week">${days.map((d,i)=>`<div class="self-day ${st[i]}"><small>${d}</small><span>${st[i]==='done'?I.check:st[i]==='rest'?'·':st[i]==='today'?I.star:''}</span></div>`).join('')}</div>`}

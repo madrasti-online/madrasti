@@ -1,0 +1,1 @@
+function submitQuranHw(){const q=quranHomework.find(q=>q.id===state.quranHw);if(state.role!=='student'||!q||!(hwRec.url||hwRec.secs)){showToast('Record your recitation first');return false}q.status='submitted';showToast('Demo submission saved · not sent to teacher');render();return true}

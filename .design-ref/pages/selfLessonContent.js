@@ -1,0 +1,1 @@
+function selfLessonContent(l){return SELF_LESSON_CONTENT[l.id]||{words:[[l.ar,l.title]],explain:'Listen, repeat and read the words aloud.',q:'Which one says “'+l.title+'”?',choices:[l.ar,'شُكْراً','مَعَ السَّلامَة'],answer:0}}

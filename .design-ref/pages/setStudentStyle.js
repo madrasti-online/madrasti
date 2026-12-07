@@ -1,0 +1,1 @@
+function setStudentStyle(style){if(state.role!=='student'||!['playful','clean'].includes(style))return false;studentStyle=style;try{localStorage.setItem('madrasti-student-style',style)}catch(e){}render();return true}

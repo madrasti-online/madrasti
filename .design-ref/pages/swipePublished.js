@@ -1,0 +1,1 @@
+function swipePublished(title,sub){return `<div class="swipe-row" data-kind="published"><div class="swipe-actions"><button class="swipe-action left blue">Edit</button><button class="swipe-action right">Delete</button></div><div class="swipe-card list-item"><div class="list-body"><b>${title}</b><small>${sub}</small></div><span class="status-chip">Swipe</span></div></div>`}

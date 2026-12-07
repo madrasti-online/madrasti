@@ -1,0 +1,1 @@
+function selfLoading(){return selfHead('Learn','Preparing your learning plan')+`<div class="self-loading" role="status" aria-label="Loading"><div class="card pad"></div><div class="card pad"></div><div class="card pad"></div></div><button class="btn full section" onclick="selfSetStatus('active')">Retry</button>`}
