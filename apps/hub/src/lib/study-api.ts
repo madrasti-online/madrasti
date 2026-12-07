@@ -173,11 +173,29 @@ export const studyApi = {
     get: (id: number) => studyFetch<Record<string, unknown>>(`/lessons/${id}`),
     create: (body: Record<string, unknown>) =>
       studyFetch<Record<string, unknown>>("/lessons", { method: "POST", body: JSON.stringify(body) }),
-    setStatus: (id: number, status: string, change_note?: string) =>
-      studyFetch<Record<string, unknown>>(`/lessons/${id}/status`, {
-        method: "POST",
-        body: JSON.stringify({ status, change_note }),
-      }),
+    setStatus: async (id: number, status: string, change_note?: string) => {
+      const call = (force: boolean) =>
+        studyFetch<Record<string, unknown>>(`/lessons/${id}/status`, {
+          method: "POST",
+          body: JSON.stringify({ status, change_note, force }),
+        });
+      try {
+        return await call(false);
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        // Soft checks (content quality, missing media/audio): the admin reviewed the lesson and may publish anyway.
+        const overridable =
+          (status === "published" || status === "approved") &&
+          /^(جودة المحتوى|صور الصفحات|الصوت المطلوب|نشاط الفيديو|نشاط الإملاء)/.test(msg);
+        if (overridable && typeof window !== "undefined") {
+          const ok = window.confirm(
+            `⚠ تحذير\n\n${msg}\n\nهل تريد المتابعة على أي حال؟\n(تجاوز القاعدة كمسؤول — يُسجَّل السبب في ملاحظة النسخة)`,
+          );
+          if (ok) return await call(true);
+        }
+        throw e;
+      }
+    },
     patch: (id: number, body: Record<string, unknown>) =>
       studyFetch<Record<string, unknown>>(`/lessons/${id}`, {
         method: "PATCH",
