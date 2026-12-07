@@ -61,6 +61,7 @@ export type Homework = {
 
 export type ProgressRow = {
   id: number;
+  student_id?: number;
   title: string;
   summary?: string | null;
   score_label?: string | null;
@@ -83,6 +84,7 @@ export type Invoice = {
   invoice_no: string;
   description: string;
   amount_gbp: number;
+  net_amount?: number;
   currency?: string;
   amount_label?: string;
   status: string;
@@ -117,6 +119,7 @@ export const learningApi = {
     ),
   takeAttendance: (body: {
     class_group_id: number;
+    session_date?: string;
     marks: { student_id: number; status: "present" | "absent" | "late" }[];
   }) => api("/modules/academic/attendance/take", { method: "POST", body: JSON.stringify(body) }),
   homeworkStaff: () => api<Homework[]>("/modules/learning/homework"),

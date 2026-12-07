@@ -3,9 +3,6 @@ import { ChevronLeft } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
-const QURAN_ICON = require("../../assets/self-study/quran-icon.jpg");
-const ARABIC_ICON = require("../../assets/self-study/arabic-icon.jpg");
-
 import { selfStudyApi, type SelfStudyMe, type SelfStudyToday } from "../api/selfStudy";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../i18n";
@@ -15,19 +12,17 @@ import { QuranStudentPanel } from "./quran/QuranStudentPanel";
 import { PlacementWebPanel } from "./self-study/PlacementWebPanel";
 import { ArabicLessonPlayer } from "./study/ArabicLessonPlayer";
 import { SelfHome } from "../screens/self/learning/SelfHome";
+import { MenuLink } from "../screens/shared/menu";
+import { PreferencesPanel } from "./PreferencesPanel";
 import { useKidsTheme } from "../theme/KidsThemeContext";
 import { parseKidsAgeBand, ageBandFromYears } from "../theme/kidsThemes";
 import { useTheme } from "../theme/ThemeContext";
 
-type TabId = "home" | "learn" | "practice" | "progress" | "account";
+const QURAN_ICON = require("../../assets/self-study/quran-icon.jpg");
+const ARABIC_ICON = require("../../assets/self-study/arabic-icon.jpg");
 
-const TABS: Array<{ id: TabId; label: string }> = [
-  { id: "home", label: "Home" },
-  { id: "learn", label: "Learn" },
-  { id: "practice", label: "Practice" },
-  { id: "progress", label: "Progress" },
-  { id: "account", label: "Account" },
-];
+const TABS = ["home", "learn", "practice", "progress", "account"] as const;
+type TabId = (typeof TABS)[number] | "preferences";
 
 export function SelfStudyHomePanel() {
   const { colors } = useTheme();
@@ -220,19 +215,21 @@ export function SelfStudyHomePanel() {
       ) : null}
 
       <View style={styles.tabs}>
-        {TABS.map((t) => {
-          const on = tab === t.id;
+        {TABS.map((id) => {
+          const on = tab === id || (id === "account" && tab === "preferences");
           return (
             <Pressable
-              key={t.id}
-              onPress={() => setTab(t.id)}
+              key={id}
+              onPress={() => setTab(id)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
               style={[
                 styles.tab,
                 { borderRadius: kids.enabled ? kids.theme.radiusIcon : 8 },
                 on && { backgroundColor: accent },
               ]}
             >
-              <Text style={[styles.tabLabel, { color: on ? accentInk : colors.muted }]}>{t.label}</Text>
+              <Text style={[styles.tabLabel, { color: on ? accentInk : colors.muted }]}>{t(`nav.${id}`)}</Text>
             </Pressable>
           );
         })}
@@ -408,13 +405,15 @@ export function SelfStudyHomePanel() {
       ) : null}
 
       {tab === "account" ? (
-        <View style={[styles.card, { borderColor: cardBorder, borderRadius: cardRadius }]}>
-          <Text style={[styles.cardTitle, { color: colors.ink }]}>Account</Text>
+        <View style={[styles.card, { backgroundColor: colors.panel, borderColor: cardBorder, borderRadius: cardRadius }]}>
+          <Text style={[styles.cardTitle, { color: colors.ink }]}>{t("nav.account")}</Text>
           <Text style={{ color: colors.muted, marginTop: 4 }}>
             Independent learners are not forced to connect to a school. Subscriptions stay learner-scoped.
           </Text>
+          <MenuLink icon="settings" title={t("more.preferences")} subtitle={t("more.hint.preferences")} onPress={() => setTab("preferences")} last />
         </View>
       ) : null}
+      {tab === "preferences" ? <PreferencesPanel /> : null}
     </View>
   );
 }

@@ -1,0 +1,14 @@
+// Dedicated VPS builds only. One native compilation per ABI, one JS bundle and
+// one signer; AGP packages the universal APK and standalone ABI alternatives.
+gradle.beforeProject { project ->
+    if (project.path == ':app') {
+        project.pluginManager.withPlugin('com.android.application') {
+            def architectures = project.property('reactNativeArchitectures').split(',')
+            def abi = project.extensions.getByName('android').splits.abi
+            abi.setEnable(true)
+            abi.reset()
+            abi.include(*architectures)
+            abi.setUniversalApk(true)
+        }
+    }
+}

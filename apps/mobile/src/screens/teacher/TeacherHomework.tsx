@@ -7,6 +7,7 @@ import React from "react";
 import { View, type ViewStyle } from "react-native";
 
 import { Chip, Eyebrow, Title } from "../../components/ui";
+import { useI18n } from "../../i18n";
 import { BundleCard } from "./BundleCard";
 import { Btn, GreetingRow, ListBody, SectionHeadRow, SwipeRow } from "./parts";
 import type { HomeworkBundle, LessonLibraryItem, TeacherClass } from "./types";
@@ -87,12 +88,11 @@ export type TeacherHomeworkProps = {
   onReview: (id: string) => void;
   /** swipe left → "Marked: needs revision" */
   onRevise: (id: string) => void;
-  labels?: Partial<typeof defaultLabels>;
+  labels?: Partial<typeof defaultLabels> & { title?: string };
 };
 
 const defaultLabels = {
   eyebrow: "Assignments",
-  title: "Homework",
   create: "Create",
   weekly: "Weekly homework",
   demoData: "Demo data",
@@ -114,7 +114,8 @@ export function TeacherBundleList(p: Pick<TeacherHomeworkProps, "bundles" | "cla
 }
 
 export function TeacherHomework(p: TeacherHomeworkProps) {
-  const L = { ...defaultLabels, ...(p.labels || {}) };
+  const { t } = useI18n();
+  const L = { ...defaultLabels, title: t("nav.tasks"), ...p.labels };
   return (
     <View>
       <GreetingRow right={<Btn variant="primary" icon="plus" label={L.create} onPress={p.onCreate} />}>

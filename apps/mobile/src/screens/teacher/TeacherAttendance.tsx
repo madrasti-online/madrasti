@@ -12,7 +12,7 @@ export type TeacherAttendanceClass = { id: string; title: string; sub: string; t
 
 export type TeacherAttendanceProps = {
   classes: TeacherAttendanceClass[];
-  onStart: () => void;
+  onStart?: () => void;
   onOpenClass?: (id: string) => void;
   labels?: Partial<typeof defaultLabels>;
 };
@@ -27,7 +27,7 @@ export function TeacherAttendance(p: TeacherAttendanceProps) {
   const L = { ...defaultLabels, ...(p.labels || {}) };
   return (
     <View>
-      <GreetingRow right={<Btn variant="primary" label={L.start} onPress={p.onStart} />}>
+      <GreetingRow right={p.onStart ? <Btn variant="primary" label={L.start} onPress={p.onStart} /> : undefined}>
         <Eyebrow>{L.eyebrow}</Eyebrow>
         <Title>{L.title}</Title>
       </GreetingRow>

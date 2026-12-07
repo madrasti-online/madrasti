@@ -1,16 +1,4 @@
 import { router, type Href } from "expo-router";
-import {
-  BookOpen,
-  ChartColumn,
-  CheckSquare,
-  CreditCard,
-  FileText,
-  MessageCircle,
-  Users,
-  Wallet,
-} from "lucide-react-native";
-
-const CONNECT_SCHOOL = "/(auth)/connect-school" as Href;
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BackHandler,
@@ -34,66 +22,49 @@ import {
   type ProgressRow,
 } from "../../src/api/learning";
 import { userMessageFromError } from "../../src/api/client";
+import { roleDashboard } from "../../src/api/roleDashboard";
+import { dateKey } from "../../src/screens/wired/agendaDates";
 import { opsApi, type ParentBooking, type ParentMeeting, type TutorOffering, type TutorProfit } from "../../src/api/ops";
 import { useAuth } from "../../src/auth/AuthContext";
 import { AppHeader } from "../../src/components/AppHeader";
 import { BottomNav, type TabId } from "../../src/components/BottomNav";
 import { Drawer } from "../../src/components/Drawer";
-import { SwipeAttendanceRow } from "../../src/components/SwipeAttendanceRow";
 import { FreelancerClassesPanel } from "../../src/components/FreelancerClassesPanel";
 import { KidsBackdrop } from "../../src/components/kids/KidsBackdrop";
-import { KidsHero } from "../../src/components/kids/KidsHero";
 import { LiveClassroomPanel } from "../../src/components/LiveClassroomPanel";
-import { MoreMenu } from "../../src/components/MoreMenu";
 import { AvailabilityEditor } from "../../src/components/AvailabilityEditor";
 import { ProfilePanel } from "../../src/components/ProfilePanel";
 import { TutorCalendar } from "../../src/components/TutorCalendar";
 import { TutorClassesPanel } from "../../src/components/TutorClassesPanel";
 import { TutorCreateClassDrawer } from "../../src/components/TutorCreateClassDrawer";
 import { TutorSessionCards } from "../../src/components/TutorSessionCards";
-import { QuranTeacherMarkPanel } from "../../src/components/quran/QuranTeacherMarkPanel";
 import { StudentHomeworkPanel } from "../../src/components/StudentHomeworkPanel";
 import { TeacherTasksPanel } from "../../src/components/TeacherTasksPanel";
-import { TabletSplit } from "../../src/layout/TabletSplit";
-import { useTabletLayout } from "../../src/layout/useTabletLayout";
 import {
-  Avatar,
   Button,
   Card,
   Chip,
   Empty,
   Eyebrow,
-  Field,
-  Hero,
-  Kpi,
   ListItem,
-  QuickTile,
   Screen,
-  SectionHead,
   Title,
 } from "../../src/components/ui";
 import { useI18n } from "../../src/i18n";
-import { mediaUrl } from "../../src/lib/mediaUrl";
 import { colors as palette } from "../../src/theme/colors";
 import { useKidsTheme } from "../../src/theme/KidsThemeContext";
 import { useSurfaceBg } from "../../src/theme/useSurfaceBg";
 import { useTheme } from "../../src/theme/ThemeContext";
 import { RoleTabs } from "../../src/screens/wired/RoleTabs";
+import { TutorWorkPanel } from "../../src/screens/wired/TutorWorkPanel";
 
-function initials(name: string) {
-  return name
-    .split(" ")
-    .map((p) => p[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}
+const CONNECT_SCHOOL = "/(auth)/connect-school" as Href;
 
 /** Remount all home state whenever the signed-in user changes (logout→login / account switch). */
 export default function AppHome() {
-  const { user } = useAuth();
+  const { user, role, teacherKind } = useAuth();
   if (!user) return null;
-  return <AppHomeSession key={user.id} />;
+  return <AppHomeSession key={`${user.id}:${role}:${teacherKind}`} />;
 }
 
 function AppHomeSession() {
@@ -101,12 +72,14 @@ function AppHomeSession() {
   const { colors } = useTheme();
   const kids = useKidsTheme();
   const surfaceBg = useSurfaceBg();
-  const { isTablet, gap } = useTabletLayout();
-  const { t, locale, setLocale } = useI18n();
+  const { t } = useI18n();
   /** Only explicit private tutors get freelancer screens — never call tutor APIs for school teachers. */
   const isPrivateTutor = role === "teacher" && teacherKind === "private";
   const isSchoolTeacher = role === "teacher" && !isPrivateTutor;
   const [tab, setTab] = useState<TabId>("home");
+  const [sessionId,setSessionId] = useState<number>();
+  const [sessionClassId,setSessionClassId] = useState<number>();
+  const [taskMode,setTaskMode] = useState<"publish"|"submissions"|"menu">("menu");
   const [drawer, setDrawer] = useState<"notifications" | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [liveRefreshKey, setLiveRefreshKey] = useState(0);
@@ -114,7 +87,6 @@ function AppHomeSession() {
   const [tutorProfit, setTutorProfit] = useState<TutorProfit | null>(null);
   const [tutorClassCount, setTutorClassCount] = useState(0);
   const [tutorStudentCount, setTutorStudentCount] = useState(0);
-  const [tutorSubjectCount, setTutorSubjectCount] = useState(0);
   const [tutorOfferings, setTutorOfferings] = useState<TutorOffering[]>([]);
 
   const [children, setChildren] = useState<Child[]>([]);
@@ -130,19 +102,14 @@ function AppHomeSession() {
   const [parentMeetings, setParentMeetings] = useState<ParentMeeting[]>([]);
   const [bookingBusy, setBookingBusy] = useState<number | null>(null);
   const [attendance, setAttendance] = useState<{ date: string; child: string; status: string; session: string }[]>([]);
-  const [msgBody, setMsgBody] = useState("");
-  const [msgTo, setMsgTo] = useState("");
-  const [hwClassId, setHwClassId] = useState<number | null>(null);
   const [logClassId, setLogClassId] = useState<number | null>(null);
   const [roster, setRoster] = useState<{ student_id: number; full_name: string }[]>([]);
   const [marks, setMarks] = useState<Record<number, "present" | "absent" | "late">>({});
+  const [savedMarks,setSavedMarks] = useState<typeof marks>({});
+  const [markDate,setMarkDate] = useState("");
   const [savingLog, setSavingLog] = useState(false);
+  const [attendanceNotice,setAttendanceNotice] = useState("");
   const [tutorCreateOpen, setTutorCreateOpen] = useState(false);
-
-  const selectedChild = useMemo(
-    () => children.find((c) => c.id === childId) || children[0] || null,
-    [children, childId],
-  );
 
   const load = useCallback(async () => {
     setError("");
@@ -171,34 +138,24 @@ function AppHomeSession() {
         setParentMeetings(meets);
         setProgress(await learningApi.progressMine().catch(() => []));
       } else if (role === "teacher" && isPrivateTutor) {
-        const [offerings, students, profit, msgs, profile] = await Promise.all([
-          opsApi.tutorOfferings().catch(() => []),
-          opsApi.tutorStudents().catch(() => []),
-          opsApi.tutorProfit().catch(() => null),
-          learningApi.messages().catch(() => [] as Message[]),
-          opsApi.tutorProfile().catch(() => null),
+        const [offerings, students, profit] = await Promise.all([
+          opsApi.tutorOfferings(),
+          opsApi.tutorStudents(),
+          opsApi.tutorProfit(),
         ]);
         setTutorClassCount(offerings.length);
-        setTutorStudentCount(students.length);
-        const subjectParts = [
-          ...(profile?.subjects || "").split(/[,;/|]/).map((s) => s.trim()).filter(Boolean),
-          ...offerings.map((o) => (o.level || "").trim()).filter(Boolean),
-        ];
-        setTutorSubjectCount(new Set(subjectParts).size || offerings.length);
+        setTutorStudentCount(students.filter(s => s.confirmed ? s.confirmed > 0 : s.status === "Confirmed").length);
         setTutorOfferings(offerings);
         setTutorProfit(profit);
-        setMessages(msgs);
       } else if (role === "teacher") {
         const [cls, hw] = await Promise.all([
-          learningApi.classes(),
+          roleDashboard.staffClasses(),
           learningApi.homeworkStaff().catch(() => [] as Homework[]),
         ]);
         setClasses(cls);
-        setHomework(hw);
-        if (!hwClassId && cls[0]) setHwClassId(cls[0].id);
+        setHomework(hw.filter(h=>cls.some(c=>c.id===h.class_group_id)));
         if (!logClassId && cls[0]) setLogClassId(cls[0].id);
         setMessages(await learningApi.messages().catch(() => []));
-        setProgress(await learningApi.progressStaff().catch(() => []));
       } else {
         const [hw, prog, msgs] = await Promise.all([
           learningApi.homeworkMine().catch(() => [] as Homework[]),
@@ -208,38 +165,46 @@ function AppHomeSession() {
         setHomework(hw);
         setProgress(prog);
         setMessages(msgs);
-        setClasses(await learningApi.classes().catch(() => []));
       }
     } catch (e) {
       setError(userMessageFromError(e, t("common.error")));
     }
-  }, [role, isPrivateTutor, childId, hwClassId, logClassId, t]);
+  }, [role, isPrivateTutor, childId, logClassId, t]);
 
   useEffect(() => {
     if (role !== "teacher" || !logClassId || tab !== "attendance") return;
+    let active = true;
+    setRoster([]);
+    setMarks({});
+    setAttendanceNotice("");
+    setSavedMarks({});
+    const on = dateKey(new Date());
+    setMarkDate(on);
     void (async () => {
       try {
-        const list = await learningApi.roster(logClassId);
-        setRoster(list);
-        setMarks({});
-      } catch {
-        setRoster([]);
+        const list = await roleDashboard.roster(logClassId,on);
+        if (active) {
+          const existing:typeof marks = {};
+          for(const s of list) if(s.attendance_mark)existing[s.student_id]=s.attendance_mark;
+          setRoster(list);setSavedMarks(existing);setMarks(existing);
+        }
+      } catch (e) {
+        if (active) setError(userMessageFromError(e,"Could not load roster."));
       }
     })();
+    return () => {active = false;};
   }, [role, logClassId, tab]);
 
   useEffect(() => {
     setTab("home");
     setError("");
     setChildId(null);
-    setHwClassId(null);
     setLogClassId(null);
     setRoster([]);
     setMarks({});
     setTutorProfit(null);
     setTutorClassCount(0);
     setTutorStudentCount(0);
-    setTutorSubjectCount(0);
     setTutorOfferings([]);
     void load();
   }, [user?.id, role, isPrivateTutor]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -281,8 +246,6 @@ function AppHomeSession() {
 
   const unreadCount = useMemo(() => notifications.filter((n) => !n.read).length, [notifications]);
 
-  const dueCount = homework.filter((h) => !h.my_submission || h.my_submission.status === "submitted").length;
-  const unpaid = invoices.filter((i) => i.status === "Due" || i.status === "Overdue");
   const returnedStars = homework.filter((h) => h.my_submission?.status === "returned").length;
 
   useEffect(() => {
@@ -314,8 +277,6 @@ function AppHomeSession() {
             isPrivateTutor={isPrivateTutor}
             isSchoolTeacher={isSchoolTeacher}
             userName={user?.full_name || ""}
-            locale={locale}
-            setLocale={setLocale}
             logout={() => void logout()}
             children_={children}
             childId={childId}
@@ -345,8 +306,9 @@ function AppHomeSession() {
             tutorStudentCount={tutorStudentCount}
             reload={load}
             setError={setError}
-            liveStudent={<LiveClassroomPanel mode="student" refreshKey={liveRefreshKey} embedded />}
-            liveTutor={<LiveClassroomPanel mode="tutor" refreshKey={liveRefreshKey} embedded />}
+            refreshKey={liveRefreshKey}
+            onRoom={(id,cid) => {setSessionId(id);setSessionClassId(cid);setTab("classroom");}}
+            onTasks={(mode) => {setTaskMode(mode);setTab("homework");}}
             tutorSessions={<TutorSessionCards todayOnly refreshKey={liveRefreshKey} />}
             tutorCreate={
               <TutorCreateClassDrawer
@@ -360,25 +322,31 @@ function AppHomeSession() {
             }
             onTutorCreate={() => setTutorCreateOpen(true)}
             logClassId={logClassId}
-            setLogClassId={setLogClassId}
+            setLogClassId={id => {if(!savingLog)setLogClassId(id);}}
             roster={roster}
             marks={marks}
             setMarks={setMarks}
             savingLog={savingLog}
+            canSaveLog={!!logClassId && roster.some(s=>marks[s.student_id] && marks[s.student_id]!==savedMarks[s.student_id])}
             onSaveLog={() => {
-              if (!logClassId) return;
-              setSavingLog(true);
-              const payload = roster.map((s) => ({
+              if (!logClassId || savingLog) return;
+              const payload = roster.filter(s=>marks[s.student_id] && marks[s.student_id]!==savedMarks[s.student_id]).map((s) => ({
                 student_id: s.student_id,
-                status: (marks[s.student_id] || "present") as "present" | "absent" | "late",
+                status: marks[s.student_id]!,
               }));
+              if(!payload.length)return;
+              setSavingLog(true);
               void learningApi
-                .takeAttendance({ class_group_id: logClassId, marks: payload })
-                .then(() => load())
+                .takeAttendance({ class_group_id: logClassId, session_date:markDate, marks: payload })
+                .then(() => {setSavedMarks({...marks});setAttendanceNotice("Attendance saved.");return load();})
                 .catch((e) => setError(userMessageFromError(e, t("common.error"))))
                 .finally(() => setSavingLog(false));
             }}
           />
+          {tab==="attendance" && attendanceNotice ? <Text style={{color:colors.good}} accessibilityLiveRegion="polite">{attendanceNotice}</Text>:null}
+          {tab === "classroom" ? <LiveClassroomPanel mode={isSchoolTeacher ? "teacher" : isPrivateTutor ? "tutor" : "student"}
+            initialSessionId={sessionId} initialClassId={sessionClassId} onInitialOpenHandled={()=>{setSessionId(undefined);setSessionClassId(undefined);}}
+            refreshKey={liveRefreshKey} embedded/> : null}
           {tab === "account" && (
             <ProfilePanel
               user={user}
@@ -392,8 +360,8 @@ function AppHomeSession() {
             />
           )}
 
-          {tab === "availability" && isPrivateTutor ? <TutorCalendar refreshKey={liveRefreshKey} /> : null}
-          {tab === "availability" && !isPrivateTutor ? (
+          {tab === "calendar" && isPrivateTutor ? <TutorCalendar refreshKey={liveRefreshKey} /> : null}
+          {tab === "availability" && role === "teacher" ? (
             <AvailabilityEditor teacherKind={teacherKind} />
           ) : null}
 
@@ -459,20 +427,18 @@ function AppHomeSession() {
                 <>
                   <Eyebrow>{t("nav.tasks")}</Eyebrow>
                   <Title>{t("nav.tasks")}</Title>
-                  <TeacherTasksPanel classes={classes} homework={homework} onChanged={load} />
-                  {!isPrivateTutor ? (
-                    <View style={{ marginTop: 22 }}>
-                      <QuranTeacherMarkPanel />
-                    </View>
-                  ) : null}
+                  {isPrivateTutor ? <TutorWorkPanel staff refresh={liveRefreshKey}/> :
+                    <TeacherTasksPanel initialMode={taskMode} classes={classes} homework={homework} onChanged={load} />}
                 </>
               ) : (
-                <StudentHomeworkPanel homework={homework} onChanged={load} />
+                <><StudentHomeworkPanel homework={homework} onChanged={load} />
+                  <TutorWorkPanel refresh={liveRefreshKey}/></>
               )}
             </View>
           )}
 
-          {tab === "progress" && isPrivateTutor ? <FreelancerClassesPanel mode="profit" /> : null}
+          {(tab === "progress" || tab === "cashout" || tab === "bank") && isPrivateTutor ?
+            <FreelancerClassesPanel key={tab} mode={tab === "progress" ? "profit" : tab} onNavigate={setTab} onChanged={load}/> : null}
 
         </Screen>
       </ScrollView>
@@ -481,7 +447,7 @@ function AppHomeSession() {
         role={role}
         teacherKind={isPrivateTutor ? "private" : teacherKind}
         active={tab}
-        onChange={setTab}
+        onChange={(next) => {if(next === "homework")setTaskMode("menu");setTab(next);}}
       />
 
       <Drawer
@@ -494,8 +460,13 @@ function AppHomeSession() {
           <Pressable
             key={n.id}
             onPress={async () => {
-              await learningApi.markRead(n.id);
-              await load();
+              try {
+                await learningApi.markRead(n.id);
+                setNotifications(rows => rows.map(row=>row.id === n.id ? {...row,read:true}:row));
+                if (n.kind === "school_message") {setDrawer(null);setTab("messages");}
+                if (["progress","report_card"].includes(n.kind) && role !== "teacher") {setDrawer(null);setTab("progress");}
+                if (["homework","tutor_assignment"].includes(n.kind)) {setDrawer(null);setTab("homework");}
+              } catch(e) {setError(userMessageFromError(e,t("common.error")));setDrawer(null);}
             }}
           >
             <ListItem title={n.title} subtitle={n.body || n.kind} right={!n.read ? <Chip tone="blue">New</Chip> : undefined} />

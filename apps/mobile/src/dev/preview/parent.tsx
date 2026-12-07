@@ -178,7 +178,7 @@ export const pages: Record<string, PreviewPage> = {
   },
   account: {
     tab: "account",
-    render: () => <ParentAccount name={parentProfile.name} docsTodo={1} onNavigate={noop} onDeleteAccount={noop} />,
+    render: () => <ParentAccount name={parentProfile.name} docsTodo={1} onNavigate={noop} />,
   },
   "drawer-message": {
     tab: "messages",

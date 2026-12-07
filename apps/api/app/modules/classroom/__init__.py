@@ -1,6 +1,7 @@
 import json
 from datetime import date, datetime, timedelta, timezone
-from typing import Literal
+from functools import partial
+from typing import Callable, Literal
 from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -18,23 +19,23 @@ from app.models import (
     AttendanceSession,
     ClassGroup,
     DevicePushToken,
-    Enrollment,
     GlobalRole,
     LiveClassDemoRedemption,
     LiveClassJoin,
     LiveClassSession,
-    Membership,
     MembershipRole,
     Organisation,
     PlatformHrSettings,
-    StudentProfile,
-    TutorBooking,
     TutorOffering,
     TutorProfile,
     User,
 )
 from app.modules.registry import ModuleSpec, register_module
 from app.services.push import send_expo_push
+from app.services.school_session_access import (
+    active_roster, pupil_or_guardian, school_attendee_scope, school_host, school_host_scope, school_recipients,
+)
+from app.services.tutor_session_access import booked_session_recipients, booked_session_scope, has_booked_session
 from app.services.tutor_sessions import materialise_offering_sessions
 
 STAFF_ROLES = {
@@ -74,6 +75,10 @@ class EndSessionBody(BaseModel):
     emergency: bool = False
 
 
+class CancelSessionBody(BaseModel):
+    reason: str = Field(min_length=1, max_length=500)
+
+
 class JoinSessionBody(BaseModel):
     display_name: str | None = Field(default=None, max_length=120)
     role: Literal["teacher", "student"] | None = None
@@ -81,7 +86,9 @@ class JoinSessionBody(BaseModel):
     use_free_demo: bool = False
 
 
-async def _teacher_code_ok(db: AsyncSession, code: str | None, tutor: TutorProfile | None = None) -> bool:
+async def _teacher_code_ok(
+    db: AsyncSession, code: str | None, tutor: TutorProfile | None = None, *, managed: bool = False
+) -> bool:
     raw = (code or "").strip()
     if not raw:
         return False
@@ -89,6 +96,8 @@ async def _teacher_code_ok(db: AsyncSession, code: str | None, tutor: TutorProfi
         return True
     if tutor and (tutor.classroom_password or "").strip() == raw:
         return True
+    if managed:
+        return False
     match = (
         await db.execute(select(TutorProfile).where(TutorProfile.classroom_password == raw))
     ).scalar_one_or_none()
@@ -127,9 +136,21 @@ def _slug_room(raw: str) -> str:
     return room.strip("-_") or "demo-class"
 
 
+def _check_student_window(session: LiveClassSession) -> None:
+    if session.status != "scheduled":
+        return
+    start = session.scheduled_start
+    if start is None:
+        raise HTTPException(status_code=409, detail="Class has not started yet")
+    if start.tzinfo is None:
+        start = start.replace(tzinfo=timezone.utc)
+    if datetime.now(timezone.utc) < start - timedelta(minutes=1):
+        raise HTTPException(status_code=409, detail="Join opens 1 minute before class")
+
+
 def _session_out(s: LiveClassSession, org_name: str | None = None, join_count: int = 0) -> dict:
     join_url = None
-    if settings.livekit_enabled and s.status != "ended" and (s.delivery_mode or "online") == "online":
+    if settings.livekit_enabled and s.status in ("scheduled", "live") and (s.delivery_mode or "online") == "online":
         join_url = f"{settings.classroom_web_url.rstrip('/')}/room/{quote(s.room_name)}"
     return {
         "id": s.id,
@@ -178,14 +199,15 @@ async def _org_for_staff(db: AsyncSession, user: User, organisation_id: int | No
     return org
 
 
-def _is_staff(user: User, org_id: int | None) -> bool:
-    if org_id is None:
-        return False
-    if user.global_role == GlobalRole.platform_admin:
-        return True
-    return any(
-        m.organisation_id == org_id and m.role in STAFF_ROLES for m in (user.memberships or [])
-    )
+async def _school_attendee(db: AsyncSession, user: User, session: LiveClassSession) -> bool:
+    return bool(await db.scalar(select(LiveClassSession.id).where(
+        LiveClassSession.id == session.id, school_attendee_scope(user),
+    )))
+
+
+async def _require_school_host(db: AsyncSession, user: User | None, org_id: int, group_id: int | None) -> None:
+    if not user or not await school_host(db, user, org_id, group_id):
+        raise HTTPException(status_code=403, detail="Only the assigned teacher or school management can host this class")
 
 
 async def _tutor_for_user(db: AsyncSession, user: User) -> TutorProfile | None:
@@ -199,40 +221,29 @@ async def _platform_settings(db: AsyncSession) -> PlatformHrSettings:
     if row is None:
         row = PlatformHrSettings(id=1)
         db.add(row)
-        await db.commit()
-        await db.refresh(row)
+        await db.flush()
     return row
 
 
-async def _demo_count(db: AsyncSession, email: str, tutor_profile_id: int | None) -> int:
-    stmt = select(func.count()).select_from(LiveClassDemoRedemption).where(
+async def _demo_count(db: AsyncSession, email: str, tutor_profile_id: int | None, *, current: bool = False) -> int:
+    stmt = select(LiveClassDemoRedemption.id).where(
         LiveClassDemoRedemption.email == email.lower()
     )
     if tutor_profile_id is not None:
         stmt = stmt.where(LiveClassDemoRedemption.tutor_profile_id == tutor_profile_id)
-    return int((await db.execute(stmt)).scalar_one() or 0)
+    if current:
+        # A MySQL REPEATABLE READ transaction may have started before another
+        # request redeemed a demo. Read current rows after obtaining the tutor lock.
+        return len((await db.scalars(stmt.with_for_update())).all())
+    return int((await db.scalar(select(func.count()).select_from(stmt.subquery()))) or 0)
 
 
-async def _has_paid_tutor_access(db: AsyncSession, user: User, tutor_profile_id: int) -> bool:
-    offering_ids = (
-        await db.execute(select(TutorOffering.id).where(TutorOffering.tutor_profile_id == tutor_profile_id))
-    ).scalars().all()
-    if not offering_ids:
-        return False
-    email = (user.email or "").lower()
-    booking = (
-        await db.execute(
-            select(TutorBooking).where(
-                TutorBooking.offering_id.in_(offering_ids),
-                TutorBooking.status == "Confirmed",
-                (
-                    (TutorBooking.parent_user_id == user.id)
-                    | (func.lower(TutorBooking.parent_email) == email)
-                ),
-            ).limit(1)
-        )
-    ).scalar_one_or_none()
-    return booking is not None
+async def _redeemed_session(db: AsyncSession, session_id: int, email: str, *, current: bool = False) -> bool:
+    stmt = select(LiveClassDemoRedemption.id).where(
+        LiveClassDemoRedemption.session_id == session_id,
+        LiveClassDemoRedemption.email == email.lower(),
+    ).limit(1)
+    return bool(await db.scalar(stmt.with_for_update() if current else stmt))
 
 
 async def _assert_student_join_access(
@@ -243,17 +254,29 @@ async def _assert_student_join_access(
     use_free_demo: bool,
 ) -> str:
     """Return access_via: paid | demo | member | staff."""
-    if session.organisation_id and _is_staff(user, session.organisation_id):
-        return "staff"
+    if session.organisation_id:
+        if await school_host(db, user, session.organisation_id, session.class_group_id):
+            access = "staff"
+        elif await _school_attendee(db, user, session):
+            access = "member"
+        else:
+            raise HTTPException(status_code=403, detail="Not a member of this class")
+        _check_student_window(session)
+        return access
     if session.tutor_profile_id:
-        tutor = await db.get(TutorProfile, session.tutor_profile_id)
+        _check_student_window(session)
+        tutor = await db.get(TutorProfile, session.tutor_profile_id, with_for_update=use_free_demo)
         if tutor and tutor.user_id == user.id:
             return "staff"
-        if await _has_paid_tutor_access(db, user, session.tutor_profile_id):
+        if await has_booked_session(db, user, session.id):
             return "paid"
+        # A reconnect, retry after timeout, or browser fallback for this same
+        # occurrence must not require (or spend) another demo.
+        if await _redeemed_session(db, session.id, user.email or "", current=use_free_demo):
+            return "demo"
         settings_row = await _platform_settings(db)
         max_demos = tutor.max_free_demos if tutor and tutor.max_free_demos is not None else settings_row.max_free_demos_per_email
-        used = await _demo_count(db, user.email or "", session.tutor_profile_id)
+        used = await _demo_count(db, user.email or "", session.tutor_profile_id, current=use_free_demo)
         if use_free_demo and used < int(max_demos or 0):
             db.add(
                 LiveClassDemoRedemption(
@@ -273,52 +296,20 @@ async def _assert_student_join_access(
                 "demos_remaining": max(0, int(max_demos or 0) - used),
             },
         )
-    # School session
-    member = any(m.organisation_id == session.organisation_id for m in (user.memberships or []))
-    if member or user.global_role == GlobalRole.platform_admin:
-        return "member"
-    raise HTTPException(status_code=403, detail="Not a member of this school")
+    raise HTTPException(status_code=403, detail="No class membership")
 
 
-async def _notify_session_started(db: AsyncSession, session: LiveClassSession) -> None:
-    user_ids: set[int] = set()
+async def _session_recipients(db: AsyncSession, session: LiveClassSession) -> set[int]:
     if session.organisation_id:
-        user_ids |= set(
-            (
-                await db.execute(
-                    select(Membership.user_id).where(Membership.organisation_id == session.organisation_id)
-                )
-            ).scalars().all()
-        )
+        return await school_recipients(db, session)
     if session.tutor_profile_id:
-        if session.offering_id:
-            offering_ids = [session.offering_id]
-        else:
-            offering_ids = list(
-                (
-                    await db.execute(
-                        select(TutorOffering.id).where(TutorOffering.tutor_profile_id == session.tutor_profile_id)
-                    )
-                ).scalars().all()
-            )
-        if offering_ids:
-            bookings = (
-                await db.execute(
-                    select(TutorBooking).where(
-                        TutorBooking.offering_id.in_(offering_ids),
-                        TutorBooking.status == "Confirmed",
-                    )
-                )
-            ).scalars().all()
-            emails = {(b.parent_email or "").strip().lower() for b in bookings if b.parent_email}
-            for b in bookings:
-                if b.parent_user_id:
-                    user_ids.add(b.parent_user_id)
-            if emails:
-                parent_ids = (
-                    await db.execute(select(User.id).where(func.lower(User.email).in_(emails)))
-                ).scalars().all()
-                user_ids |= set(parent_ids)
+        return await booked_session_recipients(db, session.id)
+    return set()
+
+
+async def _queue_session_started(db: AsyncSession, session: LiveClassSession) -> Callable | None:
+    """Persist inbox rows in the transition transaction; deliver push only after commit."""
+    user_ids = await _session_recipients(db, session)
     if not user_ids:
         return
     for uid in user_ids:
@@ -335,33 +326,26 @@ async def _notify_session_started(db: AsyncSession, session: LiveClassSession) -
         await db.execute(select(DevicePushToken.token).where(DevicePushToken.user_id.in_(user_ids)))
     ).scalars().all()
     if tokens:
-        send_expo_push(
+        return partial(send_expo_push,
             tokens=list(tokens),
             title="Live class started",
             body=session.title,
             data={
                 "kind": "live_class_started",
                 "session_id": session.id,
+                "class_group_id": session.class_group_id,
                 "offering_id": session.offering_id,
                 "room_name": session.room_name,
             },
         )
+    return None
 
 
 async def _mark_live_attendance(db: AsyncSession, session: LiveClassSession, user: User | None) -> None:
     if not session.class_group_id or user is None:
         return
-    students = (
-        await db.execute(
-            select(StudentProfile)
-            .join(Enrollment, Enrollment.student_id == StudentProfile.id)
-            .where(
-                Enrollment.class_group_id == session.class_group_id,
-                Enrollment.status == "Active",
-                StudentProfile.guardian_email == user.email.lower(),
-            )
-        )
-    ).scalars().all()
+    students = (await db.scalars(active_roster(session.organisation_id, session.class_group_id)
+                                 .where(pupil_or_guardian(user)))).all()
     if not students:
         return
     today = date.today()
@@ -422,32 +406,37 @@ def register(router: APIRouter) -> None:
         if not (settings.livekit_api_key and settings.livekit_api_secret and settings.livekit_url):
             raise HTTPException(status_code=503, detail="LiveKit secrets not configured")
 
-        session: LiveClassSession | None = None
-        if payload.session_id is not None:
-            session = (
-                await db.execute(select(LiveClassSession).where(LiveClassSession.id == payload.session_id))
-            ).scalar_one_or_none()
-            if session is None:
-                raise HTTPException(status_code=404, detail="Session not found")
-            if session.status == "ended":
-                raise HTTPException(status_code=409, detail="Session ended")
+        # A managed room reached through the browser lobby follows the same
+        # session status, ownership and payment rules as a mobile session link.
+        lookup = (LiveClassSession.id == payload.session_id if payload.session_id is not None
+                  else LiveClassSession.room_name == _slug_room(payload.room))
+        session = await db.scalar(select(LiveClassSession).where(lookup).with_for_update())
+        if payload.session_id is not None and session is None:
+            raise HTTPException(status_code=404, detail="Session not found")
+        if session is not None:
+            if session.status not in ("scheduled", "live"):
+                raise HTTPException(status_code=409, detail=f"Session {session.status}")
             if (session.delivery_mode or "online") != "online":
                 raise HTTPException(status_code=409, detail="This class is in-school only")
 
         is_teacher = payload.role == "teacher"
-        if is_teacher:
-            staff_ok = bool(user and session and _is_staff(user, session.organisation_id))
+        if is_teacher and session and session.organisation_id:
+            await _require_school_host(db, user, session.organisation_id, session.class_group_id)
+            await require_online_classes(db, await db.get(Organisation, session.organisation_id))
+        elif is_teacher:
             tutor = await _tutor_for_user(db, user) if user else None
             tutor_ok = bool(tutor and session and session.tutor_profile_id == tutor.id)
             tutor_start_ok = bool(tutor and not session)  # ad-hoc tutor lobby
-            code_ok = await _teacher_code_ok(db, payload.teacher_code, tutor)
-            if not staff_ok and not tutor_ok and not tutor_start_ok and not code_ok:
+            code_tutor = await db.get(TutorProfile, session.tutor_profile_id) if session and session.tutor_profile_id else None
+            code_ok = await _teacher_code_ok(db, payload.teacher_code, code_tutor if session else tutor, managed=bool(session))
+            if not tutor_ok and not tutor_start_ok and not code_ok:
                 raise HTTPException(status_code=403, detail="Invalid teacher code")
 
+        access_via = "staff" if session and is_teacher else None
         if session and payload.role == "student":
             if user is None:
                 raise HTTPException(status_code=401, detail="Sign in required")
-            await _assert_student_join_access(
+            access_via = await _assert_student_join_access(
                 db, user=user, session=session, use_free_demo=payload.use_free_demo
             )
 
@@ -467,14 +456,19 @@ def register(router: APIRouter) -> None:
                     user_id=user.id if user else None,
                     display_name=payload.name.strip(),
                     role=payload.role,
+                    access_via=access_via,
                 )
             )
+            deliver = None
             if session.status == "scheduled" and is_teacher:
                 session.status = "live"
                 session.started_at = datetime.now(timezone.utc)
-                await _notify_session_started(db, session)
-            await _mark_live_attendance(db, session, user)
+                deliver = await _queue_session_started(db, session)
+            if not is_teacher:
+                await _mark_live_attendance(db, session, user)
             await db.commit()
+            if deliver:
+                deliver()
 
         qs = urlencode(
             {
@@ -492,6 +486,7 @@ def register(router: APIRouter) -> None:
             "role": payload.role,
             "name": payload.name.strip(),
             "session_id": session.id if session else None,
+            "access_via": access_via,
             "classroom_url": f"{settings.classroom_web_url.rstrip('/')}/room/{quote(room)}?{qs}",
         }
 
@@ -532,21 +527,30 @@ def register(router: APIRouter) -> None:
                     select(LiveClassSession)
                     .where(
                         LiveClassSession.offering_id == offering.id,
-                        LiveClassSession.status.in_(("scheduled", "live")),
+                        LiveClassSession.status.in_(("scheduled", "live", "cancelled")),
                     )
                     .order_by(LiveClassSession.scheduled_start.asc())
+                    .with_for_update()
                 )
             ).scalars().all()
+            cancelled_today = False
             for row in candidates:
                 if row.status == "live":
                     session = row
                     break
-                if row.scheduled_start and row.scheduled_start.astimezone(timezone.utc).date() == today:
+                start = row.scheduled_start
+                day = (start.astimezone(timezone.utc) if start and start.tzinfo else start)
+                if day and day.date() == today:
+                    if row.status == "cancelled":
+                        cancelled_today = True
+                        continue
                     session = row
                     break
-            if session is None and candidates:
+            if session is None and cancelled_today:
+                raise HTTPException(status_code=409, detail="Today's class occurrence was cancelled")
+            if session is None:
                 # Closest upcoming / same-day fallback
-                session = candidates[0]
+                session = next((r for r in candidates if r.status == "scheduled"), None)
         else:
             # Ad-hoc Start: reuse one live room instead of stacking duplicates for students
             session = (
@@ -576,6 +580,7 @@ def register(router: APIRouter) -> None:
             old.status = "ended"
             old.ended_at = now
 
+        already_live = session is not None and session.status == "live"
         if session is None:
             room = _slug_room(f"tutor-{tutor.id}-{int(now.timestamp())}")
             session = LiveClassSession(
@@ -598,13 +603,14 @@ def register(router: APIRouter) -> None:
             session.host_user_id = user.id
             session.host_name = tutor.display_name or user.full_name or user.email
             session.status = "live"
-            session.started_at = now
+            if not already_live:
+                session.started_at = now
             if not session.scheduled_start:
                 session.scheduled_start = now
             if offering is not None:
                 session.offering_id = offering.id
 
-        await _notify_session_started(db, session)
+        deliver = None if already_live else await _queue_session_started(db, session)
         display = tutor.display_name or user.full_name or user.email
         identity = f"teacher-{user.id}-{session.id}"[:64]
         token = _mint_token(identity=identity, name=display, room=session.room_name, is_teacher=True)
@@ -618,6 +624,8 @@ def register(router: APIRouter) -> None:
             )
         )
         await db.commit()
+        if deliver:
+            deliver()
         await db.refresh(session)
         qs = urlencode({"token": token, "url": settings.livekit_url, "name": display, "role": "teacher"})
         out = _session_out(session)
@@ -716,6 +724,23 @@ def register(router: APIRouter) -> None:
         await db.commit()
         return {"ok": True, "created": len(created), "class_id": offering.id}
 
+    @router.get("/school/host-classes")
+    async def school_host_classes(
+        organisation_id: int | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        org = await _org_for_staff(db, user, organisation_id)
+        await require_online_classes(db, org)
+        stmt = select(ClassGroup).where(ClassGroup.organisation_id == org.id, ClassGroup.status == "Active")
+        if user.global_role != GlobalRole.platform_admin and not any(
+            m.organisation_id == org.id and m.role in (MembershipRole.school_manager, MembershipRole.school_admin)
+            for m in user.memberships
+        ):
+            stmt = stmt.where(ClassGroup.teacher_user_id == user.id)
+        rows = (await db.scalars(stmt.order_by(ClassGroup.name, ClassGroup.id))).all()
+        return {"organisation_id": org.id, "classes": [{"id": c.id, "name": c.name} for c in rows]}
+
     @router.get("/sessions")
     async def list_sessions(
         organisation_id: int | None = None,
@@ -728,7 +753,7 @@ def register(router: APIRouter) -> None:
         await require_online_classes(db, org)
         stmt = (
             select(LiveClassSession)
-            .where(LiveClassSession.organisation_id == org.id)
+            .where(LiveClassSession.organisation_id == org.id, school_host_scope(user))
             .order_by(LiveClassSession.created_at.desc())
             .limit(limit)
         )
@@ -748,6 +773,9 @@ def register(router: APIRouter) -> None:
     @router.get("/sessions/live")
     async def list_live_public(
         limit: int = Query(30, ge=1, le=100),
+        host_scope: Literal["teacher", "tutor"] | None = None,
+        organisation_id: int | None = None,
+        class_id: int | None = None,
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> list[dict]:
@@ -767,54 +795,31 @@ def register(router: APIRouter) -> None:
                 & (LiveClassSession.scheduled_start >= now - timedelta(hours=2))
             ),
         )
-        if user.global_role == GlobalRole.platform_admin:
-            rows = (
-                await db.execute(
-                    select(LiveClassSession)
-                    .where(visible)
-                    .order_by(LiveClassSession.created_at.desc())
-                    .limit(limit)
-                )
-            ).scalars().all()
-        else:
-            org_ids = {m.organisation_id for m in (user.memberships or [])}
+        stmt = select(LiveClassSession).where(visible, LiveClassSession.delivery_mode == "online")
+        if host_scope == "teacher":
+            org = await _org_for_staff(db, user, organisation_id)
+            await require_online_classes(db, org)
+            stmt = stmt.where(LiveClassSession.organisation_id == org.id, school_host_scope(user))
+        elif host_scope == "tutor":
             tutor = await _tutor_for_user(db, user)
-            clauses = []
-            if org_ids:
-                clauses.append(LiveClassSession.organisation_id.in_(org_ids))
+            if not tutor:
+                raise HTTPException(status_code=403, detail="Tutor profile required")
+            stmt = stmt.where(LiveClassSession.organisation_id.is_(None), LiveClassSession.tutor_profile_id == tutor.id)
+        elif user.global_role != GlobalRole.platform_admin:
+            tutor = await _tutor_for_user(db, user)
+            tutor_clauses = [booked_session_scope(user)]
             if tutor:
-                clauses.append(LiveClassSession.tutor_profile_id == tutor.id)
-            # Tutor sessions for confirmed bookings
-            email = (user.email or "").lower()
-            booked_tutor_ids = (
-                await db.execute(
-                    select(TutorOffering.tutor_profile_id)
-                    .join(TutorBooking, TutorBooking.offering_id == TutorOffering.id)
-                    .where(
-                        TutorBooking.status == "Confirmed",
-                        (
-                            (TutorBooking.parent_user_id == user.id)
-                            | (func.lower(TutorBooking.parent_email) == email)
-                        ),
-                    )
-                )
-            ).scalars().all()
-            if booked_tutor_ids:
-                clauses.append(LiveClassSession.tutor_profile_id.in_(set(booked_tutor_ids)))
-            if not clauses:
-                return []
-
-            rows = (
-                await db.execute(
-                    select(LiveClassSession)
-                    .where(
-                        visible,
-                        or_(*clauses),
-                    )
-                    .order_by(LiveClassSession.created_at.desc())
-                    .limit(limit)
-                )
-            ).scalars().all()
+                tutor_clauses.append(LiveClassSession.tutor_profile_id == tutor.id)
+            stmt = stmt.where(or_(school_host_scope(user), school_attendee_scope(user),
+                                  LiveClassSession.organisation_id.is_(None) & or_(*tutor_clauses)))
+        if class_id is not None:
+            if host_scope == "teacher":
+                stmt = stmt.where(LiveClassSession.class_group_id == class_id)
+            elif host_scope == "tutor":
+                stmt = stmt.where(LiveClassSession.offering_id == class_id)
+            else:
+                stmt = stmt.where(or_(LiveClassSession.class_group_id == class_id, LiveClassSession.offering_id == class_id))
+        rows = (await db.scalars(stmt.order_by(LiveClassSession.created_at.desc()).limit(limit))).all()
         org_ids_found = {r.organisation_id for r in rows if r.organisation_id}
         orgs = {
             o.id: o.name
@@ -844,6 +849,7 @@ def register(router: APIRouter) -> None:
             ).scalar_one_or_none()
             if cg is None:
                 raise HTTPException(status_code=404, detail="Class group not found")
+            await _require_school_host(db, user, org.id, cg.id)
 
         base = payload.room_name or f"{org.slug or 'school'}-{int(datetime.now(timezone.utc).timestamp())}"
         room = _slug_room(base)
@@ -869,9 +875,10 @@ def register(router: APIRouter) -> None:
         )
         db.add(session)
         await db.flush()
-        if start_now:
-            await _notify_session_started(db, session)
+        deliver = await _queue_session_started(db, session) if start_now else None
         await db.commit()
+        if deliver:
+            deliver()
         await db.refresh(session)
         return _session_out(session, org.name)
 
@@ -888,10 +895,10 @@ def register(router: APIRouter) -> None:
             raise HTTPException(status_code=404, detail="Session not found")
         tutor = await _tutor_for_user(db, user)
         ok = (
-            _is_staff(user, session.organisation_id)
+            await school_host(db, user, session.organisation_id, session.class_group_id)
             or user.global_role == GlobalRole.platform_admin
-            or (tutor and session.tutor_profile_id == tutor.id)
-            or any(m.organisation_id == session.organisation_id for m in (user.memberships or []))
+            or (not session.organisation_id and tutor and session.tutor_profile_id == tutor.id)
+            or (session.class_group_id is None and session.organisation_id and await _school_attendee(db, user, session))
         )
         if not ok:
             raise HTTPException(status_code=403, detail="Forbidden")
@@ -922,32 +929,72 @@ def register(router: APIRouter) -> None:
         user: User = Depends(get_current_user),
     ) -> dict:
         session = (
-            await db.execute(select(LiveClassSession).where(LiveClassSession.id == session_id))
+            await db.execute(select(LiveClassSession).where(LiveClassSession.id == session_id).with_for_update())
         ).scalar_one_or_none()
         if session is None:
             raise HTTPException(status_code=404, detail="Session not found")
         tutor = await _tutor_for_user(db, user)
         if session.organisation_id:
-            await _org_for_staff(db, user, session.organisation_id)
-            org = await db.get(Organisation, session.organisation_id)
-            if org:
-                await require_online_classes(db, org)
+            await _require_school_host(db, user, session.organisation_id, session.class_group_id)
+            await require_online_classes(db, await db.get(Organisation, session.organisation_id))
         elif not (tutor and session.tutor_profile_id == tutor.id) and user.global_role != GlobalRole.platform_admin:
             raise HTTPException(status_code=403, detail="Forbidden")
-        if session.status == "ended":
-            raise HTTPException(status_code=409, detail="Session ended")
+        if session.status not in ("scheduled", "live"):
+            raise HTTPException(status_code=409, detail=f"Session {session.status}")
         if (session.delivery_mode or "online") != "online":
             raise HTTPException(status_code=409, detail="In-school classes have no LiveKit room")
-        session.status = "live"
-        session.started_at = datetime.now(timezone.utc)
-        await _notify_session_started(db, session)
+        deliver = None
+        if session.status == "scheduled":
+            session.status = "live"
+            session.started_at = datetime.now(timezone.utc)
+            deliver = await _queue_session_started(db, session)
         await db.commit()
+        if deliver:
+            deliver()
         await db.refresh(session)
         org_name = None
         if session.organisation_id:
             org = await db.get(Organisation, session.organisation_id)
             org_name = org.name if org else None
         return _session_out(session, org_name)
+
+    @router.post("/sessions/{session_id}/cancel")
+    async def cancel_session(
+        session_id: int,
+        payload: CancelSessionBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        reason = payload.reason.strip()
+        if not reason:
+            raise HTTPException(status_code=422, detail="A cancellation reason is required")
+        # Match the owning tutor in the query: no offering-wide writes, and
+        # neither another tutor nor a parent can act on a guessed occurrence.
+        session = await db.scalar(
+            select(LiveClassSession)
+            .join(TutorProfile, TutorProfile.id == LiveClassSession.tutor_profile_id)
+            .where(LiveClassSession.id == session_id, TutorProfile.user_id == user.id)
+            .with_for_update()
+        )
+        if session is None:
+            raise HTTPException(status_code=404, detail="Tutor session not found")
+        if session.status == "cancelled":
+            return {"id": session.id, "status": "cancelled", "notified": 0}
+        if session.status != "scheduled":
+            raise HTTPException(status_code=409, detail="Only scheduled sessions can be cancelled")
+        session.status = "cancelled"
+        title = "Class occurrence cancelled"
+        body = f"{session.title}: {reason}"[:500]
+        recipients = await _session_recipients(db, session) if session.offering_id else set()
+        for uid in recipients:
+            db.add(AppNotification(user_id=uid, title=title, body=body, kind="class_cancelled", read=False))
+        tokens = (await db.scalars(select(DevicePushToken.token).where(DevicePushToken.user_id.in_(recipients)))).all()
+        offering_id = session.offering_id
+        await db.commit()
+        if tokens:
+            send_expo_push(tokens=list(tokens), title=title, body=body,
+                           data={"kind": "class_cancelled", "session_id": session_id, "offering_id": offering_id})
+        return {"id": session_id, "status": "cancelled", "notified": len(recipients)}
 
     @router.post("/sessions/{session_id}/end")
     async def end_session(
@@ -957,35 +1004,27 @@ def register(router: APIRouter) -> None:
         user: User = Depends(get_current_user),
     ) -> dict:
         session = (
-            await db.execute(select(LiveClassSession).where(LiveClassSession.id == session_id))
+            await db.execute(select(LiveClassSession).where(LiveClassSession.id == session_id).with_for_update())
         ).scalar_one_or_none()
         if session is None:
             raise HTTPException(status_code=404, detail="Session not found")
         tutor = await _tutor_for_user(db, user)
         if session.organisation_id:
-            await _org_for_staff(db, user, session.organisation_id)
+            await _require_school_host(db, user, session.organisation_id, session.class_group_id)
         elif not (tutor and session.tutor_profile_id == tutor.id) and user.global_role != GlobalRole.platform_admin:
             raise HTTPException(status_code=403, detail="Forbidden")
         body = payload or EndSessionBody()
+        if session.status == "cancelled":
+            raise HTTPException(status_code=409, detail="Session cancelled")
+        was_ended = session.status == "ended"
         session.status = "ended"
-        session.ended_at = datetime.now(timezone.utc)
+        if not was_ended:
+            session.ended_at = datetime.now(timezone.utc)
         notified = 0
-        if body.emergency and session.offering_id:
+        deliver = None
+        if body.emergency and not was_ended and (session.offering_id or session.class_group_id):
             reason = (body.reason or "Class ended early — emergency.").strip()
-            bookings = (
-                await db.execute(
-                    select(TutorBooking).where(
-                        TutorBooking.offering_id == session.offering_id,
-                        TutorBooking.status == "Confirmed",
-                    )
-                )
-            ).scalars().all()
-            emails = {(b.parent_email or "").strip().lower() for b in bookings if b.parent_email}
-            user_ids = {b.parent_user_id for b in bookings if b.parent_user_id}
-            if emails:
-                user_ids |= set(
-                    (await db.execute(select(User.id).where(func.lower(User.email).in_(emails)))).scalars().all()
-                )
+            user_ids = await _session_recipients(db, session)
             for uid in user_ids:
                 if not uid:
                     continue
@@ -1003,13 +1042,15 @@ def register(router: APIRouter) -> None:
                 await db.execute(select(DevicePushToken.token).where(DevicePushToken.user_id.in_(user_ids or {-1})))
             ).scalars().all()
             if tokens:
-                send_expo_push(
+                deliver = partial(send_expo_push,
                     tokens=list(tokens),
                     title="Live class ended",
                     body=f"{session.title}: {reason[:120]}",
                     data={"kind": "class_emergency", "session_id": session.id, "offering_id": session.offering_id},
                 )
         await db.commit()
+        if deliver:
+            deliver()
         await db.refresh(session)
         org_name = None
         if session.organisation_id:
@@ -1030,36 +1071,33 @@ def register(router: APIRouter) -> None:
         if not settings.livekit_enabled:
             raise HTTPException(status_code=503, detail="LiveKit is disabled")
         session = (
-            await db.execute(select(LiveClassSession).where(LiveClassSession.id == session_id))
+            await db.execute(select(LiveClassSession).where(LiveClassSession.id == session_id).with_for_update())
         ).scalar_one_or_none()
         if session is None:
             raise HTTPException(status_code=404, detail="Session not found")
-        if session.status == "ended":
-            raise HTTPException(status_code=409, detail="Session ended")
+        if session.status not in ("scheduled", "live"):
+            raise HTTPException(status_code=409, detail=f"Session {session.status}")
         if (session.delivery_mode or "online") != "online":
             raise HTTPException(status_code=409, detail="This class is in-school only")
 
-        staff = _is_staff(user, session.organisation_id)
+        staff = await school_host(db, user, session.organisation_id, session.class_group_id)
         tutor = await _tutor_for_user(db, user)
-        tutor_host = bool(tutor and session.tutor_profile_id == tutor.id)
+        tutor_host = bool(not session.organisation_id and tutor and session.tutor_profile_id == tutor.id)
         platform_admin = user.global_role == GlobalRole.platform_admin
         role: Literal["teacher", "student"] = payload.role or (
             "teacher" if staff or tutor_host or platform_admin else "student"
         )
         if role == "teacher" and not staff and not tutor_host and not platform_admin:
-            code_ok = await _teacher_code_ok(db, payload.teacher_code, tutor)
+            if session.organisation_id:
+                raise HTTPException(status_code=403, detail="Not authorized to host this class")
+            code_tutor = await db.get(TutorProfile, session.tutor_profile_id) if session.tutor_profile_id else None
+            code_ok = await _teacher_code_ok(db, payload.teacher_code, code_tutor, managed=True)
             if not code_ok:
                 raise HTTPException(status_code=403, detail="Teacher role requires staff/tutor or teacher code")
-
-        # Students may join only when live, or from 1 minute before scheduled start (A/V check).
-        if role == "student" and session.status == "scheduled":
-            start = session.scheduled_start
-            if start is None:
-                raise HTTPException(status_code=409, detail="Class has not started yet")
-            if start.tzinfo is None:
-                start = start.replace(tzinfo=timezone.utc)
-            if datetime.now(timezone.utc) < start - timedelta(minutes=1):
-                raise HTTPException(status_code=409, detail="Join opens 1 minute before class")
+        if session.organisation_id and role == "teacher":
+            org = await db.get(Organisation, session.organisation_id)
+            if org:
+                await require_online_classes(db, org)
 
         access_via = "staff"
         if role == "student":
@@ -1071,10 +1109,11 @@ def register(router: APIRouter) -> None:
         identity = f"{role}-{user.id}-{session.id}"[:64]
         token = _mint_token(identity=identity, name=display, room=session.room_name, is_teacher=role == "teacher")
 
+        deliver = None
         if session.status == "scheduled" and role == "teacher":
             session.status = "live"
             session.started_at = datetime.now(timezone.utc)
-            await _notify_session_started(db, session)
+            deliver = await _queue_session_started(db, session)
 
         db.add(
             LiveClassJoin(
@@ -1085,8 +1124,11 @@ def register(router: APIRouter) -> None:
                 access_via=access_via,
             )
         )
-        await _mark_live_attendance(db, session, user)
+        if role == "student":
+            await _mark_live_attendance(db, session, user)
         await db.commit()
+        if deliver:
+            deliver()
 
         qs = urlencode({"token": token, "url": settings.livekit_url, "name": display, "role": role})
         classroom_url = f"{settings.classroom_web_url.rstrip('/')}/room/{quote(session.room_name)}?{qs}"
@@ -1115,24 +1157,29 @@ def register(router: APIRouter) -> None:
         if session is None:
             raise HTTPException(status_code=404, detail="Session not found")
         settings_row = await _platform_settings(db)
-        demos_max = int(settings_row.max_free_demos_per_email or 2)
+        is_tutor_room = not session.organisation_id and session.tutor_profile_id is not None
+        demos_max = int(settings_row.max_free_demos_per_email or 0) if is_tutor_room else 0
         demos_used = 0
         paid = False
-        if session.tutor_profile_id:
+        redeemed = False
+        host = await school_host(db, user, session.organisation_id, session.class_group_id)
+        if is_tutor_room:
             tutor = await db.get(TutorProfile, session.tutor_profile_id)
             if tutor and tutor.max_free_demos is not None:
                 demos_max = int(tutor.max_free_demos)
             demos_used = await _demo_count(db, user.email or "", session.tutor_profile_id)
-            paid = await _has_paid_tutor_access(db, user, session.tutor_profile_id)
+            paid = await has_booked_session(db, user, session.id)
+            host = bool(tutor and tutor.user_id == user.id)
+            redeemed = await _redeemed_session(db, session.id, user.email or "")
         else:
-            paid = any(m.organisation_id == session.organisation_id for m in (user.memberships or []))
+            paid = host or await _school_attendee(db, user, session)
         return {
             "session_id": session.id,
             "paid": paid,
             "demos_used": demos_used,
             "demos_max": demos_max,
             "demos_remaining": max(0, demos_max - demos_used),
-            "can_join": paid or demos_used < demos_max or _is_staff(user, session.organisation_id),
+            "can_join": session.status in ("scheduled", "live") and (paid or redeemed or host or demos_used < demos_max),
         }
 
 

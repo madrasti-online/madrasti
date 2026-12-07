@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { userMessageFromError } from "../api/client";
+import { useI18n } from "../i18n";
 import { learningApi, type Homework } from "../api/learning";
 import {
   studySchoolApi,
@@ -28,6 +29,7 @@ export function StudentHomeworkPanel({
   onChanged: () => void | Promise<void>;
 }) {
   const { colors } = useTheme();
+  const { t } = useI18n();
   const kids = useKidsTheme();
   const border = kids.enabled ? kids.theme.cardBorder : colors.line;
   const styles = useMemo(() => makeStyles(colors, border), [colors, border]);
@@ -353,7 +355,7 @@ export function StudentHomeworkPanel({
   return (
     <View>
       <Eyebrow>School</Eyebrow>
-      <Title>Homework</Title>
+      <Title>{t("nav.tasks")}</Title>
       <Text style={styles.lead}>Open, solve, and submit entirely in the app — no browser needed.</Text>
       {err ? <Text style={styles.err}>{err}</Text> : null}
 

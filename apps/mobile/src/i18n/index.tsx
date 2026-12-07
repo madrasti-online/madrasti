@@ -1,10 +1,11 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Localization from "expo-localization";
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { Alert, I18nManager } from "react-native";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { I18nManager } from "react-native";
 
 import ar from "../../../../packages/i18n/locales/ar.json";
 import en from "../../../../packages/i18n/locales/en.json";
+import { LanguageChangeDialog } from "./LanguageChangeDialog";
 
 export type Locale = "en" | "ar";
 
@@ -15,10 +16,15 @@ const catalogs: Record<Locale, Record<string, string>> = {
 
 const LANG_KEY = "madrasti_locale";
 
+type StorageEntry = [string, string];
+type ChangeResult = "saved" | "cancelled" | "failed";
+type LocaleRequest = { next: Locale; entries: StorageEntry[]; done: (result: ChangeResult) => void };
+
 type I18nState = {
   locale: Locale;
   t: (key: string) => string;
-  setLocale: (locale: Locale) => void;
+  /** Any staged preference writes are committed with the locale, only on confirmation. */
+  setLocale: (next: Locale, entries?: StorageEntry[]) => Promise<ChangeResult>;
   isRtl: boolean;
 };
 
@@ -50,6 +56,9 @@ async function reloadApp() {
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("en");
+  const [dialog, setDialog] = useState<Locale | null>(null);
+  const pending = useRef<LocaleRequest | null>(null);
+  const committing = useRef(false);
 
   useEffect(() => {
     (async () => {
@@ -63,31 +72,44 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     })();
   }, []);
 
-  const setLocale = useCallback((next: Locale) => {
-    const rtl = next === "ar";
-    const needsRtlFlip = I18nManager.isRTL !== rtl;
-    setLocaleState(next);
-    void (async () => {
-      await AsyncStorage.setItem(LANG_KEY, next);
-      if (needsRtlFlip) {
+  const setLocale = useCallback<I18nState["setLocale"]>((next, entries = []) => {
+    if (pending.current || committing.current) return Promise.resolve("cancelled");
+    if (next === locale) {
+      if (!entries.length) return Promise.resolve("saved");
+      return AsyncStorage.multiSet(entries).then(() => "saved" as const, () => "failed" as const);
+    }
+    return new Promise<ChangeResult>((done) => {
+      pending.current = { next, entries, done };
+      setDialog(next);
+    });
+  }, [locale]);
+
+  const answer = async (confirmed: boolean) => {
+    const request = pending.current;
+    if (!request) return;
+    pending.current = null; // Ignore repeated taps, including Android Back during commit.
+    setDialog(null);
+    if (!confirmed) {
+      request.done("cancelled");
+      return;
+    }
+    committing.current = true;
+    try {
+      await AsyncStorage.multiSet([...request.entries, [LANG_KEY, request.next]]);
+      const rtl = request.next === "ar";
+      if (I18nManager.isRTL !== rtl) {
         I18nManager.allowRTL(rtl);
         I18nManager.forceRTL(rtl);
       }
-      // Always reload so nav icons/labels and layout settle correctly
-      Alert.alert(
-        next === "ar" ? "اللغة" : "Language",
-        catalogs[next]["common.restarting"] || "Restarting…",
-        [
-          {
-            text: "OK",
-            onPress: () => {
-              void reloadApp();
-            },
-          },
-        ],
-      );
-    })();
-  }, []);
+      setLocaleState(request.next);
+      request.done("saved");
+      await reloadApp();
+    } catch {
+      request.done("failed");
+    } finally {
+      committing.current = false;
+    }
+  };
 
   const t = useCallback(
     (key: string) => catalogs[locale]?.[key] ?? catalogs.en[key] ?? key,
@@ -99,7 +121,21 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     [locale, t, setLocale],
   );
 
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+  return (
+    <I18nContext.Provider value={value}>
+      {children}
+      {dialog && (
+        <LanguageChangeDialog
+          title={t("prefs.change_language")}
+          message={t(dialog === "ar" ? "prefs.restart_ar" : "prefs.restart_en")}
+          cancel={t("common.cancel")}
+          confirm={t("prefs.change_restart")}
+          onCancel={() => void answer(false)}
+          onConfirm={() => void answer(true)}
+        />
+      )}
+    </I18nContext.Provider>
+  );
 }
 
 export function useI18n() {

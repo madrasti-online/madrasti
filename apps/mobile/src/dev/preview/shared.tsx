@@ -94,7 +94,6 @@ function More({ role = "parent" }: { role?: keyof typeof profiles }) {
       extra={moreExtras[role]}
       showAvailability={role === "teacher" || role === "tutor"}
       onNavigate={(page) => toast(`go('${page}')`)}
-      onDeleteAccount={noop}
     />
   );
 }

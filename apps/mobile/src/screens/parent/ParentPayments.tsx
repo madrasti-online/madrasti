@@ -27,7 +27,7 @@ export type ParentPaymentsProps = {
   balance: string;
   /** "Across Yousef and Layla · 2 items due" */
   balanceSub: string;
-  onPayNow: () => void;
+  onPayNow?: () => void;
   invoices: ParentInvoice[];
   onOpenInvoice?: (id: string) => void;
   labels?: Partial<Record<keyof typeof defaultLabels, string>>;
@@ -55,7 +55,7 @@ export function ParentPayments(p: ParentPaymentsProps) {
         <Muted style={{ color: "rgba(255,255,255,0.78)" }}>{L.outstanding}</Muted>
         <Text style={{ fontSize: 30, lineHeight: 37.6, fontWeight: "900", marginVertical: 3, color: colors.onBrand }}>{p.balance}</Text>
         <Muted style={{ color: "rgba(255,255,255,0.78)" }}>{p.balanceSub}</Muted>
-        <PButton label={L.payNow} variant="onHero" onPress={p.onPayNow} style={{ marginTop: 12 }} />
+        {p.onPayNow ? <PButton label={L.payNow} variant="onHero" onPress={p.onPayNow} style={{ marginTop: 12 }} /> : null}
       </HeroBox>
 
       <Section>

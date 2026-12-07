@@ -31,7 +31,7 @@ export type StudentReport = {
 
 export type StudentProgressProps = {
   /** Ring card: `data-subject` comes from `subjectOf(subject)`. */
-  course: { subject: string; subjectLabel: string; title: string; summary: string; percent: number };
+  course: { subject: string; subjectLabel: string; title: string; summary: string; percent?: number | null };
   reports: StudentReport[];
   onDownload: (id: string) => void;
   labels?: Partial<typeof defaultLabels>;
@@ -48,13 +48,13 @@ export function StudentProgress(p: StudentProgressProps) {
   const L = { ...defaultLabels, ...(p.labels || {}) };
   const c = useStudentColors();
   const subject = subjectOf(p.course.subject);
-  const pct = Math.round(p.course.percent);
+  const pct = p.course.percent == null ? null : Math.round(p.course.percent);
   return (
     <StudentPage>
       <Greeting eyebrow={L.eyebrow} title={L.title} />
       <Card subject={subject}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
-          <Ring value={pct} label={`${pct}%`} size={72} color={subjectColors(c, subject).fg} display={false} />
+          {pct != null ? <Ring value={pct} label={`${pct}%`} size={72} color={subjectColors(c, subject).fg} display={false} /> : null}
           <View style={{ flex: 1, minWidth: 0, alignItems: "flex-start" }}>
             <SubjectTag subject={subject} label={p.course.subjectLabel} />
             <H2>{p.course.title}</H2>

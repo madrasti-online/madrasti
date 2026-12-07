@@ -2,7 +2,7 @@
   "expo": {
     "name": "مدرستي Madrasti",
     "slug": "madrasti-mobile",
-    "version": "1.0.15",
+    "version": "1.0.17",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "madrasti",
@@ -13,7 +13,7 @@
       "en": "./locales/en.json"
     },
     "splash": {
-      "image": "./assets/splash/logo-green-boot.png",
+      "image": "./assets/splash/launch-logo.png",
       "resizeMode": "contain",
       "backgroundColor": "#FFFFFF"
     },
@@ -66,19 +66,19 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#FFFFFF",
-          "image": "./assets/splash/logo-green-boot.png",
+          "image": "./assets/splash/launch-logo.png",
           "imageWidth": 274,
           "resizeMode": "contain",
           "ios": {
             "backgroundColor": "#FFFFFF",
-            "image": "./assets/splash/logo-green-boot.png",
+            "image": "./assets/splash/launch-logo.png",
             "resizeMode": "contain",
             "imageWidth": 274
           },
           "android": {
             "backgroundColor": "#FFFFFF",
-            "image": "./assets/splash/logo-green-boot.png",
-            "imageWidth": 274,
+            "image": "./assets/splash/launch-logo-android.png",
+            "imageWidth": 288,
             "resizeMode": "contain"
           }
         }
@@ -117,7 +117,7 @@
       },
       "package": "online.madrasti.app",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 16,
+      "versionCode": 18,
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.CAMERA",

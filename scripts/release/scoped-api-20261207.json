@@ -1,0 +1,23 @@
+{
+  "base": "fbee8af38ffc0bfba72ad027f8f28519669eb0b5",
+  "files": {
+    "apps/api/app/models/__init__.py": "fbc87fe2073557701ddbbe2794233d85ccb04e9f",
+    "apps/api/app/models/user.py": "06ecd4b36a8491528023e94ff45cd37ee171668c",
+    "apps/api/app/modules/academic/__init__.py": "b80307c7de5269ac39b8f5aafd9d7f910b51fc43",
+    "apps/api/app/modules/classroom/__init__.py": "b94dd8e3925f29b93a2faeab112b3159fcd36ceb",
+    "apps/api/app/modules/fees/__init__.py": "02319cb86cb872c88d41427785780e6045c8367c",
+    "apps/api/app/modules/learning/__init__.py": "f837e5b2ba76edd5abda3a3f55d2225238eda6e3",
+    "apps/api/app/modules/learning/mobile_dashboards.py": null,
+    "apps/api/app/modules/ops/__init__.py": "697441bc00bd8b5d89d0ce80b8be7e079c5d5544",
+    "apps/api/app/modules/ops/account_documents.py": null,
+    "apps/api/app/services/school_session_access.py": null,
+    "apps/api/app/services/tutor_session_access.py": null,
+    "apps/api/app/services/tutor_sessions.py": "d2034b29bb0b7e9ed002ee3adbd08fda516db4d1",
+    "apps/api/scripts/migrate_ops_tutor_documents.py": null,
+    "apps/api/scripts/seed_mobile_role_demo.py": null
+  },
+  "already_live_verify_only": {
+    "apps/api/app/modules/quran/parent_surfaces.py": "0ca6c2e8dccf2c007a4410a696f43b612e778cbe",
+    "apps/api/app/modules/quran/revision_engine.py": "4ac1b9ff553cca93df4adeaea4d55ea8d4fd03e7"
+  }
+}

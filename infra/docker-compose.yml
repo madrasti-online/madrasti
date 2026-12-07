@@ -37,6 +37,9 @@ services:
       LIVEKIT_API_KEY: devkey
       LIVEKIT_API_SECRET: secret
       LIVEKIT_ENABLED: "false"
+    volumes:
+      - madrasti_uploads:/app/uploads
+      - madrasti_account_documents:/app/var/account_documents
     ports:
       - "8000:8000"
     depends_on:
@@ -71,4 +74,8 @@ services:
     depends_on:
       - web
       - api
+
+volumes:
+  madrasti_uploads:
+  madrasti_account_documents:
 

@@ -314,7 +314,7 @@ export const pages: Record<string, PreviewPage> = {
   bankedit: { tab: "", render: () => <BankDemo initial={sampleBank} edit /> },
   more: {
     tab: "more",
-    render: () => <TutorMore name={tutorProfile.name} docsToDo={docsToDo} onNavigate={noop} onDeleteAccount={noop} />,
+    render: () => <TutorMore name={tutorProfile.name} docsToDo={docsToDo} onNavigate={noop} />,
   },
   "drawer-create": { tab: "home", render: () => <CreateDrawerDemo /> },
   "drawer-cancel": { tab: "home", render: () => <CancelDrawerDemo /> },

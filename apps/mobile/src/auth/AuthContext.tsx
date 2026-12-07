@@ -1,14 +1,20 @@
 ﻿import * as SecureStore from "expo-secure-store";
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { AppState } from "react-native";
 
 import * as authApi from "../api/auth";
 import type { TeacherKind, UserOut } from "../api/auth";
-import { setTokenGetter } from "../api/client";
+import { ApiError, api, setTokenGetter } from "../api/client";
 import { loadApiBaseUrl } from "../api/config";
 import type { AppRole } from "../theme/colors";
+import { restoreSession } from "./restoreSession";
 
 const ACCESS_KEY = "madrasti_access";
 const REFRESH_KEY = "madrasti_refresh";
+const PAIR_KEY = "madrasti_token_pair_v1";
+const CACHE_KEY = "madrasti_me_v1";
+const meWith = (token: string) => api<UserOut>("/auth/me", { auth: false, headers: { Authorization: `Bearer ${token}` } });
+type Pair = { access: string | null; refresh: string | null };
 
 export type AuthState = {
   ready: boolean;
@@ -25,7 +31,7 @@ export type AuthState = {
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   /** Merge fields into the signed-in user (e.g. avatar_url right after upload). */
-  patchUser: (patch: Partial<UserOut>) => void;
+  patchUser: (patch: Partial<UserOut>, expectedId?: number) => void;
   availableRoles: AppRole[];
 };
 
@@ -66,9 +72,51 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [role, setRoleState] = useState<AppRole>("parent");
 
-  useEffect(() => {
-    setTokenGetter(() => accessToken);
-  }, [accessToken]);
+  const pair = useRef<Pair>({ access: null, refresh: null });
+  const currentUser = useRef<UserOut | null>(null);
+  const generation = useRef(0);
+  const revision = useRef(0);
+  const storageQueue = useRef<Promise<void>>(Promise.resolve());
+  const enqueue = useCallback((op: () => Promise<void>) => {
+    const result = storageQueue.current.then(op);
+    storageQueue.current = result.catch(() => undefined);
+    return result;
+  }, []);
+
+  const install = useCallback((next: Pair) => {
+    pair.current = next;
+    setAccessToken(next.access);
+    setTokenGetter(() => pair.current.access);
+  }, []);
+  const remember = useCallback((u: UserOut) => {
+    currentUser.current = u;
+    setUser(u);
+    const binding = pair.current.refresh || pair.current.access;
+    // Secure and bound to this token pair; a cache from another login must never be shown.
+    const value = JSON.stringify({ binding, user: u });
+    return enqueue(() => SecureStore.setItemAsync(CACHE_KEY, value)).catch(() => undefined);
+  }, [enqueue]);
+  const clearSession = useCallback(async () => {
+    generation.current++;
+    install({ access: null, refresh: null });
+    currentUser.current = null;
+    setUser(null);
+    setRoleState("parent");
+    await enqueue(async () => {
+      // Tombstone first: a partial cleanup must not resurrect pre-upgrade tokens.
+      await SecureStore.setItemAsync(PAIR_KEY, JSON.stringify({ access: null, refresh: null }));
+      await Promise.all([CACHE_KEY, ACCESS_KEY, REFRESH_KEY].map(key => SecureStore.deleteItemAsync(key)));
+    });
+  }, [enqueue, install]);
+
+  const persistPair = useCallback(async (tokens: authApi.TokenResponse) => {
+    const next = { access: tokens.access_token, refresh: tokens.refresh_token };
+    const epoch = generation.current;
+    await enqueue(() => SecureStore.setItemAsync(PAIR_KEY, JSON.stringify(next)));
+    if (generation.current !== epoch) throw new Error("Session changed");
+    install(next);
+    return next.access;
+  }, [enqueue, install]);
 
   useEffect(() => {
     if (!accessToken || !user) return;
@@ -76,45 +124,62 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [accessToken, user?.id]);
 
   const applyTokens = useCallback(async (tokens: authApi.TokenResponse) => {
-    await SecureStore.setItemAsync(ACCESS_KEY, tokens.access_token);
-    await SecureStore.setItemAsync(REFRESH_KEY, tokens.refresh_token);
-    setAccessToken(tokens.access_token);
-    setTokenGetter(() => tokens.access_token);
-    const u = await authApi.me();
-    setUser(u);
+    const epoch = ++generation.current;
+    const u = await meWith(tokens.access_token);
+    if (generation.current !== epoch) return;
+    await persistPair(tokens);
+    generation.current++; // invalidate /me calls started using a previous account while logging in
+    revision.current++;
     setRoleState(pickDefaultRole(u));
-    void import("../lib/push").then((m) => m.registerForPushAsync()).catch(() => undefined);
-  }, []);
+    await remember(u);
+  }, [persistPair, remember]);
+
+  const refreshUser = useCallback(async () => {
+    const epoch = generation.current;
+    const rev = ++revision.current;
+    const u = await restoreSession(pair.current.access, pair.current.refresh, {
+      me: meWith, renew: authApi.refresh,
+      install: async (tokens) => {
+        if (epoch !== generation.current) throw new Error("Session changed");
+        const access = await persistPair(tokens);
+        if (currentUser.current) await remember(currentUser.current); // retain offline cache across rotation
+        return access;
+      },
+      // Both /auth/me and /auth/refresh return 401 for a rejected/disabled identity.
+      // A proxy 403 or application permission denial is not proof that the token expired.
+      rejected: e => e instanceof ApiError && e.status === 401,
+      invalidate: async () => { if (epoch === generation.current && rev === revision.current) await clearSession(); },
+    });
+    if (u && epoch === generation.current && rev === revision.current) {
+      const hadUser = currentUser.current?.id === u.id;
+      setRoleState(prev => hadUser && rolesFromUser(u).includes(prev) ? prev : pickDefaultRole(u));
+      await remember(u);
+    }
+  }, [clearSession, persistPair, remember]);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
         await loadApiBaseUrl();
-        const access = await SecureStore.getItemAsync(ACCESS_KEY);
-        const refresh = await SecureStore.getItemAsync(REFRESH_KEY);
-        if (!access && !refresh) return;
-        if (access) {
-          setAccessToken(access);
-          setTokenGetter(() => access);
-          try {
-            const u = await authApi.me();
-            if (!cancelled) {
-              setUser(u);
-              setRoleState(pickDefaultRole(u));
-            }
-            return;
-          } catch {
-            /* try refresh */
+        const stored = await SecureStore.getItemAsync(PAIR_KEY);
+        const next: Pair = stored ? JSON.parse(stored) : {
+          access: await SecureStore.getItemAsync(ACCESS_KEY),
+          refresh: await SecureStore.getItemAsync(REFRESH_KEY),
+        };
+        if (cancelled || (!next.access && !next.refresh)) return;
+        install(next);
+        try {
+          const cached = JSON.parse((await SecureStore.getItemAsync(CACHE_KEY)) || "null");
+          if (!cancelled && cached?.binding === (next.refresh || next.access) && cached.user?.id) {
+            currentUser.current = cached.user;
+            setUser(cached.user);
+            setRoleState(pickDefaultRole(cached.user));
           }
-        }
-        if (refresh) {
-          const tokens = await authApi.refresh(refresh);
-          if (!cancelled) await applyTokens(tokens);
-        }
+        } catch { /* the server remains authoritative if the cache cannot be used */ }
+        if (!cancelled) await refreshUser();
       } catch {
-        await SecureStore.deleteItemAsync(ACCESS_KEY).catch(() => undefined);
-        await SecureStore.deleteItemAsync(REFRESH_KEY).catch(() => undefined);
+        // Offline, timeout, 5xx or storage error: keep the pair and retry on foreground.
       } finally {
         if (!cancelled) setReady(true);
       }
@@ -122,7 +187,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [applyTokens]);
+  }, [install, refreshUser]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const listener = AppState.addEventListener("change", state => {
+      if (state === "active" && (pair.current.access || pair.current.refresh)) {
+        void refreshUser().catch(() => undefined);
+      }
+    });
+    return () => listener.remove();
+  }, [ready, refreshUser]);
 
   const login = useCallback(
     async (email: string, password: string) => {
@@ -151,30 +226,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(async () => {
     // Unregister push while the access token is still valid.
     await import("../lib/push").then((m) => m.unregisterPushAsync()).catch(() => undefined);
-    setUser(null);
-    setAccessToken(null);
-    setRoleState("parent");
-    setTokenGetter(() => null);
-    await SecureStore.deleteItemAsync(ACCESS_KEY);
-    await SecureStore.deleteItemAsync(REFRESH_KEY);
-  }, []);
+    await clearSession();
+  }, [clearSession]);
 
-  const refreshUser = useCallback(async () => {
-    const u = await authApi.me();
-    setUser((prev) => {
-      // Keep a just-uploaded avatar if /me briefly returns without one.
-      if (prev?.avatar_url && !u.avatar_url) {
-        return { ...u, avatar_url: prev.avatar_url };
-      }
-      return u;
-    });
-    const allowed = rolesFromUser(u);
-    setRoleState((prev) => (allowed.includes(prev) ? prev : pickDefaultRole(u)));
-  }, []);
-
-  const patchUser = useCallback((patch: Partial<UserOut>) => {
-    setUser((prev) => (prev ? { ...prev, ...patch } : prev));
-  }, []);
+  const patchUser = useCallback((patch: Partial<UserOut>, expectedId?: number) => {
+    const prev = currentUser.current;
+    if (!prev || (expectedId !== undefined && prev.id !== expectedId)) return;
+    revision.current++;
+    void remember({ ...prev, ...patch });
+  }, [remember]);
 
   const teacherKind = teacherKindFromUser(user);
   const accountConflict = Boolean(user?.account_conflict);

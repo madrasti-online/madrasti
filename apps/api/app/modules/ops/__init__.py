@@ -60,6 +60,7 @@ from app.models import (
 )
 from app.services.email_catalog import send_template
 from app.services.push import send_expo_push
+from . import account_documents
 
 
 async def _push_user(db: AsyncSession, user_id: int | None, *, title: str, body: str, kind: str) -> None:
@@ -162,6 +163,8 @@ def _shrink_upload_image(
             status_code=400,
             detail="Could not read this image. Try another photo from your gallery.",
         ) from None
+    if opt.mime_type not in {"image/jpeg", "image/png"}:
+        raise HTTPException(status_code=415, detail="Choose a raster photo, not an SVG")
     return opt.data, opt.ext
 
 
@@ -739,6 +742,7 @@ class AccountPatch(BaseModel):
     preferred_language: str | None = None
     phone: str | None = None
     country_code: str | None = None
+    sync_tutor_country: bool = False
 
 
 class UserActivePatch(BaseModel):
@@ -834,6 +838,8 @@ class TeachingOptionPatch(BaseModel):
 
 
 def register(router: APIRouter) -> None:
+    router.include_router(account_documents.router)
+
     @router.get("/public/tutor-offerings/{slug}")
     async def public_tutor_offerings(slug: str, db: AsyncSession = Depends(get_db)) -> list[dict]:
         tp = (await db.execute(select(TutorProfile).where(TutorProfile.slug == slug))).scalar_one_or_none()
@@ -1758,7 +1764,32 @@ def register(router: APIRouter) -> None:
             "join_url": _join_url(code),
         }
 
-    _DOC_KINDS = frozenset({"id", "dbs", "cert", "security", "other"})
+    _DOC_KINDS = frozenset({"id", "dbs", "addr", "cert", "security", "other"})
+
+    def store_tutor_media(tp: TutorProfile, kind: str, data: bytes, ext: str):
+        if kind == "doc":
+            path = account_documents.write_private(data, account_documents.ROOT / "tutors" / str(tp.id))
+            return path, f"/api/v1/modules/ops/tutor/documents/{tp.id}/{path.name}"
+        folder = _UPLOAD_ROOT / "tutors" / str(tp.id)
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"photo-{uuid.uuid4().hex[:12]}{ext}"
+        path.write_bytes(data)
+        return path, f"{settings.api_public_url.rstrip('/')}/uploads/tutors/{tp.id}/{path.name}"
+
+    @router.get("/tutor/documents/{tutor_id}/{key}")
+    async def tutor_document_file(tutor_id: int, key: str, db: AsyncSession = Depends(get_db),
+                                  user: User = Depends(get_current_user)):
+        tp = await db.get(TutorProfile, tutor_id)
+        if not tp or (tp.user_id != user.id and user.global_role != GlobalRole.platform_admin):
+            raise HTTPException(404, "Document not found")
+        if not re.fullmatch(r"[a-f0-9]{32}", key):
+            raise HTTPException(404, "Document not found")
+        url = f"/api/v1/modules/ops/tutor/documents/{tutor_id}/{key}"
+        doc = next((d for d in _cert_docs_list(tp.cert_docs_json) if d["url"] == url), None)
+        path = account_documents.ROOT / "tutors" / str(tutor_id) / key
+        if not doc or not path.is_file():
+            raise HTTPException(404, "Document not found")
+        return account_documents.private_response(path, account_documents.display_filename(doc["name"]))
 
     def _cert_docs_list(raw: str | None) -> list[dict]:
         if not raw:
@@ -2002,11 +2033,9 @@ def register(router: APIRouter) -> None:
             force_image=(kind_l == "photo"),
             image_role="avatar" if kind_l == "photo" else "photo",
         )
-        dest_dir = _UPLOAD_ROOT / "tutors" / str(tutor_id)
-        dest_dir.mkdir(parents=True, exist_ok=True)
-        fname = f"{kind_l}-{uuid.uuid4().hex[:12]}{ext}"
-        (dest_dir / fname).write_bytes(content)
-        url = f"{settings.api_public_url.rstrip('/')}/uploads/tutors/{tutor_id}/{fname}"
+        if kind_l == "doc":
+            await db.refresh(tp, attribute_names=["cert_docs_json"], with_for_update=True)
+        path, url = store_tutor_media(tp, kind_l, content, ext)
         if kind_l == "photo":
             tp.photo_url = url
         else:
@@ -2015,6 +2044,7 @@ def register(router: APIRouter) -> None:
                 dk = "other"
             label_map = {
                 "id": "ID document",
+                "addr": "Proof of address",
                 "dbs": "DBS / background check",
                 "cert": "Teaching certificate",
                 "security": "Security / clearance",
@@ -2029,6 +2059,7 @@ def register(router: APIRouter) -> None:
                     "description": (description or "").strip()
                     or {
                         "id": "Government photo ID (passport / driving licence).",
+                        "addr": "Proof of address.",
                         "dbs": "DBS or equivalent safeguarding background check.",
                         "cert": "Teaching or subject qualification certificate.",
                         "security": "Security clearance or school safeguarding document.",
@@ -2037,7 +2068,11 @@ def register(router: APIRouter) -> None:
                 }
             )
             tp.cert_docs_json = json.dumps(docs)
-        await db.commit()
+        try:
+            await db.commit()
+        except Exception:
+            account_documents.remove_private(path)
+            raise
         await db.refresh(tp)
         return await _tutor_detail(db, tp)
 
@@ -3680,11 +3715,9 @@ def register(router: APIRouter) -> None:
             force_image=(kind_l == "photo"),
             image_role="avatar" if kind_l == "photo" else "photo",
         )
-        dest_dir = _UPLOAD_ROOT / "tutors" / str(tp.id)
-        dest_dir.mkdir(parents=True, exist_ok=True)
-        fname = f"{kind_l}-{uuid.uuid4().hex[:12]}{ext}"
-        (dest_dir / fname).write_bytes(content)
-        url = f"{settings.api_public_url.rstrip('/')}/uploads/tutors/{tp.id}/{fname}"
+        if kind_l == "doc":
+            await db.refresh(tp, attribute_names=["cert_docs_json"], with_for_update=True)
+        path, url = store_tutor_media(tp, kind_l, content, ext)
         if kind_l == "photo":
             tp.photo_url = url
             user.avatar_url = url
@@ -3701,7 +3734,11 @@ def register(router: APIRouter) -> None:
                 }
             )
             tp.cert_docs_json = json.dumps(docs)
-        await db.commit()
+        try:
+            await db.commit()
+        except Exception:
+            account_documents.remove_private(path)
+            raise
         return {"ok": True, "url": url, "photo_url": tp.photo_url if kind_l == "photo" else None}
 
     @router.post("/tutor/payout-request")
@@ -5156,28 +5193,25 @@ def register(router: APIRouter) -> None:
     ) -> dict:
         """Upload profile photo for any role (parent / student / teacher / tutor)."""
         raw_name = file.filename or "avatar.jpg"
-        content = await file.read()
+        content = await file.read(_MAX_INCOMING_IMAGE + 1)
         content, ext = _shrink_upload_image(
             content, filename=raw_name, mime=file.content_type, role="avatar"
         )
         dest_dir = _UPLOAD_ROOT / "avatars" / str(user.id)
         dest_dir.mkdir(parents=True, exist_ok=True)
         fname = f"avatar-{uuid.uuid4().hex[:12]}{ext}"
-        (dest_dir / fname).write_bytes(content)
+        path = dest_dir / fname
         url = f"{settings.api_public_url.rstrip('/')}/uploads/avatars/{user.id}/{fname}"
-        # Persist via UPDATE so avatar_url always lands even if the ORM model drifts.
-        from sqlalchemy import update as sql_update
-
-        await db.execute(sql_update(User).where(User.id == user.id).values(avatar_url=url))
+        # get_current_user eagerly loads tutor_profile; both URLs commit together.
         user.avatar_url = url
-        # Keep public tutor photo in sync when present.
-        tutor = (
-            await db.execute(select(TutorProfile).where(TutorProfile.user_id == user.id))
-        ).scalar_one_or_none()
-        if tutor is not None:
-            tutor.photo_url = url
-        await db.commit()
-        await db.refresh(user)
+        if user.tutor_profile is not None:
+            user.tutor_profile.photo_url = url
+        try:
+            path.write_bytes(content)
+            await db.commit()
+        except Exception:
+            account_documents.remove_private(path)
+            raise
         return {
             "ok": True,
             "avatar_url": user.avatar_url or url,
@@ -5194,11 +5228,16 @@ def register(router: APIRouter) -> None:
             user.full_name = payload.full_name
         if payload.preferred_language is not None:
             user.preferred_language = payload.preferred_language
-        if payload.phone is not None:
-            user.phone = payload.phone.strip() or None
-        if payload.country_code is not None:
-            code = payload.country_code.strip().upper()[:2]
+        if "phone" in payload.model_fields_set:
+            user.phone = (payload.phone or "").strip() or None
+        if "country_code" in payload.model_fields_set:
+            code = (payload.country_code or "").strip().upper()[:2]
             user.country_code = code or None
+            if payload.sync_tutor_country:
+                # The mobile private-tutor form has one country field; a later tutor PATCH retry
+                # must never revert a newer account change after a partial save.
+                tp = await _tutor_profile(db, user)
+                tp.country_code = code or None
         await db.commit()
         return {"ok": True}
 

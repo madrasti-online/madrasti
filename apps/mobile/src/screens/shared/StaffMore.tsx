@@ -3,13 +3,13 @@
  * tutor "More"). Presentational: `onNavigate(page)` receives the zip page key (`documents`, `recordings`, ...).
  */
 import React from "react";
+import { usePreferencesLinkLabels } from "./usePreferencesLinkLabels";
 import { View } from "react-native";
 
 import type { IconName } from "../../components/icons/Icon";
 import { Eyebrow, Title } from "../../components/ui";
 import { Greeting } from "../../components/parts";
 import { CardList, MenuLink, MenuList } from "./menu";
-import { Btn } from "./parts";
 
 export type MoreLink = { icon: IconName; title: string; subtitle: string; page: string };
 
@@ -24,10 +24,6 @@ const defaultLabels = {
   messagesSub: "School and class conversations",
   notifications: "Notifications",
   notificationsSub: "Updates and reminders",
-  preferences: "Preferences",
-  preferencesSub: "Language, notifications and accessibility",
-  language: "Language / اللغة",
-  languageSub: "English · العربية",
   appearance: "Appearance",
   appearanceSub: "Light, Dark or System",
   calendar: "Calendar",
@@ -36,7 +32,6 @@ const defaultLabels = {
   availabilitySub: "Meetings and sessions",
   privacy: "Privacy & security",
   privacySub: "Password, devices and data",
-  deleteAccount: "Delete my account",
 };
 
 /** Zip extras per role (inserted after Calendar). */
@@ -59,10 +54,9 @@ export function StaffMore(p: {
   showAvailability?: boolean;
   onNavigate: (page: string) => void;
   onPrivacy?: () => void;
-  onDeleteAccount: () => void;
-  labels?: Partial<typeof defaultLabels>;
+  labels?: Partial<typeof defaultLabels & ReturnType<typeof usePreferencesLinkLabels>>;
 }) {
-  const L = { ...defaultLabels, ...(p.labels || {}) };
+  const L = { ...defaultLabels, ...usePreferencesLinkLabels(), ...p.labels };
   const go = p.onNavigate;
   return (
     <View>
@@ -81,20 +75,16 @@ export function StaffMore(p: {
         <MenuLink icon="msg" title={L.messages} subtitle={L.messagesSub} onPress={() => go("messages")} />
         <MenuLink icon="bell" title={L.notifications} subtitle={L.notificationsSub} onPress={() => go("notifications")} />
         <MenuLink icon="settings" title={L.preferences} subtitle={L.preferencesSub} onPress={() => go("preferences")} />
-        <MenuLink icon="settings" title={L.language} subtitle={L.languageSub} onPress={() => go("language")} />
         <MenuLink icon="settings" title={L.appearance} subtitle={L.appearanceSub} onPress={() => go("appearance")} />
         <MenuLink icon="cal" title={L.calendar} subtitle={L.calendarSub} onPress={() => go("calendar")} />
         {(p.extra || []).map((x) => (
           <MenuLink key={x.page + x.title} icon={x.icon} title={x.title} subtitle={x.subtitle} onPress={() => go(x.page)} />
         ))}
         {p.showAvailability ? (
-          <MenuLink icon="cal" title={L.availability} subtitle={L.availabilitySub} onPress={() => go("calendar")} />
+          <MenuLink icon="cal" title={L.availability} subtitle={L.availabilitySub} onPress={() => go("availability")} />
         ) : null}
-        <CardList icon="shield" title={L.privacy} sub={L.privacySub} onPress={p.onPrivacy} last />
+        <CardList icon="shield" title={L.privacy} sub={L.privacySub} onPress={p.onPrivacy ?? (() => go("privacy"))} last />
       </MenuList>
-      <View style={{ marginTop: 22 }}>
-        <Btn variant="danger" full label={L.deleteAccount} onPress={p.onDeleteAccount} />
-      </View>
     </View>
   );
 }

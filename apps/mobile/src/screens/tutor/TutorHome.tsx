@@ -40,8 +40,10 @@ export type TutorHomeProps = {
   onCalendar: () => void;
   onClasses: () => void;
   onMarket: () => void;
-  onJoin: (sessionId: string) => void;
-  onCancelSession: (sessionId: string) => void;
+  sessionsContent?: React.ReactNode;
+  classCounts?: {active:number; listed:number};
+  onJoin?: (sessionId: string) => void;
+  onCancelSession?: (sessionId: string) => void;
   /** Real weekly figure from the API. Falls back to the sum of class prices. */
   expectedText?: string;
   /** Real "N classes · N students booked" line. */
@@ -77,21 +79,23 @@ export function TutorHome(p: TutorHomeProps) {
 
       <Section>
         <View style={{ flexDirection: "row", gap: 10 }}>
-          <QuickTile icon="book" title={L.myClasses} subtitle={`${p.classes.length} ${L.active}`} onPress={p.onClasses} />
-          <QuickTile icon="money" title={L.market} subtitle={`${listed} ${L.listed}`} onPress={p.onMarket} />
+          <QuickTile icon="book" title={L.myClasses} subtitle={`${p.classCounts?.active ?? p.classes.length} ${L.active}`} onPress={p.onClasses} />
+          <QuickTile icon="money" title={L.market} subtitle={`${p.classCounts?.listed ?? listed} ${L.listed}`} onPress={p.onMarket} />
         </View>
       </Section>
 
       <Section>
+        {p.sessionsContent ?? <>
         <SectionHeadRow title={L.todayOnline} right={<StatusChip tone="blue">{`${p.todaySessions.length} ${L.sessions}`}</StatusChip>} />
         {p.todaySessions.length ? (
           p.todaySessions.map((c) => (
-            <TutorSessionCard key={c.id} session={c} onJoin={p.onJoin} onCancel={p.onCancelSession} labels={p.sessionLabels} />
+            <TutorSessionCard key={c.id} session={c} onJoin={p.onJoin!} onCancel={p.onCancelSession!} labels={p.sessionLabels} />
           ))
         ) : (
           <Muted>{L.noOnlineToday}</Muted>
         )}
         {p.showDemoNote === false ? null : <Muted>{L.demoNote}</Muted>}
+        </>}
       </Section>
     </View>
   );

@@ -85,7 +85,7 @@ export default function QuranScreen() {
               onPress={() => openHub(`/homework/${a.id}`, "study")}
             >
               <Text style={styles.rowTitle}>{String(a.title)}</Text>
-              <Text style={styles.meta} dir="ltr">
+              <Text style={[styles.meta, { writingDirection: "ltr" }]}>
                 {String(a.chapter_number)}:{String(a.ayah_from)}–{String(a.ayah_to)}
               </Text>
             </Pressable>

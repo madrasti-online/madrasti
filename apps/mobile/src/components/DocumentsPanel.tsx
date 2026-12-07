@@ -1,6 +1,6 @@
 import * as DocumentPicker from "expo-document-picker";
 import { FileText, Upload } from "lucide-react-native";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -9,26 +9,15 @@ import { userMessageFromError } from "../api/client";
 import { opsApi } from "../api/ops";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../i18n";
+import { documentSlots, type DocumentItem } from "../lib/documentSlots";
 import { type AppRole } from "../theme/colors";
 import { useTheme } from "../theme/ThemeContext";
 import { Chip, Eyebrow, Title } from "./ui";
 
-type DocStatus = "approved" | "pending" | "missing" | "expired" | "rejected";
-
-type DocItem = {
-  id: string;
-  name: string;
-  required: boolean;
-  status: DocStatus;
-  file?: string | null;
-  exp?: string | null;
-  kind?: string;
-};
-
-const TEMPLATES: Record<string, Omit<DocItem, "status" | "file" | "exp">[]> = {
+const TEMPLATES: Record<string, Pick<DocumentItem, "id" | "name" | "required">[]> = {
   parent: [{ id: "registration", name: "Registration documents", required: false }],
   student: [
-    { id: "certificate", name: "Quran Level 3 Certificate", required: false },
+    { id: "certificate", name: "Certificate", required: false },
     { id: "course", name: "Course documents", required: false },
   ],
   teacher: [
@@ -46,100 +35,63 @@ const TEMPLATES: Record<string, Omit<DocItem, "status" | "file" | "exp">[]> = {
   ],
 };
 
-function statusLabel(s: DocStatus): { tone: "good" | "amber" | "rose" | "blue"; label: string } {
-  if (s === "approved") return { tone: "good", label: "Approved" };
-  if (s === "pending") return { tone: "blue", label: "Under review" };
-  if (s === "expired") return { tone: "amber", label: "Expired" };
-  if (s === "rejected") return { tone: "rose", label: "Rejected" };
-  return { tone: "rose", label: "Missing" };
-}
-
 function storageKey(userId: number, role: string) {
   return `madrasti_docs_${userId}_${role}`;
 }
 
-export function DocumentsPanel({
-  role,
-  teacherKind,
-}: {
+type Props = {
   role: AppRole;
   teacherKind?: TeacherKind | null;
-}) {
-  const { t } = useI18n();
+};
+
+export function DocumentsPanel(props: Props) {
   const { user } = useAuth();
+  if (!user) return null;
+  return <DocumentArea key={`${user.id}-${props.role}-${props.teacherKind}`} {...props} userId={user.id} />;
+}
+
+function DocumentArea({ role, teacherKind, userId }: Props & { userId: number }) {
+  const { t } = useI18n();
   const { colors } = useTheme();
   const styles = makeStyles(colors);
   const isPrivate = role === "teacher" && teacherKind === "private";
   const templateKey = isPrivate ? "tutor" : role;
-  const [rows, setRows] = useState<DocItem[]>([]);
+  const [rows, setRows] = useState<DocumentItem[] | null>(null);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const base = useMemo(
-    () =>
-      (TEMPLATES[templateKey] || TEMPLATES.parent).map((d) => ({
-        ...d,
-        status: "missing" as DocStatus,
-        file: null,
-        exp: null,
-      })),
-    [templateKey],
-  );
+  const alive = useRef(false);
+  const picking = useRef(false);
+  const version = useRef(0);
 
   const load = useCallback(async () => {
+    const request = ++version.current;
     setError("");
-    if (!user?.id) {
-      setRows(base);
-      return;
-    }
     try {
-      if (isPrivate) {
-        const profile = await opsApi.tutorProfile();
-        const uploaded = profile.cert_docs || [];
-        setRows(
-          base.map((slot) => {
-            const hit =
-              uploaded.find((d) => (d.kind || "").toLowerCase() === slot.id) ||
-              uploaded.find((d) => (d.name || "").toLowerCase().includes(slot.id));
-            if (!hit) return slot;
-            const status = ((hit as { status?: string }).status as DocStatus) || "pending";
-            return {
-              ...slot,
-              status: status === "approved" || status === "rejected" || status === "expired" ? status : "pending",
-              file: hit.name || hit.url?.split("/").pop() || "Uploaded",
-            };
-          }),
-        );
-        return;
+      const uploaded = isPrivate ? (await opsApi.tutorProfile()).cert_docs || [] : await opsApi.accountDocuments(role);
+      let legacy: unknown = [];
+      if (!isPrivate) {
+        try {
+          const parsed = JSON.parse((await AsyncStorage.getItem(storageKey(userId, templateKey))) || "[]");
+          if (Array.isArray(parsed)) legacy = parsed;
+        } catch { /* local labels are optional and cannot establish an upload */ }
       }
-      const raw = await AsyncStorage.getItem(storageKey(user.id, templateKey));
-      if (!raw) {
-        setRows(base);
-        return;
-      }
-      const saved = JSON.parse(raw) as DocItem[];
-      setRows(
-        base.map((slot) => {
-          const hit = saved.find((d) => d.id === slot.id);
-          return hit ? { ...slot, ...hit } : slot;
-        }),
-      );
+      if (!alive.current || version.current !== request) return;
+      setRows(documentSlots(TEMPLATES[templateKey], uploaded, legacy));
     } catch (e) {
-      setError(userMessageFromError(e, t("common.error")));
-      setRows(base);
+      if (alive.current && version.current === request) setError(userMessageFromError(e, t("common.error")) || t("common.error"));
     }
-  }, [base, isPrivate, t, templateKey, user?.id]);
+  }, [isPrivate, role, t, templateKey, userId]);
 
   useEffect(() => {
+    alive.current = true;
     void load();
+    return () => { alive.current = false; version.current++; };
   }, [load]);
 
-  const persistLocal = async (next: DocItem[]) => {
-    if (!user?.id || isPrivate) return;
-    await AsyncStorage.setItem(storageKey(user.id, templateKey), JSON.stringify(next));
-  };
-
-  const upload = async (doc: DocItem) => {
+  const upload = async (doc: DocumentItem) => {
+    if (picking.current) return;
+    picking.current = true;
     setBusyId(doc.id);
     setError("");
     try {
@@ -148,75 +100,68 @@ export function DocumentsPanel({
         multiple: false,
         type: ["application/pdf", "image/*"],
       });
-      if (picked.canceled || !picked.assets?.[0]) return;
+      if (!alive.current || picked.canceled || !picked.assets?.[0]) return;
       const asset = picked.assets[0];
       const fileName = asset.name || `${doc.id}.pdf`;
+      let savedName = fileName;
+      let savedStatus: DocumentItem["status"] = "uploaded";
       if (isPrivate) {
         await opsApi.tutorUploadDoc(asset.uri, fileName, asset.mimeType || undefined, doc.id);
-        await load();
       } else {
-        const next = rows.map((r) =>
-          r.id === doc.id
-            ? { ...r, file: fileName, status: "pending" as DocStatus, exp: null }
-            : r,
-        );
-        setRows(next);
-        await persistLocal(next);
+        const row = await opsApi.accountUploadDocument(role, doc.id, asset.uri, fileName, asset.mimeType || undefined);
+        savedName = row.name;
+        savedStatus = row.status;
+      }
+      if (alive.current) {
+        version.current++;
+        setRows((prev) => prev?.map(row => row.id === doc.id ?
+          { ...row, file: savedName, legacyName: null, status: savedStatus } : row) || null);
       }
     } catch (e) {
-      setError(userMessageFromError(e, t("common.error")));
+      setError(userMessageFromError(e, t("common.error")) || t("common.error"));
     } finally {
+      picking.current = false;
       setBusyId(null);
     }
   };
-
-  const approved = rows.filter((r) => r.status === "approved").length;
 
   return (
     <View>
       <Eyebrow>{t("nav.more")}</Eyebrow>
       <Title>{t("more.documents")}</Title>
-      <Text style={styles.sub}>
-        {approved} of {rows.length} approved · new uploads go to review
-      </Text>
+      {rows ? <Text style={styles.sub}>{rows.filter(r => r.status === "uploaded").length} of {rows.length} uploaded</Text> :
+        !error && <Text style={styles.sub}>{t("common.loading")}</Text>}
       {error ? <Text style={styles.err}>{error}</Text> : null}
+      {error ? <Pressable onPress={() => void load()}><Text style={styles.uploadText}>Retry list</Text></Pressable> : null}
       <View style={{ marginTop: 10 }}>
-        {rows.map((doc) => {
-          const st = statusLabel(doc.status);
-          const iconFg =
-            doc.status === "missing" || doc.status === "rejected"
-              ? colors.rose
-              : doc.status === "pending"
-                ? colors.sky
-                : colors.brand;
+        {rows?.map((doc) => {
+          const missing = doc.status !== "uploaded";
           return (
             <View key={doc.id} style={styles.docRow}>
               <View
                 style={[
                   styles.icon,
                   doc.status === "missing" && { backgroundColor: colors.roseSoft },
-                  doc.status === "pending" && { backgroundColor: colors.skySoft },
                 ]}
               >
-                <FileText size={16} color={iconFg} strokeWidth={1.9} />
+                <FileText size={16} color={missing ? colors.rose : colors.brand} strokeWidth={1.9} />
               </View>
               <View style={styles.body}>
                 <Text style={styles.name}>{doc.name}</Text>
                 <Text style={styles.meta}>
                   {doc.required ? "Required · " : ""}
-                  {doc.file || "Not uploaded"}
-                  {doc.exp ? ` · ${doc.exp}` : ""}
+                  {doc.file || (doc.legacyName ? `${doc.legacyName} · name only; select the file to upload` : missing ? "Not uploaded" : "Uploaded")}
                 </Text>
-                <Chip tone={st.tone}>{st.label}</Chip>
+                <Chip tone={missing ? "rose" : "blue"}>{doc.status === "unavailable" ? "File unavailable" : missing ? "Missing" : "Uploaded"}</Chip>
               </View>
               <Pressable
                 onPress={() => void upload(doc)}
                 style={styles.uploadBtn}
-                disabled={busyId === doc.id}
+                disabled={busyId !== null}
                 accessibilityRole="button"
               >
                 <Upload size={14} color={colors.ink} strokeWidth={2} />
-                <Text style={styles.uploadText}>{doc.file ? "Update" : "Upload"}</Text>
+                <Text style={styles.uploadText}>{busyId === doc.id ? t("common.loading") : doc.status === "uploaded" ? "Update" : "Upload"}</Text>
               </Pressable>
             </View>
           );

@@ -12,7 +12,7 @@ import { Button, Card, Chip, Empty, Eyebrow, Field, Hero, ListItem, Title } from
 
 type Mode = "classes" | "profit" | "cashout" | "bank";
 
-export function FreelancerClassesPanel({ mode }: { mode: Mode }) {
+export function FreelancerClassesPanel({ mode, onNavigate, onChanged }: { mode: Mode; onNavigate?: (mode:"bank"|"cashout")=>void; onChanged?: () => Promise<void> }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const { isTablet, gap } = useTabletLayout();
@@ -27,6 +27,7 @@ export function FreelancerClassesPanel({ mode }: { mode: Mode }) {
   const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [bankLoaded,setBankLoaded] = useState(false);
   const [editing, setEditing] = useState<TutorOffering | null>(null);
   const [bankForm, setBankForm] = useState({
     account_name: "",
@@ -54,13 +55,12 @@ export function FreelancerClassesPanel({ mode }: { mode: Mode }) {
         account_number: profile.bank_details?.account_number || "",
         iban: profile.bank_details?.iban || "",
       });
-      if ((mode === "profit" || mode === "cashout") && !payoutAmount && p.estimated_total > 0) {
-        setPayoutAmount(String(p.estimated_total.toFixed(2)));
-      }
+      setBankLoaded(true);
+      if (mode === "cashout") setPayoutAmount(p.available_balance > 0 ? p.available_balance.toFixed(2) : "");
     } catch (e) {
       setError(userMessageFromError(e, t("common.error")));
     }
-  }, [mode, payoutAmount, t]);
+  }, [mode, t]);
 
   useEffect(() => {
     void load();
@@ -68,7 +68,7 @@ export function FreelancerClassesPanel({ mode }: { mode: Mode }) {
 
   const requestPayout = async () => {
     const amount = Number(payoutAmount);
-    if (!amount || amount <= 0) {
+    if (!Number.isFinite(amount) || amount <= 0) {
       setError(t("payout.need_amount"));
       return;
     }
@@ -80,6 +80,7 @@ export function FreelancerClassesPanel({ mode }: { mode: Mode }) {
       setOk(t("payout.sent"));
       setPayoutNote("");
       await load();
+      await onChanged?.();
     } catch (e) {
       setError(userMessageFromError(e, t("common.error")));
     } finally {
@@ -87,6 +88,7 @@ export function FreelancerClassesPanel({ mode }: { mode: Mode }) {
     }
   };
 
+  const balance = profit ? `${profit.currency.toUpperCase()} ${profit.available_balance.toFixed(2)}` : "—";
   const saveBank = async () => {
     setBusy(true);
     setError("");
@@ -123,7 +125,7 @@ export function FreelancerClassesPanel({ mode }: { mode: Mode }) {
           <Field label={t("profile.sort_code")} value={bankForm.sort_code} onChangeText={(v) => setBankForm((b) => ({ ...b, sort_code: v }))} />
           <Field label={t("profile.account_number")} value={bankForm.account_number} onChangeText={(v) => setBankForm((b) => ({ ...b, account_number: v }))} />
           <Field label={t("profile.iban")} value={bankForm.iban} onChangeText={(v) => setBankForm((b) => ({ ...b, iban: v }))} />
-          <Button label={busy ? t("common.loading") : t("profile.save")} loading={busy} onPress={() => void saveBank()} />
+          <Button label={busy ? t("common.loading") : t("profile.save")} disabled={!bankLoaded || busy} loading={busy} onPress={() => void saveBank()} />
         </Card>
       </View>
     );
@@ -141,17 +143,20 @@ export function FreelancerClassesPanel({ mode }: { mode: Mode }) {
             role="teacher"
             privateTutor
             eyebrow="Available balance"
-            title={`${profit?.currency || "GBP"} ${Number(profit?.estimated_total ?? 0).toFixed(2)}`}
+            title={balance}
           />
         </View>
         <Card style={{ marginTop: 14, gap: 8, padding: 12 }}>
           <ListItem
             title={t("more.bank")}
             subtitle={bank.account_name || bank.bank_name || "Add a payout account"}
+            onPress={onNavigate ? () => onNavigate("bank") : undefined}
           />
           <Field label={t("payout.amount")} value={payoutAmount} onChangeText={setPayoutAmount} keyboardType="decimal-pad" />
           <Field label={t("payout.note")} value={payoutNote} onChangeText={setPayoutNote} multiline />
-          <Button label={busy ? t("common.loading") : t("more.request_payout")} loading={busy} onPress={() => void requestPayout()} />
+          <Button label={busy ? t("common.loading") : t("more.request_payout")} loading={busy}
+            disabled={busy || !profit || !(Number(payoutAmount)>0 && Number(payoutAmount)<=profit.available_balance) || payouts.some(r => r.status === "Pending")}
+            onPress={() => void requestPayout()} />
         </Card>
         <View style={{ marginTop: 18 }}>
           <Text style={styles.section}>{t("payout.history")}</Text>
@@ -183,9 +188,10 @@ export function FreelancerClassesPanel({ mode }: { mode: Mode }) {
           <View style={{ flex: 1 }}>
             <Text style={styles.muted}>Available to cash out</Text>
             <Text style={styles.cashAmt}>
-              {profit?.currency || "GBP"} {Number(profit?.estimated_total ?? 0).toFixed(2)}
+              {balance}
             </Text>
           </View>
+          {onNavigate ? <Button label={t("more.cashout")} onPress={() => onNavigate("cashout")}/> : null}
         </Card>
 
         <View style={{ marginTop: 14 }}>
@@ -193,7 +199,7 @@ export function FreelancerClassesPanel({ mode }: { mode: Mode }) {
             role="teacher"
             privateTutor
             eyebrow="Net earnings"
-            title={`${profit?.currency || "GBP"} ${Number(profit?.estimated_total ?? 0).toFixed(2)}`}
+            title={profit ? `${profit.currency.toUpperCase()} ${profit.net_total.toFixed(2)}` : "—"}
             subtitle={`${profit?.confirmed_bookings ?? 0} confirmed · ${profit?.pending_bookings ?? 0} pending`}
           />
         </View>
@@ -238,7 +244,7 @@ export function FreelancerClassesPanel({ mode }: { mode: Mode }) {
 
       <TabletGrid style={isTablet ? { marginTop: 8, gap } : undefined} minChildWidth={300}>
         {listed.map((o) => (
-          <Card key={o.id} style={[styles.listingCard, isTablet && styles.listingCardTablet]}>
+          <Card key={o.id} style={isTablet ? {...styles.listingCard,...styles.listingCardTablet} : styles.listingCard}>
             <View style={styles.listingRow}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.listingTitle}>{o.title}</Text>

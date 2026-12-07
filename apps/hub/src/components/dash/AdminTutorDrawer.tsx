@@ -178,6 +178,24 @@ export function AdminTutorDrawer({
     );
   };
 
+  // Mobile/private uploads require a bearer even for the reviewing administrator.
+  // Never send that token to a legacy/external document URL.
+  const downloadPrivate = async (doc: CertDoc) => {
+    if (!/^\/api\/v1\/modules\/ops\/tutor\/documents\/\d+\/[a-f0-9]{32}$/.test(doc.url)) return;
+    try {
+      const res = await fetch(`${API_BASE}${doc.url.slice("/api/v1".length)}`, { headers: headers(false) });
+      if (!res.ok) throw new Error(`Download failed (${res.status})`);
+      const url = URL.createObjectURL(await res.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = doc.name || "Document";
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Download failed");
+    }
+  };
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-xl">
@@ -330,11 +348,15 @@ export function AdminTutorDrawer({
                               {d.description || "No description provided."}
                             </p>
                             <div className="mt-2 flex flex-wrap gap-2">
-                              <Button size="sm" variant="outline" asChild>
+                              {d.url.startsWith("/api/v1/modules/ops/tutor/documents/") ? (
+                                <Button size="sm" variant="outline" onClick={() => void downloadPrivate(d)}>
+                                  <ExternalLink className="h-3.5 w-3.5" /> Download
+                                </Button>
+                              ) : <Button size="sm" variant="outline" asChild>
                                 <a href={d.url} target="_blank" rel="noreferrer">
                                   <ExternalLink className="h-3.5 w-3.5" /> Open / show
                                 </a>
-                              </Button>
+                              </Button>}
                               <Button size="sm" variant="ghost" disabled={busy} onClick={() => void removeCert(d.url)}>
                                 Remove
                               </Button>

@@ -7,6 +7,7 @@ import React from "react";
 import { Text, View } from "react-native";
 
 import type { IconName } from "../../components/icons/Icon";
+import { useI18n } from "../../i18n";
 import { LiveTiming, canJoinSession, nextSession, type LiveSession } from "./live";
 import {
   Btn,
@@ -55,7 +56,7 @@ export type StudentHomeProps = {
   onProgress: () => void;
   onRecordings: () => void;
   onMessage: () => void;
-  labels?: Partial<typeof defaultLabels>;
+  labels?: Partial<typeof defaultLabels> & { homeworkTile?: string };
 };
 
 const defaultLabels = {
@@ -70,7 +71,6 @@ const defaultLabels = {
   homework: "Homework",
   quranGoal: "Quran goal",
   whatNext: "What to do next",
-  homeworkTile: "Homework",
   homeworkSub: "Download and submit",
   progress: "Progress",
   progressSub: "Reports and certificates",
@@ -81,7 +81,8 @@ const defaultLabels = {
 };
 
 export function StudentHome(p: StudentHomeProps) {
-  const L = { ...defaultLabels, ...(p.labels || {}) };
+  const { t } = useI18n();
+  const L = { ...defaultLabels, homeworkTile: t("nav.tasks"), ...p.labels };
   const c = useStudentColors();
   const s = nextSession(p.sessions);
   const live = s?.status === "live";
@@ -95,7 +96,7 @@ export function StudentHome(p: StudentHomeProps) {
           <Text style={{ fontFamily: "BricolageGrotesque_700Bold", fontSize: 19, marginTop: 3, color: c.onBrand, letterSpacing: 0 }}>
             {s.name}
           </Text>
-          <HeroMuted>{`${s.time} · ${s.teacher} · ${live ? L.liveNow : L.scheduled}`}</HeroMuted>
+          <HeroMuted>{[s.time,s.teacher,live ? L.liveNow : L.scheduled].filter(Boolean).join(" · ")}</HeroMuted>
           {live ? <LiveTiming session={s} color={c.onBrand} labels={{ elapsed: L.elapsed, remaining: L.remaining }} /> : null}
           {canJoinSession(s) ? (
             <Btn variant="onHero" icon="camera" label={L.join} onPress={() => p.onJoin(s.id)} style={{ marginTop: 12 }} />
@@ -103,7 +104,7 @@ export function StudentHome(p: StudentHomeProps) {
             <Btn variant="onHero" label={L.calendar} onPress={p.onCalendar} style={{ marginTop: 12 }} />
           )}
         </Hero>
-      ) : null}
+      ) : <Btn label={L.calendar} onPress={p.onCalendar}/>}
 
       <Section>
         <Kpis>

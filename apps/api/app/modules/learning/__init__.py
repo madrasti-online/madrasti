@@ -218,6 +218,9 @@ async def _notify(db: AsyncSession, user_id: int, title: str, body: str | None =
 
 
 def register(router: APIRouter) -> None:
+    from .mobile_dashboards import router as mobile_dashboard_router
+
+    router.include_router(mobile_dashboard_router)
     # ---------- Homework (staff) ----------
     @router.get("/homework")
     async def list_homework_staff(

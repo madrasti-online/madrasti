@@ -271,7 +271,7 @@ export const pages: Record<string, PreviewPage> = {
       onDownload={noop}
     />
   )),
-  more: styled("more", () => <StudentMore name="Yousef Saleh" documentsTodo={1} onNavigate={noop} onDeleteAccount={noop} />),
+  more: styled("more", () => <StudentMore name="Yousef Saleh" documentsTodo={1} onNavigate={noop} />),
   "context-switcher": styled("more", () => <ContextPage />),
   "style-control": { tab: "more", render: () => <StylePage /> },
   "drawer-upload": styled("home", () => <UploadPage />),

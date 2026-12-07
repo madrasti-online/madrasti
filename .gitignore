@@ -62,3 +62,6 @@ scripts/.local-logs/
 
 # GeoIP country database (downloaded, not committed)
 apps/api/data/geoip/
+
+# Account identity documents are private runtime data, not source.
+apps/api/var/account_documents/

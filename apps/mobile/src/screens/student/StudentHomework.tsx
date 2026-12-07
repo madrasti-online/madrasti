@@ -6,6 +6,7 @@ import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Icon, type IconName } from "../../components/icons/Icon";
+import { useI18n } from "../../i18n";
 import {
   Card,
   Chip,
@@ -39,12 +40,11 @@ export type StudentHomeworkProps = {
   onFilter?: (f: HwFilter) => void;
   onOpenBundle: (id: string) => void;
   onOpenQuran: (id: string) => void;
-  labels?: Partial<typeof defaultLabels>;
+  labels?: Partial<typeof defaultLabels> & { eyebrow?: string; title?: string };
 };
 
 const defaultLabels = {
-  eyebrow: "Homework",
-  title: "My homework",
+  eyebrow: "Assignments",
   toDo: "To do",
   submitted: "Submitted",
   thisWeek: "This week",
@@ -114,7 +114,8 @@ export function HwItem({
 }
 
 export function StudentHomework(p: StudentHomeworkProps) {
-  const L = { ...defaultLabels, ...(p.labels || {}) };
+  const { t } = useI18n();
+  const L = { ...defaultLabels, title: t("nav.tasks"), ...p.labels };
   const [own, setOwn] = useState<HwFilter>("all");
   const f = p.filter ?? own;
   const setFilter = (v: HwFilter) => {

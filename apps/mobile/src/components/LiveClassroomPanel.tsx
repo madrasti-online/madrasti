@@ -1,8 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   AppState,
-  Linking,
-  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -11,70 +15,24 @@ import {
   View,
 } from "react-native";
 
-import { opsApi } from "../api/ops";
-import { userMessageFromError } from "../api/client";
+import {
+  classroomApi,
+  type HostClasses,
+  type ClassroomMode,
+  type ClassroomSession as Session,
+  type RoomCredentials,
+} from "../api/classroom";
+import { ApiError, userMessageFromError } from "../api/client";
+import { LiveClassRoomNative } from "./LiveClassRoomNative";
+import {
+  classTarget,
+  isVisible,
+  canJoin,
+  parseWhen,
+} from "./live/sessionTiming";
+import { schoolAudience } from "./live/schoolAudience";
 import { Button, Card, Chip, Field, Title } from "./ui";
 import { useTheme } from "../theme/ThemeContext";
-
-type LiveSessionCreds = {
-  token: string;
-  url: string;
-  title?: string;
-  classroom_url?: string | null;
-};
-
-type Session = {
-  id: number;
-  title: string;
-  status: string;
-  room_name: string;
-  host_name?: string | null;
-  classroom_url?: string | null;
-  scheduled_start?: string | null;
-  started_at?: string | null;
-};
-
-const SHOW_BEFORE_MS = 10 * 60 * 1000;
-const JOIN_BEFORE_MS = 1 * 60 * 1000;
-
-/** Do not require('@livekit/react-native') here — that loads WebRTC at panel mount and can crash boot. */
-function nativeLiveKitAvailable() {
-  return Platform.OS !== "web";
-}
-
-function loadNativeRoom(): React.ComponentType<{
-  open: boolean;
-  session: LiveSessionCreds | null;
-  onClose: () => void;
-}> | null {
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return require("./LiveClassRoomNative").LiveClassRoomNative;
-  } catch {
-    return null;
-  }
-}
-
-function parseWhen(iso?: string | null) {
-  if (!iso) return null;
-  const t = Date.parse(iso);
-  return Number.isFinite(t) ? t : null;
-}
-
-function isVisible(s: Session, now: number) {
-  if (s.status === "live") return true;
-  if (s.status !== "scheduled") return false;
-  const start = parseWhen(s.scheduled_start);
-  if (start == null) return false;
-  return start - now <= SHOW_BEFORE_MS && start >= now - 2 * 60 * 60 * 1000;
-}
-
-function canJoin(s: Session, now: number) {
-  if (s.status === "live") return true;
-  const start = parseWhen(s.scheduled_start);
-  if (start == null) return false;
-  return now >= start - JOIN_BEFORE_MS;
-}
 
 function formatCountdown(ms: number) {
   if (ms <= 0) return "Starting…";
@@ -97,8 +55,17 @@ export function LiveClassroomPanel({
   mode,
   refreshKey = 0,
   embedded = false,
+  initialSessionId,
+  initialClassId,
+  organisationId,
+  onInitialOpenHandled,
 }: {
-  mode: "tutor" | "student";
+  mode: ClassroomMode;
+  initialSessionId?: number | null;
+  initialClassId?: number | null;
+  organisationId?: number;
+  /** Clear a navigation intent after dispatch so revisiting the tab won't rejoin. */
+  onInitialOpenHandled?: () => void;
   /** Bump from parent pull-to-refresh */
   refreshKey?: number;
   /** When true, skip inner ScrollView (parent already scrolls) */
@@ -106,24 +73,94 @@ export function LiveClassroomPanel({
 }) {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
-  const [rows, setRows] = useState<Session[]>([]);
+  const [list, setList] = useState<{ key: string; rows: Session[] } | null>(
+    null,
+  );
   const [title, setTitle] = useState("Live class");
+  const [audience, setAudience] = useState<number | "school" | null>(null);
+  const [audienceRetry, setAudienceRetry] = useState(0);
+  const audienceRequest = useMemo(
+    () => ({ mode, organisationId, audienceRetry, refreshKey }),
+    [mode, organisationId, audienceRetry, refreshKey],
+  );
+  const [options, setOptions] = useState<{
+    request: typeof audienceRequest;
+    school: HostClasses | null;
+    error: string;
+  } | null>(null);
+  const currentOptions = options?.request === audienceRequest ? options : null;
+  const school = currentOptions?.school;
+  const audienceError = currentOptions?.error;
+  const selectedAudience =
+    school && schoolAudience(school.classes, audience, initialClassId);
+  useEffect(() => {
+    let active = true;
+    if (audienceRequest.mode === "teacher") {
+      void classroomApi
+        .hostClasses(audienceRequest.organisationId)
+        .then((result) => {
+          if (!active) return;
+          setAudience(null);
+          setOptions({ request: audienceRequest, school: result, error: "" });
+        })
+        .catch((e) => {
+          if (active)
+            setOptions({
+              request: audienceRequest,
+              school: null,
+              error: userMessageFromError(e, "Could not load classes") ||
+                "Could not load classes",
+            });
+        });
+    }
+    return () => {
+      active = false;
+    };
+  }, [audienceRequest]);
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [room, setRoom] = useState<LiveSessionCreds | null>(null);
+  const [room, setRoom] = useState<RoomCredentials | null>(null);
   const [now, setNow] = useState(() => Date.now());
-  const canNative = useMemo(() => nativeLiveKitAvailable(), []);
-
-  const load = useCallback(async () => {
-    try {
-      setErr(null);
-      const list = await opsApi.liveSessions();
-      setRows(list as Session[]);
-    } catch (e) {
-      setErr(userMessageFromError(e, "Could not load live classes"));
-    }
-  }, []);
+  const [loadError, setLoadError] = useState("");
+  const [demo, setDemo] = useState<{
+    id: number;
+    title: string;
+    remaining: number;
+  } | null>(null);
+  const [retry, setRetry] = useState<{ id: number; title: string } | null>(
+    null,
+  );
+  const intent = useRef("");
+  const inFlight = useRef(false);
+  const listKey = `${mode}:${organisationId ?? ""}:${initialClassId ?? ""}`;
+  const pending = useRef<{ key: string; task: Promise<void> } | null>(null);
+  const rows = useMemo(
+    () => (list?.key === listKey ? list.rows : []),
+    [list, listKey],
+  );
+  const load = useCallback(() => {
+    if (pending.current?.key === listKey) return pending.current.task;
+    const task: Promise<void> = classroomApi
+      .list(mode, organisationId, initialClassId)
+      .then((rows) => {
+        if (pending.current?.task !== task) return;
+        setLoadError("");
+        setList({ key: listKey, rows });
+      })
+      .catch((e) => {
+        if (pending.current?.task === task)
+          setLoadError(
+            userMessageFromError(e, "Could not load live classes") ||
+              "Could not load live classes",
+          );
+      })
+      .finally(() => {
+        if (pending.current?.task === task) pending.current = null;
+      });
+    pending.current = { key: listKey, task };
+    return task;
+  }, [mode, organisationId, initialClassId, listKey]);
 
   useEffect(() => {
     void load();
@@ -151,8 +188,10 @@ export function LiveClassroomPanel({
     return () => sub.remove();
   }, [load, room]);
 
-  const closeRoom = useCallback(() => setRoom(null), []);
-  const NativeRoom = useMemo(() => (canNative ? loadNativeRoom() : null), [canNative]);
+  const closeRoom = useCallback(() => {
+    setRoom(null);
+    void load();
+  }, [load]);
 
   const onPull = async () => {
     setRefreshing(true);
@@ -160,116 +199,254 @@ export function LiveClassroomPanel({
     setRefreshing(false);
   };
 
-  const visible = useMemo(() => rows.filter((s) => isVisible(s, now)), [rows, now]);
+  const visible = useMemo(
+    () => rows.filter((s) => isVisible(s, now)),
+    [rows, now],
+  );
 
-  const openBrowser = async (url: string) => {
-    const ok = await Linking.canOpenURL(url);
-    if (!ok) throw new Error("Cannot open classroom URL");
-    await Linking.openURL(url);
-  };
-
-  const enter = async (data: {
-    token?: string;
-    url?: string;
-    classroom_url?: string;
-    title?: string;
-  }) => {
-    if (canNative && data.token && data.url) {
-      const NativeRoom = loadNativeRoom();
-      if (NativeRoom) {
-        setRoom({
-          token: data.token,
-          url: data.url,
-          classroom_url: data.classroom_url,
-          title: data.title || title,
+  const join = useCallback(
+    async (sessionId: number, sessionTitle = "Live class", useDemo = false) => {
+      if (inFlight.current) return;
+      inFlight.current = true;
+      setBusy(true);
+      setErr(null);
+      setDemo(null);
+      setRetry(null);
+      try {
+        const data = await classroomApi.join(sessionId, {
+          role: mode === "student" ? "student" : "teacher",
+          use_free_demo: useDemo,
         });
-        return;
+        setRoom({ ...data, title: sessionTitle });
+      } catch (e: unknown) {
+        if (e instanceof ApiError && e.status === 402 && mode === "student") {
+          setErr(
+            "Book this class before joining, or use a free demo if available.",
+          );
+          try {
+            const access = await classroomApi.access(sessionId);
+            if (access.demos_remaining > 0)
+              setDemo({
+                id: sessionId,
+                title: sessionTitle,
+                remaining: access.demos_remaining,
+              });
+            else
+              setErr("No free demos remain. Book this class before joining.");
+          } catch {
+            /* No status available: never redeem on the student's behalf. */
+          }
+        } else {
+          setErr(
+            userMessageFromError(e, "Could not join live class") ||
+              "Could not join live class",
+          );
+        }
+        setRetry({ id: sessionId, title: sessionTitle });
+      } finally {
+        inFlight.current = false;
+        setBusy(false);
       }
+    },
+    [mode],
+  );
+
+  const deepSession = classTarget(visible, initialClassId, mode, now);
+  useEffect(() => {
+    const id = initialSessionId ?? deepSession?.id;
+    const key = `${mode}:${initialSessionId || ""}:${initialClassId || ""}`;
+    if (!id) {
+      if (!initialClassId && !initialSessionId) intent.current = "";
+      return;
     }
-    if (!data.classroom_url) throw new Error("No classroom URL");
-    await openBrowser(data.classroom_url);
-  };
+    if (room || busy || intent.current === key) return;
+    intent.current = key;
+    void join(id, rows.find((s) => s.id === id)?.title);
+    onInitialOpenHandled?.();
+  }, [
+    initialSessionId,
+    initialClassId,
+    deepSession?.id,
+    mode,
+    join,
+    rows,
+    busy,
+    room,
+    onInitialOpenHandled,
+  ]);
 
   const start = async () => {
+    if (inFlight.current) return;
+    if (mode === "teacher" && (!school || selectedAudience == null)) return;
+    inFlight.current = true;
     setBusy(true);
     setErr(null);
+    setDemo(null);
+    setRetry(null);
+    const name = title.trim() || "Live class";
     try {
-      const data = await opsApi.tutorLiveStart(title.trim() || "Live class");
-      await enter({ ...data, title: title.trim() || "Live class" });
-      await load();
-    } catch (e) {
-      setErr(userMessageFromError(e, "Could not start live class"));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const join = async (sessionId: number, sessionTitle?: string, useDemo = false) => {
-    setBusy(true);
-    setErr(null);
-    try {
-      const data = await opsApi.liveJoin(sessionId, {
-        role: mode === "tutor" ? "teacher" : "student",
-        use_free_demo: useDemo,
-      });
-      await enter({ ...data, title: sessionTitle || "Live class" });
-    } catch (e: unknown) {
-      const msg = userMessageFromError(e, "Could not join live class");
-      if (!useDemo && mode === "student" && /pay|demo|402|payment/i.test(msg)) {
-        try {
-          const data = await opsApi.liveJoin(sessionId, { role: "student", use_free_demo: true });
-          await enter({ ...data, title: sessionTitle || "Live class" });
-          return;
-        } catch (e2) {
-          setErr(userMessageFromError(e2, "Could not join with free demo"));
-          return;
-        }
+      if (mode === "teacher") {
+        if (!school || selectedAudience == null) return;
+        const row = await classroomApi.createSchoolSession(
+          name,
+          school.organisation_id,
+          selectedAudience,
+        );
+        setRetry({ id: row.id, title: row.title });
+        const data = await classroomApi.join(row.id, { role: "teacher" });
+        setRoom({ ...data, title: row.title });
+      } else {
+        const data = await classroomApi.startTutor(
+          name,
+          initialClassId ?? undefined,
+        );
+        setRoom({ ...data, title: data.title || name });
       }
-      setErr(msg);
+      setRetry(null);
+    } catch (e) {
+      setErr(
+        userMessageFromError(e, "Could not start live class") ||
+          "Could not start live class",
+      );
     } finally {
+      inFlight.current = false;
       setBusy(false);
+      void load();
     }
   };
 
-  const roomModal =
-    room && NativeRoom ? <NativeRoom open session={room} onClose={closeRoom} /> : null;
-
-  // Students: hide the whole block when nothing is live / starting soon.
-  if (mode === "student" && visible.length === 0 && !err) {
-    return roomModal;
-  }
+  const roomModal = room ? (
+    <LiveClassRoomNative open session={room} onClose={closeRoom} />
+  ) : null;
 
   const body = (
     <View style={styles.wrap}>
       <Title>Live class</Title>
-      {mode === "tutor" ? (
+      {mode !== "student" ? (
         <Card>
           <View style={styles.cardInner}>
-            <Field label="Title" value={title} onChangeText={setTitle} placeholder="Live class" />
+            {mode === "teacher" && (
+              <>
+                <Text style={styles.meta}>Audience</Text>
+                {audienceError ? (
+                  <Button
+                    size="md"
+                    variant="secondary"
+                    label={`${audienceError} · Retry`}
+                    onPress={() => setAudienceRetry((n) => n + 1)}
+                  />
+                ) : !school ? (
+                  <Text style={styles.meta}>Loading classes…</Text>
+                ) : (
+                  <>
+                    {school.classes
+                      .filter(
+                        (c) =>
+                          initialClassId == null || initialClassId === c.id,
+                      )
+                      .map((c) => (
+                        <Button
+                          key={c.id}
+                          size="md"
+                          variant={
+                            selectedAudience === c.id ? "soft" : "secondary"
+                          }
+                          label={`${selectedAudience === c.id ? "✓ " : ""}${c.name}`}
+                          onPress={() => setAudience(c.id)}
+                        />
+                      ))}
+                    {initialClassId == null && (
+                      <Button
+                        size="md"
+                        variant={
+                          selectedAudience === "school" ? "soft" : "secondary"
+                        }
+                        label={`${selectedAudience === "school" ? "✓ " : ""}Whole school`}
+                        onPress={() => setAudience("school")}
+                      />
+                    )}
+                    {initialClassId != null && selectedAudience == null && (
+                      <Text style={styles.err}>Class unavailable.</Text>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+            <Field
+              label="Title"
+              value={title}
+              onChangeText={setTitle}
+              placeholder="Live class"
+            />
             <Button
-              label={busy ? "Starting…" : "Start live class"}
+              label={
+                busy
+                  ? "Starting…"
+                  : mode === "teacher" && selectedAudience === "school"
+                    ? "Start school-wide room"
+                    : "Start live class"
+              }
               onPress={() => void start()}
-              disabled={busy}
+              disabled={
+                busy || (mode === "teacher" && selectedAudience == null)
+              }
             />
           </View>
         </Card>
       ) : null}
       {err ? <Text style={styles.err}>{err}</Text> : null}
+      {loadError ? <Text style={styles.err}>{loadError}</Text> : null}
+      {retry && (
+        <Button
+          label="Retry join"
+          disabled={busy}
+          onPress={() => void join(retry.id, retry.title)}
+        />
+      )}
+      {demo && (
+        <Button
+          label={`Use 1 free demo (${demo.remaining} remaining)`}
+          disabled={busy}
+          onPress={() => void join(demo.id, demo.title, true)}
+        />
+      )}
+      {!visible.length && !err && !loadError && (
+        <Text style={styles.meta}>
+          {busy
+            ? "Joining classroom…"
+            : list?.key !== listKey
+              ? "Loading classes…"
+              : "No live or starting-soon classes."}
+        </Text>
+      )}
+      {initialClassId &&
+      !initialSessionId &&
+      visible.length > 0 &&
+      !deepSession ? (
+        <Text style={styles.meta}>Select a session when join opens.</Text>
+      ) : null}
       {visible.map((s) => {
         const startAt = parseWhen(s.scheduled_start);
         const live = s.status === "live";
-        const joinReady = live || mode === "tutor" || canJoin(s, now);
+        const joinReady = live || mode !== "student" || canJoin(s, now);
         const msLeft = startAt != null ? startAt - now : 0;
-        const countdown = !live && startAt != null && msLeft > 0 ? formatCountdown(msLeft) : null;
+        const countdown =
+          !live && startAt != null && msLeft > 0
+            ? formatCountdown(msLeft)
+            : null;
 
         return (
           <Card key={s.id}>
             <View style={styles.cardInner}>
               <View style={styles.row}>
                 <Text style={styles.title}>{s.title}</Text>
-                <Chip tone={live ? "good" : "amber"}>{live ? "Live" : "Soon"}</Chip>
+                <Chip tone={live ? "good" : "amber"}>
+                  {live ? "Live" : "Soon"}
+                </Chip>
               </View>
-              {s.host_name ? <Text style={styles.meta}>{s.host_name}</Text> : null}
+              {s.host_name ? (
+                <Text style={styles.meta}>{s.host_name}</Text>
+              ) : null}
               <View style={styles.statusRow}>
                 {countdown ? (
                   <Text style={styles.countdown}>Starts in {countdown}</Text>
@@ -279,9 +456,13 @@ export function LiveClassroomPanel({
                   <Text style={styles.wait}>Join opens 1 min before start</Text>
                 )}
                 {joinReady ? (
-                  <Pressable disabled={busy} onPress={() => void join(s.id, s.title)} style={styles.join}>
+                  <Pressable
+                    disabled={busy}
+                    onPress={() => void join(s.id, s.title)}
+                    style={styles.join}
+                  >
                     <Text style={styles.joinText}>
-                      {mode === "tutor"
+                      {mode !== "student"
                         ? "Enter as teacher"
                         : live
                           ? "Join"
@@ -303,7 +484,11 @@ export function LiveClassroomPanel({
   return (
     <ScrollView
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={() => void onPull()} tintColor={colors.brand} />
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => void onPull()}
+          tintColor={colors.brand}
+        />
       }
       contentContainerStyle={{ flexGrow: 1 }}
     >
@@ -316,7 +501,12 @@ function makeStyles(colors: ReturnType<typeof useTheme>["colors"]) {
   return StyleSheet.create({
     wrap: { gap: 12, paddingBottom: 24 },
     cardInner: { gap: 10 },
-    row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+    row: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      gap: 8,
+    },
     statusRow: {
       flexDirection: "row",
       justifyContent: "space-between",
@@ -325,7 +515,12 @@ function makeStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     },
     title: { flex: 1, fontSize: 16, fontWeight: "700", color: colors.ink },
     meta: { color: colors.muted, fontSize: 13 },
-    countdown: { flex: 1, color: colors.brand, fontSize: 15, fontWeight: "700" },
+    countdown: {
+      flex: 1,
+      color: colors.brand,
+      fontSize: 15,
+      fontWeight: "700",
+    },
     liveNow: { flex: 1, color: colors.good, fontSize: 13, fontWeight: "700" },
     wait: { flex: 1, color: colors.muted, fontSize: 13 },
     join: {

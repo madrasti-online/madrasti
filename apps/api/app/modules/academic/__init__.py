@@ -44,6 +44,7 @@ from app.models import (
 )
 from app.modules.registry import ModuleSpec, register_module
 from app.services.email_catalog import send_template
+from app.services.school_session_access import active_roster
 
 _CODE_ALPHABET = string.ascii_uppercase + string.digits
 
@@ -502,6 +503,20 @@ def _is_school_admin(user: User, org_id: int) -> bool:
         and m.role in (MembershipRole.school_admin, MembershipRole.school_manager)
         for m in (user.memberships or [])
     ) or user.global_role == GlobalRole.platform_admin
+
+
+def _require_roster_staff(user: User, group: ClassGroup) -> None:
+    if not _is_school_admin(user, group.organisation_id):
+        roles = {m.role for m in user.memberships if m.organisation_id == group.organisation_id}
+        if not ((MembershipRole.teacher in roles and group.teacher_user_id == user.id)
+                or (MembershipRole.assistant in roles and group.assistant_user_id == user.id)):
+            raise HTTPException(status_code=403, detail="Not assigned to this class")
+
+
+async def _class_roster_rows(db: AsyncSession, user: User, group: ClassGroup):
+    _require_roster_staff(user, group)
+    return (await db.execute(active_roster(group.organisation_id, group.id)
+                             .add_columns(Enrollment).order_by(StudentProfile.full_name))).all()
 
 
 async def _resolve_staff_assignment(
@@ -1053,27 +1068,7 @@ def register(router: APIRouter) -> None:
         ).scalar_one_or_none()
         if cg is None:
             raise HTTPException(status_code=404, detail="Class not found")
-        if not _is_school_admin(user, org.id):
-            roles = {
-                m.role
-                for m in (user.memberships or [])
-                if m.organisation_id == org.id
-            }
-            allowed = False
-            if MembershipRole.teacher in roles and cg.teacher_user_id == user.id:
-                allowed = True
-            if MembershipRole.assistant in roles and cg.assistant_user_id == user.id:
-                allowed = True
-            if not allowed and (MembershipRole.teacher in roles or MembershipRole.assistant in roles):
-                raise HTTPException(status_code=403, detail="Not assigned to this class")
-        rows = (
-            await db.execute(
-                select(StudentProfile, Enrollment)
-                .join(Enrollment, Enrollment.student_id == StudentProfile.id)
-                .where(Enrollment.class_group_id == class_id, Enrollment.status == "Active")
-                .order_by(StudentProfile.full_name)
-            )
-        ).all()
+        rows = await _class_roster_rows(db, user, cg)
         students = [
             {
                 "student_id": s.id,
@@ -1665,6 +1660,7 @@ def register(router: APIRouter) -> None:
         ).scalar_one_or_none()
         if cg is None:
             raise HTTPException(status_code=404, detail="Class not found")
+        _require_roster_staff(user, cg)
         student = (
             await db.execute(
                 select(StudentProfile).where(
@@ -1914,14 +1910,7 @@ def register(router: APIRouter) -> None:
         ).scalar_one_or_none()
         if cg is None:
             raise HTTPException(status_code=404, detail="Class not found")
-        rows = (
-            await db.execute(
-                select(StudentProfile, Enrollment)
-                .join(Enrollment, Enrollment.student_id == StudentProfile.id)
-                .where(Enrollment.class_group_id == class_id, Enrollment.status == "Active")
-                .order_by(StudentProfile.full_name)
-            )
-        ).all()
+        rows = await _class_roster_rows(db, user, cg)
         return [
             {
                 "student_id": s.id,

@@ -1,15 +1,17 @@
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { Camera, Landmark, Link2, School, Trash2, Upload } from "lucide-react-native";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
 import type { TeacherKind, UserOut } from "../api/auth";
 import { userMessageFromError } from "../api/client";
-import { opsApi, type TutorDoc, type TutorProfile } from "../api/ops";
+import { opsApi, type TutorProfile } from "../api/ops";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../i18n";
 import { mediaUrl } from "../lib/mediaUrl";
+import { accountChanges, accountFields, bankFields, selectDraft, tutorChanges, tutorFields } from "../lib/profileDraft";
+import { useProfileDraft } from "../lib/useProfileDraft";
 import { type AppRole } from "../theme/colors";
 import { useTheme } from "../theme/ThemeContext";
 import { Avatar, Button, Card, Chip, Empty, Eyebrow, Field, ListItem, Title } from "./ui";
@@ -25,7 +27,12 @@ type Props = {
   onDeleted: () => void;
 };
 
-export function ProfilePanel({
+export function ProfilePanel(props: Props) {
+  if (!props.user) return null;
+  return <Editor key={`${props.user.id}-${props.role}-${props.teacherKind}`} {...props} user={props.user} />;
+}
+
+function Editor({
   user,
   role,
   availableRoles = [],
@@ -34,33 +41,33 @@ export function ProfilePanel({
   onSaved,
   onConnectSchool,
   onDeleted,
-}: Props) {
+}: Props & { user: UserOut }) {
   const { t } = useI18n();
   const { patchUser } = useAuth();
   const { colors } = useTheme();
   const styles = makeStyles(colors);
-  const isPrivate = teacherKind === "private";
-  const [fullName, setFullName] = useState(user?.full_name || "");
-  const [phone, setPhone] = useState(user?.phone || "");
-  const [country, setCountry] = useState(user?.country_code || "");
+  const isPrivate = role === "teacher" && teacherKind === "private";
   const [tutor, setTutor] = useState<TutorProfile | null>(null);
-  const [displayName, setDisplayName] = useState("");
-  const [subjects, setSubjects] = useState("");
-  const [city, setCity] = useState("");
-  const [bio, setBio] = useState("");
-  const [rate, setRate] = useState("");
-  const [currency, setCurrency] = useState("gbp");
-  const [listed, setListed] = useState(true);
+  const draft = useProfileDraft(user.id);
+  const v = draft.values;
+  const fullName = v.full_name ?? user.full_name;
+  const phone = v.phone ?? user.phone ?? "";
+  const country = v.country_code ?? user.country_code ?? "";
+  const displayName = v.display_name ?? tutor?.display_name ?? "";
+  const subjects = v.subjects ?? tutor?.subjects ?? "";
+  const city = v.city ?? tutor?.city ?? "";
+  const bio = v.bio ?? tutor?.bio ?? "";
+  const rate = v.rate_from_gbp ?? String(tutor?.rate_from_gbp ?? "");
+  const currency = v.currency ?? tutor?.currency ?? "gbp";
+  const listed = "is_listed" in v ? v.is_listed === "true" : Boolean(tutor?.is_listed);
+  const field = (key: string) => (value: string) => draft.edit({ [key]: value });
+  const bank = Object.fromEntries(bankFields.map(k => [k, v[`bank.${k}`] ?? tutor?.bank_details?.[k] ?? ""]));
+  const docs = tutor?.cert_docs || [];
   const [editBank, setEditBank] = useState(false);
-  const [bank, setBank] = useState({
-    account_name: "",
-    bank_name: "",
-    sort_code: "",
-    account_number: "",
-    iban: "",
-  });
-  const [docs, setDocs] = useState<TutorDoc[]>([]);
-  const [avatarUri, setAvatarUri] = useState<string | null>(user?.avatar_url || null);
+  const alive = useRef(false);
+  const active = useRef(false);
+  const tutorRequest = useRef(0);
+  const avatarUri = mediaUrl(user.avatar_url);
   const [error, setError] = useState("");
   const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
@@ -85,92 +92,75 @@ export function ProfilePanel({
     [schoolLinks],
   );
 
-  useEffect(() => {
-    setFullName(user?.full_name || "");
-    setPhone(user?.phone || "");
-    setCountry(user?.country_code || "");
-    setAvatarUri(mediaUrl(user?.avatar_url));
-  }, [user?.id, user?.full_name, user?.phone, user?.country_code, user?.avatar_url]);
-
   const loadTutor = useCallback(async () => {
-    if (!isPrivate) {
-      setTutor(null);
-      return;
-    }
+    if (!isPrivate) return;
+    const request = ++tutorRequest.current;
     try {
       const p = await opsApi.tutorProfile();
-      setTutor(p);
-      setDisplayName(p.display_name || "");
-      setSubjects(p.subjects || "");
-      setCity(p.city || "");
-      setCountry((prev) => prev || p.country_code || "");
-      setBio(p.bio || "");
-      setRate(p.rate_from_gbp != null ? String(p.rate_from_gbp) : "");
-      setCurrency(p.currency || "gbp");
-      setListed(Boolean(p.is_listed));
-      setDocs(p.cert_docs || []);
-      const b = p.bank_details || {};
-      setBank({
-        account_name: b.account_name || "",
-        bank_name: b.bank_name || "",
-        sort_code: b.sort_code || "",
-        account_number: b.account_number || "",
-        iban: b.iban || "",
-      });
-    } catch {
-      setTutor(null);
+      if (alive.current && request === tutorRequest.current) setTutor(p);
+    } catch (e) {
+      if (alive.current && request === tutorRequest.current)
+        setError(userMessageFromError(e, "Could not load tutor profile.") || "Could not load tutor profile.");
     }
   }, [isPrivate]);
 
   useEffect(() => {
+    alive.current = true;
     void loadTutor();
+    return () => { alive.current = false; };
   }, [loadTutor]);
 
   const save = async () => {
+    if (active.current || !draft.ready) return;
+    active.current = true;
     setBusy(true);
     setError("");
     setOk("");
+    let accountSaved = false;
     try {
-      const name = fullName.trim();
-      if (name.length < 2) throw new Error(t("profile.name_required"));
-      const countryCode = country.trim().slice(0, 2).toUpperCase() || null;
-      await opsApi.accountPatch({
-        full_name: name,
-        phone: phone.trim() || null,
-        country_code: countryCode,
-      });
-      if (isPrivate) {
-        const body: Record<string, unknown> = {
-          display_name: displayName.trim() || name,
-          subjects: subjects.trim() || null,
-          city: city.trim() || null,
-          country_code: countryCode,
-          bio: bio.trim() || null,
-          currency: currency || "gbp",
-          is_listed: listed,
-          bank_details: {
-            account_name: bank.account_name.trim() || null,
-            bank_name: bank.bank_name.trim() || null,
-            sort_code: bank.sort_code.trim() || null,
-            account_number: bank.account_number.trim() || null,
-            iban: bank.iban.trim() || null,
-          },
-        };
-        if (rate.trim()) body.rate_from_gbp = Number(rate);
-        await opsApi.tutorProfilePatch(body);
+      const accountDraft = selectDraft(v, accountFields);
+      const tutorDraft = isPrivate ? selectDraft(v, tutorFields) : {};
+      if ("full_name" in accountDraft && fullName.trim().length < 2) throw new Error(t("profile.name_required"));
+      if ("display_name" in tutorDraft && !displayName.trim()) throw new Error(t("profile.name_required"));
+      if ("rate_from_gbp" in tutorDraft && rate.trim() && (!Number.isFinite(Number(rate)) || Number(rate) < 0))
+        throw new Error("Enter a valid non-negative rate.");
+      if (Object.keys(accountDraft).length) {
+        const body = accountChanges(accountDraft);
+        await opsApi.accountPatch(isPrivate && "country_code" in body ? { ...body, sync_tutor_country: true } : body);
+        patchUser(body, user.id);
+        accountSaved = true;
+        if (!alive.current) return;
+        draft.acknowledge(accountDraft);
+        setOk(t("profile.account_saved"));
       }
-      await onSaved();
+      if (Object.keys(tutorDraft).length) {
+        if (!tutor) throw new Error("Tutor profile unavailable. Retry loading it; your edits have been kept.");
+        const body = tutorChanges(tutorDraft, tutor.bank_details || {});
+        await opsApi.tutorProfilePatch(body);
+        if (!alive.current) return;
+        tutorRequest.current++;
+        setTutor(prev => prev ? { ...prev, ...body } as TutorProfile : prev);
+        draft.acknowledge(tutorDraft);
+        await loadTutor();
+        if (!alive.current) return;
+      }
       setOk(t("profile.saved"));
       setEditBank(false);
-      await loadTutor();
+      try { await onSaved(); }
+      catch { setError(t("profile.saved_refresh_failed")); }
     } catch (e) {
-      setError(userMessageFromError(e, t("common.error")));
+      const message = userMessageFromError(e, t("common.error")) || t("common.error");
+      setError(accountSaved ? `${t("profile.tutor_unsaved")} ${message}` : message);
     } finally {
+      active.current = false;
       setBusy(false);
     }
   };
 
   const uploadDoc = async () => {
+    if (active.current) return;
+    active.current = true;
+    setBusy(true);
     setError("");
     try {
       const picked = await DocumentPicker.getDocumentAsync({
@@ -188,20 +178,25 @@ export function ProfilePanel({
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         ],
       });
-      if (picked.canceled || !picked.assets?.[0]) return;
+      if (!alive.current || picked.canceled || !picked.assets?.[0]) return;
       const asset = picked.assets[0];
       setBusy(true);
       await opsApi.tutorUploadDoc(asset.uri, asset.name || "document.pdf", asset.mimeType || undefined);
+      if (!alive.current) return;
       setOk(t("profile.doc_uploaded"));
       await loadTutor();
     } catch (e) {
       setError(userMessageFromError(e, t("common.error")));
     } finally {
+      active.current = false;
       setBusy(false);
     }
   };
 
   const changeAvatar = async () => {
+    if (active.current) return;
+    active.current = true;
+    setBusy(true);
     setError("");
     setOk("");
     try {
@@ -217,7 +212,7 @@ export function ProfilePanel({
         quality: 0.65,
         exif: false,
       });
-      if (picked.canceled || !picked.assets?.[0]) return;
+      if (!alive.current || picked.canceled || !picked.assets?.[0]) return;
       const asset = picked.assets[0];
       if (asset.fileSize != null && asset.fileSize > 25 * 1024 * 1024) {
         setError("Image is too large (max 25MB).");
@@ -228,29 +223,18 @@ export function ProfilePanel({
       const name = asset.fileName || `avatar.${mime.includes("png") ? "png" : "jpg"}`;
       // opsApi.accountUploadAvatar → prepareUploadFile materializes the ExpoCrop temp URI.
       // Do not pre-prepare here (double copy raced the crop cache on Android).
-      setAvatarUri(asset.uri);
       const out = await opsApi.accountUploadAvatar(asset.uri, name, mime);
-      if (isPrivate) {
-        try {
-          await opsApi.tutorUploadPhoto(asset.uri, name, mime);
-        } catch {
-          /* account avatar is enough for the header pill */
-        }
-      }
       const savedUrl = String(out.avatar_url || out.photo_url || "").trim();
-      const remote = mediaUrl(savedUrl, Date.now());
-      if (!savedUrl || !remote) throw new Error("Could not save this photo. Try another image.");
-      setAvatarUri(remote);
-      // Refresh first, then re-apply avatar so a stale /me cannot wipe the new photo.
-      await onSaved();
-      patchUser({ avatar_url: savedUrl });
-      setAvatarUri(mediaUrl(savedUrl, Date.now()));
-      if (isPrivate) await loadTutor();
+      if (!savedUrl) throw new Error("Could not confirm the saved photo. Refresh your profile.");
+      // The server writes both URLs in one transaction. No second upload, local preview, or /me race.
+      patchUser({ avatar_url: savedUrl }, user.id);
+      if (!alive.current) return;
       setOk(t("profile.photo_updated"));
     } catch (e) {
       const msg = userMessageFromError(e, "Could not upload this photo. Try another image.");
       setError(msg || "Could not upload this photo. Try another image.");
     } finally {
+      active.current = false;
       setBusy(false);
     }
   };
@@ -271,6 +255,7 @@ export function ProfilePanel({
     setError("");
     try {
       await opsApi.accountDelete();
+      draft.acknowledge(draft.values);
       onDeleted();
     } catch (e) {
       setError(userMessageFromError(e, t("common.error")));
@@ -289,11 +274,16 @@ export function ProfilePanel({
           ? t("role.teacher")
           : t("role.parent");
 
+  if (!draft.ready) return <View><Text>{draft.error || t("common.loading")}</Text>
+    {draft.error ? <Button label={t("common.retry")} onPress={() => void draft.reload()} /> : null}</View>;
+  const visibleDraft = selectDraft(v, isPrivate ? [...accountFields, ...tutorFields] : accountFields);
+
   return (
     <View>
       <Eyebrow>{t("more.profile")}</Eyebrow>
       <Title>{t("profile.title")}</Title>
       {error ? <Text style={styles.err}>{error}</Text> : null}
+      {draft.error ? <Pressable onPress={() => void draft.reload()}><Text style={styles.err}>{draft.error} {t("common.retry")}</Text></Pressable> : null}
       {ok ? <Text style={styles.ok}>{ok}</Text> : null}
 
       <Card style={{ marginTop: 12 }}>
@@ -319,22 +309,20 @@ export function ProfilePanel({
             </View>
           </View>
         </View>
-        <Field label={t("auth.full_name")} value={fullName} onChangeText={setFullName} autoCapitalize="words" />
+        <Field label={t("auth.full_name")} value={fullName} onChangeText={field("full_name")} maxLength={200} autoCapitalize="words" />
         <Field label={t("auth.email")} value={user?.email || ""} editable={false} />
         <Field
           label={t("profile.mobile")}
           value={phone}
-          onChangeText={setPhone}
+          onChangeText={field("phone")}
+          maxLength={64}
           keyboardType="phone-pad"
           placeholder={t("profile.mobile_ph")}
         />
-        {isPrivate ? (
-          <Field label={t("profile.city")} value={city} onChangeText={setCity} />
-        ) : null}
         <Field
           label={t("profile.country")}
           value={country}
-          onChangeText={setCountry}
+          onChangeText={field("country_code")}
           autoCapitalize="characters"
           maxLength={2}
           placeholder="GB"
@@ -387,7 +375,8 @@ export function ProfilePanel({
         </View>
       ) : null}
 
-      {isPrivate ? (
+      {isPrivate && !tutor ? <Button label={t("profile.load_tutor")} onPress={() => void loadTutor()} /> : null}
+      {isPrivate && tutor ? (
         <View style={{ marginTop: 14 }}>
           <Text style={styles.section}>{t("profile.public_tutor")}</Text>
           <Card>
@@ -398,15 +387,15 @@ export function ProfilePanel({
                 right={tutor.is_verified ? <Chip tone="good">{t("profile.verified")}</Chip> : undefined}
               />
             ) : null}
-            <Field label={t("profile.display_name")} value={displayName} onChangeText={setDisplayName} />
-            <Field label={t("profile.subjects")} value={subjects} onChangeText={setSubjects} />
-            <Field label={t("profile.city")} value={city} onChangeText={setCity} />
-            <Field label={t("profile.bio")} value={bio} onChangeText={setBio} multiline />
-            <Field label={t("profile.rate")} value={rate} onChangeText={setRate} keyboardType="decimal-pad" />
-            <Field label={t("profile.currency")} value={currency} onChangeText={setCurrency} autoCapitalize="none" />
+            <Field label={t("profile.display_name")} value={displayName} onChangeText={field("display_name")} />
+            <Field label={t("profile.subjects")} value={subjects} onChangeText={field("subjects")} />
+            <Field label={t("profile.city")} value={city} onChangeText={field("city")} />
+            <Field label={t("profile.bio")} value={bio} onChangeText={field("bio")} multiline />
+            <Field label={t("profile.rate")} value={rate} onChangeText={field("rate_from_gbp")} keyboardType="decimal-pad" />
+            <Field label={t("profile.currency")} value={currency} onChangeText={field("currency")} autoCapitalize="none" />
             <View style={[styles.row, { marginTop: 8 }]}>
               <Text style={styles.labelInline}>{t("profile.listed")}</Text>
-              <Switch value={listed} onValueChange={setListed} trackColor={{ true: colors.brand, false: colors.line }} />
+              <Switch value={listed} onValueChange={next => field("is_listed")(String(next))} trackColor={{ true: colors.brand, false: colors.line }} />
             </View>
           </Card>
 
@@ -422,24 +411,24 @@ export function ProfilePanel({
                 <Field
                   label={t("profile.account_name")}
                   value={bank.account_name}
-                  onChangeText={(v) => setBank((b) => ({ ...b, account_name: v }))}
+                  onChangeText={field("bank.account_name")}
                 />
                 <Field
                   label={t("profile.bank_name")}
                   value={bank.bank_name}
-                  onChangeText={(v) => setBank((b) => ({ ...b, bank_name: v }))}
+                  onChangeText={field("bank.bank_name")}
                 />
                 <Field
                   label={t("profile.sort_code")}
                   value={bank.sort_code}
-                  onChangeText={(v) => setBank((b) => ({ ...b, sort_code: v }))}
+                  onChangeText={field("bank.sort_code")}
                 />
                 <Field
                   label={t("profile.account_number")}
                   value={bank.account_number}
-                  onChangeText={(v) => setBank((b) => ({ ...b, account_number: v }))}
+                  onChangeText={field("bank.account_number")}
                 />
-                <Field label={t("profile.iban")} value={bank.iban} onChangeText={(v) => setBank((b) => ({ ...b, iban: v }))} />
+                <Field label={t("profile.iban")} value={bank.iban} onChangeText={field("bank.iban")} />
               </>
             ) : (
               <ListItem
@@ -453,7 +442,7 @@ export function ProfilePanel({
 
           <View style={styles.sectionHead}>
             <Text style={styles.section}>{t("profile.documents")}</Text>
-            <Pressable onPress={() => void uploadDoc()} style={styles.iconBtn} accessibilityLabel={t("profile.upload_doc")}>
+            <Pressable disabled={busy} onPress={() => void uploadDoc()} style={styles.iconBtn} accessibilityLabel={t("profile.upload_doc")}>
               <Upload size={18} color={colors.brand} strokeWidth={2} />
             </Pressable>
           </View>
@@ -468,6 +457,9 @@ export function ProfilePanel({
 
       <View style={{ marginTop: 14, gap: 8 }}>
         <Button label={busy ? t("common.loading") : t("profile.save")} loading={busy} onPress={() => void save()} />
+        {Object.keys(visibleDraft).length ? <Pressable disabled={busy} onPress={() => draft.acknowledge(visibleDraft)}>
+          <Text style={styles.photoBtnText}>{t("profile.discard_draft")}</Text>
+        </Pressable> : null}
         {onConnectSchool && !isPrivate ? (
           <Pressable onPress={onConnectSchool} style={styles.connectBtn}>
             <Link2 size={18} color={colors.brand} strokeWidth={2.2} />

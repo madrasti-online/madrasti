@@ -14,7 +14,7 @@ import { colors } from "../../src/theme/colors";
  */
 export default function QuranWebViewScreen() {
   const insets = useSafeAreaInsets();
-  const webRef = useRef<WebView>(null);
+  const webRef = useRef<WebView<unknown>>(null);
   const { path, token, base } = useLocalSearchParams<{
     path?: string;
     token?: string;
@@ -70,7 +70,7 @@ export default function QuranWebViewScreen() {
           <Text style={styles.backText}>Reload</Text>
         </Pressable>
       </View>
-      <WebView
+      <WebView<unknown>
         ref={webRef}
         source={{ uri }}
         style={styles.web}

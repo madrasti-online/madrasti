@@ -28,7 +28,12 @@ export type TabId =
   | "more"
   | "learn"
   | "practice"
-  | "calendar";
+  | "calendar"
+  | "classroom"
+  | "cashout"
+  | "bank"
+  | "recordings"
+  | "documents";
 type NavItem = { id: TabId; labelKey: string; icon: IconName };
 
 /** Same tabs, labels and icons as the design (madrasti.js `nav`). */
@@ -44,13 +49,13 @@ const NAV: Record<AppRole, NavItem[]> = {
     { id: "home", labelKey: "nav.home", icon: "home" },
     { id: "classes", labelKey: "nav.classes", icon: "book" },
     { id: "attendance", labelKey: "nav.attendance", icon: "check" },
-    { id: "homework", labelKey: "nav.homework", icon: "file" },
+    { id: "homework", labelKey: "nav.tasks", icon: "file" },
     { id: "more", labelKey: "nav.more", icon: "user" },
   ],
   student: [
     { id: "home", labelKey: "nav.home", icon: "home" },
     { id: "classes", labelKey: "nav.classes", icon: "book" },
-    { id: "homework", labelKey: "nav.homework", icon: "file" },
+    { id: "homework", labelKey: "nav.tasks", icon: "file" },
     { id: "progress", labelKey: "nav.progress", icon: "chart" },
     { id: "more", labelKey: "nav.more", icon: "user" },
   ],
@@ -77,7 +82,7 @@ const TUTOR_STUDENT_NAV: NavItem[] = [
 const PRIVATE_TEACHER_NAV: NavItem[] = [
   { id: "home", labelKey: "nav.home", icon: "home" },
   { id: "classes", labelKey: "nav.classes", icon: "book" },
-  { id: "availability", labelKey: "nav.calendar", icon: "cal" },
+  { id: "calendar", labelKey: "nav.calendar", icon: "cal" },
   { id: "market", labelKey: "nav.market", icon: "money" },
   { id: "more", labelKey: "nav.more", icon: "user" },
 ];

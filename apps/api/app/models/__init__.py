@@ -120,10 +120,11 @@ from app.models.quran import (
     QuranWord,
 )
 from app.models.tutor import TutorProfile
-from app.models.user import GlobalRole, User
+from app.models.user import AccountDocument, GlobalRole, User
 
 __all__ = [
     "User",
+    "AccountDocument",
     "GlobalRole",
     "Organisation",
     "OrgType",

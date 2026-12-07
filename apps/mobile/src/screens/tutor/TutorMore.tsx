@@ -1,13 +1,14 @@
 /**
  * Private tutor · More — exact port of the zip's `staffMore()` for `state.role === 'tutor'`
  * (madrasti.js). Shared pages (documents, recordings, messages, notifications, preferences,
- * language, appearance) are only linked: `onNavigate(key)` opens them.
+ * appearance) are only linked: `onNavigate(key)` opens them.
  */
 import React from "react";
+import { usePreferencesLinkLabels } from "../shared/usePreferencesLinkLabels";
 import { View } from "react-native";
 
 import type { IconName } from "../../components/icons/Icon";
-import { Greeting, ListRow, MenuLink, ZBtn } from "./parts";
+import { Greeting, MenuLink } from "./parts";
 
 export type TutorMoreTarget =
   | "documents"
@@ -15,14 +16,14 @@ export type TutorMoreTarget =
   | "messages"
   | "notifications"
   | "preferences"
-  | "language"
   | "appearance"
   | "calendar"
   | "profit"
   | "cashout"
   | "bank"
   | "market"
-  | "availability";
+  | "availability"
+  | "privacy";
 
 const defaultLabels = {
   eyebrow: "More",
@@ -35,10 +36,6 @@ const defaultLabels = {
   messagesSub: "School and class conversations",
   notifications: "Notifications",
   notificationsSub: "Updates and reminders",
-  preferences: "Preferences",
-  preferencesSub: "Language, notifications and accessibility",
-  language: "Language / اللغة",
-  languageSub: "English · العربية",
   appearance: "Appearance",
   appearanceSub: "Light, Dark or System",
   calendar: "Calendar",
@@ -55,7 +52,6 @@ const defaultLabels = {
   availabilitySub: "Meetings and sessions",
   privacy: "Privacy & security",
   privacySub: "Password, devices and data",
-  deleteAccount: "Delete my account",
 };
 
 export type TutorMoreProps = {
@@ -63,19 +59,17 @@ export type TutorMoreProps = {
   /** Documents that are missing or expired (zip: "2 need action"). */
   docsToDo: number;
   onNavigate: (target: TutorMoreTarget) => void;
-  onDeleteAccount: () => void;
-  labels?: Partial<typeof defaultLabels>;
+  labels?: Partial<typeof defaultLabels & ReturnType<typeof usePreferencesLinkLabels>>;
 };
 
 export function TutorMore(p: TutorMoreProps) {
-  const L = { ...defaultLabels, ...(p.labels || {}) };
+  const L = { ...defaultLabels, ...usePreferencesLinkLabels(), ...p.labels };
   const links: [IconName, string, string, TutorMoreTarget][] = [
     ["file", L.documents, p.docsToDo ? `${p.docsToDo} ${L.needAction}` : L.documentsSub, "documents"],
     ["camera", L.recordings, L.recordingsSub, "recordings"],
     ["msg", L.messages, L.messagesSub, "messages"],
     ["bell", L.notifications, L.notificationsSub, "notifications"],
     ["settings", L.preferences, L.preferencesSub, "preferences"],
-    ["settings", L.language, L.languageSub, "language"],
     ["settings", L.appearance, L.appearanceSub, "appearance"],
     ["cal", L.calendar, L.calendarSub, "calendar"],
     ["chart", L.profit, L.profitSub, "profit"],
@@ -83,18 +77,15 @@ export function TutorMore(p: TutorMoreProps) {
     ["money", L.bank, L.bankSub, "bank"],
     ["money", L.market, L.marketSub, "market"],
     ["cal", L.availability, L.availabilitySub, "availability"],
+    ["shield", L.privacy, L.privacySub, "privacy"],
   ];
   return (
     <View>
       <Greeting eyebrow={L.eyebrow} title={p.name} />
       <View>
-        {links.map(([icon, title, sub, key], i) => (
-          <MenuLink key={i} icon={icon} title={title} subtitle={sub} onPress={() => p.onNavigate(key)} />
+        {links.map(([icon, title, sub, key]) => (
+          <MenuLink key={key} icon={icon} title={title} subtitle={sub} onPress={() => p.onNavigate(key)} />
         ))}
-        <ListRow icon="shield" title={L.privacy} subtitle={L.privacySub} last />
-      </View>
-      <View style={{ marginTop: 22 }}>
-        <ZBtn variant="danger" full label={L.deleteAccount} onPress={p.onDeleteAccount} />
       </View>
     </View>
   );

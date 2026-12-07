@@ -31,6 +31,16 @@ def _parse_verse_key(verse_key: str) -> tuple[int, int]:
     return int(parts[0]), int(parts[1])
 
 
+
+def _as_utc(value: datetime | None) -> datetime | None:
+    """MySQL DATETIME is naive. Treat it as UTC so it can compare with aware clocks."""
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
 def _next_interval(intervals: list[int], current: int, result: str) -> int:
     ordered = sorted(int(x) for x in intervals if int(x) > 0) or [1, 3, 7, 14, 30]
     if result == "needs_relearning":
@@ -305,19 +315,19 @@ async def build_today_payload(
             relearn.append(c)
         elif c.status == "new" or (c.interval_days == 0 and not c.last_result):
             fresh.append(c)
-        elif c.due_at and c.due_at <= now:
-            if c.status in ("needs_revision", "recent"):
-                recent_due.append(c)
-            elif c.status in ("older", "mastered"):
-                older_due.append(c)
-            else:
-                overdue.append(c)
-        elif c.due_at and c.due_at <= now:
-            overdue.append(c)
+        else:
+            due = _as_utc(c.due_at)
+            if due and due <= now:
+                if c.status in ("needs_revision", "recent"):
+                    recent_due.append(c)
+                elif c.status in ("older", "mastered"):
+                    older_due.append(c)
+                else:
+                    overdue.append(c)
 
     # Sort helpers
     def due_key(c: QuranAyahMastery):
-        return c.due_at or now
+        return _as_utc(c.due_at) or now
 
     overdue.sort(key=due_key)
     relearn.sort(key=due_key)

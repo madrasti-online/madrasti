@@ -13,6 +13,7 @@ import {
 } from "react-native";
 
 import { userMessageFromError } from "../api/client";
+import { roleDashboard } from "../api/roleDashboard";
 import { learningApi, type ClassRow, type Homework } from "../api/learning";
 import { useI18n } from "../i18n";
 import { useTheme } from "../theme/ThemeContext";
@@ -22,16 +23,17 @@ type RosterStudent = { student_id: number; full_name: string };
 type Mode = "menu" | "publish" | "submissions" | null;
 
 type Props = {
+  initialMode?: Mode;
   classes: ClassRow[];
   homework: Homework[];
   onChanged: () => Promise<void>;
 };
 
-export function TeacherTasksPanel({ classes, homework, onChanged }: Props) {
+export function TeacherTasksPanel({ classes, homework, onChanged, initialMode = "menu" }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const styles = makeStyles(colors);
-  const [mode, setMode] = useState<Mode>("menu");
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [classId, setClassId] = useState<number | null>(classes[0]?.id ?? null);
   const [roster, setRoster] = useState<RosterStudent[]>([]);
   const [allClass, setAllClass] = useState(true);
@@ -53,7 +55,10 @@ export function TeacherTasksPanel({ classes, homework, onChanged }: Props) {
 
   useEffect(() => {
     if (!classId || mode !== "publish") return;
-    void learningApi.roster(classId).then(setRoster).catch(() => setRoster([]));
+    let active = true;
+    setRoster([]);setSelected([]);
+    void roleDashboard.roster(classId).then(r => {if(active)setRoster(r);}).catch(e => {if(active)setErr(userMessageFromError(e,"Could not load roster."));});
+    return () => {active=false;};
   }, [classId, mode]);
 
   const toggleStudent = (id: number) => {

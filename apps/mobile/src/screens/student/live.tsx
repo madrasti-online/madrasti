@@ -15,11 +15,12 @@ export type LiveSession = {
   /** 0 = Sunday … 6 = Saturday. */
   day: number;
   time: string;
-  mins: number;
-  mode: "Online" | "In person";
+  mins?: number;
+  mode?: "Online" | "In person";
   status: "scheduled" | "live" | "ended" | "cancelled";
   /** Epoch ms the live session started (drives Elapsed / Remaining). */
   startedAt?: number;
+  joinable?: boolean;
 };
 
 /** `timerText(seconds)` → `HH:MM:SS`. */
@@ -29,14 +30,14 @@ export function timerText(seconds: number): string {
 
 /** `canJoinSession(id)` — live and online. */
 export function canJoinSession(s: LiveSession | undefined | null): boolean {
-  return Boolean(s && s.status === "live" && s.mode === "Online");
+  return Boolean(s && s.mode === "Online" && (s.status === "live" || s.joinable));
 }
 
 /** `sessionTiming(id, now)` — elapsed / remaining seconds of a live online session. */
-export function sessionTiming(s: LiveSession, now = Date.now()): { elapsed: number; remaining: number } | null {
-  if (!canJoinSession(s)) return null;
+export function sessionTiming(s: LiveSession, now = Date.now()): { elapsed: number; remaining?: number } | null {
+  if (!canJoinSession(s) || s.startedAt == null) return null;
   const elapsed = Math.max(0, Math.floor((now - (s.startedAt ?? now)) / 1000));
-  return { elapsed, remaining: Math.max(0, s.mins * 60 - elapsed) };
+  return { elapsed, remaining: s.mins == null ? undefined : Math.max(0, s.mins * 60 - elapsed) };
 }
 
 /** `studentNextSession()` — the first joinable session, else the first one. */
@@ -79,7 +80,7 @@ export function LiveTiming({
       {[
         [labels?.elapsed ?? "Elapsed", timing.elapsed],
         [labels?.remaining ?? "Remaining", timing.remaining],
-      ].map(([label, secs]) => (
+      ].filter(([,secs]) => secs != null).map(([label, secs]) => (
         <View key={String(label)} style={styles.item}>
           <Text style={[styles.text, { color: fg }]}>{label}</Text>
           <Text style={[styles.text, styles.strong, { color: fg }]}>{timerText(Number(secs))}</Text>

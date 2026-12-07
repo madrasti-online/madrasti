@@ -32,6 +32,16 @@ export type TutorBankDetails = {
 };
 
 export type TutorDoc = { url: string; name?: string; kind?: string };
+export type AccountDocument = { kind: string; name: string; status: "uploaded" | "unavailable" };
+export type DocumentRole = "parent" | "student" | "teacher";
+
+// Pin the current user before materializing picker files; a later account switch
+// must never cause a pending upload to use someone else's bearer.
+async function uploadHeaders() {
+  const token = await getApiAuthToken();
+  if (!token) throw new ApiError(401, "Please sign in again.");
+  return { Authorization: `Bearer ${token}` };
+}
 
 export type TutorPayoutRequest = {
   id: string;
@@ -67,6 +77,10 @@ export type TutorProfile = {
 
 export type TutorProfit = {
   currency: string;
+  available_balance: number;
+  net_total: number;
+  pending_payout_total: number;
+  paid_out_total: number;
   confirmed_bookings: number;
   pending_bookings: number;
   estimated_total: number;
@@ -108,6 +122,8 @@ export type LiveSessionRow = {
 };
 
 export type TutorStudent = {
+  confirmed?: number;
+  bookings?: { id: number; offering: string; status: string }[];
   student_name: string;
   parent_email: string;
   offering: string;
@@ -132,6 +148,7 @@ export const opsApi = {
     preferred_language?: string;
     phone?: string | null;
     country_code?: string | null;
+    sync_tutor_country?: boolean;
   }) =>
     api<{ ok: boolean }>("/modules/ops/account", {
       method: "PATCH",
@@ -141,18 +158,28 @@ export const opsApi = {
     api<{ ok: boolean }>("/modules/ops/account", {
       method: "DELETE",
     }),
+  accountDocuments: (role: DocumentRole) =>
+    api<AccountDocument[]>(`/modules/ops/account/documents/${role}`),
+  accountUploadDocument: async (role: DocumentRole, kind: string, uri: string, name: string, mime?: string) => {
+    const headers = await uploadHeaders();
+    const { prepareUploadFile, appendUploadFile } = await import("./upload");
+    const file = await prepareUploadFile(uri, name, mime || "application/octet-stream");
+    const form = new FormData();
+    appendUploadFile(form, "file", { ...file, name });
+    return api<AccountDocument>(`/modules/ops/account/documents/${role}/${encodeURIComponent(kind)}`, {
+      method: "POST", auth: false, headers, body: form,
+    });
+  },
   accountUploadAvatar: async (uri: string, name: string, mimeType?: string) => {
+    const headers = await uploadHeaders();
     const { prepareUploadFile, uploadMultipartNative } = await import("./upload");
     const file = await prepareUploadFile(uri, name, mimeType || "image/jpeg");
-    const token = await getApiAuthToken();
-    const headers: Record<string, string> = {};
-    if (token) headers.Authorization = `Bearer ${token}`;
     const url = `${getApiBaseUrl()}/modules/ops/account/avatar`;
     let result: { status: number; body: string };
     try {
       result = await uploadMultipartNative(url, file, headers);
     } catch {
-      throw new ApiError(0, "Could not read this photo after crop. Try another image.");
+      throw new ApiError(0, "Photo upload did not complete. Check your connection or select the image again.");
     }
     let data: { ok?: boolean; avatar_url?: string; photo_url?: string; detail?: string } = {};
     try {
@@ -161,7 +188,7 @@ export const opsApi = {
       data = { detail: result.body || "Request failed" };
     }
     if (result.status < 200 || result.status >= 300) {
-      throw new ApiError(result.status, String(data.detail || "Could not upload this file. Try another photo or document."));
+      throw new ApiError(result.status, data.detail || "Could not upload the photo.");
     }
     return {
       ok: true as const,
@@ -170,11 +197,9 @@ export const opsApi = {
     };
   },
   tutorUploadPhoto: async (uri: string, name: string, mimeType?: string) => {
+    const headers = await uploadHeaders();
     const { prepareUploadFile, uploadMultipartNative } = await import("./upload");
     const file = await prepareUploadFile(uri, name, mimeType || "image/jpeg");
-    const token = await getApiAuthToken();
-    const headers: Record<string, string> = {};
-    if (token) headers.Authorization = `Bearer ${token}`;
     const url = `${getApiBaseUrl()}/modules/ops/tutor/media?kind=photo`;
     let result: { status: number; body: string };
     try {
@@ -189,7 +214,7 @@ export const opsApi = {
       data = { detail: result.body || "Request failed" };
     }
     if (result.status < 200 || result.status >= 300) {
-      throw new ApiError(result.status, String(data.detail || "Could not upload this file. Try another photo or document."));
+      throw new ApiError(result.status, data.detail || "Could not upload the photo.");
     }
     return {
       ok: true as const,
@@ -238,6 +263,7 @@ export const opsApi = {
       body: JSON.stringify(body),
     }),
   tutorUploadDoc: async (uri: string, name: string, mimeType?: string, docKind = "cert") => {
+    const headers = await uploadHeaders();
     const { prepareUploadFile, appendUploadFile } = await import("./upload");
     const file = await prepareUploadFile(uri, name, mimeType || "application/octet-stream");
     const form = new FormData();
@@ -245,6 +271,7 @@ export const opsApi = {
     const qs = `?kind=doc&doc_kind=${encodeURIComponent(docKind)}&doc_name=${encodeURIComponent(name)}`;
     return api<{ ok: boolean; url: string }>(`/modules/ops/tutor/media${qs}`, {
       method: "POST",
+      auth: false, headers,
       body: form,
     });
   },

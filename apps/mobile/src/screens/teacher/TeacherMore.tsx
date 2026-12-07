@@ -4,13 +4,13 @@
  * screens; this menu only reports the target through `onNavigate`.
  */
 import React from "react";
+import { usePreferencesLinkLabels } from "../shared/usePreferencesLinkLabels";
 import { Pressable, Text, View } from "react-native";
 
 import { Icon, type IconName } from "../../components/icons/Icon";
-import { Section } from "../../components/parts";
 import { Eyebrow, ListItem, Title } from "../../components/ui";
 import { useTheme } from "../../theme/ThemeContext";
-import { Btn, DangerButton, GreetingRow, ListBody } from "./parts";
+import { Btn, GreetingRow, ListBody } from "./parts";
 
 export type TeacherMoreTarget =
   | "documents"
@@ -18,7 +18,6 @@ export type TeacherMoreTarget =
   | "messages"
   | "notifications"
   | "preferences"
-  | "language"
   | "appearance"
   | "calendar"
   | "classes"
@@ -68,8 +67,7 @@ export type TeacherMoreProps = {
   /** documents with status missing/expired */
   docsTodo: number;
   onNavigate: (target: TeacherMoreTarget) => void;
-  onDeleteAccount: () => void;
-  labels?: Partial<typeof defaultLabels>;
+  labels?: Partial<typeof defaultLabels & ReturnType<typeof usePreferencesLinkLabels>>;
 };
 
 const defaultLabels = {
@@ -83,10 +81,6 @@ const defaultLabels = {
   messagesSub: "School and class conversations",
   notifications: "Notifications",
   notificationsSub: "Updates and reminders",
-  preferences: "Preferences",
-  preferencesSub: "Language, notifications and accessibility",
-  language: "Language / اللغة",
-  languageSub: "English · العربية",
   appearance: "Appearance",
   appearanceSub: "Light, Dark or System",
   calendar: "Calendar",
@@ -97,11 +91,10 @@ const defaultLabels = {
   availabilitySub: "Meetings and sessions",
   privacy: "Privacy & security",
   privacySub: "Password, devices and data",
-  deleteAccount: "Delete my account",
 };
 
 export function TeacherMore(p: TeacherMoreProps) {
-  const L = { ...defaultLabels, ...(p.labels || {}) };
+  const L = { ...defaultLabels, ...usePreferencesLinkLabels(), ...p.labels };
   const go = (t: TeacherMoreTarget) => () => p.onNavigate(t);
   return (
     <View>
@@ -115,16 +108,12 @@ export function TeacherMore(p: TeacherMoreProps) {
         <MenuLink icon="msg" title={L.messages} subtitle={L.messagesSub} onPress={go("messages")} />
         <MenuLink icon="bell" title={L.notifications} subtitle={L.notificationsSub} onPress={go("notifications")} />
         <MenuLink icon="settings" title={L.preferences} subtitle={L.preferencesSub} onPress={go("preferences")} />
-        <MenuLink icon="settings" title={L.language} subtitle={L.languageSub} onPress={go("language")} />
         <MenuLink icon="settings" title={L.appearance} subtitle={L.appearanceSub} onPress={go("appearance")} />
         <MenuLink icon="cal" title={L.calendar} subtitle={L.calendarSub} onPress={go("calendar")} />
         <MenuLink icon="people" title={L.assigned} subtitle={L.assignedSub} onPress={go("classes")} />
         <MenuLink icon="cal" title={L.availability} subtitle={L.availabilitySub} onPress={go("availability")} />
-        <ListItem icon="shield" title={L.privacy} subtitle={L.privacySub} last />
+        <ListItem icon="shield" title={L.privacy} subtitle={L.privacySub} last onPress={go("privacy")} />
       </View>
-      <Section>
-        <DangerButton label={L.deleteAccount} onPress={p.onDeleteAccount} />
-      </Section>
     </View>
   );
 }

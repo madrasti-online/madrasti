@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import React, { useCallback, useEffect, useState } from "react";
-import { AccessibilityInfo, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
 import { useI18n, type Locale } from "../i18n";
 import { useTheme, type ThemePref, THEME_KEY } from "../theme/ThemeContext";
@@ -9,47 +9,67 @@ import { Button, Eyebrow, Title } from "./ui";
 const PREFS_KEY = "madrasti_preferences_v1";
 
 type Prefs = {
-  language: "English" | "Arabic";
   email: boolean;
   push: boolean;
   reduced: boolean;
 };
 
-const DEFAULTS: Prefs = { language: "English", email: true, push: true, reduced: false };
+const DEFAULTS: Prefs = { email: true, push: true, reduced: false };
 
 export function PreferencesPanel() {
   const { t, locale, setLocale } = useI18n();
   const { preference, setPreference, colors } = useTheme();
   const [prefs, setPrefs] = useState<Prefs>(DEFAULTS);
-  const [ok, setOk] = useState("");
-
-  const load = useCallback(async () => {
-    const prefsRaw = await AsyncStorage.getItem(PREFS_KEY);
-    if (prefsRaw) {
-      try {
-        setPrefs({ ...DEFAULTS, ...JSON.parse(prefsRaw) });
-      } catch {
-        setPrefs({ ...DEFAULTS, language: locale === "ar" ? "Arabic" : "English" });
-      }
-    } else {
-      setPrefs({ ...DEFAULTS, language: locale === "ar" ? "Arabic" : "English" });
-    }
-  }, [locale]);
+  const [languageDraft, setLanguageDraft] = useState<Locale | null>(null);
+  const [themeDraft, setThemeDraft] = useState<ThemePref | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const saving = useRef(false);
+  const [status, setStatus] = useState("");
+  const language = languageDraft ?? locale;
+  const theme = themeDraft ?? preference;
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    AsyncStorage.getItem(PREFS_KEY).then((raw) => {
+      if (!active) return;
+      try {
+        const stored = JSON.parse(raw ?? "{}");
+        // The canonical locale lives in i18n; ignore obsolete language mirrors on load.
+        const next = { ...DEFAULTS };
+        for (const key of ["email", "push", "reduced"] as const) {
+          if (typeof stored?.[key] === "boolean") next[key] = stored[key];
+        }
+        setPrefs(next);
+      } catch { /* malformed preferences: use defaults */ }
+      setLoaded(true);
+    }).catch(() => { if (active) setStatus("common.error"); });
+    return () => { active = false; };
+  }, []);
 
   const save = async () => {
-    await AsyncStorage.setItem(THEME_KEY, preference);
-    await AsyncStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-    if (prefs.reduced) {
-      // Best-effort: OS reduce-motion cannot be forced; we store the preference for app animations.
-      void AccessibilityInfo.isReduceMotionEnabled();
+    if (!loaded || saving.current) return;
+    saving.current = true;
+    setBusy(true);
+    setStatus("");
+    try {
+      const entries: [string, string][] = [
+        [PREFS_KEY, JSON.stringify({ ...prefs, language: language === "ar" ? "Arabic" : "English" })],
+      ];
+      if (theme !== preference) entries.push([THEME_KEY, theme]);
+      const result = await setLocale(language, entries);
+      if (result === "cancelled") {
+        setLanguageDraft(null);
+      } else if (result === "saved") {
+        if (theme !== preference) setPreference(theme, { alreadySaved: true });
+        setStatus("prefs.saved");
+      } else {
+        setStatus("common.error");
+      }
+    } finally {
+      saving.current = false;
+      setBusy(false);
     }
-    const nextLocale: Locale = prefs.language === "Arabic" ? "ar" : "en";
-    if (nextLocale !== locale) setLocale(nextLocale);
-    setOk("Preferences saved");
   };
 
   const styles = makeStyles(colors);
@@ -58,53 +78,52 @@ export function PreferencesPanel() {
     <View>
       <Eyebrow>{t("nav.more")}</Eyebrow>
       <Title>{t("more.preferences")}</Title>
-      {ok ? <Text style={styles.ok}>{ok}</Text> : null}
+      {status ? <Text accessibilityLiveRegion="polite" style={[styles.ok, status === "common.error" && { color: colors.rose }]}>{t(status)}</Text> : null}
 
-      <Text style={styles.label}>Appearance</Text>
+      <Text style={styles.label}>{t("more.appearance")}</Text>
       <View style={styles.segment}>
         {(["light", "dark", "system"] as ThemePref[]).map((k) => (
           <Pressable
             key={k}
-            onPress={() => setPreference(k)}
-            style={[styles.segBtn, preference === k && styles.segOn]}
+            onPress={() => setThemeDraft(k)}
+            style={[styles.segBtn, theme === k && styles.segOn]}
             accessibilityRole="button"
-            accessibilityState={{ selected: preference === k }}
+            accessibilityState={{ selected: theme === k }}
           >
-            <Text style={[styles.segText, preference === k && styles.segTextOn]}>
-              {k === "light" ? "Light" : k === "dark" ? "Dark" : "System"}
+            <Text style={[styles.segText, theme === k && styles.segTextOn]}>
+              {t(`prefs.${k}`)}
             </Text>
           </Pressable>
         ))}
       </View>
-      <Text style={styles.hint}>
-        {preference === "system"
-          ? "System follows your device setting."
-          : `Using ${preference} appearance.`}
-      </Text>
 
-      <Text style={styles.label}>Language</Text>
+      <Text style={styles.label}>{t("common.language")}</Text>
       <View style={styles.segment}>
-        {(["English", "Arabic"] as const).map((lang) => (
+        {(["en", "ar"] as const).map((lang) => (
           <Pressable
             key={lang}
-            onPress={() => setPrefs((p) => ({ ...p, language: lang }))}
-            style={[styles.segBtn, prefs.language === lang && styles.segOn]}
+            onPress={() => setLanguageDraft(lang)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: language === lang }}
+            style={[styles.segBtn, language === lang && styles.segOn]}
           >
-            <Text style={[styles.segText, prefs.language === lang && styles.segTextOn]}>{lang}</Text>
+            <Text style={[styles.segText, language === lang && styles.segTextOn]}>{lang === "ar" ? "العربية" : "English"}</Text>
           </Pressable>
         ))}
       </View>
 
       {(
         [
-          ["email", "Email notifications"],
-          ["push", "Push notifications"],
-          ["reduced", "Reduce animations"],
+          ["email", "prefs.email"],
+          ["push", "prefs.push"],
+          ["reduced", "prefs.reduced"],
         ] as const
       ).map(([key, label]) => (
         <View key={key} style={styles.prefRow}>
-          <Text style={styles.prefLabel}>{label}</Text>
+          <Text style={styles.prefLabel}>{t(label)}</Text>
           <Switch
+            disabled={!loaded || busy}
+            accessibilityLabel={t(label)}
             value={prefs[key]}
             onValueChange={(v) => setPrefs((p) => ({ ...p, [key]: v }))}
             trackColor={{ true: colors.brand, false: colors.line }}
@@ -114,7 +133,7 @@ export function PreferencesPanel() {
       ))}
 
       <View style={{ marginTop: 16 }}>
-        <Button label="Save preferences" onPress={() => void save()} />
+        <Button label={t("prefs.save")} disabled={!loaded || busy} onPress={() => void save()} />
       </View>
     </View>
   );
@@ -123,7 +142,6 @@ export function PreferencesPanel() {
 function makeStyles(colors: ReturnType<typeof useTheme>["colors"]) {
   return StyleSheet.create({
     ok: { marginTop: 8, color: colors.good, fontWeight: "600" },
-    hint: { marginTop: 8, color: colors.muted, fontSize: 12 },
     label: {
       marginTop: 16,
       marginBottom: 8,
@@ -142,7 +160,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     },
     segBtn: {
       flex: 1,
-      height: 36,
+      minHeight: 44,
       borderRadius: 10,
       alignItems: "center",
       justifyContent: "center",

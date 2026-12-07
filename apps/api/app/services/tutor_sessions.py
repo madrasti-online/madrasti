@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -78,27 +78,27 @@ async def materialise_offering_sessions(
 ) -> list[LiveClassSession]:
     """Create scheduled sessions for the next `weeks` matching days_of_week.
 
-    Skips dates that already have a non-ended session for this offering.
+    Each date has one occurrence; cancelled and completed dates stay reserved.
     """
     days = parse_days_of_week(offering.days_of_week)
     if not days:
         return []
 
     start_t = parse_hhmm(offering.start_time)
-    today = date.today()
+    today = datetime.now(timezone.utc).date()
     horizon = today + timedelta(weeks=max(1, weeks))
     existing = (
         await db.execute(
-            select(LiveClassSession).where(
+            select(LiveClassSession.scheduled_start).where(
                 LiveClassSession.offering_id == offering.id,
-                LiveClassSession.status.in_(("scheduled", "live")),
+                LiveClassSession.scheduled_start >= datetime.combine(today, time.min, tzinfo=timezone.utc),
+                LiveClassSession.scheduled_start < datetime.combine(horizon + timedelta(days=1), time.min, tzinfo=timezone.utc),
             )
         )
     ).scalars().all()
     existing_dates = {
-        (s.scheduled_start.astimezone(timezone.utc).date() if s.scheduled_start else None)
-        for s in existing
-        if s.scheduled_start
+        (start.astimezone(timezone.utc) if start.tzinfo else start).date()
+        for start in existing
     }
 
     created: list[LiveClassSession] = []

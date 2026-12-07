@@ -362,7 +362,12 @@ def register_parent_routes(router: APIRouter) -> None:
                 .limit(200)
             )
         ).scalars().all()
-        due = [r for r in rows if r.due_at and r.due_at <= now]
+        due = [
+            r
+            for r in rows
+            if r.due_at
+            and (r.due_at if r.due_at.tzinfo else r.due_at.replace(tzinfo=timezone.utc)) <= now
+        ]
         return {
             "student_id": sp.id,
             "due": [

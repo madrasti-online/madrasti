@@ -411,7 +411,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>["colors"], border: strin
       lineHeight: 19,
       fontWeight: "600",
     },
-    helpBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(26,53,63,0.4)" },
+    helpBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(26,53,63,0.4)" },
     helpSheet: {
       position: "absolute",
       left: 0,

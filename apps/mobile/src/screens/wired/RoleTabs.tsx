@@ -5,10 +5,16 @@
  */
 import { router, type Href } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import type { Child, ClassRow, Homework, Invoice, Message, NotificationRow, ProgressRow } from "../../api/learning";
 import { learningApi } from "../../api/learning";
+import { saveProgressReport } from "../../api/roleDashboard";
+import { useAgenda, RoleCalendar } from "./RoleCalendar";
+import { dayItems, learnerCanJoin, shift, upcomingItems } from "./agendaDates";
+import { SchoolClassesPanel } from "./SchoolClassesPanel";
+import { ConversationsPanel } from "./ConversationsPanel";
+import { InvoicePaymentsPanel } from "./InvoicePaymentsPanel";
 import type { ParentBooking, ParentMeeting, TutorOffering, TutorProfit } from "../../api/ops";
 import { userMessageFromError } from "../../api/client";
 import type { TeacherKind } from "../../api/auth";
@@ -19,17 +25,13 @@ import { PreferencesPanel } from "../../components/PreferencesPanel";
 import { RecordingsPanel } from "../../components/RecordingsPanel";
 import { SelfStudyHomePanel } from "../../components/SelfStudyHomePanel";
 import { SwipeAttendanceRow } from "../../components/SwipeAttendanceRow";
-import { Button, Card, Empty, Field } from "../../components/ui";
+import { Button, Card, Empty } from "../../components/ui";
 import { MenuLink } from "../shared/menu";
 import { AppearanceScreen } from "../shared/Appearance";
-import { LanguageScreen } from "../shared/LanguageScreen";
 import { NotificationsScreen } from "../shared/Notifications";
-import { MessagesScreen } from "../shared/MessagesScreen";
 import { ParentAccount } from "../parent/ParentAccount";
 import { ParentChildren } from "../parent/ParentChildren";
 import { ParentHome } from "../parent/ParentHome";
-import { ParentMessages } from "../parent/ParentMessages";
-import { ParentPayments } from "../parent/ParentPayments";
 import { StudentClasses } from "../student/StudentClasses";
 import { StudentHome } from "../student/StudentHome";
 import { StudentMore } from "../student/StudentMore";
@@ -37,13 +39,10 @@ import { StudentProgress } from "../student/StudentProgress";
 import { StudentStyleProvider, type StudentStyle } from "../student/StudentStyleContext";
 import type { LiveSession } from "../student/live";
 import { TeacherAttendance } from "../teacher/TeacherAttendance";
-import { TeacherClasses } from "../teacher/TeacherClasses";
 import { TeacherHome } from "../teacher/TeacherHome";
 import { TeacherMore } from "../teacher/TeacherMore";
-import type { TeacherClass } from "../teacher/types";
 import { TutorHome } from "../tutor/TutorHome";
 import { TutorMore } from "../tutor/TutorMore";
-import type { TutorClass } from "../tutor/model";
 import { useTheme, type ThemePref } from "../../theme/ThemeContext";
 import { useI18n } from "../../i18n";
 
@@ -52,14 +51,10 @@ const CONNECT = "/(auth)/connect-school" as Href;
 
 type Panel =
   | null
-  | "documents"
-  | "recordings"
   | "preferences"
-  | "language"
   | "appearance"
   | "notifications"
-  | "self_study"
-  | "compose";
+  | "self_study";
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -73,27 +68,7 @@ function greet(name: string) {
 }
 
 function money(inv: Invoice) {
-  return inv.amount_label || `£${Number(inv.amount_gbp).toFixed(2)}`;
-}
-
-function offeringToClass(o: TutorOffering): TutorClass {
-  const raw = (o.days_of_week || "").toLowerCase();
-  const names = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-  const day = names.findIndex((d) => raw.includes(d));
-  const inPerson = /person|site|centre|center|school/i.test(o.mode || "");
-  return {
-    id: String(o.id),
-    name: o.title,
-    level: o.level || "",
-    mode: inPerson ? "In person" : "Online",
-    day: day < 0 ? new Date().getDay() : day,
-    time: (o.start_time || o.schedule || "").slice(0, 5) || "—",
-    mins: 45,
-    price: Number(o.price_gbp || 0),
-    seats: o.capacity || 0,
-    booked: o.confirmed ?? o.students ?? 0,
-    listed: o.status !== "draft" && o.status !== "hidden" && o.status !== "unlisted",
-  };
+  return inv.amount_label || `${(inv.currency || "GBP").toUpperCase()} ${Number(inv.net_amount ?? inv.amount_gbp).toFixed(2)}`;
 }
 
 export type RoleTabsProps = {
@@ -104,8 +79,6 @@ export type RoleTabsProps = {
   isPrivateTutor: boolean;
   isSchoolTeacher: boolean;
   userName: string;
-  locale: "en" | "ar";
-  setLocale: (l: "en" | "ar") => void;
   logout: () => void;
   children_: Child[];
   childId: number | null;
@@ -128,8 +101,9 @@ export type RoleTabsProps = {
   tutorStudentCount: number;
   reload: () => Promise<void>;
   setError: (m: string) => void;
-  liveStudent: React.ReactNode;
-  liveTutor: React.ReactNode;
+  refreshKey: number;
+  onRoom: (sessionId?:number, classId?:number) => void;
+  onTasks: (mode:"publish"|"submissions") => void;
   tutorSessions: React.ReactNode;
   tutorCreate: React.ReactNode;
   onTutorCreate: () => void;
@@ -139,6 +113,7 @@ export type RoleTabsProps = {
   marks: Record<number, "present" | "absent" | "late">;
   setMarks: React.Dispatch<React.SetStateAction<Record<number, "present" | "absent" | "late">>>;
   savingLog: boolean;
+  canSaveLog: boolean;
   onSaveLog: () => void;
 };
 
@@ -148,9 +123,16 @@ export function RoleTabs(p: RoleTabsProps) {
   const [panel, setPanel] = useState<Panel>(null);
   const [studentStyle, setStudentStyle] = useState<StudentStyle>("clean");
   const [hiddenNotes, setHiddenNotes] = useState<Record<string, boolean>>({});
-  const [msgTo, setMsgTo] = useState("");
-  const [msgBody, setMsgBody] = useState("");
   const [contextId, setContextId] = useState("school");
+  const [date,setDate] = useState(() => shift(new Date(),0));
+  const [filterClass,setFilterClass] = useState<number | null>(null);
+  const [reportStatus,setReportStatus] = useState("");
+  const role = p.isPrivateTutor ? "tutor" : p.role;
+  const today = new Date();
+  const {agenda,error:agendaError} = useAgenda(role, p.tab === "calendar" ? date : today, p.refreshKey, p.role === "parent" ? p.childId : null);
+  const todays = dayItems(agenda,today);
+  const upcoming = upcomingItems(agenda,today);
+  const openCalendar = (classId?: number) => {setDate(shift(new Date(),0));setFilterClass(classId ?? null);p.setTab("calendar");};
 
   useEffect(() => {
     setPanel(null);
@@ -158,26 +140,29 @@ export function RoleTabs(p: RoleTabsProps) {
 
   const first = p.userName.split(" ")[0] || p.userName;
   const child = p.children_.find((c) => c.id === p.childId) || p.children_[0] || null;
-  const unpaid = p.invoices.filter((i) => i.status === "Due" || i.status === "Overdue");
-  const dueHw = p.homework.filter((h) => !h.my_submission || h.my_submission.status === "submitted");
+  const unpaid = p.invoices.filter(i => (!i.student_name || i.student_name === child?.full_name) && ["Due","Overdue"].includes(i.status));
+  const dueHw = p.homework.filter(h => (!h.my_submission || h.my_submission.status === "needs_revision")
+    && (!child || ((!h.student_ids || h.student_ids.includes(child.id)) && agenda?.classes.some(c => c.id===h.class_group_id))));
   const notes = p.notifications
     .filter((n) => !hiddenNotes[String(n.id)])
     .map((n) => ({ id: String(n.id), title: n.title, sub: n.body || n.kind }));
 
   const markRead = async (id: string) => {
-    setHiddenNotes((m) => ({ ...m, [id]: true }));
     try {
       await learningApi.markRead(Number(id));
-    } catch {
-      /* the row stays hidden this visit */
+      setHiddenNotes((m) => ({ ...m, [id]: true }));
+      await p.reload();
+    } catch (e) {
+      p.setError(userMessageFromError(e,t("common.error")));
     }
   };
   const deleteNote = async (id: string) => {
-    setHiddenNotes((m) => ({ ...m, [id]: true }));
     try {
       await learningApi.deleteNotification(Number(id));
-    } catch {
-      /* the row stays hidden this visit */
+      setHiddenNotes((m) => ({ ...m, [id]: true }));
+      await p.reload();
+    } catch (e) {
+      p.setError(userMessageFromError(e,t("common.error")));
     }
   };
 
@@ -186,8 +171,9 @@ export function RoleTabs(p: RoleTabsProps) {
       p.setTab("messages");
       return;
     }
-    if (page === "classes" || page === "calendar") {
-      p.setTab(p.isPrivateTutor || p.isSchoolTeacher ? (page === "calendar" && p.isPrivateTutor ? "availability" : "classes") : "classes");
+    if (page === "calendar") {openCalendar();return;}
+    if (page === "classes" || page === "recordings" || page === "documents") {
+      p.setTab(page);
       return;
     }
     if (page === "availability") {
@@ -199,7 +185,7 @@ export function RoleTabs(p: RoleTabsProps) {
       return;
     }
     if (page === "profit" || page === "cashout" || page === "bank") {
-      p.setTab("progress");
+      p.setTab(page === "profit" ? "progress" : page);
       return;
     }
     if (page === "privacy") {
@@ -207,10 +193,7 @@ export function RoleTabs(p: RoleTabsProps) {
       return;
     }
     if (
-      page === "documents" ||
-      page === "recordings" ||
       page === "preferences" ||
-      page === "language" ||
       page === "appearance" ||
       page === "notifications" ||
       page === "self_study"
@@ -221,8 +204,9 @@ export function RoleTabs(p: RoleTabsProps) {
 
   const extras = (
     <View style={{ marginTop: 8 }}>
-      <MenuLink icon="book" title="Quran" subtitle="Plan, homework and revision" onPress={() => router.push(QURAN)} />
+      {p.role !== "teacher" ? <><MenuLink icon="book" title="Quran" subtitle="Plan, homework and revision" onPress={() => router.push(QURAN)} />
       <MenuLink icon="spark" title="Self study" subtitle="Arabic and Quran on your own" onPress={() => setPanel("self_study")} />
+      </> : null}
       {p.role === "parent" ? (
         <MenuLink icon="people" title="Connect a school" subtitle="Scan the school code" onPress={() => router.push(CONNECT)} />
       ) : null}
@@ -232,17 +216,8 @@ export function RoleTabs(p: RoleTabsProps) {
 
   const sub = panel ? (
     <View>
-      {panel === "documents" ? <DocumentsPanel role={p.role} teacherKind={p.teacherKind} /> : null}
-      {panel === "recordings" ? <RecordingsPanel role={p.role} teacherKind={p.teacherKind} /> : null}
       {panel === "preferences" ? <PreferencesPanel /> : null}
-      {panel === "self_study" ? <SelfStudyHomePanel /> : null}
-      {panel === "language" ? (
-        <LanguageScreen
-          value={p.locale === "ar" ? "Arabic" : "English"}
-          onBack={() => setPanel(null)}
-          onChange={(l) => p.setLocale(l === "Arabic" ? "ar" : "en")}
-        />
-      ) : null}
+      {panel === "self_study" && p.role !== "teacher" ? <SelfStudyHomePanel /> : null}
       {panel === "appearance" ? (
         <AppearanceScreen
           theme={preference}
@@ -255,7 +230,7 @@ export function RoleTabs(p: RoleTabsProps) {
       {panel === "notifications" ? (
         <NotificationsScreen items={notes} onRead={markRead} onDelete={deleteNote} onBack={() => setPanel(null)} />
       ) : null}
-      {panel !== "language" && panel !== "appearance" && panel !== "notifications" ? (
+      {panel !== "appearance" && panel !== "notifications" ? (
         <Button label="Back" variant="secondary" onPress={() => setPanel(null)} />
       ) : null}
     </View>
@@ -266,8 +241,8 @@ export function RoleTabs(p: RoleTabsProps) {
   if (p.tab === "home" && p.role === "parent") {
     const contexts = child
       ? [
-          { id: "school", type: "School", title: child.school_name || "School", sub: child.class_name || "Main" },
-          ...p.parentBookings.slice(0, 3).map((b) => ({
+          { id: "school", type: "School", title: child.school_name || "School", sub: child.class_name || "" },
+          ...p.parentBookings.filter(b => b.student_name === child.full_name && b.status === "Confirmed").map((b) => ({
             id: `b-${b.id}`,
             type: "Course",
             title: b.offering,
@@ -276,11 +251,17 @@ export function RoleTabs(p: RoleTabsProps) {
         ]
       : [];
     const ctx = contexts.find((c) => c.id === contextId) || contexts[0];
-    const nextMeet = p.parentMeetings[0];
-    const nextBook = p.parentBookings[0];
+    const selectedBook = p.parentBookings.find(b => `b-${b.id}` === ctx?.id);
+    const offeringId = selectedBook && agenda?.booking_offerings?.[selectedBook.id];
+    const inContext = (row: typeof todays[number]) => selectedBook
+      ? offeringId != null && row.session?.offering_id === offeringId
+      : !row.session?.offering_id;
+    const todayRow = todays.find(inContext);
+    const nextRow = upcoming.find(inContext);
     body = (
       <View>
-        {p.liveStudent}
+        {upcoming.filter(r=>learnerCanJoin(r.session)).map(r=>
+          <Button key={r.key} label={`Join · ${r.title}`} onPress={() => p.onRoom(r.session!.id)}/>)}
         {!p.children_.length ? (
           <Card style={{ marginBottom: 14 }}>
             <Text style={{ color: colors.ink, fontWeight: "700" }}>{t("auth.connect_school")}</Text>
@@ -289,6 +270,7 @@ export function RoleTabs(p: RoleTabsProps) {
           </Card>
         ) : null}
         <ParentHome
+          labels={{certificates:"Documents",certificatesSub:"Your documents and certificates"}}
           eyebrow="Family dashboard"
           title={greet(first)}
           children_={p.children_.map((c) => ({
@@ -311,22 +293,17 @@ export function RoleTabs(p: RoleTabsProps) {
           onSelectContext={setContextId}
           detail={{
             att: child?.attendance_rate || "—",
-            hw: String(dueHw.length),
-            pay: unpaid[0] ? money(unpaid[0]) : "Paid",
-            today: child?.class_name || child?.school_name || "No class today",
-            next: nextMeet
-              ? [nextMeet.starts_at?.slice(0, 16), nextMeet.format].filter(Boolean).join(" · ")
-              : nextBook?.requested_slot || "Nothing scheduled",
-            progress: p.progress[0]?.title || child?.class_name || "Progress",
+            hw: agenda ? String(dueHw.length) : "—",
+            pay: unpaid[0] ? money(unpaid[0]) : "Nothing due",
+            today: todayRow ? `${todayRow.title} · ${todayRow.time}` : agendaError || (agenda ? "No class today" : "Loading…"),
+            next: nextRow ? `${nextRow.title} · ${new Date(nextRow.start).toLocaleDateString()} · ${nextRow.time}` : "Nothing scheduled",
+            progress: p.progress.find(r=>r.student_id === child?.id)?.title || "No progress report yet",
             update: p.announcements[0]?.title || "No new update",
           }}
-          onCalendar={() => p.setTab("children")}
-          onProgress={() => p.setTab("children")}
+          onCalendar={() => openCalendar()}
+          onProgress={() => p.setTab("progress")}
           onMessage={() => p.setTab("messages")}
-          onCertificates={() => {
-            p.setTab("more");
-            setPanel("documents");
-          }}
+          onCertificates={() => p.setTab("documents")}
           onPayments={() => p.setTab("payments")}
         />
         {p.parentMeetings
@@ -358,82 +335,88 @@ export function RoleTabs(p: RoleTabsProps) {
       </View>
     );
   } else if (p.tab === "home" && p.isSchoolTeacher) {
-    const next = p.classes[0];
+    const next = upcoming.find(r=>r.session?.status === "live") || upcoming[0];
+    const inPerson = !!next?.session && next.session.delivery_mode !== "online";
+    const reviews = p.homework.reduce((n,h)=>n+(h.submission_count || 0),0);
     body = (
       <View>
         <TeacherHome
           title={greet(first)}
           next={{
-            title: next?.name || (p.classes.length ? `${p.classes.length} classes` : "No class"),
-            sub: next ? `${next.student_count} students · ${next.room || "—"}` : "Nothing on the timetable",
+            title: next?.title || (agenda ? "No upcoming class" : "Timetable"),
+            sub: next ? [new Date(next.start).toLocaleDateString(),next.time,next.detail].filter(Boolean).join(" · ") : agendaError || (agenda ? "Nothing on the timetable" : "Loading…"),
           }}
           kpis={{
-            classesToday: String(p.classes.length),
-            toReview: String(p.homework.length),
+            classesToday: agenda ? String(todays.filter(r=>r.session?.status!=="cancelled").length) : "—",
+            toReview: String(reviews),
             messages: String(p.messages.length),
           }}
-          today={p.classes.slice(0, 6).map((c) => ({
-            id: String(c.id),
-            title: c.name,
-            sub: `${c.student_count} students · ${c.room || "—"}`,
+          today={todays.map((c) => ({
+            id: c.key,
+            title: c.title,
+            sub: [c.time,c.detail].join(" · "),
             icon: "book" as const,
-            chip: c.status,
+            chip: c.session?.status,
           }))}
-          reviewSub={p.homework.length ? `${p.homework.length} to review` : "Nothing waiting"}
-          onTakeAttendance={() => p.setTab("attendance")}
-          onOpenClass={() => p.setTab("classes")}
-          onFullSchedule={() => p.setTab("classes")}
-          onAssignHomework={() => p.setTab("homework")}
-          onReview={() => p.setTab("homework")}
+          labels={{toReview:"Submissions",openClass:inPerson?"View timetable":next?.session?.status==="live"?"Join class":"Start online class",assignHomeworkSub:"Create a class task"}}
+          reviewSub={`${reviews} submissions`}
+          onTakeAttendance={() => {if(next?.classId)p.setLogClassId(next.classId);p.setTab("attendance");}}
+          onOpenClass={() => inPerson ? openCalendar(next?.classId ?? undefined) : p.onRoom(next?.session?.id,next?.classId ?? undefined)}
+          onFullSchedule={() => openCalendar()}
+          onAssignHomework={() => p.onTasks("publish")}
+          onReview={() => p.onTasks("submissions")}
           onMessage={() => p.setTab("messages")}
         />
       </View>
     );
   } else if (p.tab === "home" && p.isPrivateTutor) {
-    const amount = `${p.tutorProfit?.currency || "GBP"} ${Number(p.tutorProfit?.estimated_total ?? 0).toFixed(2)}`;
+    const amount = p.tutorProfit ? `${p.tutorProfit.currency.toUpperCase()} ${p.tutorProfit.available_balance.toFixed(2)}` : "—";
     body = (
       <View>
         <TutorHome
           tutorName={first}
-          classes={p.tutorOfferings.map(offeringToClass)}
+          classes={[]}
+          classCounts={{active:p.tutorOfferings.filter(o=>o.status!=="Archived").length,listed:p.tutorOfferings.filter(o=>o.status==="Live").length}}
           todaySessions={[]}
           expectedText={amount}
+          labels={{expectedThisWeek:"Available balance"}}
           summaryText={`${p.tutorClassCount} classes · ${p.tutorStudentCount} students booked`}
           showDemoNote={false}
           onCreateClass={p.onTutorCreate}
           onProfit={() => p.setTab("progress")}
-          onCalendar={() => p.setTab("availability")}
+          onCalendar={() => openCalendar()}
           onClasses={() => p.setTab("classes")}
           onMarket={() => p.setTab("market")}
-          onJoin={() => undefined}
-          onCancelSession={() => undefined}
+          sessionsContent={p.tutorSessions}
         />
-        {p.tutorSessions}
+        <Button label="Open live classroom" variant="soft" onPress={() => p.onRoom()}/>
+        <Button label={t("nav.tasks")} variant="soft" onPress={() => p.setTab("homework")}/>
         {p.tutorCreate}
       </View>
     );
   } else if (p.tab === "home" && p.role === "student") {
-    const sessions: LiveSession[] = p.classes.slice(0, 4).map((c) => ({
-      id: String(c.id),
-      name: c.name,
-      teacher: c.teacher_name || "",
-      day: new Date().getDay(),
-      time: c.room || "",
-      mins: 45,
-      mode: "In person",
-      status: "scheduled",
+    const sessions: LiveSession[] = upcoming.map(c => ({
+      id: c.session ? String(c.session.id) : c.key,
+      name: c.title,
+      teacher: c.session?.host_name || "",
+      day: new Date(c.start).getDay(),
+      time: `${new Date(c.start).toLocaleDateString()} · ${c.time}`,
+      mode: c.session ? c.session.delivery_mode==="online" ? "Online" : "In person" : undefined,
+      startedAt: c.session?.started_at ? Date.parse(c.session.started_at) : undefined,
+      joinable: learnerCanJoin(c.session),
+      status: c.session?.status === "live" ? "live" : "scheduled",
     }));
     body = (
       <View>
-        {p.liveStudent}
+        {agendaError ? <Text style={{color:colors.rose}}>{agendaError}</Text>:null}
         <StudentHome
           eyebrow="Student"
           title={`Hi ${first}`}
           sessions={sessions}
-          onJoin={() => undefined}
-          onCalendar={() => p.setTab("classes")}
+          onJoin={id => p.onRoom(Number(id))}
+          onCalendar={() => openCalendar()}
           kpis={{
-            attendance: "—",
+            attendance: agenda?.attendance_percent == null ? "—" : `${agenda.attendance_percent}%`,
             homework: String(p.homework.length),
             quranGoal: p.progress[0]?.percent != null ? `${p.progress[0].percent}%` : "—",
           }}
@@ -447,10 +430,7 @@ export function RoleTabs(p: RoleTabsProps) {
           }))}
           onHomework={() => p.setTab("homework")}
           onProgress={() => p.setTab("progress")}
-          onRecordings={() => {
-            p.setTab("more");
-            setPanel("recordings");
-          }}
+          onRecordings={() => p.setTab("recordings")}
           onMessage={() => p.setTab("messages")}
         />
       </View>
@@ -492,126 +472,51 @@ export function RoleTabs(p: RoleTabsProps) {
       </View>
     );
   } else if (p.tab === "messages") {
-    const threads = p.messages.map((m) => ({
-      id: String(m.id),
-      from: m.from_name || m.subject || "Message",
-      preview: m.body.slice(0, 90),
-      title: m.subject || m.from_name || "Message",
-      sub: m.body.slice(0, 90),
-    }));
-    const compose = panel === "compose" || true;
-    body = (
-      <View>
-        {p.role === "parent" ? (
-          <ParentMessages
-            threads={threads}
-            onBack={() => p.setTab("home")}
-            onNewMessage={() => setPanel("compose")}
-          />
-        ) : (
-          <MessagesScreen
-            conversations={threads}
-            onBack={() => p.setTab("home")}
-            onNewMessage={() => setPanel("compose")}
-          />
-        )}
-        {compose ? (
-          <Card style={{ marginTop: 14 }}>
-            <Field label="To (email)" value={msgTo} onChangeText={setMsgTo} autoCapitalize="none" />
-            <Field label="Message" value={msgBody} onChangeText={setMsgBody} multiline />
-            <Button
-              label="Send message"
-              onPress={() => {
-                void learningApi
-                  .sendMessage({ recipient_email: msgTo, subject: "Message from Madrasti app", body: msgBody })
-                  .then(() => {
-                    setMsgBody("");
-                    return p.reload();
-                  })
-                  .catch((e) => p.setError(userMessageFromError(e, t("common.error"))));
-              }}
-            />
-          </Card>
-        ) : null}
-      </View>
-    );
+    body = <ConversationsPanel refresh={p.refreshKey} onBack={() => p.setTab("home")}/>;
   } else if (p.tab === "payments" && p.role === "parent") {
-    const total = unpaid.reduce((s, i) => s + Number(i.amount_gbp || 0), 0);
-    body = (
-      <ParentPayments
-        balance={unpaid.length ? `£${total.toFixed(2)}` : "£0.00"}
-        balanceSub={
-          unpaid.length
-            ? `Across ${new Set(unpaid.map((i) => i.student_name).filter(Boolean)).size || 1} · ${unpaid.length} items due`
-            : "Nothing due"
-        }
-        onPayNow={() => p.setError("Payment checkout is not open in the app yet.")}
-        invoices={p.invoices.map((inv) => ({
-          id: String(inv.id),
-          title: inv.description,
-          sub: [inv.invoice_no, inv.school_name, inv.student_name].filter(Boolean).join(" · "),
-          chip: inv.status === "Paid" ? "Paid" : money(inv),
-          paid: inv.status === "Paid",
-          tone: inv.status === "Paid" ? "brand" : "amber",
-        }))}
-      />
-    );
+    body = <InvoicePaymentsPanel invoices={p.invoices}/>;
+  } else if (p.tab === "recordings" || p.tab === "documents") {
+    body = <View style={{gap:12}}><Button label="Back to More" variant="secondary" onPress={() => p.setTab("more")}/>
+      {p.tab==="documents" ? <DocumentsPanel role={p.role} teacherKind={p.teacherKind}/> :
+        <RecordingsPanel role={p.role} teacherKind={p.teacherKind} refreshKey={p.refreshKey}/>}</View>;
+  } else if (p.tab === "calendar" && !p.isPrivateTutor) {
+    body = <RoleCalendar date={date} select={setDate} agenda={agenda} role={role} error={agendaError}
+      classId={filterClass} onClear={() => setFilterClass(null)} onRoom={p.onRoom}/>;
   } else if (p.tab === "more") {
     body = sub ?? (
       <View>
         {p.role === "parent" ? (
-          <ParentAccount name={p.userName} docsTodo={0} onNavigate={goMore} onDeleteAccount={() => p.setTab("account")} />
+          <ParentAccount name={p.userName} docsTodo={0} onNavigate={goMore} onPrivacy={() => p.setTab("account")} />
         ) : null}
         {p.isSchoolTeacher ? (
-          <TeacherMore name={p.userName} docsTodo={0} onNavigate={goMore} onDeleteAccount={() => p.setTab("account")} />
+          <TeacherMore name={p.userName} docsTodo={0} onNavigate={goMore} />
         ) : null}
         {p.isPrivateTutor ? (
-          <TutorMore name={p.userName} docsToDo={0} onNavigate={goMore} onDeleteAccount={() => p.setTab("account")} />
+          <TutorMore name={p.userName} docsToDo={0} onNavigate={goMore} />
         ) : null}
         {p.role === "student" ? (
-          <StudentMore name={p.userName} documentsTodo={0} onNavigate={goMore} onDeleteAccount={() => p.setTab("account")} />
+          <StudentMore name={p.userName} documentsTodo={0} onNavigate={goMore} onPrivacy={() => p.setTab("account")} />
         ) : null}
         {extras}
       </View>
     );
   } else if (p.tab === "classes" && p.isSchoolTeacher) {
-    const mapped: TeacherClass[] = p.classes.map((c) => ({
-      id: String(c.id),
-      name: c.name,
-      time: c.room || "—",
-      icon: "",
-      students: [],
-      studentCount: c.student_count,
-    }));
-    body = (
-      <View style={{ gap: 18 }}>
-        {p.liveTutor}
-        <TeacherClasses
-          classes={mapped}
-          onCalendar={() => p.setTab("classes")}
-          onOpenClass={(id) => {
-            p.setLogClassId(Number(id));
-            p.setTab("attendance");
-          }}
-          onOpenStudent={() => undefined}
-          onQuickNote={() => p.setTab("homework")}
-          onSafeguarding={() => p.setTab("account")}
-        />
-      </View>
-    );
+    body = <SchoolClassesPanel agenda={agenda} agendaError={agendaError} refresh={p.refreshKey}
+      onCalendar={() => openCalendar()} onAttendance={id=>{p.setLogClassId(id);p.setTab("attendance");}}/>;
   } else if (p.tab === "classes" && p.role === "student") {
     body = (
       <View style={{ gap: 18 }}>
-        {p.liveStudent}
         <StudentClasses
-          classes={p.classes.map((c) => ({
+          classes={(agenda?.classes ?? []).map((c) => ({
             id: String(c.id),
             name: c.name,
-            subtitle: [c.room, c.teacher_name, `${c.student_count} students`].filter(Boolean).join(" · "),
+            subtitle: [c.room, c.teacher_name].filter(Boolean).join(" · "),
             chip: { label: c.status },
           }))}
-          onCalendar={() => p.setTab("classes")}
+          onCalendar={() => openCalendar()}
+          onOpenClass={id => openCalendar(Number(id))}
         />
+        {!agenda?.classes.length ? <Empty text={agendaError || (agenda ? "No enrolled classes." : "Loading classes…")}/> : null}
       </View>
     );
   } else if (p.tab === "attendance" && p.isSchoolTeacher) {
@@ -625,33 +530,8 @@ export function RoleTabs(p: RoleTabsProps) {
             chip: p.logClassId === c.id ? "Open" : c.status,
             chipTone: p.logClassId === c.id ? "good" : "blue",
           }))}
-          onStart={() => {
-            const id = p.logClassId || p.classes[0]?.id;
-            if (id) p.setLogClassId(id);
-          }}
           onOpenClass={(id) => p.setLogClassId(Number(id))}
         />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginVertical: 10 }}>
-          {p.classes.map((c) => {
-            const on = p.logClassId === c.id;
-            return (
-              <Pressable
-                key={c.id}
-                onPress={() => p.setLogClassId(c.id)}
-                style={{
-                  borderWidth: 1,
-                  borderColor: on ? colors.select : colors.line,
-                  backgroundColor: on ? colors.select : colors.panel,
-                  borderRadius: 12,
-                  paddingHorizontal: 12,
-                  paddingVertical: 8,
-                }}
-              >
-                <Text style={{ fontWeight: "700", fontSize: 12, color: on ? colors.onSelect : colors.ink }}>{c.name}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
         <Card pad="none">
           {p.roster.map((s) => (
             <SwipeAttendanceRow
@@ -669,29 +549,31 @@ export function RoleTabs(p: RoleTabsProps) {
           ) : null}
         </Card>
         {p.logClassId && p.roster.length ? (
-          <Button label={p.savingLog ? t("common.loading") : t("log.save")} loading={p.savingLog} onPress={p.onSaveLog} />
+          <Button label={p.savingLog ? t("common.loading") : t("log.save")} disabled={!p.canSaveLog || p.savingLog} loading={p.savingLog} onPress={p.onSaveLog} />
         ) : null}
       </View>
     );
-  } else if (p.tab === "progress" && p.role === "student") {
-    const top = p.progress[0];
+  } else if (p.tab === "progress" && p.role !== "teacher") {
+    const reports = p.role === "parent" && child ? p.progress.filter(r=>r.student_id === child.id) : p.progress;
+    const top = reports[0];
     body = (
-      <StudentProgress
+      <View><StudentProgress
         course={{
           subject: top?.class_name || "school",
           subjectLabel: top?.class_name || "Progress",
           title: top?.title || "No report yet",
           summary: top?.summary || top?.score_label || "",
-          percent: top?.percent ?? 0,
+          percent: top?.percent,
         }}
-        reports={p.progress.slice(0, 8).map((r) => ({
+        reports={reports.map((r) => ({
           id: String(r.id),
           icon: "chart" as const,
           title: r.title,
           subtitle: [r.class_name, r.score_label, r.percent != null ? `${r.percent}%` : ""].filter(Boolean).join(" · "),
         }))}
-        onDownload={() => undefined}
-      />
+        onDownload={id=>{setReportStatus("");void saveProgressReport(Number(id)).then(()=>setReportStatus("Report downloaded."))
+          .catch(e=>setReportStatus(userMessageFromError(e,"Could not save report.")));}}
+      />{reportStatus ? <Text style={{color:colors.ink}}>{reportStatus}</Text>:null}</View>
     );
   }
 

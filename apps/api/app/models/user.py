@@ -1,7 +1,7 @@
 import enum
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Enum, String, func
+from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -34,3 +34,17 @@ class User(Base):
 
     memberships = relationship("Membership", back_populates="user")
     tutor_profile = relationship("TutorProfile", back_populates="user", uselist=False)
+
+
+class AccountDocument(Base):
+    """Private object reference, not a public media URL. Each owner has one file per role/slot."""
+    __tablename__ = "account_documents"
+    __table_args__ = (UniqueConstraint("user_id", "role", "kind", name="uq_account_document_slot"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    role: Mapped[str] = mapped_column(String(12))
+    kind: Mapped[str] = mapped_column(String(32))
+    name: Mapped[str] = mapped_column(String(200))
+    storage_key: Mapped[str] = mapped_column(String(64))
+    media_type: Mapped[str] = mapped_column(String(64))

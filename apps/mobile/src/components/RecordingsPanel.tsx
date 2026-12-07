@@ -1,63 +1,40 @@
-import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import React, {useEffect, useState} from "react";
+import {Text, View} from "react-native";
 
 import type { TeacherKind } from "../api/auth";
 import { useI18n } from "../i18n";
 import type { AppRole } from "../theme/colors";
 import { useTheme } from "../theme/ThemeContext";
-import { QuranTeacherMarkPanel } from "./quran/QuranTeacherMarkPanel";
-import { Eyebrow, Title } from "./ui";
+import {roleDashboard, openWebLink, type AgendaSession} from "../api/roleDashboard";
+import {userMessageFromError} from "../api/client";
+import {mediaUrl} from "../lib/mediaUrl";
+import {Card, Empty, ListItem, Title} from "./ui";
 
-/** Real recordings surface: school teachers mark Quran submissions; students use Quran tab. */
 export function RecordingsPanel({
   role,
   teacherKind,
+  refreshKey = 0,
 }: {
   role: AppRole;
   teacherKind?: TeacherKind | null;
+  refreshKey?: number;
 }) {
   const { t } = useI18n();
   const { colors } = useTheme();
-  const isSchoolTeacher = role === "teacher" && teacherKind !== "private";
-
-  if (isSchoolTeacher) {
-    return (
-      <View>
-        <Eyebrow>{t("more.recordings")}</Eyebrow>
-        <Title>Quran recordings</Title>
-        <Text style={[styles.hint, { color: colors.muted }]}>
-          Student recitations submitted for marking appear below.
-        </Text>
-        <QuranTeacherMarkPanel />
-      </View>
-    );
-  }
-
-  if (role === "student") {
-    return (
-      <View>
-        <Eyebrow>{t("more.recordings")}</Eyebrow>
-        <Title>Your recordings</Title>
-        <Text style={[styles.body, { color: colors.ink }]}>
-          Record and send Quran from the Quran tab. Your teacher marks them there — nothing opens in a browser.
-        </Text>
-        <Text style={[styles.hint, { color: colors.muted }]}>
-          Class lesson video recordings will appear here when your school publishes them.
-        </Text>
-      </View>
-    );
-  }
-
-  return (
-    <View>
-      <Eyebrow>{t("more.recordings")}</Eyebrow>
-      <Title>{t("more.recordings")}</Title>
-      <Text style={[styles.hint, { color: colors.muted }]}>{t("more.no_recordings_body")}</Text>
-    </View>
-  );
+  const [rows,setRows] = useState<(AgendaSession & {recording_url:string})[] | null>(null);
+  const [err,setErr] = useState("");
+  useEffect(() => {
+    let active = true;
+    setRows(null);setErr("");
+    void roleDashboard.recordings(role === "teacher" && teacherKind === "private" ? "tutor" : role)
+      .then(r=>{if(active)setRows(r);}).catch(e=>{if(active)setErr(userMessageFromError(e,"Could not load recordings."));});
+    return () => {active=false;};
+  },[role,teacherKind,refreshKey]);
+  return <View style={{gap:10}}><Title>{t("more.recordings")}</Title>
+    {err ? <Text style={{color:colors.rose}}>{err}</Text>:null}
+    <Card>{rows?.map(r=><ListItem key={r.id} title={r.title} icon="camera"
+      subtitle={[r.host_name,r.scheduled_start && new Date(r.scheduled_start).toLocaleDateString()].filter(Boolean).join(" · ")}
+      onPress={()=>void openWebLink(mediaUrl(r.recording_url)).catch(e=>setErr(userMessageFromError(e,"Could not open recording.")))}/>)}
+      {!rows?.length && !err ? <Empty text={rows ? "No lesson recordings available." : "Loading recordings…"}/>:null}</Card>
+  </View>;
 }
-
-const styles = StyleSheet.create({
-  hint: { fontSize: 12, lineHeight: 18, marginTop: 6, marginBottom: 10 },
-  body: { fontSize: 15, lineHeight: 22, marginTop: 8 },
-});

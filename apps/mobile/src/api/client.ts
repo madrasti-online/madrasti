@@ -2,13 +2,26 @@ import { getApiBaseUrl } from "./config";
 
 export class ApiError extends Error {
   status: number;
-  detail: string;
+  detail: unknown;
 
-  constructor(status: number, detail: string) {
-    super(detail);
+  constructor(status: number, detail: unknown, fallback = "Request failed") {
+    super(errorText(detail) || fallback);
+    this.name = "ApiError";
     this.status = status;
     this.detail = detail;
   }
+}
+
+function errorText(detail: unknown): string {
+  if (typeof detail === "string") return detail.trim();
+  if (Array.isArray(detail)) return detail.map(errorText).filter(Boolean).join("; ");
+  if (detail && typeof detail === "object") {
+    for (const key of ["message", "msg", "reason"]) {
+      const value = (detail as Record<string, unknown>)[key];
+      if (typeof value === "string") return value;
+    }
+  }
+  return "";
 }
 
 /** Backend guard / role-mismatch strings — never show these as red UI copy. */
@@ -21,7 +34,7 @@ const HIDDEN_ERROR_RE =
  */
 export function userMessageFromError(e: unknown, fallback: string): string {
   if (!(e instanceof Error)) return fallback;
-  const detail = (e instanceof ApiError ? e.detail : e.message || "").trim();
+  const detail = (e.message || "").trim();
   if (!detail) return fallback;
   if (HIDDEN_ERROR_RE.test(detail)) return "";
   // Prefer real API detail for play/open failures (homework lessons often 403 with a useful reason)
@@ -92,17 +105,11 @@ export async function api<T>(
     res = await fetch(url, { ...rest, headers: h, signal: rest.signal ?? controller.signal });
   } catch (e) {
     const aborted = e instanceof Error && e.name === "AbortError";
-    // Bad / unreadable image FormData usually fails client-side as "Network request failed"
-    // — that is NOT an unreachable API. Never say "check your connection" for uploads.
     if (formUpload) {
-      const raw = e instanceof Error ? e.message : "";
       throw new ApiError(
         0,
-        aborted
-          ? "Upload timed out. Try a smaller photo."
-          : /network request failed/i.test(raw)
-            ? "Could not read this photo after crop. Try another image."
-            : "Could not upload this file. Try another photo or document.",
+        aborted ? "Upload timed out. Check your connection and try again." :
+          "Upload did not complete. Check your connection or select the file again.",
       );
     }
     throw new ApiError(
@@ -125,21 +132,11 @@ export async function api<T>(
     }
   }
   if (!res.ok) {
-    let detail =
+    const detail =
       typeof data === "object" && data && "detail" in data
-        ? String((data as { detail: unknown }).detail)
+        ? (data as { detail: unknown }).detail
         : res.statusText || "Request failed";
-    // Map common server upload rejections to clear size/format copy (not "connection")
-    if (formUpload) {
-      if (/413|too large|entity too large|max.*(size|mb)|file size/i.test(detail) || res.status === 413) {
-        detail = "File is too large (max 25MB).";
-      } else if (/415|unsupported|invalid.*(image|file|type|format)|not allowed|could not read/i.test(detail) || res.status === 415) {
-        detail = "This file type is not supported. Use a photo, PDF, or Word document.";
-      } else if (/^request failed$/i.test(detail) || !detail.trim()) {
-        detail = "Could not upload this file. Try another photo or document.";
-      }
-    }
-    throw new ApiError(res.status, detail);
+    throw new ApiError(res.status, detail, res.statusText || "Request failed");
   }
   return data as T;
 }

@@ -76,7 +76,7 @@ const QURAN_ROW: RowAction = {
 
 const STUDENT_EXTRA: RowAction[] = [
   { kind: "tab", id: "progress", labelKey: "nav.progress", hintKey: "more.hint.progress_student", Icon: ChartColumn, tone: "blue" },
-  { kind: "tab", id: "homework", labelKey: "nav.homework", hintKey: "more.hint.homework_student", Icon: FileText, tone: "amber" },
+  { kind: "tab", id: "homework", labelKey: "nav.tasks", hintKey: "more.hint.homework_student", Icon: FileText, tone: "amber" },
 ];
 
 const TEACHER_EXTRA: RowAction[] = [
@@ -159,7 +159,6 @@ export function MoreMenu({
   displayName,
   onTab,
   onOpenNotifications,
-  onLanguage: _onLanguage,
   onLogout,
 }: {
   role: AppRole;
@@ -167,7 +166,6 @@ export function MoreMenu({
   displayName?: string;
   onTab: (id: TabId) => void;
   onOpenNotifications: () => void;
-  onLanguage: () => void;
   onLogout: () => void;
 }) {
   const { t } = useI18n();

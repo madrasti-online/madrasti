@@ -1,28 +1,17 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { userMessageFromError } from "../api/client";
-import { opsApi, type LiveSessionRow } from "../api/ops";
+import { opsApi } from "../api/ops";
+import { classroomApi } from "../api/classroom";
+import { roleDashboard, type AgendaSession } from "../api/roleDashboard";
+import { dateKey, sessionTime, shift, weekOf } from "../screens/wired/agendaDates";
+import { LiveClassroomPanel } from "./LiveClassroomPanel";
 import { TabletGrid } from "../layout/TabletSplit";
 import { useTabletLayout } from "../layout/useTabletLayout";
 import { useTheme } from "../theme/ThemeContext";
 import { Drawer } from "./Drawer";
 import { Button, Chip, Empty, Field } from "./ui";
-
-type NativeRoomProps = {
-  open: boolean;
-  session: { token: string; url: string; title?: string } | null;
-  onClose: () => void;
-};
-
-function loadNativeRoom(): React.ComponentType<NativeRoomProps> | null {
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return require("./LiveClassRoomNative").LiveClassRoomNative;
-  } catch {
-    return null;
-  }
-}
 
 function subjectOf(name: string) {
   const n = name.toLowerCase();
@@ -51,18 +40,17 @@ function timerText(totalSeconds: number) {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-function isOnline(s: LiveSessionRow) {
-  const mode = (s.delivery_mode || "online").toLowerCase();
-  return mode === "online" || mode === "Online";
+function isOnline(s: AgendaSession) {
+  return s.delivery_mode?.toLowerCase() === "online";
 }
 
 export function TutorSessionCards({
-  filterDay,
+  date,
   todayOnly = false,
   refreshKey = 0,
   showSectionHead = true,
 }: {
-  filterDay?: number;
+  date?: Date;
   todayOnly?: boolean;
   refreshKey?: number;
   showSectionHead?: boolean;
@@ -70,33 +58,50 @@ export function TutorSessionCards({
   const { colors } = useTheme();
   const { isTablet, gap } = useTabletLayout();
   const styles = makeStyles(colors);
-  const [sessions, setSessions] = useState<LiveSessionRow[]>([]);
+  const [sessions, setSessions] = useState<AgendaSession[]>([]);
+  const [loading,setLoading] = useState(true);
   const [now, setNow] = useState(Date.now());
   const [err, setErr] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
   const [cancelId, setCancelId] = useState<number | null>(null);
   const [cancelMsg, setCancelMsg] = useState("");
   const [cancelErr, setCancelErr] = useState("");
-  const [room, setRoom] = useState<{ token: string; url: string; title?: string } | null>(null);
-
-  const load = useCallback(async () => {
-    setErr("");
-    try {
-      const cal = await opsApi.tutorCalendar(2);
-      setSessions(cal.sessions || []);
-    } catch (e) {
-      // Fallback to live list if calendar endpoint fails
-      try {
-        setSessions(await opsApi.liveSessions());
-      } catch (e2) {
-        setErr(userMessageFromError(e2, userMessageFromError(e, "Could not load sessions")));
-      }
-    }
-  }, []);
+  const [room, setRoom] = useState<number | null>(null);
+  const selected = dateKey(date || new Date(now));
+  const monday = weekOf(date || new Date(now))[0]!.getTime();
+  const [revision,setRevision] = useState(0);
 
   useEffect(() => {
-    void load();
-  }, [load, refreshKey]);
+    if (room != null) return;
+    let active = true;
+    let fetching = false;
+    let materialised = false;
+    setErr("");
+    setSessions([]);
+    setLoading(true);
+    async function fetchWeek() {
+      if (fetching) return;
+      fetching = true;
+      try {
+        // Materialise the tutor's recurring online offerings before querying this dated window.
+        if (!materialised) {
+          await opsApi.tutorCalendar(4);
+          materialised = true;
+        }
+        if (!active) return;
+        const cal = await roleDashboard.agenda("tutor", new Date(monday), shift(new Date(monday), 7));
+        if (active) {setSessions(cal.sessions);setErr("");}
+      } catch (e) {
+        if (active) setErr(userMessageFromError(e, "Could not load sessions"));
+      } finally {
+        fetching = false;
+        if (active) setLoading(false);
+      }
+    }
+    void fetchWeek();
+    const timer = setInterval(fetchWeek, 30000);
+    return () => {active = false; clearInterval(timer);};
+  }, [monday, refreshKey, revision,room]);
 
   // Never tick the home list while the live Modal is open — 1Hz re-renders
   // recreate onClose and freeze/break room controls.
@@ -106,48 +111,9 @@ export function TutorSessionCards({
     return () => clearInterval(t);
   }, [room]);
 
-  const closeRoom = useCallback(() => setRoom(null), []);
-  const NativeRoom = useMemo(() => loadNativeRoom(), []);
-
-  const visible = useMemo(() => {
-    const online = sessions.filter(isOnline);
-    if (todayOnly) {
-      const day = new Date().getDay();
-      return online.filter((s) => {
-        const start = parseWhen(s.scheduled_start || s.started_at);
-        if (start == null) return s.status === "live";
-        return new Date(start).getDay() === day;
-      });
-    }
-    if (typeof filterDay === "number") {
-      return online.filter((s) => {
-        const start = parseWhen(s.scheduled_start || s.started_at);
-        if (start == null) return false;
-        return new Date(start).getDay() === filterDay;
-      });
-    }
-    return online;
-  }, [sessions, todayOnly, filterDay]);
-
-  const join = async (s: LiveSessionRow) => {
-    setBusyId(s.id);
-    setErr("");
-    try {
-      const data = await opsApi.liveJoin(s.id, { role: "teacher" });
-      const NativeRoom = loadNativeRoom();
-      if (NativeRoom && data.token && data.url) {
-        setRoom({ token: data.token, url: data.url, title: s.title });
-      } else if (data.classroom_url) {
-        const { Linking } = await import("react-native");
-        await Linking.openURL(data.classroom_url);
-      }
-      await load();
-    } catch (e) {
-      setErr(userMessageFromError(e, "Could not join"));
-    } finally {
-      setBusyId(null);
-    }
-  };
+  const visible = useMemo(() => sessions.filter(s =>
+    (!todayOnly || isOnline(s)) && dateKey(new Date(sessionTime(s))) === selected
+  ), [sessions, todayOnly, selected]);
 
   const confirmCancel = async () => {
     const s = sessions.find((x) => x.id === cancelId);
@@ -160,14 +126,10 @@ export function TutorSessionCards({
     setBusyId(s.id);
     setCancelErr("");
     try {
-      if (s.offering_id || s.class_id) {
-        await opsApi.tutorOfferingCancel(s.offering_id || s.class_id!, msg);
-      } else {
-        await opsApi.liveSessionEnd(s.id, msg);
-      }
+      await classroomApi.cancelSession(s.id, msg);
       setCancelId(null);
       setCancelMsg("");
-      await load();
+      setRevision(r => r+1);
     } catch (e) {
       setCancelErr(userMessageFromError(e, "Could not cancel"));
     } finally {
@@ -177,12 +139,16 @@ export function TutorSessionCards({
 
   const cancelTarget = sessions.find((x) => x.id === cancelId);
 
+  if (room != null) return <View style={{gap:10}}>
+    <Button label="Back to sessions" variant="secondary" onPress={() => {setRoom(null);setRevision(r=>r+1);}}/>
+    <LiveClassroomPanel mode="tutor" initialSessionId={room} embedded/>
+  </View>;
   return (
     <View>
       {showSectionHead ? (
         <View style={styles.sectionHead}>
           <Text style={styles.sectionTitle}>{todayOnly ? "Today's online classes" : "Sessions"}</Text>
-          <Chip tone="blue">{visible.length} sessions</Chip>
+          {!loading && !err ? <Chip tone="blue">{visible.length} sessions</Chip> : null}
         </View>
       ) : null}
       {err ? <Text style={styles.err}>{err}</Text> : null}
@@ -197,8 +163,8 @@ export function TutorSessionCards({
             !live && !ended && startMs != null ? Math.ceil((startMs - now) / 1000) : null;
           const showCountdown =
             secondsToStart != null && secondsToStart > 0 && secondsToStart <= 15 * 60;
-          const canJoin = live;
-          const canCancel = !ended && !cancelled && (live || s.status === "scheduled");
+          const canJoin = isOnline(s) && (live || s.status === "scheduled");
+          const canCancel = s.status === "scheduled";
 
           return (
             <View key={s.id} style={[styles.card, isTablet && styles.cardTablet]}>
@@ -210,8 +176,7 @@ export function TutorSessionCards({
                 </Chip>
               </View>
               <Text style={styles.meta}>
-                {formatTime(s.scheduled_start || s.started_at)} · Online
-                {s.join_count != null ? ` · ${s.join_count} joined` : ""}
+                {formatTime(s.scheduled_start || s.started_at)} · {isOnline(s) ? "Online" : "In person"}
               </Text>
               {live && s.started_at ? (
                 <Text style={styles.liveTiming}>
@@ -230,8 +195,8 @@ export function TutorSessionCards({
                 <View style={styles.actions}>
                   {canJoin ? (
                     <Button
-                      label={busyId === s.id ? "Joining…" : "Join"}
-                      onPress={() => void join(s)}
+                      label={live ? "Join" : "Join & start"}
+                      onPress={() => setRoom(s.id)}
                       disabled={busyId === s.id}
                     />
                   ) : null}
@@ -253,7 +218,7 @@ export function TutorSessionCards({
         })}
       </TabletGrid>
 
-      {!visible.length ? <Empty text={todayOnly ? "No online classes today." : "No sessions."} /> : null}
+      {!visible.length && !err ? <Empty text={loading ? "Loading sessions…" : todayOnly ? "No online classes today." : "No sessions."} /> : null}
 
       <Drawer
         open={cancelId != null}
@@ -262,7 +227,7 @@ export function TutorSessionCards({
         onClose={() => setCancelId(null)}
       >
         <Text style={styles.hint}>
-          This cancels this class occurrence for enrolled parents when the server supports it.
+          Only this scheduled occurrence will be cancelled.
         </Text>
         <Field
           label="Cancellation message"
@@ -282,7 +247,6 @@ export function TutorSessionCards({
         </View>
       </Drawer>
 
-      {room && NativeRoom ? <NativeRoom open session={room} onClose={closeRoom} /> : null}
     </View>
   );
 }

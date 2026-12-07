@@ -1,9 +1,10 @@
 /**
  * Self Study · More (account menu) — exact port of the zip's `selfMore()`.
- * Profile / language / appearance rows open pages owned by the shared screens: the app handles
+ * Profile / preferences / appearance rows open pages owned by the shared screens: the app handles
  * them through `onOpen`.
  */
 import React from "react";
+import { usePreferencesLinkLabels } from "../../shared/usePreferencesLinkLabels";
 import { View } from "react-native";
 
 import { Section } from "../../../components/parts";
@@ -21,7 +22,7 @@ export type SelfMorePage =
   | "subscription"
   | "saved"
   | "notifications"
-  | "language"
+  | "preferences"
   | "appearance"
   | "help";
 
@@ -35,7 +36,7 @@ export type SelfMoreProps = {
   subStatus: SelfSubStatus;
   onOpen: (page: SelfMorePage) => void;
   onLogout: () => void;
-  labels?: Partial<typeof defaultLabels>;
+  labels?: Partial<typeof defaultLabels & ReturnType<typeof usePreferencesLinkLabels>>;
 };
 
 const defaultLabels = {
@@ -62,8 +63,6 @@ const defaultLabels = {
   savedSub: "Lessons you bookmarked",
   notifications: "Notifications",
   notificationsSub: "Updates and reminders",
-  language: "Language / اللغة",
-  languageSub: "English · العربية",
   appearance: "Appearance",
   appearanceSub: "Light, Dark or System",
   help: "Help & support",
@@ -72,7 +71,7 @@ const defaultLabels = {
 };
 
 export function SelfMore(p: SelfMoreProps) {
-  const L = { ...defaultLabels, ...(p.labels || {}) };
+  const L = { ...defaultLabels, ...usePreferencesLinkLabels(), ...p.labels };
   const status = p.subStatus === "active" ? L.active : p.subStatus === "expired" ? L.expired : L.none;
   const rows: [IconName, string, string, SelfMorePage][] = [
     ["user", L.profile, L.profileSub, "profile"],
@@ -85,7 +84,7 @@ export function SelfMore(p: SelfMoreProps) {
     ["crown", L.subscription, `${p.planName} · ${status}`, "subscription"],
     ["bookmark", L.saved, L.savedSub, "saved"],
     ["bell", L.notifications, L.notificationsSub, "notifications"],
-    ["settings", L.language, L.languageSub, "language"],
+    ["settings", L.preferences, L.preferencesSub, "preferences"],
     ["settings", L.appearance, L.appearanceSub, "appearance"],
     ["help", L.help, L.helpSub, "help"],
   ];

@@ -375,7 +375,7 @@ export const pages: Record<string, PreviewPage> = {
   },
   more: {
     tab: "more",
-    render: () => <TeacherMore name="Mariam Hassan" docsTodo={teacherDocsTodo} onNavigate={noop} onDeleteAccount={noop} />,
+    render: () => <TeacherMore name="Mariam Hassan" docsTodo={teacherDocsTodo} onNavigate={noop} />,
   },
   calendar: { tab: "calendar", render: () => <CalendarDemo /> },
 

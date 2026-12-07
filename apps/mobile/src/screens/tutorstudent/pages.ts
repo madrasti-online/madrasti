@@ -1,7 +1,7 @@
 /**
  * Private Tutor Student context — port of the zip's `TUTOR_STUDENT_NAV` and `tutorStudentPages`
  * map (madrasti.js). Screens referenced by name; `shared` pages (documents, recordings, messages,
- * notifications, preferences, language, appearance) come from sharedMenuPages, then the tutor
+ * notifications, preferences, appearance) come from sharedMenuPages, then the tutor
  * context overrides home / calendar / progress / account / notifications / messages / profile.
  */
 import type { IconName } from "../../components/icons/Icon";
@@ -17,7 +17,6 @@ export type TutorStudentPageKey =
   | "documents"
   | "recordings"
   | "preferences"
-  | "language"
   | "appearance";
 
 /** Bottom nav of the tutor context: [page, label, icon]. */
@@ -36,7 +35,6 @@ export const tutorStudentPages: Record<TutorStudentPageKey, { screen: string; dr
   documents: { screen: "shared:documentsPage" },
   recordings: { screen: "shared:recordingsPage" },
   preferences: { screen: "shared:preferencesPage" },
-  language: { screen: "shared:languagePage" },
   appearance: { screen: "shared:appearancePage" },
   home: { screen: "TutorStudentHome" },
   calendar: { screen: "student:classCalendar" },

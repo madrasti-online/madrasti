@@ -353,7 +353,7 @@ def register(router: APIRouter) -> None:
             session = create_payment_session(
                 provider=payload.provider,
                 order_id=inv.id,
-                amount_gbp=inv.amount_gbp,
+                amount_gbp=max(Decimal(0), inv.amount_gbp - (inv.discount_amount or Decimal(0))),
                 product_name=f"{inv.invoice_no}: {inv.description}",
                 buyer_email=inv.payer_email,
                 kind="fee",

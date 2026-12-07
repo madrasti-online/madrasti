@@ -15,7 +15,7 @@ type ThemeState = {
   preference: ThemePref;
   resolved: ResolvedTheme;
   colors: ThemeColors;
-  setPreference: (pref: ThemePref) => void;
+  setPreference: (pref: ThemePref, options?: { alreadySaved: boolean }) => void;
 };
 
 const ThemeContext = createContext<ThemeState | null>(null);
@@ -35,9 +35,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const resolved: ResolvedTheme =
     preference === "system" ? (system === "dark" ? "dark" : "light") : preference;
 
-  const setPreference = useCallback((pref: ThemePref) => {
+  const setPreference = useCallback<ThemeState["setPreference"]>((pref, options) => {
     setPreferenceState(pref);
-    void AsyncStorage.setItem(THEME_KEY, pref);
+    if (!options?.alreadySaved) void AsyncStorage.setItem(THEME_KEY, pref);
   }, []);
 
   useEffect(() => {
