@@ -220,7 +220,7 @@ function Card({
   const st = String(lesson.status);
   return (
     <article className={`publish-card book is-${st}`}>
-      <div className="book-title-block" style={categoryTitleStyle(String(lesson.category || ""))}>
+      <div className="book-title-block" style={{ ...categoryTitleStyle(String(lesson.category || "")), marginTop: 12 }}>
         <h3>{String(lesson.title)}</h3>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 p-2">
