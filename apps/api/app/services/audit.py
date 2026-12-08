@@ -294,7 +294,7 @@ class AdminAuditMiddleware:
 
         await self.app(scope, receive_wrapper, send_wrapper)
 
-        if status["code"] >= 400:
+        if status["code"] >= 400 or (scope.get("state") or {}).get("audit_recorded"):
             return
         try:
             is_admin, email = await _actor(user_id)

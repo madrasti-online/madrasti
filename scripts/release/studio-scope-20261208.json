@@ -1,0 +1,26 @@
+{
+  "base": "7d8192d27505c71aedfaee36602bb56db388d4ef",
+  "historical": "b7211cf67eea2863c6f5bd0a7dd44f4caac453b9",
+  "hub_inputs": "24cc3242a5554b870b9ddf8689b8226a1434efe3dbea50d8bb819e53ce9c8af9",
+  "hub_output": "db0f2f9cd0a664c5cd3cbfa0f03050a0b3c27eee1843c55961ebc60d8ac399cf",
+  "api_inputs": "cf12c815c40391070f7b984609f5424601c1ffcf34339eeb7add4a70f5253f46",
+  "control_public": "c6d87a5f2dce1d895215c586831d835e687aac6086944e22418456720ad28614",
+  "legacy_chunks": 59,
+  "node": "v22.23.4",
+  "npm": "10.9.9",
+  "legacy_tailwind_tokens": ["flex-shrink", "bg-secondary/40"],
+  "source": {
+    "apps/api/app/modules/study/__init__.py": "historical",
+    "apps/api/app/modules/study/editorial_review.py": "new",
+    "apps/api/app/services/audit.py": "base",
+    "apps/hub/src/components/study/LessonReviewComments.tsx": "new",
+    "apps/hub/src/components/study/StudioLessonPreview.tsx": "new",
+    "apps/hub/src/components/study/StudioPages.tsx": "base",
+    "apps/hub/src/components/study/StudioPublishingQueue.tsx": "new",
+    "apps/hub/src/components/study/StudioQueueActions.tsx": "new",
+    "apps/hub/src/components/study/StudioShell.tsx": "base",
+    "apps/hub/src/lib/studio-review.ts": "new",
+    "apps/hub/src/lib/study-api.ts": "historical",
+    "apps/hub/src/routes/study.lesson.$id.tsx": "historical"
+  }
+}

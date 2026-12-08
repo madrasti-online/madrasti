@@ -9,7 +9,7 @@ function headers(json = true): HeadersInit {
   return h;
 }
 
-async function studyFetch<T>(path: string, init?: RequestInit & { json?: boolean }): Promise<T> {
+export async function studyFetch<T>(path: string, init?: RequestInit & { json?: boolean }): Promise<T> {
   const { json = true, ...rest } = init || {};
   const res = await fetch(`${API_BASE}/modules/study${path}`, {
     ...rest,

@@ -83,7 +83,7 @@ def build(hub, stage, label, env, css_tokens):
     fail_if(not (hub/".output/server/index.mjs").is_file(), "not a Nitro node-server output")
 
 
-def smoke(hub, stage, env, retained):
+def smoke(hub, stage, env, retained, extra_paths=()):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = str(s.getsockname()[1])
@@ -106,7 +106,8 @@ def smoke(hub, stage, env, retained):
             else:
                 raise RuntimeError("staged SSR failed homepage smoke")
             for path, mime in [("/dashboard", "text/html"), ("/study", "text/html"), ("/study/lesson/1", "text/html"),
-                               ("/h5p-content/pilot-letter-ba/H5P.CoursePresentation-1.26/dist/h5p-course-presentation.js", "javascript")]:
+                               ("/h5p-content/pilot-letter-ba/H5P.CoursePresentation-1.26/dist/h5p-course-presentation.js", "javascript"),
+                               *extra_paths]:
                 with urllib.request.urlopen(url+path, timeout=10) as r:
                     fail_if(r.status != 200 or mime not in r.headers.get("Content-Type","") or not r.read(64),
                             f"staged HTTP smoke failed: {path}")

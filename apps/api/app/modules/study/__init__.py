@@ -79,6 +79,7 @@ from app.modules.study.lesson_flow import (
     sync_page_images_after_cover_change,
 )
 from app.modules.study.school_surfaces import register_school_routes
+from app.modules.study.editorial_review import Queue, locked_lesson, register_editorial_routes, studio_lesson_counts
 
 _UPLOAD_ROOT = Path(__file__).resolve().parents[3] / "uploads" / "study"
 _H5P_ROOT = _UPLOAD_ROOT / "h5p"
@@ -149,6 +150,7 @@ class LessonIn(BaseModel):
 
 
 class LessonStatusIn(BaseModel):
+    expected_queue: Queue | None = None
     status: Literal["draft", "review", "approved", "published", "archived"]
     change_note: str | None = None
 
@@ -328,15 +330,7 @@ def register(router: APIRouter) -> None:
         user: User = Depends(require_study_admin),
     ) -> dict:
         """Lightweight sidebar badges (counts only)."""
-        by_status = {
-            str(row[0] or ""): int(row[1] or 0)
-            for row in (
-                await db.execute(
-                    select(StudyLesson.status, func.count())
-                    .group_by(StudyLesson.status)
-                )
-            ).all()
-        }
+        counts = await studio_lesson_counts(db)
         mad_ar = int(
             (
                 await db.execute(
@@ -368,12 +362,8 @@ def register(router: APIRouter) -> None:
             or 0
         )
         return {
-            "lessons_total": sum(by_status.values()),
+            **counts,
             "mad_ar": mad_ar,
-            "draft": by_status.get("draft", 0),
-            "review": by_status.get("review", 0),
-            "approved": by_status.get("approved", 0),
-            "published": by_status.get("published", 0),
             "queue": queued_jobs,
             "quality_open": open_issues,
         }
@@ -698,10 +688,11 @@ def register(router: APIRouter) -> None:
     async def patch_lesson_meta(
         lesson_id: int,
         body: LessonMetaPatch,
+        expected_queue: Queue | None = None,
         db: AsyncSession = Depends(get_db),
         user: User = Depends(require_study_admin),
     ) -> dict:
-        lesson = await db.get(StudyLesson, lesson_id)
+        lesson = await locked_lesson(db, lesson_id, expected_queue)
         if not lesson:
             raise HTTPException(status_code=404, detail="Lesson not found")
         data = body.model_dump(exclude_unset=True)
@@ -861,10 +852,10 @@ def register(router: APIRouter) -> None:
     async def lesson_status(
         lesson_id: int,
         body: LessonStatusIn,
-        db: AsyncSession = Depends(get_db),
         user: User = Depends(require_study_admin),
+        db: AsyncSession = Depends(get_db, use_cache=False),
     ) -> dict:
-        lesson = await db.get(StudyLesson, lesson_id)
+        lesson = await locked_lesson(db, lesson_id, body.expected_queue)
         if not lesson:
             raise HTTPException(status_code=404, detail="Lesson not found")
         if body.status == "approved" and lesson.status not in ("draft", "review", "approved"):
@@ -1049,7 +1040,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(require_study_admin),
     ) -> dict:
-        lesson = await db.get(StudyLesson, lesson_id)
+        lesson = await locked_lesson(db, lesson_id)
         if not lesson:
             raise HTTPException(status_code=404, detail="Lesson not found")
         new_v = lesson.current_version + 1
@@ -2259,17 +2250,7 @@ def register(router: APIRouter) -> None:
         from app.core.management_access import interactive_learning_status
         from app.models import SchoolSubscription, SubscriptionPackage
 
-        published = (
-            await db.execute(select(func.count()).select_from(StudyLesson).where(StudyLesson.status == "published"))
-        ).scalar() or 0
-        awaiting = (
-            await db.execute(
-                select(func.count())
-                .select_from(StudyLesson)
-                .where(StudyLesson.status.in_(("review", "approved")))
-            )
-        ).scalar() or 0
-        total_lessons = (await db.execute(select(func.count()).select_from(StudyLesson))).scalar() or 0
+        counts = await studio_lesson_counts(db)
         assignments = (await db.execute(select(func.count()).select_from(StudyAssignment))).scalar() or 0
         activities = (await db.execute(select(func.count()).select_from(StudyActivity))).scalar() or 0
         broken = (
@@ -2349,9 +2330,9 @@ def register(router: APIRouter) -> None:
         revenue = {"note": "Uses package option interactive_learning on verified subscriptions; no invented prices.", "active_subscriptions": active_il}
 
         return {
-            "lessons_total": int(total_lessons),
-            "lessons_published": int(published),
-            "lessons_awaiting_approval": int(awaiting),
+            "lessons_total": counts["lessons_total"],
+            "lessons_published": counts["published"],
+            "lessons_awaiting_approval": counts["review"],
             "activities_total": int(activities),
             "broken_h5p_activities": int(broken),
             "interactive_assignments": int(assignments),
@@ -2923,10 +2904,11 @@ def register(router: APIRouter) -> None:
         lesson_id: int,
         linguistic_approved: bool | None = None,
         educational_approved: bool | None = None,
+        expected_queue: Queue | None = None,
         db: AsyncSession = Depends(get_db),
         user: User = Depends(require_study_admin),
     ) -> dict:
-        lesson = await db.get(StudyLesson, lesson_id)
+        lesson = await locked_lesson(db, lesson_id, expected_queue)
         if not lesson:
             raise HTTPException(404, "Lesson not found")
         if linguistic_approved is not None:
@@ -2941,11 +2923,12 @@ def register(router: APIRouter) -> None:
     async def patch_lesson_media_approval(
         lesson_id: int,
         approved: bool,
+        expected_queue: Queue | None = None,
         db: AsyncSession = Depends(get_db),
         user: User = Depends(require_study_admin),
     ) -> dict:
         """Human media (images) approval flag — stored in library_meta.review_gates.media."""
-        lesson = await db.get(StudyLesson, lesson_id)
+        lesson = await locked_lesson(db, lesson_id, expected_queue)
         if not lesson:
             raise HTTPException(404, "Lesson not found")
         try:
@@ -3258,6 +3241,7 @@ def register(router: APIRouter) -> None:
         )
 
     register_asset_routes(router)
+    register_editorial_routes(router)
     register_audio_routes(router)
     register_recorder_routes(router)
     register_recording_scripts_admin(router)

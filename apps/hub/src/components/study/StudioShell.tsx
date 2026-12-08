@@ -27,6 +27,7 @@ import {
 import { BrandLogo } from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { studyApi } from "@/lib/study-api";
+import { useStudioCounts } from "@/lib/studio-review";
 import "@/styles/study-studio.css";
 
 type NavItem = {
@@ -114,7 +115,7 @@ export function StudioShell({ children }: { children?: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [menu, setMenu] = useState(false);
   const [status, setStatus] = useState<Record<string, unknown> | null>(null);
-  const [counts, setCounts] = useState<Record<string, number>>({});
+  const counts: Record<string, number> = useStudioCounts().data ?? {};
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
 
@@ -123,10 +124,6 @@ export function StudioShell({ children }: { children?: ReactNode }) {
       .status()
       .then(setStatus)
       .catch((e) => setError(e instanceof Error ? e.message : "Access denied"));
-    void studyApi
-      .navCounts()
-      .then((c) => setCounts(c as Record<string, number>))
-      .catch(() => setCounts({}));
   }, []);
 
   const current = flatNav.find((n) =>

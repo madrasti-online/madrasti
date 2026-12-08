@@ -1,7 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { toast } from "sonner";
-import { Switch } from "@/components/ui/switch";
+import { isStudioLesson, StudioLessonPreview } from "@/components/study/StudioLessonPreview";
+import { studioQueueExit } from "@/lib/studio-review";
 import {
   ChevronLeft,
   ChevronRight,
@@ -29,7 +30,7 @@ import "@/styles/study-player-fit.css";
 import { FitStage } from "@/components/study/FitStage";
 
 export const Route = createFileRoute("/study/lesson/$id")({
-  component: LessonPlayerPage,
+  component: LessonPage,
 });
 
 type FlowStep = {
@@ -51,6 +52,8 @@ type FlowStep = {
 function resolveLessonExitHref(): string {
   if (typeof window === "undefined") return "/dashboard/ilLibrary";
   const qs = new URLSearchParams(window.location.search);
+  const queueExit = studioQueueExit(qs);
+  if (queueExit) return queueExit;
   const from = (qs.get("from") || "").toLowerCase();
   const hw = qs.get("hw");
   // Same-origin relative return target (e.g. back from a linked practice lesson to the pilot lesson).
@@ -65,11 +68,6 @@ function resolveLessonExitHref(): string {
   }
   if (from === "school" || from === "teacher" || from === "library") {
     return "/dashboard/ilLibrary";
-  }
-  if (from === "publishing") {
-    return (qs.get("queue") || "").toLowerCase() === "review"
-      ? "/study/creation/review"
-      : "/study/creation/publishing";
   }
   if (from === "studio" || qs.get("preview") === "1") {
     return "/study/creation/lessons";
@@ -92,24 +90,14 @@ function resolveLessonExitHref(): string {
   return "/dashboard/ilLibrary";
 }
 
-const PUBLISH_QUEUE_KEY = "madrasti.publishQueue";
-
-type PublishQueueState = {
-  queue: "review" | "approved" | "published";
-  ids: number[];
-};
-
-function readPublishQueue(): PublishQueueState | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = sessionStorage.getItem(PUBLISH_QUEUE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as PublishQueueState;
-    if (!parsed?.queue || !Array.isArray(parsed.ids)) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
+function LessonPage() {
+  const { id } = Route.useParams();
+  const search = useRouterState({ select: (s) => s.location.searchStr });
+  const qs = new URLSearchParams(search);
+  const player = <LessonPlayerPage key={id} />;
+  return isStudioLesson(qs)
+    ? <StudioLessonPreview key={`${id}:${search}`} id={Number(id)} search={qs}>{player}</StudioLessonPreview>
+    : player;
 }
 
 function LessonPlayerPage() {
@@ -125,15 +113,6 @@ function LessonPlayerPage() {
   const { id } = Route.useParams();
   const lessonId = Number(id);
   const exitHref = useMemo(() => resolveLessonExitHref(), []);
-  const publishCtx = useMemo(() => {
-    if (typeof window === "undefined") return { active: false as const, queue: "" as const };
-    const qs = new URLSearchParams(window.location.search);
-    const from = (qs.get("from") || "").toLowerCase();
-    const queue = (qs.get("queue") || "").toLowerCase();
-    const active = from === "publishing" && (queue === "review" || queue === "approved");
-    return { active, queue: active ? (queue as "review" | "approved") : ("" as const) };
-  }, [lessonId]);
-  const [publishBusy, setPublishBusy] = useState(false);
   const ssSessionId = useMemo(() => {
     if (typeof window === "undefined") return null;
     const qs = new URLSearchParams(window.location.search);
@@ -151,14 +130,6 @@ function LessonPlayerPage() {
       toast.error(e instanceof Error ? e.message : String(e));
     }
   }, [ssSessionId, lessonId]);
-  const [previewBusy, setPreviewBusy] = useState(false);
-  /** Studio preview (?preview=1 or ?from=studio): show lesson status + unpublish. */
-  const isStudioPreview = useMemo(() => {
-    if (typeof window === "undefined") return false;
-    const qs = new URLSearchParams(window.location.search);
-    return qs.get("preview") === "1" || (qs.get("from") || "").toLowerCase() === "studio";
-  }, [lessonId]);
-  const [queueIds, setQueueIds] = useState<number[]>([]);
   const [lesson, setLesson] = useState<Record<string, unknown> | null>(null);
   const [steps, setSteps] = useState<FlowStep[]>([]);
   const [error, setError] = useState("");
@@ -258,155 +229,6 @@ function LessonPlayerPage() {
     },
     [completed, lessonId, playIndex, playSteps, scores, version],
   );
-
-  useEffect(() => {
-    if (!publishCtx.active) {
-      setQueueIds([]);
-      return;
-    }
-    const stored = readPublishQueue();
-    if (stored && stored.queue === publishCtx.queue && stored.ids.length) {
-      setQueueIds(stored.ids);
-      return;
-    }
-    void studyApi.lessons
-      .list()
-      .then((list) => {
-        const ids = list
-          .filter((l) => String(l.status || "") === publishCtx.queue)
-          .map((l) => Number(l.id))
-          .filter(Boolean);
-        setQueueIds(ids);
-        sessionStorage.setItem(
-          PUBLISH_QUEUE_KEY,
-          JSON.stringify({ queue: publishCtx.queue, ids } satisfies PublishQueueState),
-        );
-      })
-      .catch(() => setQueueIds([]));
-  }, [publishCtx.active, publishCtx.queue, lessonId]);
-
-  const goNextInPublishQueue = useCallback(
-    (currentId: number, opts: { removeCurrent: boolean }) => {
-      let ids = [...queueIds];
-      const curIdx = ids.indexOf(currentId);
-      if (opts.removeCurrent) {
-        ids = ids.filter((qid) => qid !== currentId);
-        sessionStorage.setItem(
-          PUBLISH_QUEUE_KEY,
-          JSON.stringify({ queue: publishCtx.queue, ids } satisfies PublishQueueState),
-        );
-        setQueueIds(ids);
-      }
-      const nextId =
-        (curIdx >= 0
-          ? ids.find((qid) => {
-              const at = queueIds.indexOf(qid);
-              return at > curIdx;
-            })
-          : null) ||
-        ids.find((qid) => qid !== currentId) ||
-        null;
-      if (nextId) {
-        window.location.href = `/study/lesson/${nextId}?preview=1&from=publishing&queue=${publishCtx.queue}`;
-        return;
-      }
-      toast.success(
-        publishCtx.queue === "review" ? "انتهت قائمة المراجعة" : "انتهت قائمة جاهز للنشر",
-      );
-      sessionStorage.removeItem(PUBLISH_QUEUE_KEY);
-      window.location.href =
-        publishCtx.queue === "review" ? "/study/creation/review" : "/study/creation/publishing";
-    },
-    [queueIds, publishCtx.queue],
-  );
-
-  const setLessonApproval = useCallback(
-    async (key: "linguistic_approved" | "educational_approved", next: boolean) => {
-      const prev = Boolean(lesson?.[key]);
-      setLesson((l) => (l ? { ...l, [key]: next } : l));
-      try {
-        await studyApi.library.setApprovals(lessonId, { [key]: next });
-        toast.success(next ? "تم تفعيل الموافقة" : "أُلغيت الموافقة");
-      } catch (e) {
-        setLesson((l) => (l ? { ...l, [key]: prev } : l));
-        toast.error(e instanceof Error ? e.message : String(e));
-      }
-    },
-    [lesson, lessonId],
-  );
-
-  const lessonMediaApproved =
-    String(
-      ((lesson?.library_meta as { review_gates?: { media?: string } } | undefined)?.review_gates?.media) || "",
-    ) === "approved";
-
-  const setLessonMediaApproval = useCallback(
-    async (next: boolean) => {
-      const prev = lessonMediaApproved;
-      const withGate = (l: Record<string, unknown> | null, value: boolean) => {
-        if (!l) return l;
-        const meta = { ...((l.library_meta || {}) as Record<string, unknown>) };
-        meta.review_gates = {
-          ...((meta.review_gates || {}) as Record<string, unknown>),
-          media: value ? "approved" : "pending",
-        };
-        return { ...l, library_meta: meta };
-      };
-      setLesson((l) => withGate(l, next));
-      try {
-        await studyApi.library.setMediaApproval(lessonId, next);
-        toast.success(next ? "تم اعتماد الصور" : "أُلغي اعتماد الصور");
-      } catch (e) {
-        setLesson((l) => withGate(l, prev));
-        toast.error(e instanceof Error ? e.message : String(e));
-      }
-    },
-    [lessonId, lessonMediaApproved],
-  );
-
-  const approveFromPreview = useCallback(async () => {
-    if (!publishCtx.active || publishBusy) return;
-    const nextStatus = publishCtx.queue === "review" ? "approved" : "published";
-    const okMsg =
-      nextStatus === "approved" ? "تم الاعتماد — الانتقال للتالي" : "نُشر الدرس — الانتقال للتالي";
-    setPublishBusy(true);
-    try {
-      await studyApi.lessons.setStatus(lessonId, nextStatus);
-      toast.success(okMsg);
-      goNextInPublishQueue(lessonId, { removeCurrent: true });
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      if (msg.includes("صور الصفحات")) {
-        toast.error(msg, {
-          duration: 10000,
-          action: {
-            label: "فتح اكتمال الوسائط",
-            onClick: () => {
-              window.location.href = "/study/creation/media-completion";
-            },
-          },
-        });
-      } else {
-        toast.error(msg);
-      }
-      setPublishBusy(false);
-    }
-  }, [publishCtx.active, publishCtx.queue, publishBusy, lessonId, goNextInPublishQueue]);
-
-  const unpublishFromPreview = useCallback(async () => {
-    if (previewBusy) return;
-    if (!window.confirm("إلغاء نشر هذا الدرس؟ سيعود إلى «مسودة» في مكتبة الدروس.")) return;
-    setPreviewBusy(true);
-    try {
-      await studyApi.lessons.setStatus(lessonId, "draft");
-      setLesson((l) => (l ? { ...l, status: "draft" } : l));
-      toast.success("أُلغي النشر — الدرس الآن مسودة");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    } finally {
-      setPreviewBusy(false);
-    }
-  }, [lessonId, previewBusy]);
 
   useEffect(() => {
     void studyApi.lessons
@@ -785,128 +607,9 @@ function LessonPlayerPage() {
   })();
   const englishOpen = Boolean(englishCaption && (showEnglish || englishCaption.always));
 
-  const publishPos = queueIds.indexOf(lessonId);
-  const publishRemaining = Math.max(queueIds.length - (publishPos >= 0 ? publishPos : 0), 0);
-
   return (
     <div className={`kid-player ${fullscreen ? "kid-fs" : ""} ${sequential ? "kid-fit" : ""}`} dir={rtl ? "rtl" : "ltr"} ref={shellRef}>
       <div className={`kid-player-shell kid-sequential ${sequential ? "kid-sequential-only" : "kid-story-pinned"}`}>
-        {publishCtx.active ? (
-          <div className="publish-review-bar">
-            <div className="publish-review-meta">
-              <strong>
-                {String(lesson?.status || "") === "published"
-                  ? "✅ منشور بالفعل"
-                  : publishCtx.queue === "review"
-                    ? "قيد المراجعة"
-                    : "جاهز للنشر"}
-              </strong>
-              <span>
-                {publishPos >= 0 ? `${publishPos + 1} / ${queueIds.length}` : "—"} · متبقي{" "}
-                {publishRemaining}
-              </span>
-            </div>
-            <div className="publish-review-actions">
-              <label className="flex items-center gap-1 text-xs font-semibold">
-                لغوية
-                <Switch
-                  checked={Boolean(lesson?.linguistic_approved)}
-                  onCheckedChange={(v) => void setLessonApproval("linguistic_approved", v)}
-                />
-              </label>
-              <label className="flex items-center gap-1 text-xs font-semibold">
-                تربوية
-                <Switch
-                  checked={Boolean(lesson?.educational_approved)}
-                  onCheckedChange={(v) => void setLessonApproval("educational_approved", v)}
-                />
-              </label>
-              <label className="flex items-center gap-1 text-xs font-semibold">
-                الصور
-                <Switch
-                  checked={lessonMediaApproved}
-                  onCheckedChange={(v) => void setLessonMediaApproval(v)}
-                />
-              </label>
-              {String(lesson?.status || "") === "published" ? (
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  disabled={previewBusy || publishBusy}
-                  onClick={() => void unpublishFromPreview()}
-                >
-                  {previewBusy ? "جاري…" : "عدم النشر"}
-                </Button>
-              ) : (
-                <Button
-                  size="sm"
-                  disabled={
-                    publishBusy ||
-                    (publishCtx.queue === "approved" &&
-                      !(Boolean(lesson?.linguistic_approved) && Boolean(lesson?.educational_approved)))
-                  }
-                  onClick={() => void approveFromPreview()}
-                >
-                  {publishBusy
-                    ? "جاري…"
-                    : publishCtx.queue === "review"
-                      ? "اعتماد والانتقال للتالي"
-                      : "نشر والانتقال للتالي"}
-                </Button>
-              )}
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={publishBusy || queueIds.filter((qid) => qid !== lessonId).length === 0}
-                onClick={() => goNextInPublishQueue(lessonId, { removeCurrent: false })}
-              >
-                تخطّي للتالي
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={publishBusy}
-                onClick={() => {
-                  sessionStorage.removeItem(PUBLISH_QUEUE_KEY);
-                  window.location.href =
-                    publishCtx.queue === "review"
-                      ? "/study/creation/review"
-                      : "/study/creation/publishing";
-                }}
-              >
-                إنهاء والخروج
-              </Button>
-            </div>
-          </div>
-        ) : null}
-        {isStudioPreview && !publishCtx.active ? (
-          <div className="publish-review-bar publish-review-bar--sticky">
-            <div className="publish-review-meta">
-              <strong>
-                {{
-                  draft: "مسودة",
-                  review: "قيد المراجعة",
-                  approved: "معتمد — جاهز للنشر",
-                  published: "منشور",
-                  archived: "مؤرشف",
-                }[String(lesson.status || "")] || String(lesson.status || "—")}
-              </strong>
-              <span>{String(lesson.external_id || "")}</span>
-            </div>
-            <div className="publish-review-actions">
-              {String(lesson.status || "") === "published" ? (
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  disabled={previewBusy}
-                  onClick={() => void unpublishFromPreview()}
-                >
-                  {previewBusy ? "جاري…" : "إلغاء النشر"}
-                </Button>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
         <div className="kid-topbar">
           <div>
             <h1>{studentLessonTitle || "…"}</h1>

@@ -24,6 +24,7 @@ import { GenerationWizard } from "@/components/study/GenerationWizard";
 import { AssetPicker } from "@/components/study/AssetLibraryPages";
 import { StudioLessonFlow } from "@/components/study/StudioLessonFlow";
 import { studyApi } from "@/lib/study-api";
+import { previewHref, useStudioCounts, useStudioUser } from "@/lib/studio-review";
 import {
   LIBRARY_CATEGORIES,
   categoryTitleStyle,
@@ -61,20 +62,17 @@ export function PageTitle({
 }
 
 export function StudioDashboard() {
-  const [lessons, setLessons] = useState<Record<string, unknown>[]>([]);
+  const counts = useStudioCounts().data;
   const [curriculum, setCurriculum] = useState<Record<string, unknown>[]>([]);
   const [monitor, setMonitor] = useState<Record<string, unknown> | null>(null);
   useEffect(() => {
-    void Promise.all([studyApi.lessons.list(), studyApi.curriculum.list(), studyApi.admin.monitoring().catch(() => null)])
-      .then(([l, c, m]) => {
-        setLessons(l);
+    void Promise.all([studyApi.curriculum.list(), studyApi.admin.monitoring().catch(() => null)])
+      .then(([c, m]) => {
         setCurriculum(c);
         setMonitor(m);
       })
       .catch((e) => toast.error(String(e)));
   }, []);
-  const review = lessons.filter((l) => l.status === "review").length;
-  const published = lessons.filter((l) => l.status === "published").length;
   return (
     <>
       <PageTitle title="لوحة التحكم" description="نظرة شاملة على صناعة المحتوى التعليمي">
@@ -92,9 +90,9 @@ export function StudioDashboard() {
       <div className="stats">
         {[
           { label: "إجمالي الدروس المستهدفة", value: 800, note: "200 درس لكل فئة عمرية" },
-          { label: "الدروس المُنشأة", value: lessons.length, note: "من أصل 800 درس مستهدف" },
-          { label: "قيد المراجعة", value: review, note: "بانتظار الاعتماد البشري" },
-          { label: "الدروس المنشورة", value: published, note: "في المكتبة" },
+          { label: "الدروس المُنشأة", value: counts?.lessons_total ?? "—", note: "من أصل 800 درس مستهدف" },
+          { label: "قيد المراجعة", value: counts?.review ?? "—", note: "بانتظار الاعتماد البشري" },
+          { label: "الدروس المنشورة", value: counts?.published ?? "—", note: "في المكتبة" },
           {
             label: "اشتراكات نشطة",
             value: Number(monitor?.subscriptions_active ?? 0),
@@ -325,6 +323,8 @@ function isTechDemoLesson(l: Record<string, unknown>) {
 }
 
 export function StudioLessons() {
+  const counts = useStudioCounts();
+  const studioUser = useStudioUser();
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [distBusyId, setDistBusyId] = useState<number | null>(null);
   const [view, setView] = useState<"grid" | "list">("grid");
@@ -335,7 +335,10 @@ export function StudioLessons() {
   const [hasCover, setHasCover] = useState<"all" | "yes" | "no">("all");
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [bulkBusy, setBulkBusy] = useState(false);
-  const load = () => void studyApi.lessons.list().then(setRows).catch((e) => toast.error(String(e)));
+  const load = () => {
+    void studyApi.lessons.list().then(setRows).catch((e) => toast.error(String(e)));
+    void counts.refetch();
+  };
   useEffect(() => {
     load();
   }, []);
@@ -474,6 +477,11 @@ export function StudioLessons() {
               <span className={`book-status-chip is-${st}`}>
                 {statusLabel[st] || st}
               </span>
+              {st === "approved" && studioUser.role === "admin" && (
+                <Button size="sm" variant="outline" asChild>
+                  <a href={previewHref("approved", id)} aria-label={`تعليقات الدرس ${id}`}>التعليقات</a>
+                </Button>
+              )}
             </div>
             <p className="text-xs text-muted-foreground">
               {String(l.external_id || "") ? `${String(l.external_id)} · ` : ""}
@@ -593,6 +601,7 @@ export function StudioLessons() {
   return (
     <>
       <PageTitle title="مكتبة الدروس" description="درس واحد = قصة كاملة + ألعاب مرتبطة">
+        <Button asChild variant="outline"><a href="/study/creation/review">قائمة المراجعة ({counts.data?.review ?? "—"})</a></Button>
         <Button asChild>
           <Link to="/study/creation/editor">محرر الدروس</Link>
         </Button>
@@ -717,7 +726,7 @@ export function StudioLessons() {
               className={`library-legend-item is-review ${status === "review" ? "is-active" : ""}`}
               onClick={() => setStatus("review")}
             >
-              <i className="lg-review" /> قيد المراجعة ({countBy("status", "review")})
+              <i className="lg-review" /> الحالة: مراجعة ({countBy("status", "review")})
             </button>
             <button
               type="button"
@@ -1396,394 +1405,10 @@ export function StudioQuality() {
   );
 }
 
-export function StudioPublishing({ mode = "approved" }: { mode?: "review" | "approved" } = {}) {
-  const [guide, setGuide] = useState(false);
-  const [rows, setRows] = useState<Record<string, unknown>[]>([]);
-  const [objectivesById, setObjectivesById] = useState<Record<number, string>>({});
-  const [busyId, setBusyId] = useState<number | null>(null);
-
-  const load = async () => {
-    try {
-      const list = await studyApi.lessons.list();
-      setRows(list);
-      const needDetail = list.filter((l) => l.status === "review" || l.status === "approved");
-      const details = await Promise.all(
-        needDetail.map(async (l) => {
-          const full = await studyApi.lessons.get(Number(l.id));
-          const objectives = String((full.version as Record<string, unknown>)?.objectives || "");
-          return [Number(l.id), objectives] as const;
-        }),
-      );
-      setObjectivesById(Object.fromEntries(details));
-    } catch (e) {
-      toast.error(String(e));
-    }
-  };
-
-  useEffect(() => {
-    void load();
-  }, []);
-
-  const queue = {
-    review: rows.filter((l) => l.status === "review"),
-    approved: rows.filter((l) => l.status === "approved"),
-    published: rows.filter((l) => l.status === "published"),
-  };
-
-  const setStatus = async (id: number, status: string, okMsg: string) => {
-    setBusyId(id);
-    try {
-      const objectives = (objectivesById[id] || "").trim();
-      if ((status === "approved" || status === "published") && !objectives) {
-        toast.error("اكتب الأهداف التعليمية في الحقل ثم اعتمد");
-        return;
-      }
-      if (status === "approved" || status === "published") {
-        await studyApi.lessons.patch(id, { objectives });
-      }
-      await studyApi.lessons.setStatus(id, status);
-      toast.success(okMsg);
-      await load();
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      if (msg.includes("صور الصفحات")) {
-        toast.error(msg, {
-          duration: 10000,
-          action: {
-            label: "فتح اكتمال الوسائط",
-            onClick: () => {
-              window.location.href = "/study/creation/media-completion";
-            },
-          },
-        });
-      } else {
-        toast.error(msg);
-      }
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const setDistributed = async (l: Record<string, unknown>, next: boolean) => {
-    const id = Number(l.id);
-    if (!id || busyId === id) return;
-    const prev = Boolean(l.school_distributed);
-    setBusyId(id);
-    setRows((list) => list.map((r) => (Number(r.id) === id ? { ...r, school_distributed: next } : r)));
-    try {
-      await studyApi.lessons.patch(id, { school_distributed: next });
-      toast.success(next ? "وُزِّع على المدارس" : "أُزيل من مكتبة المدارس");
-    } catch (e) {
-      setRows((list) => list.map((r) => (Number(r.id) === id ? { ...r, school_distributed: prev } : r)));
-      toast.error(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const setApproval = async (
-    l: Record<string, unknown>,
-    key: "linguistic_approved" | "educational_approved",
-    next: boolean,
-  ) => {
-    const id = Number(l.id);
-    if (!id) return;
-    const prev = Boolean(l[key]);
-    setRows((list) => list.map((r) => (Number(r.id) === id ? { ...r, [key]: next } : r)));
-    try {
-      await studyApi.library.setApprovals(id, { [key]: next });
-      toast.success(next ? "تم تفعيل الموافقة" : "أُلغيت الموافقة");
-    } catch (e) {
-      setRows((list) => list.map((r) => (Number(r.id) === id ? { ...r, [key]: prev } : r)));
-      toast.error(e instanceof Error ? e.message : String(e));
-    }
-  };
-
-  const bothApproved = (l: Record<string, unknown>) =>
-    Boolean(l.linguistic_approved) && Boolean(l.educational_approved);
-
-  const mediaApproved = (l: Record<string, unknown>) => {
-    const meta = (l.library_meta || {}) as { review_gates?: { media?: string } };
-    return String(meta.review_gates?.media || "") === "approved";
-  };
-
-  const setMediaApproval = async (l: Record<string, unknown>, next: boolean) => {
-    const id = Number(l.id);
-    if (!id) return;
-    const withGate = (row: Record<string, unknown>, value: boolean) => {
-      const meta = { ...((row.library_meta || {}) as Record<string, unknown>) };
-      meta.review_gates = {
-        ...((meta.review_gates || {}) as Record<string, unknown>),
-        media: value ? "approved" : "pending",
-      };
-      return { ...row, library_meta: meta };
-    };
-    const prev = mediaApproved(l);
-    setRows((list) => list.map((r) => (Number(r.id) === id ? withGate(r, next) : r)));
-    try {
-      await studyApi.library.setMediaApproval(id, next);
-      toast.success(next ? "تم اعتماد الصور" : "أُلغي اعتماد الصور");
-    } catch (e) {
-      setRows((list) => list.map((r) => (Number(r.id) === id ? withGate(r, prev) : r)));
-      toast.error(e instanceof Error ? e.message : String(e));
-    }
-  };
-
-  const approvalBlock = (l: Record<string, unknown>) => (
-    <div className="mt-3 space-y-2 rounded-md border p-2">
-      <label className="flex items-center justify-between gap-2 text-xs font-semibold">
-        موافقة لغوية
-        <Switch
-          checked={Boolean(l.linguistic_approved)}
-          onCheckedChange={(v) => void setApproval(l, "linguistic_approved", v)}
-        />
-      </label>
-      <label className="flex items-center justify-between gap-2 text-xs font-semibold">
-        موافقة تربوية
-        <Switch
-          checked={Boolean(l.educational_approved)}
-          onCheckedChange={(v) => void setApproval(l, "educational_approved", v)}
-        />
-      </label>
-      <label className="flex items-center justify-between gap-2 text-xs font-semibold">
-        الصور معتمدة
-        <Switch checked={mediaApproved(l)} onCheckedChange={(v) => void setMediaApproval(l, v)} />
-      </label>
-      {!bothApproved(l) ? (
-        <p className="text-[11px] text-muted-foreground">النشر يحتاج الموافقتين معاً.</p>
-      ) : null}
-    </div>
-  );
-
-  const statusChip: Record<string, string> = {
-    review: "قيد المراجعة",
-    approved: "معتمد",
-    published: "منشور",
-  };
-
-  const PublishCard = ({
-    l,
-    actions,
-    showObjectives,
-    approvals,
-  }: {
-    l: Record<string, unknown>;
-    actions: React.ReactNode;
-    showObjectives?: boolean;
-    approvals?: boolean;
-  }) => {
-    const id = Number(l.id);
-    const st = String(l.status || "draft");
-    const cover = lessonCoverUrl(l);
-    const hasOwnCover = Boolean(String(l.cover_url || "").trim());
-    return (
-      <article className={`publish-card book is-${st}`}>
-        <div className={`cover ${hasOwnCover ? "" : "cover-category"}`.trim()}>
-          <img src={cover} alt={String(l.title || "")} loading="lazy" />
-        </div>
-        <div className="book-title-block" style={categoryTitleStyle(String(l.category || ""))}>
-          <h3 title={String(l.title)}>{String(l.title)}</h3>
-        </div>
-        <div className="book-info">
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <span className={`book-status-chip is-${st}`}>{statusChip[st] || st}</span>
-            {Boolean(l.school_distributed) ? (
-              <span className="book-status-chip is-published">موزّع</span>
-            ) : null}
-          </div>
-          <p className="text-xs text-muted-foreground">
-            {String(l.external_id || `#${id}`)} · {String(l.category || "—")} · {String(l.age_band || "—")}
-          </p>
-          {showObjectives ? (
-            <label className="mt-3 block text-xs font-semibold">
-              الأهداف التعليمية
-              <textarea
-                className="mt-1 w-full rounded-md border px-2 py-2 text-sm font-normal min-h-[72px]"
-                dir="rtl"
-                value={objectivesById[id] || ""}
-                onChange={(e) => setObjectivesById((m) => ({ ...m, [id]: e.target.value }))}
-                placeholder="مثال: أن يميّز الطالب المبتدأ والخبر…"
-              />
-            </label>
-          ) : null}
-          {approvals ? approvalBlock(l) : null}
-          <div className="book-footer">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                const q =
-                  st === "review" || st === "approved" || st === "published" ? st : "review";
-                const ids = (
-                  q === "review" ? queue.review : q === "approved" ? queue.approved : queue.published
-                )
-                  .map((row) => Number(row.id))
-                  .filter(Boolean);
-                try {
-                  sessionStorage.setItem(
-                    "madrasti.publishQueue",
-                    JSON.stringify({ queue: q, ids }),
-                  );
-                } catch {
-                  /* ignore */
-                }
-                window.location.href = `/study/lesson/${id}?preview=1&from=publishing&queue=${q}`;
-              }}
-            >
-              معاينة
-            </Button>
-            {actions}
-          </div>
-        </div>
-      </article>
-    );
-  };
-
-  const startQueue = (q: "review" | "approved") => {
-    const ids = (q === "review" ? queue.review : queue.approved)
-      .map((row) => Number(row.id))
-      .filter(Boolean);
-    if (!ids.length) return;
-    try {
-      sessionStorage.setItem("madrasti.publishQueue", JSON.stringify({ queue: q, ids }));
-    } catch {
-      /* ignore */
-    }
-    window.location.href = `/study/lesson/${ids[0]}?preview=1&from=publishing&queue=${q}`;
-  };
-
-  const QueueSection = ({
-    title,
-    tone,
-    count,
-    hint,
-    children,
-    empty,
-    onStart,
-    startLabel,
-  }: {
-    title: string;
-    tone: "review" | "approved" | "published";
-    count: number;
-    hint?: string;
-    children: React.ReactNode;
-    empty: string;
-    onStart?: () => void;
-    startLabel?: string;
-  }) => (
-    <section className={`publish-queue panel tone-${tone}`}>
-      <div className="publish-queue-head">
-        <h2 className="font-bold text-base">{title}</h2>
-        <div className="flex items-center gap-2">
-          {onStart && count ? (
-            <Button size="sm" onClick={onStart}>
-              {startLabel || "ابدأ"}
-            </Button>
-          ) : null}
-          <span className="library-bulkbar-count">{count}</span>
-        </div>
-      </div>
-      {hint ? <p className="mb-3 text-sm text-muted-foreground">{hint}</p> : null}
-      {count ? <div className="library-grid publish-grid">{children}</div> : (
-        <p className="text-sm text-muted-foreground">{empty}</p>
-      )}
-    </section>
-  );
-
-  return (
-    <>
-      <PageTitle
-        title={mode === "review" ? "قيد المراجعة" : "النشر والإصدارات"}
-        description={
-          mode === "review"
-            ? "الدروس بانتظار المراجعة والاعتماد"
-            : "معتمد — جاهز للنشر فقط"
-        }
-      >
-        <GuideButton onClick={() => setGuide(true)} />
-        <Button variant="outline" asChild>
-          <Link to="/study/creation/lessons">مكتبة الدروس</Link>
-        </Button>
-        <Button variant="outline" asChild>
-          <Link to="/study/creation/published">المنشور</Link>
-        </Button>
-      </PageTitle>
-
-      <div className="grid gap-5">
-        {mode === "review" ? (
-        <QueueSection
-          title="قيد المراجعة"
-          tone="review"
-          count={queue.review.length}
-          hint="أكمل الأهداف إن كانت فارغة، ثم اعتماد."
-          empty="لا دروس بانتظار المراجعة."
-          onStart={() => startQueue("review")}
-          startLabel="ابدأ المعاينة والاعتماد"
-        >
-          {queue.review.map((l) => (
-            <PublishCard
-              key={String(l.id)}
-              l={l}
-              showObjectives
-              approvals
-              actions={
-                <Button
-                  size="sm"
-                  disabled={busyId === Number(l.id)}
-                  onClick={() => void setStatus(Number(l.id), "approved", "تم الاعتماد")}
-                >
-                  اعتماد
-                </Button>
-              }
-            />
-          ))}
-        </QueueSection>
-        ) : null}
-
-        {mode === "approved" ? (
-        <QueueSection
-          title="معتمد — جاهز للنشر"
-          tone="approved"
-          count={queue.approved.length}
-          empty="لا دروس معتمدة بانتظار النشر."
-          onStart={() => startQueue("approved")}
-          startLabel="ابدأ المعاينة والنشر"
-        >
-          {queue.approved.map((l) => (
-            <PublishCard
-              key={String(l.id)}
-              l={l}
-              showObjectives
-              approvals
-              actions={
-                <Button
-                  size="sm"
-                  className="library-bulk-btn is-publish-action"
-                  disabled={busyId === Number(l.id) || !bothApproved(l)}
-                  title={bothApproved(l) ? "نشر" : "فعّل الموافقتين أولاً"}
-                  onClick={() => void setStatus(Number(l.id), "published", "نُشر الدرس")}
-                >
-                  نشر
-                </Button>
-              }
-            />
-          ))}
-        </QueueSection>
-        ) : null}
-      </div>
-
-      <GuideDrawer open={guide} onOpenChange={setGuide} title="النشر والإصدارات">
-        <ol className="list-decimal pr-5 space-y-2 text-sm">
-          <li>أكمل الأهداف التعليمية في بطاقة الدرس.</li>
-          <li>اضغط اعتماد ثم نشر.</li>
-          <li>اضغط توزيع للمدارس حتى يراه المعلمون.</li>
-        </ol>
-      </GuideDrawer>
-    </>
-  );
-}
+export { StudioPublishing } from "./StudioPublishingQueue";
 
 export function StudioPublishedCatalog() {
+  const counts = useStudioCounts();
   const [guide, setGuide] = useState(false);
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [view, setView] = useState<"grid" | "list">("grid");
@@ -1902,7 +1527,7 @@ export function StudioPublishedCatalog() {
                 </a>
               </Button>
               <Button size="icon" variant="outline" className="h-8 w-8" asChild>
-                <a href={`/study/lesson/${l.id}?preview=1`} title="معاينة" aria-label="معاينة">
+                <a href={`/study/lesson/${l.id}?preview=1&from=publishing&queue=published`} title="معاينة" aria-label="معاينة">
                   <Eye />
                 </a>
               </Button>
@@ -1930,6 +1555,7 @@ export function StudioPublishedCatalog() {
                     .setStatus(id, "archived")
                     .then(() => {
                       toast.success("أُوقف النشر");
+                      void counts.refetch();
                       load();
                     })
                     .catch((e) => toast.error(String(e)))
