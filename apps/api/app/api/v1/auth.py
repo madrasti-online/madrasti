@@ -8,6 +8,7 @@ from app.core.deps import get_current_user
 from app.core.security import create_token, decode_token, hash_password, verify_password
 from app.db.session import get_db
 from app.models import GlobalRole, Membership, User
+from app.services.account_photo import account_photo
 from app.schemas.auth import (
     LoginRequest,
     RefreshRequest,
@@ -52,7 +53,7 @@ def _user_out(user: User) -> UserOut:
         preferred_language=user.preferred_language,
         phone=getattr(user, "phone", None),
         country_code=getattr(user, "country_code", None),
-        avatar_url=getattr(user, "avatar_url", None),
+        avatar_url=account_photo(user.avatar_url, getattr(user.tutor_profile, "photo_url", None)),
         global_role=user.global_role.value,
         memberships=[
             {

@@ -1,0 +1,8 @@
+{
+  "expo": {
+    "name": "Madrasti native header test",
+    "slug": "madrasti-native-avatar-test",
+    "sdkVersion": "58.0.0",
+    "extra": { "apiUrl": "http://127.0.0.1:8196/api/v1" }
+  }
+}

@@ -28,22 +28,20 @@ export function useAgenda(
   const start = weekStart!.getTime();
   useEffect(() => {
     let active = true;
+    let fetching = false;
     setAgenda(null);
     setError("");
     if (role === "tutor") return;
-    const fetchAgenda = () =>
-      roleDashboard
-        .agenda(role, new Date(start), shift(new Date(start), 14), childId)
-        .then((data) => {
-          if (active) {
-            setAgenda(data);
-            setError("");
-          }
-        })
-        .catch((e) => {
-          if (active)
-            setError(userMessageFromError(e, "Could not load timetable."));
-        });
+    const fetchAgenda = async () => {
+      if (fetching) return;
+      fetching = true;
+      try {
+        const data = await roleDashboard.agenda(role, new Date(start), shift(new Date(start), 14), childId);
+        if (active) { setAgenda(data); setError(""); }
+      } catch (e) {
+        if (active) setError(userMessageFromError(e, "Could not load timetable."));
+      } finally { fetching = false; }
+    };
     void fetchAgenda();
     const timer = setInterval(fetchAgenda, 30000);
     return () => {

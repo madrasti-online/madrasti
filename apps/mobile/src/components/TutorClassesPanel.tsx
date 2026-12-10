@@ -1,14 +1,15 @@
-import { Banknote, Users, Wallet } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { userMessageFromError } from "../api/client";
 import { opsApi, type TutorOffering } from "../api/ops";
+import { useI18n } from "../i18n";
 import { TabletGrid } from "../layout/TabletSplit";
 import { useTabletLayout } from "../layout/useTabletLayout";
 import { useTheme } from "../theme/ThemeContext";
 import { TutorCreateClassDrawer } from "./TutorCreateClassDrawer";
-import { Button, Chip, Empty, Eyebrow, Kpi, Title } from "./ui";
+import { TutorClassMetrics } from "./TutorClassMetrics";
+import { Button, Chip, Empty, Eyebrow, Title } from "./ui";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -20,10 +21,6 @@ function subjectOf(name: string) {
   return "Class";
 }
 
-function gbp(n?: number | null) {
-  return `£${Number(n || 0).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
 function dayLabel(o: TutorOffering) {
   const raw = (o.days_of_week || o.schedule || "").trim();
   const hit = DAYS.find((d) => raw.toLowerCase().includes(d.toLowerCase()));
@@ -31,6 +28,7 @@ function dayLabel(o: TutorOffering) {
 }
 
 export function TutorClassesPanel() {
+  const { t } = useI18n();
   const { colors } = useTheme();
   const { isTablet, gap } = useTabletLayout();
   const styles = makeStyles(colors);
@@ -44,9 +42,9 @@ export function TutorClassesPanel() {
     try {
       setRows(await opsApi.tutorOfferings());
     } catch (e) {
-      setError(userMessageFromError(e, "Could not load classes"));
+      setError(userMessageFromError(e, t("classes.load_failed")));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
@@ -60,7 +58,7 @@ export function TutorClassesPanel() {
       await opsApi.tutorOfferingPatch(o.id, { status: listed ? "Draft" : "Live" });
       await load();
     } catch (e) {
-      setError(userMessageFromError(e, "Could not update listing"));
+      setError(userMessageFromError(e, t("classes.update_failed")));
     } finally {
       setBusyId(null);
     }
@@ -72,44 +70,32 @@ export function TutorClassesPanel() {
     <View>
       <View style={styles.greeting}>
         <View style={{ flex: 1 }}>
-          <Eyebrow>Teaching</Eyebrow>
-          <Title>My classes</Title>
+          <Eyebrow>{t("classes.teaching")}</Eyebrow>
+          <Title>{t("freelancer.my_classes")}</Title>
         </View>
-        <Button label="+ New" onPress={() => setCreateOpen(true)} />
+        <Button label={t("classes.new")} onPress={() => setCreateOpen(true)} />
       </View>
       {error ? <Text style={styles.err}>{error}</Text> : null}
 
       <TabletGrid style={isTablet ? { marginTop: 4, gap } : undefined} minChildWidth={320}>
         {active.map((o) => {
           const listed = o.status === "Live";
-          const booked = o.confirmed ?? o.students ?? 0;
-          const seats = o.capacity ?? 0;
-          const price = o.price_gbp ?? 0;
           return (
             <View key={o.id} style={[styles.card, isTablet && styles.cardTablet]}>
               <View style={styles.row}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.tag}>{subjectOf(o.title)}</Text>
+                  <Text style={styles.tag}>{t(`classes.subject_${subjectOf(o.title).toLowerCase()}`)}</Text>
                   <Text style={styles.name}>{o.title}</Text>
                   <Text style={styles.meta}>
                     {[dayLabel(o), o.start_time || null, o.mode, o.level].filter(Boolean).join(" · ")}
                   </Text>
                 </View>
-                <Chip tone={listed ? "good" : "amber"}>{listed ? "In market" : "Private"}</Chip>
+                <Chip tone={listed ? "good" : "amber"}>{t(listed ? "classes.listed" : "classes.private")}</Chip>
               </View>
-              <View style={styles.kpis}>
-                <Kpi label="per seat" value={gbp(price)} Icon={Banknote} />
-                <Kpi
-                  label="booked"
-                  value={seats ? `${booked}/${seats}` : String(booked)}
-                  tone="saffron"
-                  Icon={Users}
-                />
-                <Kpi label="per session" value={gbp(price * booked)} tone="sky" Icon={Wallet} />
-              </View>
+              <TutorClassMetrics offering={o} />
               <Button
                 label={
-                  busyId === o.id ? "Saving…" : listed ? "Remove from market" : "Sell in market"
+                  t(busyId === o.id ? "common.loading" : listed ? "classes.unlist" : "classes.list")
                 }
                 variant={listed ? "secondary" : "primary"}
                 onPress={() => void toggleMarket(o)}
@@ -120,7 +106,7 @@ export function TutorClassesPanel() {
         })}
       </TabletGrid>
 
-      {!active.length ? <Empty text="No classes yet. Tap + New." /> : null}
+      {!active.length && !error ? <Empty text={t("classes.empty")} /> : null}
 
       <TutorCreateClassDrawer open={createOpen} onClose={() => setCreateOpen(false)} onCreated={() => void load()} />
     </View>
@@ -151,6 +137,5 @@ function makeStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     },
     name: { fontFamily: "BricolageGrotesque_700Bold", fontSize: 18, color: colors.ink, marginTop: 2 },
     meta: { color: colors.muted, fontSize: 12, marginTop: 4 },
-    kpis: { flexDirection: "row", gap: 6 },
   });
 }

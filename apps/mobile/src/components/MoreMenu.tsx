@@ -87,7 +87,7 @@ const TEACHER_EXTRA: RowAction[] = [
 const TUTOR_EXTRA: RowAction[] = [
   { kind: "screen", id: "profit", labelKey: "more.profit_sales", hintKey: "more.hint.profit_sales", Icon: Wallet, tone: "amber" },
   { kind: "screen", id: "cashout", labelKey: "more.cashout", hintKey: "more.hint.cashout", Icon: Wallet, tone: "amber" },
-  { kind: "screen", id: "bank", labelKey: "more.bank", hintKey: "more.hint.bank", Icon: Wallet },
+  { kind: "screen", id: "bank", labelKey: "payout.payment_details", hintKey: "payout.bank_and_paypal", Icon: Wallet },
   { kind: "tab", id: "market", labelKey: "more.market_listings", hintKey: "more.hint.market", Icon: Wallet, tone: "amber" },
   { kind: "tab", id: "availability", labelKey: "more.availability", hintKey: "more.hint.availability", Icon: Calendar },
 ];
@@ -191,7 +191,7 @@ export function MoreMenu({
         {screen === "preferences" ? <PreferencesPanel /> : null}
         {screen === "calendar" ? <TutorCalendar /> : null}
         {screen === "profit" || screen === "cashout" || screen === "bank" ? (
-          <FreelancerClassesPanel mode={screen === "profit" ? "profit" : screen === "cashout" ? "cashout" : "bank"} />
+          <FreelancerClassesPanel key={screen} mode={screen} onNavigate={setScreen} />
         ) : null}
         {screen === "self_study" ? (
           <View>

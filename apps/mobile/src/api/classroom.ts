@@ -8,6 +8,9 @@ export type HostClasses = {
 };
 export type ClassroomSession = LiveSessionRow & {
   class_group_id?: number | null;
+  organisation_id?: number | null;
+  scheduled_end?: string | null;
+  is_past?: boolean;
 };
 export type RoomCredentials = {
   token: string;

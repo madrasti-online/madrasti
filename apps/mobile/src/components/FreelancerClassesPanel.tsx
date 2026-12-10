@@ -1,41 +1,41 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { userMessageFromError } from "../api/client";
-import { opsApi, type TutorOffering, type TutorProfit, type TutorPayoutRequest, type TutorBankDetails } from "../api/ops";
+import { opsApi, type TutorOffering, type TutorProfit } from "../api/ops";
 import { useI18n } from "../i18n";
 import { TabletGrid } from "../layout/TabletSplit";
 import { useTabletLayout } from "../layout/useTabletLayout";
 import { useTheme } from "../theme/ThemeContext";
 import { TutorCreateClassDrawer } from "./TutorCreateClassDrawer";
+import { TutorPaymentDetailsPanel } from "./TutorPaymentDetailsPanel";
 import { Button, Card, Chip, Empty, Eyebrow, Field, Hero, ListItem, Title } from "./ui";
 
-type Mode = "classes" | "profit" | "cashout" | "bank";
+type Navigate = (mode: "bank" | "cashout") => void;
+type Props = ({ mode: "classes"; onNavigate?: Navigate } | { mode: "cashout" | "profit" | "bank"; onNavigate: Navigate }) &
+  { onChanged?: () => Promise<void> };
 
-export function FreelancerClassesPanel({ mode, onNavigate, onChanged }: { mode: Mode; onNavigate?: (mode:"bank"|"cashout")=>void; onChanged?: () => Promise<void> }) {
+export function FreelancerClassesPanel(props: Props) {
+  if (props.mode === "bank") return <TutorPaymentDetailsPanel onBack={() => props.onNavigate("cashout")} />;
+  return <ListingsAndWallet {...props} />;
+}
+
+function ListingsAndWallet({ mode, onNavigate, onChanged }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const { isTablet, gap } = useTabletLayout();
   const styles = makeStyles(colors);
   const [rows, setRows] = useState<TutorOffering[]>([]);
   const [profit, setProfit] = useState<TutorProfit | null>(null);
-  const [payouts, setPayouts] = useState<TutorPayoutRequest[]>([]);
-  const [bank, setBank] = useState<TutorBankDetails>({});
+  const payouts = profit?.payout_requests ?? [];
+  const submitting = useRef(false);
   const [payoutAmount, setPayoutAmount] = useState("");
   const [payoutNote, setPayoutNote] = useState("");
   const [error, setError] = useState("");
   const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
-  const [bankLoaded,setBankLoaded] = useState(false);
   const [editing, setEditing] = useState<TutorOffering | null>(null);
-  const [bankForm, setBankForm] = useState({
-    account_name: "",
-    bank_name: "",
-    sort_code: "",
-    account_number: "",
-    iban: "",
-  });
 
   const load = useCallback(async () => {
     setError("");
@@ -44,20 +44,11 @@ export function FreelancerClassesPanel({ mode, onNavigate, onChanged }: { mode: 
         setRows(await opsApi.tutorOfferings());
         return;
       }
-      const [p, profile] = await Promise.all([opsApi.tutorProfit(), opsApi.tutorProfile()]);
+      const p = await opsApi.tutorProfit(mode === "cashout");
       setProfit(p);
-      setPayouts(profile.payout_requests || []);
-      setBank(profile.bank_details || {});
-      setBankForm({
-        account_name: profile.bank_details?.account_name || "",
-        bank_name: profile.bank_details?.bank_name || "",
-        sort_code: profile.bank_details?.sort_code || "",
-        account_number: profile.bank_details?.account_number || "",
-        iban: profile.bank_details?.iban || "",
-      });
-      setBankLoaded(true);
       if (mode === "cashout") setPayoutAmount(p.available_balance > 0 ? p.available_balance.toFixed(2) : "");
     } catch (e) {
+      setProfit(null);
       setError(userMessageFromError(e, t("common.error")));
     }
   }, [mode, t]);
@@ -67,11 +58,13 @@ export function FreelancerClassesPanel({ mode, onNavigate, onChanged }: { mode: 
   }, [load]);
 
   const requestPayout = async () => {
+    if (submitting.current || mode !== "cashout" || !profit || payouts.some(r => r.status === "Pending")) return;
     const amount = Number(payoutAmount);
-    if (!Number.isFinite(amount) || amount <= 0) {
+    if (!Number.isFinite(amount) || amount <= 0 || amount > profit.available_balance) {
       setError(t("payout.need_amount"));
       return;
     }
+    submitting.current = true;
     setBusy(true);
     setError("");
     setOk("");
@@ -84,74 +77,30 @@ export function FreelancerClassesPanel({ mode, onNavigate, onChanged }: { mode: 
     } catch (e) {
       setError(userMessageFromError(e, t("common.error")));
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   };
 
   const balance = profit ? `${profit.currency.toUpperCase()} ${profit.available_balance.toFixed(2)}` : "—";
-  const saveBank = async () => {
-    setBusy(true);
-    setError("");
-    setOk("");
-    try {
-      await opsApi.tutorProfilePatch({
-        bank_details: {
-          account_name: bankForm.account_name.trim() || null,
-          bank_name: bankForm.bank_name.trim() || null,
-          sort_code: bankForm.sort_code.trim() || null,
-          account_number: bankForm.account_number.trim() || null,
-          iban: bankForm.iban.trim() || null,
-        },
-      });
-      setOk(t("profile.saved"));
-      await load();
-    } catch (e) {
-      setError(userMessageFromError(e, t("common.error")));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (mode === "bank") {
-    return (
-      <View>
-        <Eyebrow>{t("nav.more")}</Eyebrow>
-        <Title>{t("more.bank")}</Title>
-        {error ? <Text style={styles.err}>{error}</Text> : null}
-        {ok ? <Text style={styles.ok}>{ok}</Text> : null}
-        <Card style={{ marginTop: 12, gap: 8, padding: 12 }}>
-          <Field label={t("profile.account_name")} value={bankForm.account_name} onChangeText={(v) => setBankForm((b) => ({ ...b, account_name: v }))} />
-          <Field label={t("profile.bank_name")} value={bankForm.bank_name} onChangeText={(v) => setBankForm((b) => ({ ...b, bank_name: v }))} />
-          <Field label={t("profile.sort_code")} value={bankForm.sort_code} onChangeText={(v) => setBankForm((b) => ({ ...b, sort_code: v }))} />
-          <Field label={t("profile.account_number")} value={bankForm.account_number} onChangeText={(v) => setBankForm((b) => ({ ...b, account_number: v }))} />
-          <Field label={t("profile.iban")} value={bankForm.iban} onChangeText={(v) => setBankForm((b) => ({ ...b, iban: v }))} />
-          <Button label={busy ? t("common.loading") : t("profile.save")} disabled={!bankLoaded || busy} loading={busy} onPress={() => void saveBank()} />
-        </Card>
-      </View>
-    );
-  }
 
   if (mode === "cashout") {
     return (
       <View>
         <Eyebrow>{t("nav.more")}</Eyebrow>
         <Title>{t("more.cashout")}</Title>
+        <Button label={t("payout.payment_details")} variant="secondary" disabled={busy} onPress={() => onNavigate("bank")} />
         {error ? <Text style={styles.err}>{error}</Text> : null}
         {ok ? <Text style={styles.ok}>{ok}</Text> : null}
         <View style={{ marginTop: 12 }}>
           <Hero
             role="teacher"
             privateTutor
-            eyebrow="Available balance"
+            eyebrow={t("payout.available_balance")}
             title={balance}
           />
         </View>
         <Card style={{ marginTop: 14, gap: 8, padding: 12 }}>
-          <ListItem
-            title={t("more.bank")}
-            subtitle={bank.account_name || bank.bank_name || "Add a payout account"}
-            onPress={onNavigate ? () => onNavigate("bank") : undefined}
-          />
           <Field label={t("payout.amount")} value={payoutAmount} onChangeText={setPayoutAmount} keyboardType="decimal-pad" />
           <Field label={t("payout.note")} value={payoutNote} onChangeText={setPayoutNote} multiline />
           <Button label={busy ? t("common.loading") : t("more.request_payout")} loading={busy}
@@ -166,7 +115,8 @@ export function FreelancerClassesPanel({ mode, onNavigate, onChanged }: { mode: 
                 key={r.id}
                 title={`${r.currency} ${Number(r.amount).toFixed(2)}`}
                 subtitle={r.created_at?.slice(0, 16) || r.note || ""}
-                right={<Chip tone={r.status === "Paid" ? "good" : "blue"}>{r.status}</Chip>}
+                right={<Chip tone={r.status === "Paid" ? "good" : "blue"}>{["Paid", "Pending", "Rejected"].includes(r.status)
+                  ? t(`payout.status_${r.status.toLowerCase()}`) : r.status}</Chip>}
               />
             ))}
             {!payouts.length ? <Empty text={t("common.empty")} /> : null}
@@ -186,7 +136,7 @@ export function FreelancerClassesPanel({ mode, onNavigate, onChanged }: { mode: 
 
         <Card style={styles.cashoutCard}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.muted}>Available to cash out</Text>
+            <Text style={styles.muted}>{t("payout.available_balance")}</Text>
             <Text style={styles.cashAmt}>
               {balance}
             </Text>
@@ -252,7 +202,7 @@ export function FreelancerClassesPanel({ mode, onNavigate, onChanged }: { mode: 
                   {[o.level, o.mode, o.schedule || o.start_time].filter(Boolean).join(" · ")}
                 </Text>
               </View>
-              <Text style={styles.price}>{o.price_gbp != null ? `£${o.price_gbp}` : "—"}</Text>
+              <Text style={styles.price}>{o.price_gbp != null && o.currency ? `${o.currency.toUpperCase()} ${o.price_gbp.toFixed(2)}` : "—"}</Text>
             </View>
             <Text style={styles.hint}>
               {(o.capacity ?? 0) - (o.confirmed ?? o.students ?? 0) > 0

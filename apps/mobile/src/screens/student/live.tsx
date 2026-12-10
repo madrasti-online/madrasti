@@ -30,7 +30,7 @@ export function timerText(seconds: number): string {
 
 /** `canJoinSession(id)` — live and online. */
 export function canJoinSession(s: LiveSession | undefined | null): boolean {
-  return Boolean(s && s.mode === "Online" && (s.status === "live" || s.joinable));
+  return Boolean(s && s.mode === "Online" && (s.joinable ?? s.status === "live"));
 }
 
 /** `sessionTiming(id, now)` — elapsed / remaining seconds of a live online session. */

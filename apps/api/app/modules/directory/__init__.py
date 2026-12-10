@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,6 +29,7 @@ from app.models import (
     User,
 )
 from app.modules.registry import ModuleSpec, register_module
+from app.services.account_photo import account_photo
 from app.services.email_catalog import send_template
 
 _UPLOAD_ROOT = Path(__file__).resolve().parents[3] / "uploads"
@@ -305,6 +306,7 @@ def register(router: APIRouter) -> None:
 
     @router.get("/tutors")
     async def list_tutors(
+        response: Response,
         q: str | None = None,
         country: str | None = None,
         city: str | None = None,
@@ -313,7 +315,10 @@ def register(router: APIRouter) -> None:
         offset: int = Query(0, ge=0),
         db: AsyncSession = Depends(get_db),
     ) -> list[dict]:
-        stmt = select(TutorProfile).where(TutorProfile.is_listed.is_(True))
+        response.headers["Cache-Control"] = "no-cache"
+        stmt = select(TutorProfile, User.avatar_url).outerjoin(User, User.id == TutorProfile.user_id).where(
+            TutorProfile.is_listed.is_(True)
+        )
         if settings.environment == "production":
             stmt = stmt.where(~TutorProfile.slug.like("demo-%"))
         if country:
@@ -338,14 +343,6 @@ def register(router: APIRouter) -> None:
         )
         from app.services.currency import normalize_currency
 
-        tutors = result.scalars().all()
-        user_ids = [t.user_id for t in tutors if t.user_id]
-        avatars: dict[int, str | None] = {}
-        if user_ids:
-            for u in (
-                await db.execute(select(User).where(User.id.in_(user_ids)))
-            ).scalars().all():
-                avatars[u.id] = getattr(u, "avatar_url", None)
         return [
             {
                 "id": t.id,
@@ -360,25 +357,24 @@ def register(router: APIRouter) -> None:
                 "is_featured": bool(getattr(t, "is_featured", False)),
                 "currency": normalize_currency(getattr(t, "currency", None) or "gbp"),
                 "rate_from_gbp": float(t.rate_from_gbp) if getattr(t, "rate_from_gbp", None) is not None else None,
-                "photo_url": getattr(t, "photo_url", None) or avatars.get(t.user_id),
+                "photo_url": account_photo(avatar, t.photo_url),
             }
-            for t in tutors
+            for t, avatar in result.all()
         ]
 
     @router.get("/tutors/{slug}")
-    async def get_tutor(slug: str, db: AsyncSession = Depends(get_db)) -> dict:
+    async def get_tutor(slug: str, response: Response, db: AsyncSession = Depends(get_db)) -> dict:
         from app.services.currency import format_money, normalize_currency
 
-        result = await db.execute(select(TutorProfile).where(TutorProfile.slug == slug))
-        t = result.scalar_one_or_none()
-        if t is None or not t.is_listed:
+        response.headers["Cache-Control"] = "no-cache"
+        row = (await db.execute(select(TutorProfile, User.avatar_url)
+            .outerjoin(User, User.id == TutorProfile.user_id)
+            .where(TutorProfile.slug == slug, TutorProfile.is_listed.is_(True)))).one_or_none()
+        if row is None:
             raise HTTPException(status_code=404, detail="Tutor not found")
+        t, avatar = row
         cur = normalize_currency(getattr(t, "currency", None) or "gbp")
         rate = float(t.rate_from_gbp) if getattr(t, "rate_from_gbp", None) is not None else None
-        photo = getattr(t, "photo_url", None)
-        if not photo and t.user_id:
-            u = await db.get(User, t.user_id)
-            photo = getattr(u, "avatar_url", None) if u else None
         return {
             "id": t.id,
             "display_name": t.display_name,
@@ -393,7 +389,7 @@ def register(router: APIRouter) -> None:
             "currency": cur,
             "rate_from_gbp": rate,
             "rate_label": format_money(rate, cur) if rate is not None else None,
-            "photo_url": photo,
+            "photo_url": account_photo(avatar, t.photo_url),
         }
 
     @router.get("/courses")

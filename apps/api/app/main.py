@@ -1,4 +1,5 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import Depends, FastAPI
@@ -44,7 +45,15 @@ async def lifespan(_app: FastAPI):
 
         logging.getLogger("madrasti.email").exception("Could not load email settings at startup")
 
-    yield
+    from app.services.tutor_connections import observer
+    watcher = asyncio.create_task(observer(AsyncSessionLocal)) if settings.livekit_enabled else None
+    try:
+        yield
+    finally:
+        if watcher:
+            watcher.cancel()
+            with suppress(asyncio.CancelledError):
+                await watcher
 
 
 app = FastAPI(

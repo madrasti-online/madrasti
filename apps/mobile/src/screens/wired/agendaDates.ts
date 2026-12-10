@@ -1,4 +1,5 @@
 import type { Agenda, AgendaSession } from "../../api/roleDashboard";
+import { learnerAdmission, parseWhen } from "../../components/live/admission.js";
 
 /** Calendar dates are local dates. UTC ISO prefixes and weekday-only matching are both incorrect. */
 export function dateKey(d: Date) {
@@ -14,21 +15,11 @@ export function weekOf(date: Date) {
 export function sessionTime(
   s: Pick<AgendaSession, "scheduled_start" | "started_at">,
 ) {
-  const raw = s.scheduled_start || s.started_at;
-  // Some SQLite-backed deployments return a naive timestamp for a UTC DateTime.
-  return raw
-    ? Date.parse(
-        /T/.test(raw) && !/(?:Z|[+-]\d\d:\d\d)$/i.test(raw) ? `${raw}Z` : raw,
-      )
-    : NaN;
+  return parseWhen(s.scheduled_start || s.started_at) ?? NaN;
 }
 export function learnerCanJoin(s: AgendaSession | undefined, now = Date.now()) {
   if (!s || s.delivery_mode !== "online") return false;
-  const delta = sessionTime(s) - now;
-  return (
-    s.status === "live" ||
-    (s.status === "scheduled" && delta <= 60_000 && delta >= -2 * 3600_000)
-  );
+  return learnerAdmission(s, now, s.room_listed === true);
 }
 export type AgendaItem = {
   key: string;

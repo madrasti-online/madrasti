@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import LiveClassSession, TutorOffering
+from app.models import LiveClassSession, TutorOffering, TutorProfile
+from app.services.tutor_occurrences import TutorOccurrenceFacts, duration, tutor_zone, utc, utcnow
 
 _DAY_MAP = {
     "mon": 0,
@@ -75,6 +76,8 @@ async def materialise_offering_sessions(
     weeks: int = 4,
     host_user_id: int | None = None,
     host_name: str | None = None,
+    first_date: date | None = None,
+    last_date: date | None = None,
 ) -> list[LiveClassSession]:
     """Create scheduled sessions for the next `weeks` matching days_of_week.
 
@@ -85,28 +88,45 @@ async def materialise_offering_sessions(
         return []
 
     start_t = parse_hhmm(offering.start_time)
-    today = datetime.now(timezone.utc).date()
-    horizon = today + timedelta(weeks=max(1, weeks))
+    zone = tutor_zone(await db.scalar(select(TutorProfile.timezone).where(TutorProfile.id == offering.tutor_profile_id)))
+    now = utcnow()
+    today = now.astimezone(zone).date()
+    first = max(first_date or today, today)
+    horizon = last_date if last_date is not None else today + timedelta(weeks=max(1, weeks))
+    if first > horizon:
+        return []
+    # Serialize concurrent reads that may both materialise the same month.
+    await db.scalar(select(TutorOffering.id).where(TutorOffering.id == offering.id).with_for_update())
+    prefix = f"tutor-{offering.tutor_profile_id}-c{offering.id}-"
     existing = (
         await db.execute(
-            select(LiveClassSession.scheduled_start).where(
+            select(LiveClassSession.scheduled_start, LiveClassSession.room_name).where(
                 LiveClassSession.offering_id == offering.id,
-                LiveClassSession.scheduled_start >= datetime.combine(today, time.min, tzinfo=timezone.utc),
-                LiveClassSession.scheduled_start < datetime.combine(horizon + timedelta(days=1), time.min, tzinfo=timezone.utc),
-            )
+                or_(
+                    LiveClassSession.scheduled_start.between(
+                        datetime.combine(first, time.min, zone).astimezone(timezone.utc),
+                        datetime.combine(horizon + timedelta(days=1), time.min, zone).astimezone(timezone.utc)),
+                    # Preserve legacy UTC-materialised dates when the old room
+                    # key and the UTC instant fall on different local days.
+                    LiveClassSession.room_name.between(prefix + first.isoformat(), prefix + horizon.isoformat()),
+                ),
+            ).with_for_update()
         )
-    ).scalars().all()
-    existing_dates = {
-        (start.astimezone(timezone.utc) if start.tzinfo else start).date()
-        for start in existing
-    }
+    ).all()
+    existing_dates = {utc(start).astimezone(zone).date() for start, _ in existing if start}
+    existing_rooms = {room for _, room in existing}
 
     created: list[LiveClassSession] = []
-    cursor = today
+    ends = {}
+    cursor = first
     while cursor <= horizon:
-        if cursor.weekday() in days and cursor not in existing_dates:
-            scheduled = datetime.combine(cursor, start_t, tzinfo=timezone.utc)
-            room = _slug_room(f"tutor-{offering.tutor_profile_id}-c{offering.id}-{cursor.isoformat()}")
+        local = datetime.combine(cursor, start_t, tzinfo=zone)
+        scheduled = local.astimezone(timezone.utc)
+        scheduled_end = (local + duration(offering)).astimezone(timezone.utc)
+        if scheduled_end <= scheduled:  # nonexistent/repeated local hour across a DST transition
+            scheduled_end = scheduled + duration(offering)
+        room = _slug_room(prefix + cursor.isoformat())
+        if cursor.weekday() in days and cursor not in existing_dates and room not in existing_rooms and now < scheduled_end:
             session = LiveClassSession(
                 organisation_id=None,
                 tutor_profile_id=offering.tutor_profile_id,
@@ -121,9 +141,12 @@ async def materialise_offering_sessions(
             )
             db.add(session)
             created.append(session)
+            ends[room] = scheduled_end
             existing_dates.add(cursor)
         cursor += timedelta(days=1)
 
     if created:
+        await db.flush()
+        db.add_all([TutorOccurrenceFacts(session_id=row.id, scheduled_end=ends[row.room_name]) for row in created])
         await db.flush()
     return created

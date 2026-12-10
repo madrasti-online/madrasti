@@ -2,16 +2,22 @@ import { Linking, Platform } from "react-native";
 import { api, getApiAuthToken } from "./client";
 import { getApiBaseUrl } from "./config";
 import type { ClassRow } from "./learning";
+import { confirmedTutorRooms } from "../components/live/admission.js";
 
 export type AgendaRole = "parent" | "student" | "teacher" | "tutor";
 export type AgendaSession = {
   id: number;
   offering_id?: number | null;
+  organisation_id?: number | null;
   class_group_id?: number | null;
   title: string;
   host_name?: string | null;
   scheduled_start?: string | null;
   started_at?: string | null;
+  scheduled_end?: string | null;
+  ended_at?: string | null;
+  is_past?: boolean;
+  room_listed?: boolean;
   delivery_mode: string;
   status: string;
 };
@@ -85,10 +91,17 @@ export type TutorWork = {
 
 const root = "/modules/learning/mobile";
 export const roleDashboard = {
-  agenda: (role: AgendaRole, start: Date, end: Date, childId?: number | null) =>
-    api<Agenda>(
+  agenda: async (role: AgendaRole, start: Date, end: Date, childId?: number | null) => {
+    const agenda = await api<Agenda>(
       `${root}/agenda?role=${role}&start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}${childId ? `&child_id=${childId}` : ""}`,
-    ),
+    );
+    if (role !== "parent" && role !== "student") return agenda;
+    const listed = await confirmedTutorRooms(agenda.sessions, Date.now(), offeringId =>
+      api<AgendaSession[]>(`/modules/classroom/sessions/live?limit=100${offeringId ? `&class_id=${offeringId}` : ""}`)
+        .catch(() => []), // The dated agenda remains usable if live discovery is temporarily offline.
+    );
+    return listed.size ? { ...agenda, sessions: agenda.sessions.map(s => listed.has(s.id) ? { ...s, room_listed: true } : s) } : agenda;
+  },
   roster: (classId: number, on?: string) =>
     api<RosterStudent[]>(
       `${root}/roster/${classId}${on ? `?on=${encodeURIComponent(on)}` : ""}`,

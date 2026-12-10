@@ -29,10 +29,13 @@ import {
   isVisible,
   canJoin,
   parseWhen,
+  privateOffering,
 } from "./live/sessionTiming";
 import { schoolAudience } from "./live/schoolAudience";
 import { Button, Card, Chip, Field, Title } from "./ui";
 import { useTheme } from "../theme/ThemeContext";
+import { useI18n } from "../i18n";
+import { tutorLocale } from "../screens/tutor/sessionLocale";
 
 function formatCountdown(ms: number) {
   if (ms <= 0) return "Starting…";
@@ -72,6 +75,7 @@ export function LiveClassroomPanel({
   embedded?: boolean;
 }) {
   const { colors } = useTheme();
+  const { locale } = useI18n();
   const styles = makeStyles(colors);
   const [list, setList] = useState<{ key: string; rows: Session[] } | null>(
     null,
@@ -428,7 +432,7 @@ export function LiveClassroomPanel({
       {visible.map((s) => {
         const startAt = parseWhen(s.scheduled_start);
         const live = s.status === "live";
-        const joinReady = live || mode !== "student" || canJoin(s, now);
+        const joinReady = (mode === "teacher" && !privateOffering(s)) || canJoin(s, now);
         const msLeft = startAt != null ? startAt - now : 0;
         const countdown =
           !live && startAt != null && msLeft > 0
@@ -453,7 +457,8 @@ export function LiveClassroomPanel({
                 ) : live ? (
                   <Text style={styles.liveNow}>Live now</Text>
                 ) : (
-                  <Text style={styles.wait}>Join opens 1 min before start</Text>
+                  <Text style={styles.wait}>{privateOffering(s) ? tutorLocale(locale).opens :
+                    locale === "ar" ? "يُتاح الانضمام قبل الحصة بدقيقة." : "Join opens 1 minute before class."}</Text>
                 )}
                 {joinReady ? (
                   <Pressable

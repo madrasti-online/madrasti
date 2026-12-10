@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -710,13 +710,34 @@ def register(router: APIRouter) -> None:
         stmt = (
             select(AppNotification)
             .where(AppNotification.user_id == user.id)
-            .order_by(AppNotification.created_at.desc())
+            .order_by(AppNotification.created_at.desc(), AppNotification.id.desc())
             .limit(limit)
         )
         if unread_only:
             stmt = stmt.where(AppNotification.read.is_(False))
         rows = (await db.execute(stmt)).scalars().all()
         return [_notif_out(n) for n in rows]
+
+    @router.get("/notifications/inbox")
+    async def notification_inbox(
+        response: Response,
+        limit: int = Query(40, ge=1, le=100),
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        response.headers["Cache-Control"] = "private, no-store"
+        unread = select(func.count()).select_from(AppNotification).where(
+            AppNotification.user_id == user.id, AppNotification.read.is_(False)
+        ).correlate(None).scalar_subquery()
+        # A new arrival cannot land between a separate badge query and the list query.
+        rows = (await db.execute(select(AppNotification, unread)
+            .where(AppNotification.user_id == user.id)
+            .order_by(AppNotification.created_at.desc(), AppNotification.id.desc())
+            .limit(limit))).all()
+        return {
+            "items": [_notif_out(n) for n, _ in rows],
+            "unread_count": int(rows[0][1]) if rows else 0,
+        }
 
     @router.post("/notifications/{notification_id}/read")
     async def mark_notification_read(
@@ -763,18 +784,11 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        rows = (
-            await db.execute(
-                select(AppNotification).where(
-                    AppNotification.user_id == user.id,
-                    AppNotification.read.is_(False),
-                )
-            )
-        ).scalars().all()
-        for n in rows:
-            n.read = True
+        result = await db.execute(update(AppNotification).where(
+            AppNotification.user_id == user.id, AppNotification.read.is_(False)
+        ).values(read=True))
         await db.commit()
-        return {"ok": True, "updated": len(rows)}
+        return {"ok": True, "updated": result.rowcount}
 
     @router.post("/notifications", status_code=201)
     async def create_notification_admin(

@@ -1,4 +1,5 @@
-import { api } from "./client";
+import { api, getApiAuthToken } from "./client";
+import { createInbox, type InboxPage, type NotificationItem } from "../../../../packages/shared/src/notificationInbox";
 
 export type Child = {
   id: number;
@@ -70,14 +71,22 @@ export type ProgressRow = {
   class_name?: string | null;
 };
 
-export type NotificationRow = {
-  id: number;
-  title: string;
-  body?: string | null;
-  kind: string;
-  read: boolean;
-  created_at?: string | null;
-};
+export type NotificationRow = NotificationItem;
+
+/** A delayed swipe/button from a previous view must never use the next account's bearer. */
+export function accountInbox(token: string | null) {
+  async function request<T>(path: string, method = "GET") {
+    if (!token || token !== await getApiAuthToken()) throw new Error("Session changed");
+    return api<T>(`/modules/learning/notifications/${path}`, {
+      method, auth: false, headers: { Authorization: `Bearer ${token}` },
+    });
+  }
+  return createInbox(() => request<InboxPage>("inbox"), change => {
+    if (change.kind === "all") return request("read-all", "POST");
+    if (change.kind === "read") return request(`${change.id}/read`, "POST");
+    return request(String(change.id), "DELETE");
+  });
+}
 
 export type Invoice = {
   id: number;

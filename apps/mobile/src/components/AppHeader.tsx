@@ -1,6 +1,6 @@
 ﻿import { Image } from "expo-image";
 import React from "react";
-import { Image as RNImage, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { TeacherKind } from "../api/auth";
@@ -45,10 +45,10 @@ export function AppHeader({
   const surfaceBg = useSurfaceBg();
   const { isTablet, pagePad, contentMax } = useTabletLayout();
   const isPrivateTutor = role === "teacher" && teacherKind === "private";
-  const pillLabel = isPrivateTutor ? "Tutor" : t(roleLabelKey[role]);
-  const initial = pillLabel.trim().charAt(0).toUpperCase() || "?";
+  const pillLabel = isPrivateTutor ? t("profile.kind_private") : t(roleLabelKey[role]);
+  const initial = (user?.full_name || pillLabel).trim().charAt(0).toUpperCase() || "?";
   const avatarUri = mediaUrl(user?.avatar_url);
-  void unreadCount;
+  const avatarKey = `${user?.id}:${avatarUri}`;
 
   return (
     <View
@@ -74,27 +74,26 @@ export function AppHeader({
           onPress={onOpenProfile}
           style={[styles.pill, { borderColor: colors.line, backgroundColor: colors.panel }]}
           accessibilityRole="button"
-          accessibilityLabel={t("more.profile")}
+          accessibilityLabel={`${t("more.profile")}, ${pillLabel}`}
         >
           <View style={styles.dot}>
-            {avatarUri ? (
-              <RNImage source={{ uri: avatarUri }} style={styles.dotImg} />
-            ) : (
-              <>
-                <HeroBackdrop role={role} privateTutor={isPrivateTutor} plain />
-                <Text style={[styles.dotText, { color: colors.onBrand }]}>{isPrivateTutor ? "F" : initial}</Text>
-              </>
-            )}
+            <HeroBackdrop role={role} privateTutor={isPrivateTutor} plain />
+            <Text style={[styles.dotText, { color: colors.onBrand }]}>{initial}</Text>
+            {avatarUri ? <Image key={avatarKey} recyclingKey={avatarKey} source={avatarUri}
+              cachePolicy="memory-disk" contentFit="cover" style={styles.dotImg} /> : null}
           </View>
-          <Text style={[styles.pillLabel, { color: colors.ink }]}>{pillLabel}</Text>
+          <Text numberOfLines={1} style={[styles.pillLabel, { color: colors.ink }]}>{pillLabel}</Text>
         </Pressable>
         <Pressable
           onPress={onOpenNotifications}
           style={[styles.iconBtn, { borderColor: colors.line, backgroundColor: colors.panel }]}
-          accessibilityLabel={t("notifications.title")}
+          accessibilityRole="button"
+          accessibilityLabel={`${t("notifications.title")}, ${unreadCount} ${t("notifications.new")}`}
         >
           <Icon name="bell" size={18} color={colors.ink} strokeWidth={1.9} />
-          <View style={[styles.dotBadge, { backgroundColor: colors.rose, borderColor: colors.panel }]} />
+          {unreadCount > 0 ? <View style={[styles.dotBadge, { backgroundColor: colors.rose }]}>
+            <Text style={styles.badgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text>
+          </View> : null}
         </Pressable>
       </View>
     </View>
@@ -106,7 +105,9 @@ const styles = StyleSheet.create({
   inner: { flexDirection: "row", alignItems: "center", gap: 10 },
   brand: { flex: 1, flexDirection: "row", alignItems: "center", minWidth: 0 },
   pill: {
-    height: 40,
+    minHeight: 40,
+    maxWidth: "55%",
+    flexShrink: 1,
     borderRadius: 14,
     borderWidth: 1,
     paddingLeft: 5,
@@ -123,9 +124,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
   },
-  dotImg: { width: 30, height: 30, borderRadius: 10 },
+  dotImg: { position: "absolute", width: 30, height: 30, borderRadius: 10 },
   dotText: { fontSize: 11, fontWeight: "800" },
-  pillLabel: { fontSize: 12, fontWeight: "700" },
+  pillLabel: { fontSize: 12, fontWeight: "700", flexShrink: 1 },
   iconBtn: {
     width: 40,
     height: 40,
@@ -134,15 +135,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  // .header .icon-btn:after — 7px rose dot, top 9 / right 10, 2px panel ring
+  badgeText: { color: "#fff", fontSize: 10, fontWeight: "700" },
   dotBadge: {
     position: "absolute",
-    top: 9,
-    right: 10,
-    width: 11,
-    height: 11,
-    borderRadius: 6,
-    borderWidth: 2,
-    margin: -2,
+    top: -4,
+    end: -4,
+    minWidth: 18,
+    minHeight: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 3,
+    borderRadius: 10,
   },
 });

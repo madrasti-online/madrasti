@@ -1,290 +1,189 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
-
-import { userMessageFromError } from "../api/client";
-import { opsApi } from "../api/ops";
-import { classroomApi } from "../api/classroom";
-import { roleDashboard, type AgendaSession } from "../api/roleDashboard";
-import { dateKey, sessionTime, shift, weekOf } from "../screens/wired/agendaDates";
-import { LiveClassroomPanel } from "./LiveClassroomPanel";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AppState, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { classroomApi, type RoomCredentials } from "../api/classroom";
+import { ApiError } from "../api/client";
+import { fetchTutorWindow, type TutorOccurrence } from "../api/tutorSessionHistory";
+import { useI18n } from "../i18n";
 import { TabletGrid } from "../layout/TabletSplit";
-import { useTabletLayout } from "../layout/useTabletLayout";
+import { tutorCivilDate } from "../screens/tutor/calendarZone";
+import { hostJoinErrorKey, tutorLocale } from "../screens/tutor/sessionLocale";
+import { instant, tutorSessionState } from "../screens/tutor/sessionPolicy";
+import { dateKey, shift, weekOf } from "../screens/wired/agendaDates";
 import { useTheme } from "../theme/ThemeContext";
-import { Drawer } from "./Drawer";
-import { Button, Chip, Empty, Field } from "./ui";
+import { LiveClassRoomNative } from "./LiveClassRoomNative";
+import { CancelOccurrence, OccurrenceHistory, TutorAction } from "./TutorSessionOverlays";
+import { Chip, Empty } from "./ui";
 
-function subjectOf(name: string) {
-  const n = name.toLowerCase();
-  if (/tajweed/.test(n)) return "Tajweed";
-  if (/quran|hifz/.test(n)) return "Quran";
-  if (/arabic/.test(n)) return "Arabic";
-  return "Class";
-}
+type Snapshot = { key: string; sessions: TutorOccurrence[]; offset: number; asOf: number; zone: string };
+type Overlay = { kind: "history" | "cancel"; session: TutorOccurrence };
 
-function parseWhen(iso?: string | null) {
-  if (!iso) return null;
-  const t = Date.parse(iso);
-  return Number.isFinite(t) ? t : null;
-}
-
-function formatTime(iso?: string | null) {
-  const ms = parseWhen(iso);
-  if (ms == null) return "—";
-  const d = new Date(ms);
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
-
-function timerText(totalSeconds: number) {
-  const m = Math.floor(totalSeconds / 60);
-  const s = totalSeconds % 60;
-  return `${m}:${String(s).padStart(2, "0")}`;
-}
-
-function isOnline(s: AgendaSession) {
-  return s.delivery_mode?.toLowerCase() === "online";
-}
-
-export function TutorSessionCards({
-  date,
-  todayOnly = false,
-  refreshKey = 0,
-  showSectionHead = true,
-}: {
-  date?: Date;
-  todayOnly?: boolean;
-  refreshKey?: number;
-  showSectionHead?: boolean;
+export function TutorSessionCards({ date, todayOnly = false, refreshKey = 0, showSectionHead = true, onToday }: {
+  date?: Date; todayOnly?: boolean; refreshKey?: number; showSectionHead?: boolean;
+  onToday?: (today: Date, zone: string) => void;
 }) {
+  const { locale, isRtl } = useI18n();
   const { colors } = useTheme();
-  const { isTablet, gap } = useTabletLayout();
-  const styles = makeStyles(colors);
-  const [sessions, setSessions] = useState<AgendaSession[]>([]);
-  const [loading,setLoading] = useState(true);
-  const [now, setNow] = useState(Date.now());
-  const [err, setErr] = useState("");
-  const [busyId, setBusyId] = useState<number | null>(null);
-  const [cancelId, setCancelId] = useState<number | null>(null);
-  const [cancelMsg, setCancelMsg] = useState("");
-  const [cancelErr, setCancelErr] = useState("");
-  const [room, setRoom] = useState<number | null>(null);
-  const selected = dateKey(date || new Date(now));
-  const monday = weekOf(date || new Date(now))[0]!.getTime();
-  const [revision,setRevision] = useState(0);
+  const { fontScale, width } = useWindowDimensions();
+  const stackTiming = fontScale >= 1.5 || width / Math.max(fontScale, 1) < 280;
+  const [deviceNow, tick] = useState(Date.now);
+  const [revision, setRevision] = useState(0);
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [failureKey, setFailureKey] = useState<string | null>(null);
+  const [notice, setNotice] = useState<"cancelDone" | ReturnType<typeof hostJoinErrorKey> | null>(null);
+  const [overlay, setOverlay] = useState<Overlay | null>(null);
+  const [joining, setJoining] = useState<number | null>(null);
+  const [room, setRoom] = useState<RoomCredentials | null>(null);
+  const joinLock = useRef(false);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  const offset = snapshot?.offset ?? 0;
+  const zone = snapshot?.zone;
+  const L = tutorLocale(locale, zone);
+  const now = deviceNow + offset;
+  const selectedDate = date ?? tutorCivilDate(now, zone);
+  const selected = dateKey(selectedDate);
+  const first = todayOnly ? shift(selectedDate, -1) : weekOf(selectedDate)[0]!;
+  const start = dateKey(first);
+  const end = dateKey(shift(first, todayOnly ? 2 : 7));
+  const key = `${start}:${end}:${refreshKey}:${revision}`;
+  const failed = failureKey === key;
+  const current = snapshot?.key === key ? snapshot : null;
+  const reload = useCallback(() => setRevision(n => n + 1), []);
+  useEffect(() => {
+    if (room) return;
+    const timer = setInterval(() => tick(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [room]);
 
   useEffect(() => {
-    if (room != null) return;
+    if (room) return;
     let active = true;
     let fetching = false;
-    let materialised = false;
-    setErr("");
-    setSessions([]);
-    setLoading(true);
     async function fetchWeek() {
       if (fetching) return;
       fetching = true;
       try {
-        // Materialise the tutor's recurring online offerings before querying this dated window.
-        if (!materialised) {
-          await opsApi.tutorCalendar(4);
-          materialised = true;
-        }
+        const cal = await fetchTutorWindow(start, end);
         if (!active) return;
-        const cal = await roleDashboard.agenda("tutor", new Date(monday), shift(new Date(monday), 7));
-        if (active) {setSessions(cal.sessions);setErr("");}
-      } catch (e) {
-        if (active) setErr(userMessageFromError(e, "Could not load sessions"));
-      } finally {
-        fetching = false;
-        if (active) setLoading(false);
-      }
+        const received = Date.now();
+        const serverTime = instant(cal.server_now);
+        const asOf = Number.isFinite(serverTime) ? serverTime : received;
+        const today = tutorCivilDate(asOf, cal.timezone);
+        setSnapshot({ key, sessions: cal.sessions, offset: asOf - received, asOf, zone: cal.timezone });
+        onToday?.(today, cal.timezone);
+        tick(received);
+        setFailureKey(null);
+      } catch {
+        if (active) setFailureKey(key);
+      } finally { fetching = false; }
     }
     void fetchWeek();
-    const timer = setInterval(fetchWeek, 30000);
-    return () => {active = false; clearInterval(timer);};
-  }, [monday, refreshKey, revision,room]);
+    const timer = setInterval(fetchWeek, 30_000);
+    const app = AppState.addEventListener("change", state => {
+      if (state === "active") { tick(Date.now()); void fetchWeek(); }
+    });
+    return () => { active = false; clearInterval(timer); app.remove(); };
+  }, [key, start, end, room, onToday]);
 
-  // Never tick the home list while the live Modal is open — 1Hz re-renders
-  // recreate onClose and freeze/break room controls.
-  useEffect(() => {
-    if (room) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [room]);
-
-  const visible = useMemo(() => sessions.filter(s =>
-    (!todayOnly || isOnline(s)) && dateKey(new Date(sessionTime(s))) === selected
-  ), [sessions, todayOnly, selected]);
-
-  const confirmCancel = async () => {
-    const s = sessions.find((x) => x.id === cancelId);
-    if (!s) return;
-    const msg = cancelMsg.trim();
-    if (!msg || msg.length > 500) {
-      setCancelErr("Write a cancellation message (up to 500 characters).");
-      return;
-    }
-    setBusyId(s.id);
-    setCancelErr("");
+  const visible = useMemo(() => (current?.sessions ?? []).filter(s => {
+    const start = instant(s.scheduled_start || s.started_at || s.ended_at);
+    // A genuinely live overnight room is still relevant on Home. Calendar always
+    // lists it only on its original local date, never on every weekday of the series.
+    const onDay = Number.isFinite(start) && dateKey(tutorCivilDate(start, zone)) === selected;
+    return todayOnly ? s.delivery_mode === "online" && (onDay || (s.status === "live" &&
+      tutorSessionState(s, now, current?.asOf).canJoin)) : onDay;
+  }), [current, selected, todayOnly, now, zone]);
+  const eligible = useCallback((id: number, action: "canJoin" | "canCancel", checkedAt: number) => {
+    const s = current?.sessions.find(row => row.id === id);
+    return !failed && !!s && tutorSessionState(s, checkedAt + offset, current?.asOf)[action];
+  }, [current, failed, offset]);
+  const joinOccurrence = useCallback(async (session: TutorOccurrence) => {
+    if (joinLock.current) return;
+    if (!eligible(session.id, "canJoin", Date.now())) { setNotice("ineligible"); return; }
+    joinLock.current = true;
+    setJoining(session.id);
+    setNotice(null);
     try {
-      await classroomApi.cancelSession(s.id, msg);
-      setCancelId(null);
-      setCancelMsg("");
-      setRevision(r => r+1);
-    } catch (e) {
-      setCancelErr(userMessageFromError(e, "Could not cancel"));
-    } finally {
-      setBusyId(null);
+      const creds = await classroomApi.join(session.id, { role: "teacher" });
+      if (mounted.current) setRoom({ ...creds, title: session.title });
+    } catch (error) {
+      if (mounted.current) { setNotice(hostJoinErrorKey(error instanceof ApiError ? error.status : undefined)); reload(); }
     }
-  };
-
-  const cancelTarget = sessions.find((x) => x.id === cancelId);
-
-  if (room != null) return <View style={{gap:10}}>
-    <Button label="Back to sessions" variant="secondary" onPress={() => {setRoom(null);setRevision(r=>r+1);}}/>
-    <LiveClassroomPanel mode="tutor" initialSessionId={room} embedded/>
-  </View>;
+    finally { joinLock.current = false; if (mounted.current) setJoining(null); }
+  }, [eligible, reload]);
+  const closeRoom = useCallback(() => { setRoom(null); reload(); }, [reload]);
+  function onCancelled(id: number) {
+    if (!mounted.current) return;
+    setOverlay(null);
+    setSnapshot(old => old && ({ ...old, sessions: old.sessions.map(s => s.id === id ? { ...s, status: "cancelled" } : s) }));
+    setNotice("cancelDone");
+    reload();
+  }
+  if (room) return <LiveClassRoomNative open session={room} onClose={closeRoom} />;
   return (
-    <View>
-      {showSectionHead ? (
-        <View style={styles.sectionHead}>
-          <Text style={styles.sectionTitle}>{todayOnly ? "Today's online classes" : "Sessions"}</Text>
-          {!loading && !err ? <Chip tone="blue">{visible.length} sessions</Chip> : null}
-        </View>
-      ) : null}
-      {err ? <Text style={styles.err}>{err}</Text> : null}
-
-      <TabletGrid style={isTablet ? { gap } : undefined} minChildWidth={280}>
-        {visible.map((s) => {
-          const startMs = parseWhen(s.scheduled_start || s.started_at);
-          const live = s.status === "live";
-          const ended = s.status === "ended" || s.status === "cancelled";
-          const cancelled = s.status === "cancelled";
-          const secondsToStart =
-            !live && !ended && startMs != null ? Math.ceil((startMs - now) / 1000) : null;
-          const showCountdown =
-            secondsToStart != null && secondsToStart > 0 && secondsToStart <= 15 * 60;
-          const canJoin = isOnline(s) && (live || s.status === "scheduled");
-          const canCancel = s.status === "scheduled";
-
+    <View style={{ direction: isRtl ? "rtl" : "ltr", gap: 10 }}>
+      {showSectionHead && <View style={styles.row}>
+        <Text accessibilityRole="header" style={[styles.heading, { color: colors.ink }]}>
+          {todayOnly ? L.todayOnline : L.sessions}
+        </Text>
+        {current && !failed && <Chip tone="blue">{`${L.sessions}: ${L.number.format(visible.length)}`}</Chip>}
+      </View>}
+      {notice && <Text accessibilityLiveRegion="polite" style={{ color: notice === "cancelDone" ? colors.ink : colors.rose }}>{L[notice]}</Text>}
+      {failed && <View style={styles.row}>
+        <Text accessibilityRole="alert" style={{ color: colors.rose }}>{L.loadFailed}</Text>
+        <TutorAction label={L.retry} onPress={reload} />
+      </View>}
+      <TabletGrid minChildWidth={280}>
+        {visible.map(s => {
+          const v = tutorSessionState(s, now, current?.asOf);
+          const elapsed = s.status === "live" && !v.history ? Math.floor((now - instant(s.started_at)) / 1000) : NaN;
+          const seconds = v.countdown ?? (Number.isFinite(elapsed) && elapsed >= 0 ? elapsed : null);
           return (
-            <View key={s.id} style={[styles.card, isTablet && styles.cardTablet]}>
-              <Text style={styles.tag}>{subjectOf(s.title)}</Text>
+            <View key={s.id} style={[styles.card, { backgroundColor: colors.panel, borderColor: colors.line }]}>
               <View style={styles.row}>
-                <Text style={styles.name}>{s.title}</Text>
-                <Chip tone={cancelled ? "rose" : live ? "good" : "blue"}>
-                  {cancelled ? "Cancelled" : live ? "Live now" : ended ? "Ended" : "Scheduled"}
-                </Chip>
+                <Text accessibilityRole="header" style={[styles.heading, { color: colors.ink }]}>{s.title}</Text>
+                <Chip tone={v.badge === "cancelled" ? "rose" : v.badge === "live" ? "good" : "blue"}>{L[v.badge]}</Chip>
               </View>
-              <Text style={styles.meta}>
-                {formatTime(s.scheduled_start || s.started_at)} · {isOnline(s) ? "Online" : "In person"}
-              </Text>
-              {live && s.started_at ? (
-                <Text style={styles.liveTiming}>
-                  Elapsed{" "}
-                  <Text style={styles.strong}>
-                    {timerText(Math.max(0, Math.floor((now - (parseWhen(s.started_at) || now)) / 1000)))}
-                  </Text>
-                </Text>
-              ) : null}
-              {showCountdown ? (
-                <Text style={styles.countdown}>
-                  Starts in <Text style={styles.strong}>{timerText(secondsToStart!)}</Text>
-                </Text>
-              ) : null}
-              {!cancelled ? (
-                <View style={styles.actions}>
-                  {canJoin ? (
-                    <Button
-                      label={live ? "Join" : "Join & start"}
-                      onPress={() => setRoom(s.id)}
-                      disabled={busyId === s.id}
-                    />
-                  ) : null}
-                  {canCancel ? (
-                    <Button
-                      label="Cancel class"
-                      variant="secondary"
-                      onPress={() => {
-                        setCancelId(s.id);
-                        setCancelMsg("");
-                        setCancelErr("");
-                      }}
-                    />
-                  ) : null}
-                </View>
-              ) : null}
+              <Text style={{ color: colors.muted }}>{[v.online ? L.online : L.inPerson, zone].filter(Boolean).join(" · ")}</Text>
+              <View style={[styles.timing, stackTiming && styles.stackedTiming]}>
+                <Text style={[styles.time, { color: colors.ink }]}>{Number.isFinite(v.start) ? L.time.format(v.start) : "—"}</Text>
+                {seconds !== null && <Text style={[styles.timer, { color: colors.brandDeep }]}>
+                  <Text style={{ fontSize: 14 }}>{v.countdown !== null ? L.startsIn : L.elapsed} </Text>{L.timer(seconds)}
+                </Text>}
+              </View>
+              <View style={styles.actions}>
+                {v.showJoin && <TutorAction label={joining === s.id ? L.joining : s.status === "live" ? L.rejoin : L.join}
+                  kind="join" disabled={!v.canJoin || failed || joining !== null}
+                  hint={v.canJoin ? undefined : L.opens} onPress={() => void joinOccurrence(s)} />}
+                {v.canCancel && <TutorAction label={L.cancel} kind="danger" disabled={failed || joining !== null}
+                  onPress={() => { setNotice(null); setOverlay({ kind: "cancel", session: s }); }} />}
+                {v.history && <TutorAction label={L.history} onPress={() => { setNotice(null); setOverlay({ kind: "history", session: s }); }} />}
+              </View>
+              {v.showJoin && !v.canJoin && <Text style={{ color: colors.muted }}>{L.opens}</Text>}
             </View>
           );
         })}
       </TabletGrid>
-
-      {!visible.length && !err ? <Empty text={loading ? "Loading sessions…" : todayOnly ? "No online classes today." : "No sessions."} /> : null}
-
-      <Drawer
-        open={cancelId != null}
-        title="Cancel class"
-        subtitle={cancelTarget ? `${cancelTarget.title} · ${formatTime(cancelTarget.scheduled_start)}` : undefined}
-        onClose={() => setCancelId(null)}
-      >
-        <Text style={styles.hint}>
-          Only this scheduled occurrence will be cancelled.
-        </Text>
-        <Field
-          label="Cancellation message"
-          value={cancelMsg}
-          onChangeText={setCancelMsg}
-          multiline
-          placeholder="Explain why this class is cancelled…"
-        />
-        {cancelErr ? <Text style={styles.err}>{cancelErr}</Text> : null}
-        <View style={styles.actions}>
-          <Button label="Keep class" variant="secondary" onPress={() => setCancelId(null)} />
-          <Button
-            label={busyId === cancelId ? "Cancelling…" : "Confirm cancellation"}
-            onPress={() => void confirmCancel()}
-            disabled={busyId === cancelId}
-          />
-        </View>
-      </Drawer>
-
+      {!visible.length && !failed && <Empty text={!current ? L.loading : todayOnly ? L.noOnlineToday : L.noSessions} />}
+      {overlay?.kind === "history" && <OccurrenceHistory key={overlay.session.id} session={overlay.session} zone={zone}
+        refreshKey={refreshKey} onClose={() => setOverlay(null)} />}
+      {overlay?.kind === "cancel" && <CancelOccurrence key={overlay.session.id} session={overlay.session} zone={zone}
+        eligible={at => eligible(overlay.session.id, "canCancel", at)} onClose={() => setOverlay(null)} onCancelled={onCancelled} />}
     </View>
   );
 }
 
-function makeStyles(colors: ReturnType<typeof useTheme>["colors"]) {
-  return StyleSheet.create({
-    sectionHead: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      marginBottom: 10,
-    },
-    sectionTitle: { fontFamily: "BricolageGrotesque_700Bold", fontSize: 18, color: colors.ink },
-    err: { color: colors.rose, marginBottom: 8, fontSize: 13 },
-    card: {
-      borderWidth: 1,
-      borderColor: colors.line,
-      backgroundColor: colors.panel,
-      borderRadius: 24,
-      padding: 16,
-      marginBottom: 12,
-      gap: 6,
-    },
-    cardTablet: { marginBottom: 0, flex: 1 },
-    tag: {
-      fontSize: 9,
-      fontWeight: "800",
-      color: colors.brand,
-      textTransform: "uppercase",
-      letterSpacing: 1,
-    },
-    row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-    name: { flex: 1, fontFamily: "BricolageGrotesque_700Bold", fontSize: 18, color: colors.ink },
-    meta: { color: colors.muted, fontSize: 12 },
-    liveTiming: { color: colors.muted, fontSize: 12, marginTop: 4 },
-    countdown: { color: colors.brand, fontSize: 13, fontWeight: "600", marginTop: 4 },
-    strong: { fontWeight: "800", color: colors.ink },
-    actions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 },
-    hint: { color: colors.muted, fontSize: 12, marginBottom: 10, lineHeight: 18 },
-  });
-}
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 },
+  heading: { flexShrink: 1, fontSize: 18, fontWeight: "700" },
+  card: { borderWidth: 1, borderRadius: 22, padding: 16, marginBottom: 10, gap: 8 },
+  timing: { flexDirection: "row", alignItems: "baseline", gap: 12, flexWrap: "nowrap" },
+  stackedTiming: { flexDirection: "column", alignItems: "flex-start", gap: 3 },
+  time: { fontSize: 20, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  timer: { flexShrink: 1, fontSize: 24, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+});

@@ -1,12 +1,12 @@
 import json
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from functools import partial
 from typing import Callable, Literal
 from urllib.parse import quote, urlencode
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -36,6 +36,7 @@ from app.services.school_session_access import (
     active_roster, pupil_or_guardian, school_attendee_scope, school_host, school_host_scope, school_recipients,
 )
 from app.services.tutor_session_access import booked_session_recipients, booked_session_scope, has_booked_session
+from app.services import tutor_connections, tutor_occurrences as occurrence
 from app.services.tutor_sessions import materialise_offering_sessions
 
 STAFF_ROLES = {
@@ -104,7 +105,7 @@ async def _teacher_code_ok(
     return match is not None
 
 
-def _mint_token(*, identity: str, name: str, room: str, is_teacher: bool) -> str:
+def _mint_token(*, identity: str, name: str, room: str, is_teacher: bool, ttl: timedelta | None = None) -> str:
     try:
         from livekit import api
     except ImportError as exc:  # pragma: no cover
@@ -126,7 +127,7 @@ def _mint_token(*, identity: str, name: str, room: str, is_teacher: bool) -> str
         .with_name(name)
         .with_metadata(meta)
         .with_grants(grants)
-        .with_ttl(timedelta(hours=4))
+        .with_ttl(ttl if ttl is not None else timedelta(hours=4))
     )
     return token.to_jwt()
 
@@ -168,9 +169,9 @@ def _session_out(s: LiveClassSession, org_name: str | None = None, join_count: i
         "status": s.status,
         "provider": s.provider,
         "recording_url": s.recording_url,
-        "scheduled_start": s.scheduled_start.isoformat() if s.scheduled_start else None,
-        "started_at": s.started_at.isoformat() if s.started_at else None,
-        "ended_at": s.ended_at.isoformat() if s.ended_at else None,
+        "scheduled_start": occurrence.utc(s.scheduled_start).isoformat() if s.scheduled_start else None,
+        "started_at": occurrence.utc(s.started_at).isoformat() if s.started_at else None,
+        "ended_at": occurrence.utc(s.ended_at).isoformat() if s.ended_at else None,
         "join_count": join_count,
         "classroom_url": join_url,
         "created_at": s.created_at.isoformat() if s.created_at else None,
@@ -264,7 +265,6 @@ async def _assert_student_join_access(
         _check_student_window(session)
         return access
     if session.tutor_profile_id:
-        _check_student_window(session)
         tutor = await db.get(TutorProfile, session.tutor_profile_id, with_for_update=use_free_demo)
         if tutor and tutor.user_id == user.id:
             return "staff"
@@ -307,8 +307,10 @@ async def _session_recipients(db: AsyncSession, session: LiveClassSession) -> se
     return set()
 
 
-async def _queue_session_started(db: AsyncSession, session: LiveClassSession) -> Callable | None:
+async def _queue_session_started(db: AsyncSession, session: LiveClassSession, *, scheduled=True) -> Callable | None:
     """Persist inbox rows in the transition transaction; deliver push only after commit."""
+    if scheduled:
+        await occurrence.capture(db, session)
     user_ids = await _session_recipients(db, session)
     if not user_ids:
         return
@@ -383,6 +385,13 @@ async def _mark_live_attendance(db: AsyncSession, session: LiveClassSession, use
 
 
 def register(router: APIRouter) -> None:
+    @router.post("/livekit/confirm-connection")
+    async def confirm_connection(authorization: str | None = Header(default=None), db: AsyncSession = Depends(get_db)):
+        scheme, _, token = (authorization or "").partition(" ")
+        if scheme.lower() != "bearer":
+            raise HTTPException(401, "Classroom credential required")
+        return {"confirmed": await tutor_connections.confirm(db, token)}
+
     @router.get("/status")
     def classroom_status() -> dict:
         return {
@@ -431,22 +440,24 @@ def register(router: APIRouter) -> None:
             code_ok = await _teacher_code_ok(db, payload.teacher_code, code_tutor if session else tutor, managed=bool(session))
             if not tutor_ok and not tutor_start_ok and not code_ok:
                 raise HTTPException(status_code=403, detail="Invalid teacher code")
-
         access_via = "staff" if session and is_teacher else None
+        if session and not is_teacher and user is None:
+            raise HTTPException(status_code=401, detail="Sign in required")
+        ttl = await occurrence.check_window(db, session) if session else None
         if session and payload.role == "student":
-            if user is None:
-                raise HTTPException(status_code=401, detail="Sign in required")
             access_via = await _assert_student_join_access(
                 db, user=user, session=session, use_free_demo=payload.use_free_demo
             )
 
         room = _slug_room(session.room_name if session else payload.room)
-        identity = payload.identity.strip().replace(" ", "-")[:64]
+        identity = await tutor_connections.account_identity(db, session, user, payload.role,
+                                                           payload.identity.strip().replace(" ", "-")[:64], ttl)
         token = _mint_token(
             identity=identity,
             name=payload.name.strip(),
             room=room,
             is_teacher=is_teacher,
+            ttl=ttl,
         )
 
         if session is not None:
@@ -462,7 +473,7 @@ def register(router: APIRouter) -> None:
             deliver = None
             if session.status == "scheduled" and is_teacher:
                 session.status = "live"
-                session.started_at = datetime.now(timezone.utc)
+                session.started_at = occurrence.utcnow()
                 deliver = await _queue_session_started(db, session)
             if not is_teacher:
                 await _mark_live_attendance(db, session, user)
@@ -517,40 +528,28 @@ def register(router: APIRouter) -> None:
                 host_name=tutor.display_name or user.full_name or user.email,
             )
 
-        now = datetime.now(timezone.utc)
-        today = now.date()
+        now = occurrence.utcnow()
         session: LiveClassSession | None = None
         if offering is not None:
-            # Prefer today's scheduled row for this class
             candidates = (
                 await db.execute(
-                    select(LiveClassSession)
+                    select(LiveClassSession, occurrence.TutorOccurrenceFacts)
+                    .outerjoin(occurrence.TutorOccurrenceFacts,
+                               occurrence.TutorOccurrenceFacts.session_id == LiveClassSession.id)
                     .where(
                         LiveClassSession.offering_id == offering.id,
-                        LiveClassSession.status.in_(("scheduled", "live", "cancelled")),
+                        LiveClassSession.tutor_profile_id == tutor.id,
+                        LiveClassSession.organisation_id.is_(None),
+                        LiveClassSession.status.in_(("scheduled", "live")),
+                        LiveClassSession.scheduled_start.between(now - timedelta(days=2), now + timedelta(minutes=15)),
                     )
-                    .order_by(LiveClassSession.scheduled_start.asc())
+                    .order_by(LiveClassSession.scheduled_start)
                     .with_for_update()
                 )
-            ).scalars().all()
-            cancelled_today = False
-            for row in candidates:
-                if row.status == "live":
-                    session = row
-                    break
-                start = row.scheduled_start
-                day = (start.astimezone(timezone.utc) if start and start.tzinfo else start)
-                if day and day.date() == today:
-                    if row.status == "cancelled":
-                        cancelled_today = True
-                        continue
-                    session = row
-                    break
-            if session is None and cancelled_today:
-                raise HTTPException(status_code=409, detail="Today's class occurrence was cancelled")
+            ).all()
+            session = next((r for r, f in candidates if occurrence.window(r, offering, f, now)[2]), None)
             if session is None:
-                # Closest upcoming / same-day fallback
-                session = next((r for r in candidates if r.status == "scheduled"), None)
+                raise HTTPException(status_code=409, detail="No open class occurrence; join opens 15 minutes before class")
         else:
             # Ad-hoc Start: reuse one live room instead of stacking duplicates for students
             session = (
@@ -578,7 +577,11 @@ def register(router: APIRouter) -> None:
         ).scalars().all()
         for old in extras:
             old.status = "ended"
-            old.ended_at = now
+            # A stale live flag is not evidence the room ran until today.
+            old_offering, old_facts = await occurrence.details(db, old)
+            old_end, *_ = occurrence.window(old, old_offering, old_facts, now)
+            if old_end is None or old_end >= now:
+                old.ended_at = now
 
         already_live = session is not None and session.status == "live"
         if session is None:
@@ -610,10 +613,11 @@ def register(router: APIRouter) -> None:
             if offering is not None:
                 session.offering_id = offering.id
 
-        deliver = None if already_live else await _queue_session_started(db, session)
+        deliver = None if already_live else await _queue_session_started(db, session, scheduled=offering is not None)
         display = tutor.display_name or user.full_name or user.email
-        identity = f"teacher-{user.id}-{session.id}"[:64]
-        token = _mint_token(identity=identity, name=display, room=session.room_name, is_teacher=True)
+        ttl = await occurrence.check_window(db, session) if offering else None
+        identity = await tutor_connections.account_identity(db, session, user, "teacher", f"teacher-{user.id}-{session.id}"[:64], ttl)
+        token = _mint_token(identity=identity, name=display, room=session.room_name, is_teacher=True, ttl=ttl)
         db.add(
             LiveClassJoin(
                 session_id=session.id,
@@ -644,49 +648,93 @@ def register(router: APIRouter) -> None:
     @router.get("/tutor/calendar")
     async def tutor_calendar(
         weeks: int = Query(4, ge=1, le=12),
+        start: str | None = None,
+        end: str | None = None,
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        """Tutor agenda: scheduled/live sessions + class ids for home calendar."""
+        """Half-open actual occurrence window. Date-only bounds are local to the tutor."""
         tutor = await _tutor_for_user(db, user)
         if tutor is None:
             raise HTTPException(status_code=403, detail="Tutor profile required")
+        zone = occurrence.tutor_zone(tutor.timezone)
+        now = occurrence.utcnow()
+        ranged = start is not None or end is not None
+        if ranged and (not start or not end):
+            raise HTTPException(422, "Provide both start and end")
+
+        def instant(raw):
+            try:
+                value = date.fromisoformat(raw) if len(raw) == 10 else datetime.fromisoformat(raw)
+            except ValueError:
+                raise HTTPException(422, "Use an ISO date or datetime with timezone offset")
+            if not 1 < value.year < 9999:
+                raise HTTPException(422, "Date outside supported range")
+            if isinstance(value, datetime):
+                if value.tzinfo is None:
+                    raise HTTPException(422, "A datetime needs a timezone offset")
+                return value.astimezone(timezone.utc)
+            return datetime.combine(value, time.min, zone).astimezone(timezone.utc)
+
+        lower = instant(start) if start else datetime.combine(now.astimezone(zone).date(), time.min, zone).astimezone(timezone.utc)
+        upper = instant(end) if end else now + timedelta(weeks=weeks)
+        if not timedelta(0) < upper - lower <= timedelta(days=94):
+            raise HTTPException(422, "Choose a positive window of at most 94 days")
         offerings = (
             await db.execute(
                 select(TutorOffering).where(
                     TutorOffering.tutor_profile_id == tutor.id,
-                    TutorOffering.status != "Archived",
-                )
+                ).order_by(TutorOffering.id)
             )
         ).scalars().all()
         host = tutor.display_name or user.full_name or user.email
         for o in offerings:
-            await materialise_offering_sessions(db, o, weeks=weeks, host_user_id=user.id, host_name=host)
+            if o.status != "Archived" and upper > now:
+                await materialise_offering_sessions(db, o, weeks=weeks, host_user_id=user.id, host_name=host,
+                    first_date=lower.astimezone(zone).date(),
+                    last_date=(upper - timedelta(microseconds=1)).astimezone(zone).date())
         await db.commit()
 
-        now = datetime.now(timezone.utc)
-        horizon = now + timedelta(weeks=weeks)
-        rows = (
-            await db.execute(
-                select(LiveClassSession)
-                .where(
-                    LiveClassSession.tutor_profile_id == tutor.id,
-                    LiveClassSession.status.in_(("scheduled", "live")),
-                    (
-                        (LiveClassSession.scheduled_start == None)  # noqa: E711
-                        | (LiveClassSession.scheduled_start <= horizon)
-                    ),
-                )
-                .order_by(LiveClassSession.scheduled_start.asc(), LiveClassSession.id.asc())
-                .limit(200)
-            )
-        ).scalars().all()
-        live = [_session_out(s, "Tutor") for s in rows if s.status == "live"]
-        scheduled = [_session_out(s, "Tutor") for s in rows if s.status == "scheduled"]
+        when = func.coalesce(LiveClassSession.scheduled_start, LiveClassSession.started_at, LiveClassSession.ended_at)
+        join_count = (select(func.count(LiveClassJoin.id)).where(LiveClassJoin.session_id == LiveClassSession.id)
+                      .correlate(LiveClassSession).scalar_subquery())
+        stmt = (select(LiveClassSession, occurrence.TutorOccurrenceFacts, join_count)
+                .outerjoin(occurrence.TutorOccurrenceFacts, occurrence.TutorOccurrenceFacts.session_id == LiveClassSession.id)
+                .where(LiveClassSession.tutor_profile_id == tutor.id, LiveClassSession.organisation_id.is_(None),
+                       when >= lower, when < upper).order_by(when, LiveClassSession.id))
+        by_id = {o.id: o for o in offerings}
+        sessions = []
+        for s, facts, count in (await db.execute(stmt)).all():
+            offering = by_id.get(s.offering_id)
+            end_at, opens, joinable, cancellable = occurrence.window(s, offering, facts, now)
+            if not ranged and not (cancellable or joinable):
+                continue  # preserve the legacy home feed of actionable/upcoming rooms
+            actual_start, actual_end = occurrence.utc(s.started_at), occurrence.utc(s.ended_at)
+            scheduled_start = occurrence.utc(s.scheduled_start)
+            elapsed = None
+            basis = "unknown"
+            if actual_end and actual_start and actual_end >= actual_start:
+                elapsed, basis = actual_end - actual_start, "actual"
+            elif end_at and scheduled_start and end_at >= scheduled_start:
+                elapsed = end_at - scheduled_start
+                basis = ("scheduled" if facts and facts.scheduled_end else "recorded_end" if actual_end else
+                         "offering" if offering and offering.end_time and offering.start_time else "default")
+            sessions.append({**_session_out(s, "Tutor", count),
+                "scheduled_end": end_at.isoformat() if end_at else None,
+                "join_opens_at": opens.isoformat() if opens else None,
+                "duration_minutes": round(elapsed.total_seconds() / 60) if elapsed is not None else None,
+                "duration_source": basis,
+                "can_join": joinable, "can_cancel": cancellable,
+                "is_past": bool(actual_end or (end_at and now >= end_at) or s.status == "ended"),
+                "cancellation_reason": facts.cancellation_reason if facts else None})
+        live = [s for s in sessions if s["status"] == "live"]
+        scheduled = [s for s in sessions if s["status"] == "scheduled"]
         return {
+            "timezone": zone.key,
+            "server_now": now.isoformat(),
             "live": live,
             "scheduled": scheduled,
-            "sessions": live + scheduled,
+            "sessions": sessions if ranged else live + scheduled,
             "offerings": [
                 {
                     "id": o.id,
@@ -697,7 +745,7 @@ def register(router: APIRouter) -> None:
                     "end_time": o.end_time,
                     "status": o.status,
                 }
-                for o in offerings
+                for o in offerings if o.status != "Archived"
             ],
         }
 
@@ -779,23 +827,29 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> list[dict]:
-        """Live now, or scheduled starting within 10 minutes (countdown / early A/V join)."""
+        """Room discovery: 15-minute tutor window, unchanged school countdown."""
         from sqlalchemy import or_
 
-        now = datetime.now(timezone.utc)
+        now = occurrence.utcnow()
         soon = now + timedelta(minutes=10)
-        # Live rooms, or scheduled classes whose start is within the next 10 minutes
-        # (also keep scheduled that already passed start but are not ended — waiting for host).
         visible = or_(
             LiveClassSession.status == "live",
             (
                 (LiveClassSession.status == "scheduled")
                 & (LiveClassSession.scheduled_start.isnot(None))
-                & (LiveClassSession.scheduled_start <= soon)
-                & (LiveClassSession.scheduled_start >= now - timedelta(hours=2))
+                & or_(
+                    (LiveClassSession.organisation_id.is_not(None)) &
+                    LiveClassSession.scheduled_start.between(now - timedelta(hours=2), soon),
+                    (LiveClassSession.organisation_id.is_(None)) &
+                    LiveClassSession.scheduled_start.between(now - timedelta(days=2), now + timedelta(minutes=15)),
+                )
             ),
         )
-        stmt = select(LiveClassSession).where(visible, LiveClassSession.delivery_mode == "online")
+        stmt = (select(LiveClassSession, TutorOffering, occurrence.TutorOccurrenceFacts)
+                .outerjoin(TutorOffering, (TutorOffering.id == LiveClassSession.offering_id) &
+                           (TutorOffering.tutor_profile_id == LiveClassSession.tutor_profile_id))
+                .outerjoin(occurrence.TutorOccurrenceFacts, occurrence.TutorOccurrenceFacts.session_id == LiveClassSession.id)
+                .where(visible, LiveClassSession.delivery_mode == "online"))
         if host_scope == "teacher":
             org = await _org_for_staff(db, user, organisation_id)
             await require_online_classes(db, org)
@@ -819,7 +873,17 @@ def register(router: APIRouter) -> None:
                 stmt = stmt.where(LiveClassSession.offering_id == class_id)
             else:
                 stmt = stmt.where(or_(LiveClassSession.class_group_id == class_id, LiveClassSession.offering_id == class_id))
-        rows = (await db.scalars(stmt.order_by(LiveClassSession.created_at.desc()).limit(limit))).all()
+        rows = []
+        stream = await db.stream(stmt.order_by(LiveClassSession.created_at.desc(), LiveClassSession.id.desc())
+                                 .execution_options(yield_per=100))
+        try:
+            async for row, offering, facts in stream:
+                if row.organisation_id or occurrence.window(row, offering, facts, now)[2]:
+                    rows.append(row)
+                    if len(rows) == limit:
+                        break
+        finally:
+            await stream.close()
         org_ids_found = {r.organisation_id for r in rows if r.organisation_id}
         orgs = {
             o.id: o.name
@@ -943,10 +1007,11 @@ def register(router: APIRouter) -> None:
             raise HTTPException(status_code=409, detail=f"Session {session.status}")
         if (session.delivery_mode or "online") != "online":
             raise HTTPException(status_code=409, detail="In-school classes have no LiveKit room")
+        await occurrence.check_window(db, session)
         deliver = None
         if session.status == "scheduled":
             session.status = "live"
-            session.started_at = datetime.now(timezone.utc)
+            session.started_at = occurrence.utcnow()
             deliver = await _queue_session_started(db, session)
         await db.commit()
         if deliver:
@@ -970,31 +1035,54 @@ def register(router: APIRouter) -> None:
             raise HTTPException(status_code=422, detail="A cancellation reason is required")
         # Match the owning tutor in the query: no offering-wide writes, and
         # neither another tutor nor a parent can act on a guessed occurrence.
-        session = await db.scalar(
-            select(LiveClassSession)
-            .join(TutorProfile, TutorProfile.id == LiveClassSession.tutor_profile_id)
-            .where(LiveClassSession.id == session_id, TutorProfile.user_id == user.id)
-            .with_for_update()
-        )
+        session = await db.scalar(occurrence.owned_session(user, session_id).with_for_update())
         if session is None:
             raise HTTPException(status_code=404, detail="Tutor session not found")
         if session.status == "cancelled":
             return {"id": session.id, "status": "cancelled", "notified": 0}
-        if session.status != "scheduled":
-            raise HTTPException(status_code=409, detail="Only scheduled sessions can be cancelled")
-        session.status = "cancelled"
-        title = "Class occurrence cancelled"
-        body = f"{session.title}: {reason}"[:500]
-        recipients = await _session_recipients(db, session) if session.offering_id else set()
+        offering, facts = await occurrence.details(db, session)
+        now = occurrence.utcnow()
+        if not occurrence.window(session, offering, facts, now)[3]:
+            raise HTTPException(status_code=409, detail="This occurrence cannot be cancelled")
+        # A compare-and-set also makes retries safe on engines that ignore
+        # SELECT FOR UPDATE. All durable effects below share this transaction.
+        values = {"status": "cancelled"}
+        if session.status == "live":
+            values["ended_at"] = now
+        won = await db.execute(update(LiveClassSession).where(
+            LiveClassSession.id == session_id, LiveClassSession.status == session.status,
+            LiveClassSession.ended_at.is_(None)).values(**values))
+        if not won.rowcount:
+            await db.refresh(session)
+            if session.status == "cancelled":
+                return {"id": session_id, "status": "cancelled", "notified": 0}
+            raise HTTPException(409, "Occurrence changed; refresh the calendar")
+        roster, recipients = await occurrence.current_roster(db, session)
+        facts = await occurrence.capture(db, session, roster)
+        facts.cancellation_reason = reason
+        zone = occurrence.tutor_zone(await db.scalar(select(TutorProfile.timezone).where(
+            TutorProfile.id == session.tutor_profile_id)))
+        start = occurrence.utc(session.scheduled_start or session.started_at)
+        stamp = start.astimezone(zone).strftime("%Y-%m-%d %H:%M %Z") if start else f"#{session_id}"
+        title = f"Class cancelled · {stamp} · {session.title}"[:200]
+        body = reason
         for uid in recipients:
             db.add(AppNotification(user_id=uid, title=title, body=body, kind="class_cancelled", read=False))
-        tokens = (await db.scalars(select(DevicePushToken.token).where(DevicePushToken.user_id.in_(recipients)))).all()
+        tokens = (await db.scalars(select(DevicePushToken.token).distinct().where(DevicePushToken.user_id.in_(recipients)))).all()
         offering_id = session.offering_id
         await db.commit()
         if tokens:
             send_expo_push(tokens=list(tokens), title=title, body=body,
                            data={"kind": "class_cancelled", "session_id": session_id, "offering_id": offering_id})
         return {"id": session_id, "status": "cancelled", "notified": len(recipients)}
+
+    @router.get("/sessions/{session_id}/attendance-history")
+    async def tutor_attendance_history(session_id: int, db: AsyncSession = Depends(get_db),
+                                      user: User = Depends(get_current_user)) -> dict:
+        session = await db.scalar(occurrence.owned_session(user, session_id))
+        if session is None:
+            raise HTTPException(404, "Tutor session not found")
+        return await occurrence.attendance_history(db, session)
 
     @router.post("/sessions/{session_id}/end")
     async def end_session(
@@ -1017,9 +1105,11 @@ def register(router: APIRouter) -> None:
         if session.status == "cancelled":
             raise HTTPException(status_code=409, detail="Session cancelled")
         was_ended = session.status == "ended"
+        if not session.organisation_id and session.tutor_profile_id and not was_ended:
+            await occurrence.check_window(db, session)
         session.status = "ended"
         if not was_ended:
-            session.ended_at = datetime.now(timezone.utc)
+            session.ended_at = occurrence.utcnow()
         notified = 0
         deliver = None
         if body.emergency and not was_ended and (session.offering_id or session.class_group_id):
@@ -1100,19 +1190,20 @@ def register(router: APIRouter) -> None:
                 await require_online_classes(db, org)
 
         access_via = "staff"
+        ttl = await occurrence.check_window(db, session)
         if role == "student":
             access_via = await _assert_student_join_access(
                 db, user=user, session=session, use_free_demo=payload.use_free_demo
             )
 
         display = (payload.display_name or user.full_name or user.email).strip()
-        identity = f"{role}-{user.id}-{session.id}"[:64]
-        token = _mint_token(identity=identity, name=display, room=session.room_name, is_teacher=role == "teacher")
+        identity = await tutor_connections.account_identity(db, session, user, role, f"{role}-{user.id}-{session.id}"[:64], ttl)
+        token = _mint_token(identity=identity, name=display, room=session.room_name, is_teacher=role == "teacher", ttl=ttl)
 
         deliver = None
         if session.status == "scheduled" and role == "teacher":
             session.status = "live"
-            session.started_at = datetime.now(timezone.utc)
+            session.started_at = occurrence.utcnow()
             deliver = await _queue_session_started(db, session)
 
         db.add(
@@ -1173,13 +1264,17 @@ def register(router: APIRouter) -> None:
             redeemed = await _redeemed_session(db, session.id, user.email or "")
         else:
             paid = host or await _school_attendee(db, user, session)
+        in_window = True
+        if is_tutor_room:
+            offering, facts = await occurrence.details(db, session)
+            in_window = occurrence.window(session, offering, facts, occurrence.utcnow())[2]
         return {
             "session_id": session.id,
             "paid": paid,
             "demos_used": demos_used,
             "demos_max": demos_max,
             "demos_remaining": max(0, demos_max - demos_used),
-            "can_join": session.status in ("scheduled", "live") and (paid or redeemed or host or demos_used < demos_max),
+            "can_join": in_window and session.status in ("scheduled", "live") and (paid or redeemed or host or demos_used < demos_max),
         }
 
 

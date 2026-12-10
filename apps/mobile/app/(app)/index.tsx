@@ -1,5 +1,7 @@
 import { router, type Href } from "expo-router";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SwipeRow } from "../../src/components/SwipeRow";
 import {
   BackHandler,
   Platform,
@@ -12,6 +14,7 @@ import {
 } from "react-native";
 
 import {
+  accountInbox,
   learningApi,
   type Child,
   type ClassRow,
@@ -68,7 +71,7 @@ export default function AppHome() {
 }
 
 function AppHomeSession() {
-  const { user, role, setRole, availableRoles, teacherKind, logout, refreshUser } = useAuth();
+  const { user, accessToken, role, setRole, availableRoles, teacherKind, logout, refreshUser } = useAuth();
   const { colors } = useTheme();
   const kids = useKidsTheme();
   const surfaceBg = useSurfaceBg();
@@ -96,7 +99,8 @@ function AppHomeSession() {
   const [progress, setProgress] = useState<ProgressRow[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
-  const [notifications, setNotifications] = useState<NotificationRow[]>([]);
+  const inbox = useMemo(() => accountInbox(accessToken), [accessToken]);
+  const { page: inboxPage, busy: inboxBusy, error: inboxError } = useSyncExternalStore(inbox.subscribe, inbox.getSnapshot);
   const [announcements, setAnnouncements] = useState<{ id: number; title: string; body: string; school_name?: string }[]>([]);
   const [parentBookings, setParentBookings] = useState<ParentBooking[]>([]);
   const [parentMeetings, setParentMeetings] = useState<ParentMeeting[]>([]);
@@ -114,8 +118,6 @@ function AppHomeSession() {
   const load = useCallback(async () => {
     setError("");
     try {
-      const notif = await learningApi.notifications().catch(() => [] as NotificationRow[]);
-      setNotifications(notif);
       setAnnouncements(await learningApi.announcementsMine().catch(() => []));
 
       if (role === "parent") {
@@ -211,14 +213,11 @@ function AppHomeSession() {
 
   // Keep bell badge fresh when messages / alerts arrive.
   useEffect(() => {
-    const id = setInterval(() => {
-      void learningApi
-        .notifications()
-        .then(setNotifications)
-        .catch(() => undefined);
-    }, 15000);
-    return () => clearInterval(id);
-  }, []);
+    inbox.activate();
+    void inbox.refresh();
+    const id = setInterval(() => void inbox.refresh(), 15000);
+    return () => { clearInterval(id); inbox.cancel(); };
+  }, [inbox]);
 
   useEffect(() => {
     if (Platform.OS !== "android") return;
@@ -240,11 +239,20 @@ function AppHomeSession() {
   const onRefresh = async () => {
     setRefreshing(true);
     setLiveRefreshKey((k) => k + 1);
-    await load();
+    await Promise.all([load(), inbox.refresh()]);
     setRefreshing(false);
   };
 
-  const unreadCount = useMemo(() => notifications.filter((n) => !n.read).length, [notifications]);
+  const unreadCount = inboxPage?.unread_count ?? 0;
+  const openNotifications = () => { setDrawer("notifications"); void inbox.refresh(); };
+  const openNotification = async (n: NotificationRow) => {
+    if (inboxBusy || (!n.read && !(await inbox.change({ kind: "read", id: n.id })))) return;
+    const target = n.kind === "school_message" ? "messages" :
+      ["progress", "report_card"].includes(n.kind) && role !== "teacher" ? "progress" :
+      ["homework", "tutor_assignment"].includes(n.kind) ? "homework" :
+      isPrivateTutor && n.kind.startsWith("tutor_payout") ? "progress" : null;
+    if (target) { setDrawer(null); setTab(target); }
+  };
 
   const returnedStars = homework.filter((h) => h.my_submission?.status === "returned").length;
 
@@ -258,7 +266,7 @@ function AppHomeSession() {
       <AppHeader
         unreadCount={unreadCount}
         teacherKind={isPrivateTutor ? "private" : teacherKind}
-        onOpenNotifications={() => setDrawer("notifications")}
+        onOpenNotifications={openNotifications}
         onOpenProfile={() => setTab("account")}
       />
 
@@ -286,7 +294,7 @@ function AppHomeSession() {
             progress={progress}
             invoices={invoices}
             messages={messages}
-            notifications={notifications}
+            onOpenNotifications={openNotifications}
             announcements={announcements}
             attendance={attendance}
             parentBookings={parentBookings}
@@ -453,26 +461,29 @@ function AppHomeSession() {
       <Drawer
         open={drawer === "notifications"}
         title={t("notifications.title")}
-        subtitle="Tap to mark read"
         onClose={() => setDrawer(null)}
       >
-        {notifications.map((n) => (
-          <Pressable
-            key={n.id}
-            onPress={async () => {
-              try {
-                await learningApi.markRead(n.id);
-                setNotifications(rows => rows.map(row=>row.id === n.id ? {...row,read:true}:row));
-                if (n.kind === "school_message") {setDrawer(null);setTab("messages");}
-                if (["progress","report_card"].includes(n.kind) && role !== "teacher") {setDrawer(null);setTab("progress");}
-                if (["homework","tutor_assignment"].includes(n.kind)) {setDrawer(null);setTab("homework");}
-              } catch(e) {setError(userMessageFromError(e,t("common.error")));setDrawer(null);}
-            }}
-          >
-            <ListItem title={n.title} subtitle={n.body || n.kind} right={!n.read ? <Chip tone="blue">New</Chip> : undefined} />
-          </Pressable>
-        ))}
-        {!notifications.length ? <Empty text={t("notifications.empty")} /> : null}
+        <GestureHandlerRootView style={{ gap: 8 }}>
+          {inboxPage ? <Button label={t("notifications.mark_all")} size="md" variant="soft"
+            disabled={!unreadCount || inboxBusy} onPress={() => void inbox.change({ kind: "all" })} /> : null}
+          {inboxError ? <Text accessibilityLiveRegion="polite" style={styles.err}>{t(`notifications.${inboxError}_error`)}</Text> : null}
+          {inboxError === "load" ? <Button label={t("common.retry")} size="md" onPress={() => void inbox.refresh()} /> : null}
+          {inboxPage?.items.map(n => (
+            <SwipeRow key={n.id} mode="reset" leftLabel={t("notifications.read")} rightLabel={t("profile.delete_confirm")}
+              onSwipeRight={() => { if (!n.read) void inbox.change({ kind: "read", id: n.id }); }}
+              onSwipeLeft={() => void inbox.change({ kind: "delete", id: n.id })}>
+              <Pressable accessibilityRole="button" disabled={inboxBusy} onPress={() => void openNotification(n)}
+                accessibilityActions={[{ name: "delete", label: t("profile.delete_confirm") }]}
+                onAccessibilityAction={e => { if (e.nativeEvent.actionName === "delete") void inbox.change({ kind: "delete", id: n.id }); }}
+                style={{ flex: 1 }}>
+                <ListItem title={n.title} subtitle={n.body || n.kind}
+                  right={!n.read ? <Chip tone="blue">{t("notifications.new")}</Chip> : undefined} />
+              </Pressable>
+            </SwipeRow>
+          ))}
+          {inboxPage?.items.length === 0 ? <Empty text={t("notifications.empty")} /> :
+            !inboxPage && !inboxError ? <Empty text={t("common.loading")} /> : null}
+        </GestureHandlerRootView>
       </Drawer>
       </View>
     </KidsBackdrop>

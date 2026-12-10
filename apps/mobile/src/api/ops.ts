@@ -31,6 +31,10 @@ export type TutorBankDetails = {
   iban?: string | null;
 };
 
+export type TutorPaymentDetails = Required<TutorBankDetails> & { paypal_email: string | null };
+export type SavedTutorPaymentDetails = TutorPaymentDetails & { bank_from_registration: boolean };
+export type TutorPaymentPatch = Partial<TutorPaymentDetails> & { confirm_registration_bank?: boolean };
+
 export type TutorDoc = { url: string; name?: string; kind?: string };
 export type AccountDocument = { kind: string; name: string; status: "uploaded" | "unavailable" };
 export type DocumentRole = "parent" | "student" | "teacher";
@@ -77,6 +81,7 @@ export type TutorProfile = {
 
 export type TutorProfit = {
   currency: string;
+  payout_requests?: TutorPayoutRequest[];
   available_balance: number;
   net_total: number;
   pending_payout_total: number;
@@ -92,6 +97,7 @@ export type TutorOffering = {
   title: string;
   level?: string | null;
   mode: string;
+  currency?: string;
   price_gbp?: number | null;
   capacity?: number | null;
   schedule?: string | null;
@@ -223,12 +229,17 @@ export const opsApi = {
     };
   },
   tutorProfile: () => api<TutorProfile>("/modules/ops/tutor/profile"),
+  tutorPaymentDetails: () => api<SavedTutorPaymentDetails>("/modules/ops/tutor/payment-details"),
+  patchTutorPaymentDetails: (changes: TutorPaymentPatch) =>
+    api<SavedTutorPaymentDetails>("/modules/ops/tutor/payment-details", {
+      method: "PATCH", body: JSON.stringify(changes),
+    }),
   tutorProfilePatch: (body: Record<string, unknown>) =>
     api<{ ok: boolean }>("/modules/ops/tutor/profile", {
       method: "PATCH",
       body: JSON.stringify(body),
     }),
-  tutorProfit: () => api<TutorProfit>("/modules/ops/tutor/profit"),
+  tutorProfit: (fullHistory = false) => api<TutorProfit>(`/modules/ops/tutor/profit${fullHistory ? "?history_limit=50" : ""}`),
   tutorOfferings: () => api<TutorOffering[]>("/modules/ops/tutor/offerings"),
   tutorOfferingCreate: (body: {
     title: string;

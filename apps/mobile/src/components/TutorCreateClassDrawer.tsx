@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
 import { userMessageFromError } from "../api/client";
 import { opsApi, type TutorOffering } from "../api/ops";
+import { useI18n } from "../i18n";
 import { useTheme } from "../theme/ThemeContext";
 import { Drawer } from "./Drawer";
 import { Button, Field } from "./ui";
@@ -70,6 +71,7 @@ export function TutorCreateClassDrawer({
   editing?: TutorOffering | null;
 }) {
   const { colors } = useTheme();
+  const { t } = useI18n();
   const styles = makeStyles(colors);
   const isEdit = Boolean(editing?.id);
   const seed = defaultsFrom(editing);
@@ -124,7 +126,7 @@ export function TutorCreateClassDrawer({
       return;
     }
     if (!(priceN > 0)) {
-      setError("Set a price above £0");
+      setError(t("classes.price_positive"));
       return;
     }
     if (!(seatsN >= 1)) {
@@ -206,7 +208,8 @@ export function TutorCreateClassDrawer({
       </View>
       <Field label="Start time" value={time} onChangeText={setTime} placeholder="17:00" />
       <Field label="Length (min)" value={mins} onChangeText={setMins} keyboardType="number-pad" />
-      <Field label="Price per seat (£)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
+      <Field label={[t("classes.per_seat"), editing?.currency?.toUpperCase()].filter(Boolean).join(" · ")}
+        value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
       <Field label="Seats" value={seats} onChangeText={setSeats} keyboardType="number-pad" />
       <View style={styles.switchRow}>
         <Text style={styles.switchLabel}>Sell in market</Text>

@@ -39,6 +39,7 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import type { RoomCredentials } from "../../api/classroom";
+import { getApiBaseUrl } from "../../api/config";
 import { LiveClassDrawing } from "../LiveClassDrawing";
 import { useClassroomEvents } from "./useClassroomEvents";
 import { mayDraw, teacher } from "./classroomProtocol";
@@ -188,6 +189,16 @@ function Body({
   const [layout, setLayout] = useState<"auto" | "grid" | "split">("auto");
   const [focus, setFocus] = useState<string | null>(null);
   const connected = connection === "connected";
+  useEffect(() => {
+    if (!connected || !local.identity.startsWith("mda1-")) return;
+    const abort = new AbortController();
+    const timeout = setTimeout(() => abort.abort(), 5000);
+    // Not required to enter/remain in the room. The SFU observer can independently recover it.
+    void fetch(`${getApiBaseUrl()}/modules/classroom/livekit/confirm-connection`, {
+      method: "POST", headers: { Authorization: `Bearer ${session.token}` }, signal: abort.signal,
+    }).catch(() => {}).finally(() => clearTimeout(timeout));
+    return () => { clearTimeout(timeout); abort.abort(); };
+  }, [connected, local.identity, session.token]);
   useEffect(() => {
     let mounted = true;
     void activateKeepAwakeAsync("live-class")

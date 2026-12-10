@@ -7,8 +7,7 @@ import { router, type Href } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
-import type { Child, ClassRow, Homework, Invoice, Message, NotificationRow, ProgressRow } from "../../api/learning";
-import { learningApi } from "../../api/learning";
+import type { Child, ClassRow, Homework, Invoice, Message, ProgressRow } from "../../api/learning";
 import { saveProgressReport } from "../../api/roleDashboard";
 import { useAgenda, RoleCalendar } from "./RoleCalendar";
 import { dayItems, learnerCanJoin, shift, upcomingItems } from "./agendaDates";
@@ -28,7 +27,6 @@ import { SwipeAttendanceRow } from "../../components/SwipeAttendanceRow";
 import { Button, Card, Empty } from "../../components/ui";
 import { MenuLink } from "../shared/menu";
 import { AppearanceScreen } from "../shared/Appearance";
-import { NotificationsScreen } from "../shared/Notifications";
 import { ParentAccount } from "../parent/ParentAccount";
 import { ParentChildren } from "../parent/ParentChildren";
 import { ParentHome } from "../parent/ParentHome";
@@ -43,6 +41,7 @@ import { TeacherHome } from "../teacher/TeacherHome";
 import { TeacherMore } from "../teacher/TeacherMore";
 import { TutorHome } from "../tutor/TutorHome";
 import { TutorMore } from "../tutor/TutorMore";
+import { tutorLocale } from "../tutor/sessionLocale";
 import { useTheme, type ThemePref } from "../../theme/ThemeContext";
 import { useI18n } from "../../i18n";
 
@@ -53,7 +52,6 @@ type Panel =
   | null
   | "preferences"
   | "appearance"
-  | "notifications"
   | "self_study";
 
 function initials(name: string) {
@@ -88,7 +86,7 @@ export type RoleTabsProps = {
   progress: ProgressRow[];
   invoices: Invoice[];
   messages: Message[];
-  notifications: NotificationRow[];
+  onOpenNotifications: () => void;
   announcements: { id: number; title: string; body: string }[];
   attendance: { date: string; child: string; status: string; session: string }[];
   parentBookings: ParentBooking[];
@@ -119,10 +117,9 @@ export type RoleTabsProps = {
 
 export function RoleTabs(p: RoleTabsProps) {
   const { colors, preference, setPreference } = useTheme();
-  const { t } = useI18n();
+  const { t, locale, isRtl } = useI18n();
   const [panel, setPanel] = useState<Panel>(null);
   const [studentStyle, setStudentStyle] = useState<StudentStyle>("clean");
-  const [hiddenNotes, setHiddenNotes] = useState<Record<string, boolean>>({});
   const [contextId, setContextId] = useState("school");
   const [date,setDate] = useState(() => shift(new Date(),0));
   const [filterClass,setFilterClass] = useState<number | null>(null);
@@ -143,30 +140,8 @@ export function RoleTabs(p: RoleTabsProps) {
   const unpaid = p.invoices.filter(i => (!i.student_name || i.student_name === child?.full_name) && ["Due","Overdue"].includes(i.status));
   const dueHw = p.homework.filter(h => (!h.my_submission || h.my_submission.status === "needs_revision")
     && (!child || ((!h.student_ids || h.student_ids.includes(child.id)) && agenda?.classes.some(c => c.id===h.class_group_id))));
-  const notes = p.notifications
-    .filter((n) => !hiddenNotes[String(n.id)])
-    .map((n) => ({ id: String(n.id), title: n.title, sub: n.body || n.kind }));
-
-  const markRead = async (id: string) => {
-    try {
-      await learningApi.markRead(Number(id));
-      setHiddenNotes((m) => ({ ...m, [id]: true }));
-      await p.reload();
-    } catch (e) {
-      p.setError(userMessageFromError(e,t("common.error")));
-    }
-  };
-  const deleteNote = async (id: string) => {
-    try {
-      await learningApi.deleteNotification(Number(id));
-      setHiddenNotes((m) => ({ ...m, [id]: true }));
-      await p.reload();
-    } catch (e) {
-      p.setError(userMessageFromError(e,t("common.error")));
-    }
-  };
-
   const goMore = (page: string) => {
+    if (page === "notifications") { p.onOpenNotifications(); return; }
     if (page === "messages") {
       p.setTab("messages");
       return;
@@ -195,7 +170,6 @@ export function RoleTabs(p: RoleTabsProps) {
     if (
       page === "preferences" ||
       page === "appearance" ||
-      page === "notifications" ||
       page === "self_study"
     ) {
       setPanel(page);
@@ -204,6 +178,8 @@ export function RoleTabs(p: RoleTabsProps) {
 
   const extras = (
     <View style={{ marginTop: 8 }}>
+      {p.isPrivateTutor && <MenuLink icon="file" title={t("nav.tasks")} subtitle={tutorLocale(locale).tasksSub}
+        onPress={() => p.setTab("homework")} />}
       {p.role !== "teacher" ? <><MenuLink icon="book" title="Quran" subtitle="Plan, homework and revision" onPress={() => router.push(QURAN)} />
       <MenuLink icon="spark" title="Self study" subtitle="Arabic and Quran on your own" onPress={() => setPanel("self_study")} />
       </> : null}
@@ -227,10 +203,7 @@ export function RoleTabs(p: RoleTabsProps) {
           onBack={() => setPanel(null)}
         />
       ) : null}
-      {panel === "notifications" ? (
-        <NotificationsScreen items={notes} onRead={markRead} onDelete={deleteNote} onBack={() => setPanel(null)} />
-      ) : null}
-      {panel !== "appearance" && panel !== "notifications" ? (
+      {panel !== "appearance" ? (
         <Button label="Back" variant="secondary" onPress={() => setPanel(null)} />
       ) : null}
     </View>
@@ -370,7 +343,10 @@ export function RoleTabs(p: RoleTabsProps) {
       </View>
     );
   } else if (p.tab === "home" && p.isPrivateTutor) {
-    const amount = p.tutorProfit ? `${p.tutorProfit.currency.toUpperCase()} ${p.tutorProfit.available_balance.toFixed(2)}` : "—";
+    const L = tutorLocale(locale);
+    const amount = p.tutorProfit ? `${p.tutorProfit.currency.toUpperCase()} ${p.tutorProfit.available_balance.toLocaleString(locale, {
+      minimumFractionDigits: 2, maximumFractionDigits: 2,
+    })}` : "—";
     body = (
       <View>
         <TutorHome
@@ -379,8 +355,10 @@ export function RoleTabs(p: RoleTabsProps) {
           classCounts={{active:p.tutorOfferings.filter(o=>o.status!=="Archived").length,listed:p.tutorOfferings.filter(o=>o.status==="Live").length}}
           todaySessions={[]}
           expectedText={amount}
-          labels={{expectedThisWeek:"Available balance"}}
-          summaryText={`${p.tutorClassCount} classes · ${p.tutorStudentCount} students booked`}
+          labels={L}
+          direction={isRtl ? "rtl" : "ltr"}
+          formatCount={value => L.number.format(value)}
+          summaryText={`${L.classes}: ${L.number.format(p.tutorClassCount)} · ${L.studentsBooked}: ${L.number.format(p.tutorStudentCount)}`}
           showDemoNote={false}
           onCreateClass={p.onTutorCreate}
           onProfit={() => p.setTab("progress")}
@@ -389,8 +367,6 @@ export function RoleTabs(p: RoleTabsProps) {
           onMarket={() => p.setTab("market")}
           sessionsContent={p.tutorSessions}
         />
-        <Button label="Open live classroom" variant="soft" onPress={() => p.onRoom()}/>
-        <Button label={t("nav.tasks")} variant="soft" onPress={() => p.setTab("homework")}/>
         {p.tutorCreate}
       </View>
     );
@@ -492,7 +468,9 @@ export function RoleTabs(p: RoleTabsProps) {
           <TeacherMore name={p.userName} docsTodo={0} onNavigate={goMore} />
         ) : null}
         {p.isPrivateTutor ? (
-          <TutorMore name={p.userName} docsToDo={0} onNavigate={goMore} />
+          <TutorMore name={p.userName} docsToDo={0} onNavigate={goMore}
+            labels={{ cashout: t("more.cashout"), cashoutSub: t("more.hint.cashout"),
+              bank: t("payout.payment_details"), bankSub: t("payout.bank_and_paypal") }} />
         ) : null}
         {p.role === "student" ? (
           <StudentMore name={p.userName} documentsTodo={0} onNavigate={goMore} onPrivacy={() => p.setTab("account")} />

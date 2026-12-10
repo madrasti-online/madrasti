@@ -42,6 +42,8 @@ export type TutorHomeProps = {
   onMarket: () => void;
   sessionsContent?: React.ReactNode;
   classCounts?: {active:number; listed:number};
+  direction?: "ltr" | "rtl";
+  formatCount?: (value: number) => string;
   onJoin?: (sessionId: string) => void;
   onCancelSession?: (sessionId: string) => void;
   /** Real weekly figure from the API. Falls back to the sum of class prices. */
@@ -58,8 +60,9 @@ export function TutorHome(p: TutorHomeProps) {
   const L = { ...defaultLabels, ...(p.labels || {}) };
   const students = p.classes.reduce((sum, c) => sum + c.booked, 0);
   const listed = p.classes.filter((c) => c.listed).length;
+  const count = p.formatCount ?? String;
   return (
-    <View>
+    <View style={{ direction: p.direction }}>
       <Greeting
         eyebrow={L.eyebrow}
         title={`${L.welcome} ${p.tutorName}`}
@@ -79,8 +82,8 @@ export function TutorHome(p: TutorHomeProps) {
 
       <Section>
         <View style={{ flexDirection: "row", gap: 10 }}>
-          <QuickTile icon="book" title={L.myClasses} subtitle={`${p.classCounts?.active ?? p.classes.length} ${L.active}`} onPress={p.onClasses} />
-          <QuickTile icon="money" title={L.market} subtitle={`${p.classCounts?.listed ?? listed} ${L.listed}`} onPress={p.onMarket} />
+          <QuickTile icon="book" title={L.myClasses} subtitle={`${count(p.classCounts?.active ?? p.classes.length)} ${L.active}`} onPress={p.onClasses} />
+          <QuickTile icon="money" title={L.market} subtitle={`${count(p.classCounts?.listed ?? listed)} ${L.listed}`} onPress={p.onMarket} />
         </View>
       </Section>
 

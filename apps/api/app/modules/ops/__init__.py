@@ -58,9 +58,10 @@ from app.models import (
     TutorProfile,
     User,
 )
+from app.services.account_photo import account_photo
 from app.services.email_catalog import send_template
 from app.services.push import send_expo_push
-from . import account_documents
+from . import account_documents, payment_details
 
 
 async def _push_user(db: AsyncSession, user_id: int | None, *, title: str, body: str, kind: str) -> None:
@@ -1876,7 +1877,7 @@ def register(router: APIRouter) -> None:
             "currency": cur,
             "rate_from_gbp": rate,
             "rate_label": format_money(rate, cur) if rate is not None else None,
-            "photo_url": getattr(tp, "photo_url", None),
+            "photo_url": account_photo(getattr(u, "avatar_url", None), tp.photo_url),
             "cert_docs": docs,
             "is_listed": tp.is_listed,
             "is_verified": tp.is_verified,
@@ -2038,6 +2039,9 @@ def register(router: APIRouter) -> None:
         path, url = store_tutor_media(tp, kind_l, content, ext)
         if kind_l == "photo":
             tp.photo_url = url
+            owner = await db.get(User, tp.user_id) if tp.user_id is not None else None
+            if owner:
+                owner.avatar_url = url
         else:
             dk = (doc_kind or "cert").strip().lower()
             if dk not in _DOC_KINDS:
@@ -3511,6 +3515,30 @@ def register(router: APIRouter) -> None:
         return {"ok": True, "photo_url": url}
 
     # ---------- Tutor ----------
+    @router.get("/tutor/payment-details")
+    async def tutor_payment_details(
+        response: Response,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        response.headers["Cache-Control"] = "private, no-store"
+        return payment_details.fields(await _tutor_profile(db, user))
+
+    @router.patch("/tutor/payment-details")
+    async def tutor_payment_details_patch(
+        payload: payment_details.PaymentDetailsPatch,
+        response: Response,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        tp = await _tutor_profile(db, user)
+        await db.refresh(tp, attribute_names=["bank_details_json", "details_json"], with_for_update=True)
+        payment_details.apply(tp, payload)
+        result = payment_details.fields(tp)
+        await db.commit()
+        response.headers["Cache-Control"] = "private, no-store"
+        return result
+
     @router.get("/tutor/profile")
     async def tutor_profile_get(
         db: AsyncSession = Depends(get_db),
@@ -3572,7 +3600,7 @@ def register(router: APIRouter) -> None:
             "rate_label": format_money(rate, cur) if rate is not None else None,
             "is_listed": tp.is_listed,
             "is_verified": tp.is_verified,
-            "photo_url": tp.photo_url or getattr(user, "avatar_url", None),
+            "photo_url": account_photo(user.avatar_url, tp.photo_url),
             "cert_docs": _cert_docs_list(getattr(tp, "cert_docs_json", None)),
             "bank_details": bank,
             "payout_requests": payouts,
@@ -3595,14 +3623,15 @@ def register(router: APIRouter) -> None:
 
         tp = await _tutor_profile(db, user)
         data = payload.model_dump(exclude_unset=True)
+        if {"bank_details", "details", "country"} & data.keys():
+            await db.refresh(tp, attribute_names=["bank_details_json", "details_json"], with_for_update=True)
         if "availability_note" in data:
             tp.bio_ar = data.pop("availability_note")
         if "availability_slots" in data:
             slots = data.pop("availability_slots")
             tp.availability_slots_json = json.dumps(slots or [])
         if "bank_details" in data:
-            bank = data.pop("bank_details") or {}
-            tp.bank_details_json = json.dumps(bank)
+            payment_details.patch_wallet_bank(tp, data.pop("bank_details"))
         if "details" in data:
             details = data.pop("details") or {}
             if not isinstance(details, dict):
@@ -3789,6 +3818,7 @@ def register(router: APIRouter) -> None:
 
     @router.get("/tutor/profit")
     async def tutor_profit(
+        history_limit: int = Query(20, ge=1, le=50),
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
@@ -3875,7 +3905,7 @@ def register(router: APIRouter) -> None:
                 "available": snap["available_balance"],
                 "formula": "available = net_earnings − paid_out − held_pending_cashout",
             },
-            "payout_requests": snap["payout_requests"][:20],
+            "payout_requests": snap["payout_requests"][:history_limit],
             "by_offering": list(by_offering.values()),
             "trend_7d": trend,
             "health": {
@@ -4071,12 +4101,14 @@ def register(router: APIRouter) -> None:
             return " · ".join(parts)
         return o.schedule
 
-    def _offering_base(o: TutorOffering) -> dict:
+    def _offering_base(o: TutorOffering, tp: TutorProfile) -> dict:
         return {
             "id": o.id,
             "title": o.title,
             "level": o.level,
             "mode": o.mode,
+            # price_gbp is a historical column name; the wallet uses the tutor's currency, no FX.
+            "currency": (tp.currency or "gbp").upper(),
             "price_gbp": float(o.price_gbp) if o.price_gbp is not None else None,
             "capacity": o.capacity,
             "schedule": _compose_schedule(o) or o.schedule,
@@ -4144,7 +4176,7 @@ def register(router: APIRouter) -> None:
         ).scalars().all()
         out: list[dict] = []
         for o in rows:
-            item = _offering_base(o)
+            item = _offering_base(o, tp)
             item.update(await _offering_delete_meta(db, o))
             out.append(item)
         return out
@@ -4181,7 +4213,7 @@ def register(router: APIRouter) -> None:
             for b in bookings
             if b.status in ("Pending", "Confirmed")
         ]
-        item = _offering_base(o)
+        item = _offering_base(o, tp)
         item.update(await _offering_delete_meta(db, o))
         item["students_list"] = students
         item["bookings"] = [
@@ -5181,7 +5213,7 @@ def register(router: APIRouter) -> None:
             "preferred_language": user.preferred_language,
             "phone": getattr(user, "phone", None),
             "country_code": getattr(user, "country_code", None),
-            "avatar_url": getattr(user, "avatar_url", None),
+            "avatar_url": account_photo(user.avatar_url, getattr(user.tutor_profile, "photo_url", None)),
             "global_role": user.global_role.value,
         }
 
