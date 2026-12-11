@@ -25,6 +25,7 @@ from app.modules.quran import school_surfaces as school_surfaces_mod
 from app.modules.quran import sessions as sessions_mod
 from app.modules.quran import settings_service as qsettings
 from app.modules.quran import sync as sync_mod
+from app.modules.quran.translations import register_translation_routes
 from app.modules.quran.crypto import credentials_key_configured, redact_text
 from app.modules.registry import ModuleSpec, register_module
 from app.models.quran import (
@@ -75,6 +76,7 @@ async def _run_coverage_job(job_id: int) -> None:
 
 
 def register(router: APIRouter) -> None:
+    register_translation_routes(router)
     school_surfaces_mod.register_school_routes(router)
     sessions_mod.register_session_routes(router)
     personal_mod.register_personal_routes(router)

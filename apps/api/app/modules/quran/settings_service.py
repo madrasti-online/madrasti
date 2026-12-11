@@ -70,10 +70,13 @@ async def upsert(db: AsyncSession, key: str, value: str | None) -> None:
     await db.flush()
 
 
-async def get_config(db: AsyncSession) -> dict[str, Any]:
+async def get_environment(db: AsyncSession) -> str:
     env = (await get_raw(db, "quran_qf_environment") or "production").strip().lower()
-    if env not in ("production", "prelive"):
-        env = "production"
+    return env if env in ("production", "prelive") else "production"
+
+
+async def get_config(db: AsyncSession) -> dict[str, Any]:
+    env = await get_environment(db)
     client_id = (await get_raw(db, "quran_qf_client_id") or "").strip()
     secret_stored = await get_raw(db, "quran_qf_client_secret")
     secret: str | None = None

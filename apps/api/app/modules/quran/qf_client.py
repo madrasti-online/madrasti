@@ -27,6 +27,8 @@ log = logging.getLogger("quran.qf_client")
 CONTENT_SCOPES = (
     "content.quran.read content.audio.read content.metadata.read content.sync.read"
 )
+# Separate grant: a client without translation permission can still use the player.
+TRANSLATION_SCOPE = "content.translations.read"
 
 USER_AGENT = "Madrasti/1.0"
 
@@ -54,7 +56,7 @@ class TokenCache:
     token_type: str = ""
 
 
-_token_cache: dict[str, TokenCache] = {}
+_token_cache: dict[tuple[str, str], TokenCache] = {}
 
 
 class QFClientError(Exception):
@@ -99,7 +101,7 @@ async def _load_creds(db: AsyncSession) -> tuple[str, str, str]:
 def token_meta(environment: str | None = None) -> dict[str, Any]:
     """Safe token metadata for diagnostics — never includes the access token."""
     if environment:
-        cache = _token_cache.get(environment)
+        cache = _token_cache.get((environment, CONTENT_SCOPES))
         if not cache or not cache.access_token:
             return {"cached": False}
         return {
@@ -110,7 +112,7 @@ def token_meta(environment: str | None = None) -> dict[str, Any]:
         }
     return {
         env: token_meta(env)
-        for env in list(_token_cache.keys())
+        for env, scopes in list(_token_cache) if scopes == CONTENT_SCOPES
     }
 
 
@@ -118,10 +120,11 @@ async def fetch_access_token(
     db: AsyncSession,
     *,
     force: bool = False,
+    scopes: str = CONTENT_SCOPES,
 ) -> str:
     """OAuth2 Client Credentials — HTTP Basic only, granular Content scopes."""
     env, client_id, secret = await _load_creds(db)
-    cache = _token_cache.setdefault(env, TokenCache())
+    cache = _token_cache.setdefault((env, scopes), TokenCache())
     now = time.time()
     if not force and cache.access_token and cache.expires_at - 60 > now:
         return cache.access_token
@@ -133,7 +136,7 @@ async def fetch_access_token(
         # Documented flow: HTTP Basic + form body grant_type + scope
         res = await client.post(
             url,
-            data={"grant_type": "client_credentials", "scope": CONTENT_SCOPES},
+            data={"grant_type": "client_credentials", "scope": scopes},
             auth=(client_id, secret),
             headers=_default_headers(
                 extra={"Content-Type": "application/x-www-form-urlencoded"}
@@ -185,6 +188,7 @@ async def request(
     absolute_url: str | None = None,
     timeout: float = 30.0,
     max_retries: int = 3,
+    scopes: str = CONTENT_SCOPES,
 ) -> tuple[int, Any]:
     """Authenticated Content API request. path is relative to /content/api/v4 or absolute under content prefix."""
     env, client_id, _secret = await _load_creds(db)
@@ -206,7 +210,7 @@ async def request(
     last_exc: Exception | None = None
     while attempt < max_retries:
         attempt += 1
-        token = await fetch_access_token(db, force=(attempt > 1 and isinstance(last_exc, QFClientError)))
+        token = await fetch_access_token(db, scopes=scopes, force=(attempt > 1 and isinstance(last_exc, QFClientError)))
         headers = _default_headers(
             extra={
                 "x-auth-token": token,
@@ -226,8 +230,7 @@ async def request(
             continue
 
         if res.status_code == 401 and attempt < max_retries:
-            clear_token_cache(env)
-            await fetch_access_token(db, force=True)
+            _token_cache.pop((env, scopes), None)
             last_exc = QFClientError("Unauthorized — renewing token", http_status=401, retryable=True)
             continue
 
@@ -277,6 +280,8 @@ async def get_json(db: AsyncSession, path: str, **kwargs: Any) -> Any:
 
 def clear_token_cache(environment: str | None = None) -> None:
     if environment:
-        _token_cache.pop(environment, None)
+        for key in list(_token_cache):
+            if key[0] == environment:
+                _token_cache.pop(key)
     else:
         _token_cache.clear()

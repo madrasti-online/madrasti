@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { tx } from "@/lib/i18n";
+import { tx, useLang } from "@/lib/i18n";
+import { useQuranTranslation } from "./useQuranTranslation";
 export type PlayerWord = {
   position: number;
   text_uthmani: string;
@@ -305,6 +306,8 @@ export function QuranPlayer({
   drillMode?: "off" | "echo";
 }) {
   const studio = variant === "studio";
+  const { lang } = useLang();
+  const translation = useQuranTranslation(payload.chapter.chapter_number, !hideText);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const measureRef = useRef<HTMLDivElement | null>(null);
   const pageBoxRef = useRef<HTMLDivElement | null>(null);
@@ -861,16 +864,42 @@ export function QuranPlayer({
   const pageWords = pages[page] || [];
   const pageCount = Math.max(1, pages.length);
 
+  const translationMenu = !hideText && (
+    <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+      {translation.picker}
+      {translation.edition && <bdi className="text-xs text-muted-foreground">{translation.edition.name}</bdi>}
+      {translation.loading && <span role="status" className="text-xs">{tx("Loading translation…", "جارٍ تحميل الترجمة…")}</span>}
+      {translation.error && (
+        <div role="alert" className="flex items-center gap-2 text-sm">
+          {translation.error}
+          <Button type="button" size="sm" variant="outline" onClick={translation.retry}>
+            {tx("Retry", "إعادة المحاولة")}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+
   const renderWords = (
     wordClass: (on: boolean, tappable: boolean) => string,
     endClass = "ayah-no",
   ) =>
     pageWords.map((w, i) => {
       if (w.isEndMarker) {
+        const translatedText = translation.data[w.verseKey];
         return (
-          <span key={`${w.verseKey}-end-${i}`} className={endClass}>
-            {endClass === "ayah-no" ? w.text : `﴿${w.text}﴾`}
-          </span>
+          <Fragment key={`${w.verseKey}-end-${i}`}>
+            <span className={endClass}>{endClass === "ayah-no" ? w.text : `﴿${w.text}﴾`}</span>
+            {translation.edition && !translation.loading && !translation.error ? (
+              <span
+                dir="auto"
+                lang={translatedText ? translation.languageTag || "" : lang}
+                className="mb-3 mt-1 block whitespace-pre-line text-start font-sans text-base font-normal leading-relaxed tracking-normal text-muted-foreground last:mb-0"
+              >
+                {translatedText || tx("No translation available for this ayah.", "لا تتوفر ترجمة لهذه الآية.")}
+              </span>
+            ) : null}
+          </Fragment>
         );
       }
       const on =
@@ -908,6 +937,7 @@ export function QuranPlayer({
   if (studio) {
     return (
       <div className="studio-player">
+        {translationMenu}
         {drillMode === "echo" ? (
           <div
             className={`echo-coach echo-${echoStatus?.phase || "idle"}`}
@@ -1041,6 +1071,7 @@ export function QuranPlayer({
 
   return (
     <div className="space-y-4 rounded-xl border bg-card p-4">
+      {translationMenu}
       <div
         className="flex items-center gap-2 rounded-xl border border-emerald-900/10 bg-gradient-to-r from-emerald-50 via-teal-50 to-sky-50 px-2 py-1 shadow-sm"
         role="group"
@@ -1115,7 +1146,7 @@ export function QuranPlayer({
           />
 
           <div ref={pageBoxRef} className="min-h-[7.5rem] rounded-lg bg-background px-1 py-2" dir="rtl">
-            <div className="text-2xl leading-[2.1] tracking-wide">
+            <div lang="ar" className="text-2xl leading-[2.1] tracking-wide">
               {renderWords(
                 (on, tappable) =>
                   `mx-0.5 inline rounded px-0.5 transition ${
