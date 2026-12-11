@@ -226,25 +226,78 @@ const ar: Record<string, string> = {
   "Get it on": "متوفر على",
   "Download on the": "نزّل من",
   "Loved by families · Free to download": "تعشقه العائلات · مجاني للتنزيل",
-  // Footer
+  // Footer & legal
   "Find schools, teachers, classes and learning resources near you.":
     "اعثر على مدارس ومعلّمين وصفوف وموارد تعليمية قريبة منك.",
+  "Learning. Belonging. Growing.": "تعلّم. انتماء. نمو.",
   "Discover": "استكشف",
+  "Explore": "استكشف",
+  "Find a School": "اعثر على مدرسة",
+  "Find a Tutor": "اعثر على معلّم",
   "Register School": "تسجيل مدرسة",
+  "Register a School": "تسجيل مدرسة",
   "School Login": "دخول المدارس",
   "Features": "المزايا",
   "Pricing": "الأسعار",
   "Teachers": "المعلّمون",
   "Teacher Login": "دخول المعلّمين",
+  "For schools & tutors": "للمدارس والمعلّمين",
+  "Become a Tutor": "كن معلّماً",
   "Support": "الدعم",
   "Help": "المساعدة",
+  "Help & Trust": "المساعدة والثقة",
   "Contact": "تواصل معنا",
+  "Contact Us": "تواصل معنا",
   "Safety": "السلامة",
   "Complaints": "الشكاوى",
   "Legal": "قانوني",
+  "Legal & Trust": "القانون والثقة",
+  "Trust & Safety": "الثقة والسلامة",
   "Privacy": "الخصوصية",
   "Terms": "الشروط",
   "Cookies": "ملفات الارتباط",
+  "Terms & Conditions": "الشروط والأحكام",
+  "Terms and Conditions": "الشروط والأحكام",
+  "Privacy Policy": "سياسة الخصوصية",
+  "Cookie Policy": "سياسة ملفات الارتباط",
+  "Cancellations & Refunds": "الإلغاء والاسترداد",
+  "Safeguarding": "حماية الطفل",
+  "Safeguarding Policy": "سياسة حماية الطفل",
+  "Tutor Verification": "التحقق من المعلّمين",
+  "Complaints Policy": "سياسة الشكاوى",
+  "Report a Concern": "الإبلاغ عن مخاوف",
+  "Learning with confidence.": "تعلّم بثقة.",
+  "Read our policies, manage your privacy preferences or get in touch with our team.":
+    "اقرأ سياساتنا، أو أدِر تفضيلات الخصوصية، أو تواصل مع فريقنا.",
+  "On this page": "في هذه الصفحة",
+  "Related": "ذات صلة",
+  "All legal links": "كل الروابط القانونية",
+  "Legal document": "مستند قانوني",
+  "Company No.": "رقم الشركة",
+  "Effective": "ساري من",
+  "Last updated": "آخر تحديث",
+  "is operated by": "تشغّله",
+  "is a trading name of": "اسم تجاري لـ",
+  "Registered in England and Wales": "مسجّلة في إنجلترا وويلز",
+  "registered in England and Wales": "مسجّلة في إنجلترا وويلز",
+  "company no.": "رقم الشركة",
+  "Registered office": "المكتب المسجّل",
+  "Company": "الشركة",
+  "General support": "الدعم العام",
+  "Whether you are a parent, learner, school, teacher or independent tutor, we welcome your questions about Madrasti.online.":
+    "سواء كنت ولي أمر أو متعلّماً أو مدرسة أو معلّماً أو معلّماً مستقلاً، نرحّب بأسئلتك حول مدرستي.",
+  "For child safety concerns, use": "لمخاوف سلامة الطفل استخدم",
+  "See also our": "انظر أيضاً",
+  "and": "و",
+  "If you are worried about a child's safety, inappropriate behaviour, harmful content or another serious concern involving Madrasti, you can email our safeguarding team. You do not need to be signed in.":
+    "إذا كنت قلقاً بشأن سلامة طفل أو سلوك غير لائق أو محتوى ضار أو أي مخاوف جدية تتعلق بمدرستي، يمكنك مراسلة فريق حماية الطفل. لا تحتاج إلى تسجيل الدخول.",
+  "Immediate danger?": "خطر فوري؟",
+  "In the UK, call 999. Outside the UK, contact local emergency services. Do not wait for an online response.":
+    "في المملكة المتحدة اتصل بـ 999. خارج المملكة المتحدة اتصل بخدمات الطوارئ المحلية. لا تنتظر رداً عبر الإنترنت.",
+  "Email our safeguarding contact with a short description of what happened. Do not include passwords or payment card details.":
+    "راسل جهة حماية الطفل مع وصف موجز لما حدث. لا تُدرج كلمات المرور أو بيانات بطاقة الدفع.",
+  "Email safeguarding team": "مراسلة فريق حماية الطفل",
+  "Read our": "اقرأ",
   // Dashboard menus & shell
   "Dashboard": "لوحة التحكم",
   "My children": "أطفالي",
@@ -304,7 +357,6 @@ const ar: Record<string, string> = {
   "Parents": "أولياء الأمور",
   "Staff": "الطاقم",
   "Join QR": "رمز الانضمام QR",
-  "Safeguarding": "الحماية",
   "Enquiries": "طلبات التسجيل",
   "Campaigns": "الحملات",
   "Announcements": "الإعلانات",
@@ -506,3 +558,16 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 }
 
 export const useLang = () => useContext(LanguageContext);
+
+/**
+ * Inline Arabic/English picker for study-player strings (used outside the key-based `t()` table).
+ * Arabic is the default; English only when the user explicitly chose English.
+ */
+export function ui(ar: string, en: string): string {
+  if (typeof window === "undefined") return ar;
+  try {
+    return window.localStorage.getItem(STORAGE_KEY) === "en" ? en : ar;
+  } catch {
+    return ar;
+  }
+}

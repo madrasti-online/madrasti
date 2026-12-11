@@ -2,7 +2,11 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import logo from "@/assets/madrasti-logo.png.asset.json";
+import { LanguageToggle } from "@/components/site/LanguageToggle";
+import { SiteFooter } from "@/components/site/SiteFooter";
 import { useLang } from "@/lib/i18n";
+
+export { LanguageToggle } from "@/components/site/LanguageToggle";
 
 const nav = [
   { to: "/", label: "Home" },
@@ -13,19 +17,6 @@ const nav = [
   { to: "/register/school", label: "For Schools" },
   { to: "/register/tutor", label: "For Teachers" },
 ] as const;
-
-export function LanguageToggle({ className = "" }: { className?: string }) {
-  const { lang, setLang } = useLang();
-  return (
-    <button
-      aria-label={lang === "ar" ? "Switch to English" : "التبديل إلى العربية"}
-      onClick={() => setLang(lang === "ar" ? "en" : "ar")}
-      className={`rounded-full border bg-card px-3 py-2 text-xs font-bold text-foreground transition-colors hover:border-primary hover:text-primary ${className}`}
-    >
-      {lang === "ar" ? "EN" : "عربي"}
-    </button>
-  );
-}
 
 export function SiteHeader() {
   const { t } = useLang();
@@ -107,7 +98,7 @@ export function PageShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen overflow-x-hidden">
       <SiteHeader />
       <main className="pt-20">{children}</main>
-      <footer className="mt-20 border-t py-8 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} Madrasti.online</footer>
+      <SiteFooter />
     </div>
   );
 }

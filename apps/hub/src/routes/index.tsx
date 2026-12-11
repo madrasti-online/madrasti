@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { SiteHeader } from "@/components/site/SiteHeader";
+import { SiteFooter } from "@/components/site/SiteFooter";
 import { HomeHero } from "@/components/site/HomeHero";
 import { schools as cSchools, classes as cClasses, tutors as cTutors } from "@/data/catalog";
 import { fetchTutors, mediaUrl } from "@/lib/api";
@@ -527,7 +528,7 @@ function SelfStudyHomeSection() {
 /* ---------- Page ---------- */
 
 function Index() {
-  const { t, opt, lang, setLang } = useLang();
+  const { t, opt, lang } = useLang();
   const [favourites, setFavourites] = useState<Set<string>>(new Set());
   const [compare, setCompare] = useState<Set<string>>(new Set());
   const { data: apiTutors } = useQuery({
@@ -1030,62 +1031,7 @@ function Index() {
         </div>
       </section>
 
-      {/* FOOTER */}
-      <footer className="border-t">
-        <div className="mx-auto grid max-w-7xl gap-10 px-6 py-14 md:grid-cols-5">
-          <div>
-            <img src={logo.url} alt="Madrasti" className="h-12 w-auto" />
-            <p className="mt-4 text-sm text-muted-foreground">{t("Find schools, teachers, classes and learning resources near you.")}</p>
-          </div>
-          {([
-            ["Discover", ["Schools", "Tutors", "Online Classes", "Marketplace"]],
-            ["Schools", ["Register School", "School Login", "Features", "Pricing"]],
-            ["Teachers", ["Become a Teacher", "Teacher Login"]],
-            ["Support", ["Help", "Contact", "Safety", "Complaints"]],
-            ["Legal", ["Privacy", "Terms", "Cookies"]],
-          ] as [string, string[]][]).map(([h, links]) => (
-            <div key={h}>
-              <b className="font-display">{t(h)}</b>
-              <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
-                {links.map((l) => (
-                  <li key={l}>
-                    <a href={h === "Discover" && l === "Schools" ? "#schools" : "#"} className="transition-colors hover:text-primary">{t(l)}</a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-        <div className="border-t">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-6 text-xs text-muted-foreground">
-            <div className="flex items-center gap-3">
-              <select
-                aria-label="Language"
-                value={lang}
-                onChange={(e) => setLang(e.target.value === "ar" ? "ar" : "en")}
-                className="rounded-lg border bg-background px-2 py-1.5 text-xs"
-              >
-                <option value="en">EN</option>
-                <option value="ar">عربي</option>
-                <option disabled>FR</option>
-                <option disabled>TR</option>
-                <option disabled>UR</option>
-              </select>
-              <select aria-label="Currency" className="rounded-lg border bg-background px-2 py-1.5 text-xs">
-                <option>GBP</option>
-                <option>EUR</option>
-                <option>USD</option>
-              </select>
-            </div>
-            <div className="flex items-center gap-4 text-sm">
-              <a href="#" aria-label="Social" className="transition-colors hover:text-primary">Instagram</a>
-              <a href="#" aria-label="Social" className="transition-colors hover:text-primary">Facebook</a>
-              <a href="#" aria-label="Social" className="transition-colors hover:text-primary">YouTube</a>
-            </div>
-            <span>© {new Date().getFullYear()} Madrasti.online</span>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

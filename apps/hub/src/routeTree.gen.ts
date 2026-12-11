@@ -12,15 +12,23 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LocaleRouteImport } from './routes/$locale'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ComplaintsRouteImport } from './routes/complaints'
+import { Route as ContactRouteImport } from './routes/contact'
+import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as LegalPoliciesRouteImport } from './routes/legal-policies'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as ParentAppRouteImport } from './routes/parent-app'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as QuranRouteImport } from './routes/quran'
 import { Route as RecorderRouteImport } from './routes/recorder'
+import { Route as RefundsRouteImport } from './routes/refunds'
+import { Route as ReportRouteImport } from './routes/report'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SafeguardingRouteImport } from './routes/safeguarding'
 import { Route as StudyRouteImport } from './routes/study'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as VerificationRouteImport } from './routes/verification'
 import { Route as LocaleIndexRouteImport } from './routes/$locale.index'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as ClassesIndexRouteImport } from './routes/classes.index'
@@ -82,9 +90,29 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ComplaintsRoute = ComplaintsRouteImport.update({
+  id: '/complaints',
+  path: '/complaints',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CookiesRoute = CookiesRouteImport.update({
+  id: '/cookies',
+  path: '/cookies',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalPoliciesRoute = LegalPoliciesRouteImport.update({
+  id: '/legal-policies',
+  path: '/legal-policies',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MarketplaceRoute = MarketplaceRouteImport.update({
@@ -112,9 +140,24 @@ const RecorderRoute = RecorderRouteImport.update({
   path: '/recorder',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RefundsRoute = RefundsRouteImport.update({
+  id: '/refunds',
+  path: '/refunds',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportRoute = ReportRouteImport.update({
+  id: '/report',
+  path: '/report',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SafeguardingRoute = SafeguardingRouteImport.update({
+  id: '/safeguarding',
+  path: '/safeguarding',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StudyRoute = StudyRouteImport.update({
@@ -125,6 +168,11 @@ const StudyRoute = StudyRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerificationRoute = VerificationRouteImport.update({
+  id: '/verification',
+  path: '/verification',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LocaleIndexRoute = LocaleIndexRouteImport.update({
@@ -357,15 +405,23 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$locale': typeof LocaleRouteWithChildren
   '/auth': typeof AuthRouteWithChildren
+  '/complaints': typeof ComplaintsRoute
+  '/contact': typeof ContactRoute
+  '/cookies': typeof CookiesRoute
   '/dashboard': typeof DashboardRouteWithChildren
+  '/legal-policies': typeof LegalPoliciesRoute
   '/marketplace': typeof MarketplaceRouteWithChildren
   '/parent-app': typeof ParentAppRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/quran': typeof QuranRoute
   '/recorder': typeof RecorderRoute
+  '/refunds': typeof RefundsRoute
+  '/report': typeof ReportRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/safeguarding': typeof SafeguardingRoute
   '/study': typeof StudyRouteWithChildren
   '/terms': typeof TermsRoute
+  '/verification': typeof VerificationRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/classes/$slug': typeof ClassesSlugRoute
   '/dashboard/$page': typeof DashboardPageRoute
@@ -415,12 +471,20 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRouteWithChildren
+  '/complaints': typeof ComplaintsRoute
+  '/contact': typeof ContactRoute
+  '/cookies': typeof CookiesRoute
+  '/legal-policies': typeof LegalPoliciesRoute
   '/marketplace': typeof MarketplaceRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/quran': typeof QuranRoute
   '/recorder': typeof RecorderRoute
+  '/refunds': typeof RefundsRoute
+  '/report': typeof ReportRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/safeguarding': typeof SafeguardingRoute
   '/terms': typeof TermsRoute
+  '/verification': typeof VerificationRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/classes/$slug': typeof ClassesSlugRoute
   '/dashboard/$page': typeof DashboardPageRoute
@@ -470,15 +534,23 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$locale': typeof LocaleRouteWithChildren
   '/auth': typeof AuthRouteWithChildren
+  '/complaints': typeof ComplaintsRoute
+  '/contact': typeof ContactRoute
+  '/cookies': typeof CookiesRoute
   '/dashboard': typeof DashboardRouteWithChildren
+  '/legal-policies': typeof LegalPoliciesRoute
   '/marketplace': typeof MarketplaceRouteWithChildren
   '/parent-app': typeof ParentAppRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/quran': typeof QuranRoute
   '/recorder': typeof RecorderRoute
+  '/refunds': typeof RefundsRoute
+  '/report': typeof ReportRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/safeguarding': typeof SafeguardingRoute
   '/study': typeof StudyRouteWithChildren
   '/terms': typeof TermsRoute
+  '/verification': typeof VerificationRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/classes/$slug': typeof ClassesSlugRoute
   '/dashboard/$page': typeof DashboardPageRoute
@@ -531,15 +603,23 @@ export interface FileRouteTypes {
     | '/'
     | '/$locale'
     | '/auth'
+    | '/complaints'
+    | '/contact'
+    | '/cookies'
     | '/dashboard'
+    | '/legal-policies'
     | '/marketplace'
     | '/parent-app'
     | '/privacy'
     | '/quran'
     | '/recorder'
+    | '/refunds'
+    | '/report'
     | '/reset-password'
+    | '/safeguarding'
     | '/study'
     | '/terms'
+    | '/verification'
     | '/auth/callback'
     | '/classes/$slug'
     | '/dashboard/$page'
@@ -589,12 +669,20 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/complaints'
+    | '/contact'
+    | '/cookies'
+    | '/legal-policies'
     | '/marketplace'
     | '/privacy'
     | '/quran'
     | '/recorder'
+    | '/refunds'
+    | '/report'
     | '/reset-password'
+    | '/safeguarding'
     | '/terms'
+    | '/verification'
     | '/auth/callback'
     | '/classes/$slug'
     | '/dashboard/$page'
@@ -643,15 +731,23 @@ export interface FileRouteTypes {
     | '/'
     | '/$locale'
     | '/auth'
+    | '/complaints'
+    | '/contact'
+    | '/cookies'
     | '/dashboard'
+    | '/legal-policies'
     | '/marketplace'
     | '/parent-app'
     | '/privacy'
     | '/quran'
     | '/recorder'
+    | '/refunds'
+    | '/report'
     | '/reset-password'
+    | '/safeguarding'
     | '/study'
     | '/terms'
+    | '/verification'
     | '/auth/callback'
     | '/classes/$slug'
     | '/dashboard/$page'
@@ -703,15 +799,23 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LocaleRoute: typeof LocaleRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
+  ComplaintsRoute: typeof ComplaintsRoute
+  ContactRoute: typeof ContactRoute
+  CookiesRoute: typeof CookiesRoute
   DashboardRoute: typeof DashboardRouteWithChildren
+  LegalPoliciesRoute: typeof LegalPoliciesRoute
   MarketplaceRoute: typeof MarketplaceRouteWithChildren
   ParentAppRoute: typeof ParentAppRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   QuranRoute: typeof QuranRoute
   RecorderRoute: typeof RecorderRoute
+  RefundsRoute: typeof RefundsRoute
+  ReportRoute: typeof ReportRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SafeguardingRoute: typeof SafeguardingRoute
   StudyRoute: typeof StudyRouteWithChildren
   TermsRoute: typeof TermsRoute
+  VerificationRoute: typeof VerificationRoute
   ClassesSlugRoute: typeof ClassesSlugRoute
   FeesPayRoute: typeof FeesPayRoute
   H5pLabRoute: typeof H5pLabRoute
@@ -753,11 +857,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/complaints': {
+      id: '/complaints'
+      path: '/complaints'
+      fullPath: '/complaints'
+      preLoaderRoute: typeof ComplaintsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cookies': {
+      id: '/cookies'
+      path: '/cookies'
+      fullPath: '/cookies'
+      preLoaderRoute: typeof CookiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard': {
       id: '/dashboard'
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal-policies': {
+      id: '/legal-policies'
+      path: '/legal-policies'
+      fullPath: '/legal-policies'
+      preLoaderRoute: typeof LegalPoliciesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/marketplace': {
@@ -795,11 +927,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RecorderRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/refunds': {
+      id: '/refunds'
+      path: '/refunds'
+      fullPath: '/refunds'
+      preLoaderRoute: typeof RefundsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/report': {
+      id: '/report'
+      path: '/report'
+      fullPath: '/report'
+      preLoaderRoute: typeof ReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/safeguarding': {
+      id: '/safeguarding'
+      path: '/safeguarding'
+      fullPath: '/safeguarding'
+      preLoaderRoute: typeof SafeguardingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/study': {
@@ -814,6 +967,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verification': {
+      id: '/verification'
+      path: '/verification'
+      fullPath: '/verification'
+      preLoaderRoute: typeof VerificationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$locale/': {
@@ -1290,15 +1450,23 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LocaleRoute: LocaleRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
+  ComplaintsRoute: ComplaintsRoute,
+  ContactRoute: ContactRoute,
+  CookiesRoute: CookiesRoute,
   DashboardRoute: DashboardRouteWithChildren,
+  LegalPoliciesRoute: LegalPoliciesRoute,
   MarketplaceRoute: MarketplaceRouteWithChildren,
   ParentAppRoute: ParentAppRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   QuranRoute: QuranRoute,
   RecorderRoute: RecorderRoute,
+  RefundsRoute: RefundsRoute,
+  ReportRoute: ReportRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SafeguardingRoute: SafeguardingRoute,
   StudyRoute: StudyRouteWithChildren,
   TermsRoute: TermsRoute,
+  VerificationRoute: VerificationRoute,
   ClassesSlugRoute: ClassesSlugRoute,
   FeesPayRoute: FeesPayRoute,
   H5pLabRoute: H5pLabRoute,
@@ -1319,13 +1487,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
