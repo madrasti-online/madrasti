@@ -1154,6 +1154,38 @@
     "Registered office": {
       "en": "Registered office",
       "text": "Registered office"
+    },
+    "home.assessment_title": {
+      "en": "Discover Your Child’s Arabic Level",
+      "text": "Selvitä lapsesi arabian taso"
+    },
+    "Discover Your Child’s Arabic Level": {
+      "en": "Discover Your Child’s Arabic Level",
+      "text": "Selvitä lapsesi arabian taso"
+    },
+    "home.assessment_p1": {
+      "en": "This assessment is specially designed for children and young learners living outside the Arab world who are learning Arabic as a second or heritage language.",
+      "text": "Tämä arviointi on suunniteltu erityisesti arabimaailman ulkopuolella asuville lapsille ja nuorille oppijoille, jotka opiskelevat arabiaa toisena tai perintökielenä."
+    },
+    "home.assessment_p2": {
+      "en": "It helps us understand your child's abilities and educational needs to create a personalised learning journey suited to their proficiency and language environment.",
+      "text": "Se auttaa meitä ymmärtämään lapsesi kykyjä ja oppimistarpeita, jotta voimme luoda henkilökohtaisen oppimispolun hänen taitotasoonsa ja kieliympäristöönsä sopivaksi."
+    },
+    "home.assessment_p3": {
+      "en": "Madrasti Self Study is a supplementary learning programme designed to support, not replace, Arabic schools or formal educational curricula.",
+      "text": "Madrasti Self Study on täydentävä oppimisohjelma, joka tukee – ei korvaa – arabialaisia kouluja tai virallisia opetussuunnitelmia."
+    },
+    "home.assessment_badge": {
+      "en": "Free · Arabic questions",
+      "text": "Ilmainen · Kysymykset arabiaksi"
+    },
+    "home.assessment_alt": {
+      "en": "Arabic level assessment",
+      "text": "Arabian tason arviointi"
+    },
+    "home.assessment_caption": {
+      "en": "A short journey to understand level and build a suited plan",
+      "text": "Lyhyt matka tason ymmärtämiseen ja sopivan suunnitelman rakentamiseen"
     }
   }
 }

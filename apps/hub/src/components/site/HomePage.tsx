@@ -7,6 +7,7 @@ import { schools as cSchools, classes as cClasses, tutors as cTutors } from "@/d
 import { fetchTutors, mediaUrl } from "@/lib/api";
 import { selfStudyApi } from "@/lib/self-study-api";
 import { useLang } from "@/lib/i18n";
+import { usePublicI18n } from "@/lib/public-i18n";
 import { Button } from "@/components/ui/button";
 const slugOf = (list: { slug: string; name?: string; title?: string }[], key: string) => list.find((x) => x.name === key || x.title === key)?.slug ?? "";
 import { useEffect, useMemo, useState } from "react";
@@ -420,8 +421,8 @@ function SectionHead({ kicker, title, sub }: { kicker: string; title: string; su
 }
 
 function SelfStudyHomeSection() {
-  const { t, lang } = useLang();
-  const isAr = lang === "ar";
+  const { t } = useLang();
+  const { dir } = usePublicI18n();
   const statusQ = useQuery({
     queryKey: ["self-study-public-status"],
     queryFn: () => selfStudyApi.publicStatus(),
@@ -431,23 +432,13 @@ function SelfStudyHomeSection() {
   if (!statusQ.data?.module_enabled || !statusQ.data?.public_assessment_enabled) {
     return null;
   }
-  const title = isAr ? "اكتشف مستوى طفلك في اللغة العربية" : "Discover Your Child’s Arabic Level";
-  const paragraphs = isAr
-    ? [
-        "صُمّم هذا التقييم خصيصاً للأطفال والناشئة المقيمين خارج الوطن العربي، ممن يتعلمون العربية كلغة ثانية أو لغة تراثية.",
-        "يساعدنا التقييم على فهم قدرات طفلك واحتياجاته التعليمية، لبناء مسار تعلّم شخصي يتناسب مع مستواه وبيئته اللغوية.",
-        "برنامج مدرستي للتعلّم الذاتي هو برنامج تعليمي داعم ومكمّل للتعليم المدرسي، وليس بديلاً عن المدارس العربية أو المناهج الدراسية الرسمية.",
-      ]
-    : [
-        "This assessment is specially designed for children and young learners living outside the Arab world who are learning Arabic as a second or heritage language.",
-        "It helps us understand your child's abilities and educational needs to create a personalised learning journey suited to their proficiency and language environment.",
-        "Madrasti Self Study is a supplementary learning programme designed to support, not replace, Arabic schools or formal educational curricula.",
-      ];
+  const title = t("home.assessment_title");
+  const paragraphs = [t("home.assessment_p1"), t("home.assessment_p2"), t("home.assessment_p3")];
   return (
     <section
       id="self-study"
       className="relative overflow-hidden border-y border-[#11818F]/15 bg-white py-16"
-      dir={isAr ? "rtl" : "ltr"}
+      dir={dir}
     >
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.55]"
@@ -471,9 +462,7 @@ function SelfStudyHomeSection() {
             <Button asChild size="lg" className="rounded-full bg-[#11818F] px-7 text-white hover:bg-[#0e6f7b]">
               <LocaleLink path="/self-study/assessment">{title}</LocaleLink>
             </Button>
-            <span className="text-sm font-medium text-[#E5B445]">
-              {isAr ? "مجاني · أسئلة بالعربية" : "Free · Arabic questions"}
-            </span>
+            <span className="text-sm font-medium text-[#E5B445]">{t("home.assessment_badge")}</span>
           </div>
         </div>
         <div className="relative">
@@ -481,15 +470,11 @@ function SelfStudyHomeSection() {
           <div className="relative overflow-hidden rounded-[1.75rem] border border-[#11818F]/15 shadow-[0_24px_60px_-28px_rgba(17,129,143,0.55)]">
             <img
               src={assessmentHero}
-              alt={isAr ? "تقييم مستوى العربية" : "Arabic level assessment"}
+              alt={t("home.assessment_alt")}
               className="aspect-[16/10] w-full object-cover"
             />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#11818F]/75 to-transparent p-5 pt-16">
-              <p className="text-sm font-semibold text-white">
-                {isAr
-                  ? "رحلة قصيرة لفهم المستوى وبناء خطة مناسبة"
-                  : "A short journey to understand level and build a suited plan"}
-              </p>
+              <p className="text-sm font-semibold text-white">{t("home.assessment_caption")}</p>
             </div>
           </div>
         </div>

@@ -8,8 +8,7 @@ import logo from "@/assets/madrasti-logo.png.asset.json";
 import classroom from "@/assets/madrasti-hero-classroom.jpg";
 
 export function HomeHero() {
-  const { t, lang } = useLang();
-  const isAr = lang === "ar";
+  const { t } = useLang();
   const ssStatus = useQuery({
     queryKey: ["self-study-public-status"],
     queryFn: () => selfStudyApi.publicStatus(),
@@ -19,7 +18,6 @@ export function HomeHero() {
   const showAssessment = Boolean(
     ssStatus.data?.module_enabled && ssStatus.data?.public_assessment_enabled,
   );
-  const assessmentCta = isAr ? "اكتشف مستوى طفلك في اللغة العربية" : "Discover Your Child’s Arabic Level";
   return (
     <section className="home-hero relative isolate overflow-hidden" aria-labelledby="home-hero-title">
       <img src={classroom} alt={t("Learning. Belonging. Growing.")} width={1920} height={1024} fetchPriority="high" className="home-hero-photo absolute inset-0 h-full w-full object-cover" />
@@ -36,7 +34,7 @@ export function HomeHero() {
             {showAssessment ? (
               <Button asChild size="lg" className="h-12 rounded-full px-6 font-semibold shadow-[var(--shadow-soft)]">
                 <Link to="/self-study/assessment">
-                  <ClipboardList /> {assessmentCta}
+                  <ClipboardList /> {t("home.assessment_title")}
                 </Link>
               </Button>
             ) : (

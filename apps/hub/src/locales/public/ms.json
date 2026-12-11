@@ -1154,6 +1154,38 @@
     "Registered office": {
       "en": "Registered office",
       "text": "Registered office"
+    },
+    "home.assessment_title": {
+      "en": "Discover Your Child’s Arabic Level",
+      "text": "Temui tahap bahasa Arab anak anda"
+    },
+    "Discover Your Child’s Arabic Level": {
+      "en": "Discover Your Child’s Arabic Level",
+      "text": "Temui tahap bahasa Arab anak anda"
+    },
+    "home.assessment_p1": {
+      "en": "This assessment is specially designed for children and young learners living outside the Arab world who are learning Arabic as a second or heritage language.",
+      "text": "Penilaian ini direka khas untuk kanak-kanak dan pelajar muda yang tinggal di luar dunia Arab serta mempelajari bahasa Arab sebagai bahasa kedua atau bahasa warisan."
+    },
+    "home.assessment_p2": {
+      "en": "It helps us understand your child's abilities and educational needs to create a personalised learning journey suited to their proficiency and language environment.",
+      "text": "Ia membantu kami memahami keupayaan dan keperluan pendidikan anak anda untuk mencipta perjalanan pembelajaran diperibadikan yang sesuai dengan tahap dan persekitaran bahasanya."
+    },
+    "home.assessment_p3": {
+      "en": "Madrasti Self Study is a supplementary learning programme designed to support, not replace, Arabic schools or formal educational curricula.",
+      "text": "Madrasti Self Study ialah program pembelajaran tambahan yang direka untuk menyokong, bukan menggantikan, sekolah Arab atau kurikulum pendidikan formal."
+    },
+    "home.assessment_badge": {
+      "en": "Free · Arabic questions",
+      "text": "Percuma · Soalan dalam bahasa Arab"
+    },
+    "home.assessment_alt": {
+      "en": "Arabic level assessment",
+      "text": "Penilaian tahap bahasa Arab"
+    },
+    "home.assessment_caption": {
+      "en": "A short journey to understand level and build a suited plan",
+      "text": "Perjalanan singkat untuk memahami tahap dan membina rancangan yang sesuai"
     }
   }
 }

@@ -1154,6 +1154,38 @@
     "Registered office": {
       "en": "Registered office",
       "text": "Registered office"
+    },
+    "home.assessment_title": {
+      "en": "Discover Your Child’s Arabic Level",
+      "text": "Zbuloni nivelin e arabishtes së fëmijës suaj"
+    },
+    "Discover Your Child’s Arabic Level": {
+      "en": "Discover Your Child’s Arabic Level",
+      "text": "Zbuloni nivelin e arabishtes së fëmijës suaj"
+    },
+    "home.assessment_p1": {
+      "en": "This assessment is specially designed for children and young learners living outside the Arab world who are learning Arabic as a second or heritage language.",
+      "text": "Ky vlerësim është projektuar posaçërisht për fëmijët dhe të rinjtë që jetojnë jashtë botës arabe dhe mësojnë arabishten si gjuhë të dytë ose gjuhë trashëgimie."
+    },
+    "home.assessment_p2": {
+      "en": "It helps us understand your child's abilities and educational needs to create a personalised learning journey suited to their proficiency and language environment.",
+      "text": "Na ndihmon të kuptojmë aftësitë dhe nevojat arsimore të fëmijës suaj për të krijuar një udhëtim të personalizuar mësimi sipas nivelit dhe mjedisit gjuhësor."
+    },
+    "home.assessment_p3": {
+      "en": "Madrasti Self Study is a supplementary learning programme designed to support, not replace, Arabic schools or formal educational curricula.",
+      "text": "Madrasti Self Study është një program plotësues mësimi i projektuar për të mbështetur, jo për të zëvendësuar, shkollat arabe ose kurrikulat formale."
+    },
+    "home.assessment_badge": {
+      "en": "Free · Arabic questions",
+      "text": "Falas · Pyetje në arabisht"
+    },
+    "home.assessment_alt": {
+      "en": "Arabic level assessment",
+      "text": "Vlerësim i nivelit të arabishtes"
+    },
+    "home.assessment_caption": {
+      "en": "A short journey to understand level and build a suited plan",
+      "text": "Një udhëtim i shkurtër për të kuptuar nivelin dhe për të ndërtuar një plan të përshtatshëm"
     }
   }
 }

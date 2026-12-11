@@ -57,4 +57,10 @@ describe("public locales", () => {
     expect(translatePublic("ar", "home.hero_blurb")).toContain("المدرسة");
     expect(translatePublic("de", "home.section_tagline")).toContain("Träume");
   });
+
+  it("translates the self-study assessment block", () => {
+    expect(translatePublic("fr", "home.assessment_title")).toContain("arabe");
+    expect(translatePublic("ar", "home.assessment_p3")).toContain("مدرستي");
+    expect(translatePublic("de", "home.assessment_badge")).toContain("Kostenlos");
+  });
 });

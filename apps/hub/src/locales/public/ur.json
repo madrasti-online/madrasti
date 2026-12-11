@@ -1154,6 +1154,38 @@
     "Registered office": {
       "en": "Registered office",
       "text": "Registered office"
+    },
+    "home.assessment_title": {
+      "en": "Discover Your Child’s Arabic Level",
+      "text": "اپنے بچے کی عربی کی سطح جانیں"
+    },
+    "Discover Your Child’s Arabic Level": {
+      "en": "Discover Your Child’s Arabic Level",
+      "text": "اپنے بچے کی عربی کی سطح جانیں"
+    },
+    "home.assessment_p1": {
+      "en": "This assessment is specially designed for children and young learners living outside the Arab world who are learning Arabic as a second or heritage language.",
+      "text": "یہ تشخیص خاص طور پر ان بچوں اور نوجوان سیکھنے والوں کے لیے بنائی گئی ہے جو عرب دنیا سے باہر رہتے ہیں اور عربی کو دوسری یا ورثے کی زبان کے طور پر سیکھ رہے ہیں۔"
+    },
+    "home.assessment_p2": {
+      "en": "It helps us understand your child's abilities and educational needs to create a personalised learning journey suited to their proficiency and language environment.",
+      "text": "یہ ہمیں آپ کے بچے کی صلاحیتوں اور تعلیمی ضروریات کو سمجھنے میں مدد دیتا ہے تاکہ ہم ان کی مہارت اور لسانی ماحول کے مطابق ذاتی تعلیمی سفر تیار کر سکیں۔"
+    },
+    "home.assessment_p3": {
+      "en": "Madrasti Self Study is a supplementary learning programme designed to support, not replace, Arabic schools or formal educational curricula.",
+      "text": "مدرستی سیلف اسٹڈی ایک تکمیلی تعلیمی پروگرام ہے جو عربی اسکولوں یا رسمی نصاب کی جگہ لینے کے لیے نہیں بلکہ ان کی معاونت کے لیے بنایا گیا ہے۔"
+    },
+    "home.assessment_badge": {
+      "en": "Free · Arabic questions",
+      "text": "مفت · عربی میں سوالات"
+    },
+    "home.assessment_alt": {
+      "en": "Arabic level assessment",
+      "text": "عربی سطح کی تشخیص"
+    },
+    "home.assessment_caption": {
+      "en": "A short journey to understand level and build a suited plan",
+      "text": "سطح سمجھنے اور مناسب منصوبہ بنانے کا مختصر سفر"
     }
   }
 }

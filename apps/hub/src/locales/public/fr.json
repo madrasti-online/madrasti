@@ -1154,6 +1154,38 @@
     "Registered office": {
       "en": "Registered office",
       "text": "Registered office"
+    },
+    "home.assessment_title": {
+      "en": "Discover Your Child’s Arabic Level",
+      "text": "Découvrez le niveau d’arabe de votre enfant"
+    },
+    "Discover Your Child’s Arabic Level": {
+      "en": "Discover Your Child’s Arabic Level",
+      "text": "Découvrez le niveau d’arabe de votre enfant"
+    },
+    "home.assessment_p1": {
+      "en": "This assessment is specially designed for children and young learners living outside the Arab world who are learning Arabic as a second or heritage language.",
+      "text": "Cette évaluation est spécialement conçue pour les enfants et jeunes apprenants vivant hors du monde arabe qui apprennent l’arabe comme langue seconde ou langue d’héritage."
+    },
+    "home.assessment_p2": {
+      "en": "It helps us understand your child's abilities and educational needs to create a personalised learning journey suited to their proficiency and language environment.",
+      "text": "Elle nous aide à comprendre les capacités et besoins éducatifs de votre enfant afin de créer un parcours d’apprentissage personnalisé adapté à son niveau et à son environnement linguistique."
+    },
+    "home.assessment_p3": {
+      "en": "Madrasti Self Study is a supplementary learning programme designed to support, not replace, Arabic schools or formal educational curricula.",
+      "text": "Madrasti Self Study est un programme d’apprentissage complémentaire conçu pour soutenir, et non remplacer, les écoles arabes ou les programmes scolaires officiels."
+    },
+    "home.assessment_badge": {
+      "en": "Free · Arabic questions",
+      "text": "Gratuit · Questions en arabe"
+    },
+    "home.assessment_alt": {
+      "en": "Arabic level assessment",
+      "text": "Évaluation du niveau d’arabe"
+    },
+    "home.assessment_caption": {
+      "en": "A short journey to understand level and build a suited plan",
+      "text": "Un court parcours pour comprendre le niveau et bâtir un plan adapté"
     }
   }
 }

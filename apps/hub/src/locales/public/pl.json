@@ -1154,6 +1154,38 @@
     "Registered office": {
       "en": "Registered office",
       "text": "Registered office"
+    },
+    "home.assessment_title": {
+      "en": "Discover Your Child’s Arabic Level",
+      "text": "Poznaj poziom arabskiego swojego dziecka"
+    },
+    "Discover Your Child’s Arabic Level": {
+      "en": "Discover Your Child’s Arabic Level",
+      "text": "Poznaj poziom arabskiego swojego dziecka"
+    },
+    "home.assessment_p1": {
+      "en": "This assessment is specially designed for children and young learners living outside the Arab world who are learning Arabic as a second or heritage language.",
+      "text": "Ta ocena została specjalnie zaprojektowana dla dzieci i młodych uczniów mieszkających poza światem arabskim, którzy uczą się arabskiego jako drugiego języka lub języka dziedzictwa."
+    },
+    "home.assessment_p2": {
+      "en": "It helps us understand your child's abilities and educational needs to create a personalised learning journey suited to their proficiency and language environment.",
+      "text": "Pomaga nam zrozumieć zdolności i potrzeby edukacyjne dziecka, aby stworzyć spersonalizowaną ścieżkę nauki dopasowaną do poziomu i środowiska językowego."
+    },
+    "home.assessment_p3": {
+      "en": "Madrasti Self Study is a supplementary learning programme designed to support, not replace, Arabic schools or formal educational curricula.",
+      "text": "Madrasti Self Study to uzupełniający program nauki zaprojektowany tak, by wspierać – a nie zastępować – szkoły arabskie lub formalne programy nauczania."
+    },
+    "home.assessment_badge": {
+      "en": "Free · Arabic questions",
+      "text": "Bezpłatnie · Pytania po arabsku"
+    },
+    "home.assessment_alt": {
+      "en": "Arabic level assessment",
+      "text": "Ocena poziomu arabskiego"
+    },
+    "home.assessment_caption": {
+      "en": "A short journey to understand level and build a suited plan",
+      "text": "Krótka droga, by zrozumieć poziom i zbudować odpowiedni plan"
     }
   }
 }
