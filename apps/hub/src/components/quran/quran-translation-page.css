@@ -1,0 +1,75 @@
+.quran-translation-page {
+  --page-ink: #203b33;
+  --page-muted: #52635c;
+  --page-line: #d3dbcf;
+  box-sizing: border-box;
+  inline-size: 100%;
+  margin-block: 0.8rem 0.2rem;
+  padding-inline: clamp(0.9rem, 3%, 1.65rem);
+  border: 1px solid var(--page-line);
+  border-radius: 0.9rem;
+  background: #fffdf7;
+  color: var(--page-ink);
+  text-align: start;
+  letter-spacing: normal;
+}
+
+.quran-translation-page .qtp-ayah {
+  padding-block: 1.1rem;
+  border-block-end: 1px solid var(--page-line);
+}
+
+.quran-translation-page .qtp-line {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: clamp(0.6rem, 2%, 1rem);
+}
+
+.quran-translation-page .qtp-reference {
+  padding: 0.12rem 0.4rem;
+  border: 1px solid var(--page-line);
+  border-radius: 0.4rem;
+  color: #295e4d;
+  background: #f0f5eb;
+  font: 600 0.75rem/1.5 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.quran-translation-page .qtp-arabic {
+  min-width: 0;
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-family: var(--q-quran-font, "Traditional Arabic", "Noto Naskh Arabic", Tahoma, serif);
+  font-weight: 400;
+  font-size: clamp(1.65rem, 3vw, 2.15rem);
+  line-height: 1.95;
+}
+
+.quran-translation-page .qtp-meaning {
+  margin: 0.5rem 0 0;
+  text-align: start;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: var(--page-ink);
+  font: 400 1.075rem/1.7 Georgia, "Noto Naskh Arabic", serif;
+}
+
+.quran-translation-page .qtp-credit {
+  padding-block: 0.7rem;
+  color: var(--page-muted);
+  font: 400 0.8rem/1.5 system-ui, sans-serif;
+}
+
+.dark .quran-translation-page {
+  --page-ink: #f1eee1;
+  --page-muted: #c1c9c1;
+  --page-line: #48574e;
+  background: #232b25;
+}
+
+.dark .quran-translation-page .qtp-reference {
+  color: #c1e9d5;
+  background: #294435;
+}

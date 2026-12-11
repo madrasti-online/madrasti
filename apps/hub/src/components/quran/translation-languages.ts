@@ -60,6 +60,22 @@ export function searchText(value: string) {
   return value.trim().normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
+/** Use the edition's language, not the dashboard locale or an opening quotation. */
+export function translationDirection(tag?: string, editionName = ""): "rtl" | "ltr" | "auto" {
+  if (!tag) return "auto";
+  try {
+    const locale = new Intl.Locale(tag);
+    if (!locale.script && /\b(roman|latin)\b/i.test(editionName)) return "ltr";
+    // Both Arabic- and Latin-script editions exist for these languages.
+    if (!locale.script && ["ku", "az", "ha", "pa"].includes(locale.language)) return "auto";
+    const script = locale.script || locale.maximize().script;
+    if (!script) return "auto";
+    return /^(Arab|Hebr|Thaa|Adlm|Nkoo|Syrc|Rohg|Samr|Mand|Mend)$/.test(script) ? "rtl" : "ltr";
+  } catch {
+    return "auto";
+  }
+}
+
 type LanguageGroup = {
   tag: string | undefined;
   label: string;

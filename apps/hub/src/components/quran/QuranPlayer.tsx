@@ -1,7 +1,9 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { tx, useLang } from "@/lib/i18n";
+import { translationDirection } from "./translation-languages";
 import { useQuranTranslation } from "./useQuranTranslation";
+import "./quran-translation-page.css";
 export type PlayerWord = {
   position: number;
   text_uthmani: string;
@@ -227,7 +229,7 @@ function buildEchoUnits(
           ? { pos, start, end, waqf: WAQF_STOP_RE.test(String(w.text_uthmani || "")) }
           : null;
       })
-      .filter((x): x is TimedWord => Boolean(x));
+      .filter((x): x is NonNullable<typeof x> => x !== null);
 
     if (ayahStart == null || ayahEnd == null || ayahEnd <= ayahStart) continue;
 
@@ -863,11 +865,20 @@ export function QuranPlayer({
 
   const pageWords = pages[page] || [];
   const pageCount = Math.max(1, pages.length);
+  const pageAyahs = useMemo(() => {
+    const groups = new Map<string, FlatWord[]>();
+    for (const word of pages[page] || []) {
+      if (word.isEndMarker) continue;
+      const words = groups.get(word.verseKey);
+      if (words) words.push(word);
+      else groups.set(word.verseKey, [word]);
+    }
+    return [...groups];
+  }, [pages, page]);
 
   const translationMenu = !hideText && (
     <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
       {translation.picker}
-      {translation.edition && <bdi className="text-xs text-muted-foreground">{translation.edition.name}</bdi>}
       {translation.loading && <span role="status" className="text-xs">{tx("Loading translation…", "جارٍ تحميل الترجمة…")}</span>}
       {translation.error && (
         <div role="alert" className="flex items-center gap-2 text-sm">
@@ -883,23 +894,13 @@ export function QuranPlayer({
   const renderWords = (
     wordClass: (on: boolean, tappable: boolean) => string,
     endClass = "ayah-no",
-  ) =>
-    pageWords.map((w, i) => {
+  ) => {
+    const wordElement = (w: FlatWord, i: number) => {
       if (w.isEndMarker) {
-        const translatedText = translation.data[w.verseKey];
         return (
-          <Fragment key={`${w.verseKey}-end-${i}`}>
-            <span className={endClass}>{endClass === "ayah-no" ? w.text : `﴿${w.text}﴾`}</span>
-            {translation.edition && !translation.loading && !translation.error ? (
-              <span
-                dir="auto"
-                lang={translatedText ? translation.languageTag || "" : lang}
-                className="mb-3 mt-1 block whitespace-pre-line text-start font-sans text-base font-normal leading-relaxed tracking-normal text-muted-foreground last:mb-0"
-              >
-                {translatedText || tx("No translation available for this ayah.", "لا تتوفر ترجمة لهذه الآية.")}
-              </span>
-            ) : null}
-          </Fragment>
+          <span key={`${w.verseKey}-end-${i}`} className={endClass}>
+            {endClass === "ayah-no" ? w.text : `﴿${w.text}﴾`}
+          </span>
         );
       }
       const on =
@@ -932,7 +933,41 @@ export function QuranPlayer({
           {w.text}
         </span>
       );
-    });
+    };
+
+    if (!translation.edition) return pageWords.map(wordElement);
+    const direction = translationDirection(translation.languageTag, translation.edition.name);
+    return (
+      <div className="quran-translation-page" lang={lang} dir={lang === "ar" ? "rtl" : "ltr"}>
+        {pageAyahs.map(([key, words]) => {
+          const text = translation.data[key];
+          return (
+            <section key={key} className="qtp-ayah" aria-label={`${tx("Ayah", "الآية")} ${key}`}>
+              <div className="qtp-line" dir="ltr">
+                <bdi className="qtp-reference">{key}</bdi>
+                <p className="qtp-arabic" dir="rtl" lang="ar">
+                  {words.map((w, i) => (
+                    <Fragment key={`${key}-${w.position}`}>
+                      {i > 0 ? " " : null}{wordElement(w, i)}
+                    </Fragment>
+                  ))}
+                </p>
+              </div>
+              {!translation.loading && !translation.error && (
+                <p className="qtp-meaning" lang={text ? translation.languageTag || "" : lang}
+                  dir={text ? direction : lang === "ar" ? "rtl" : "ltr"}>
+                  {text || tx("No translation available for this ayah.", "لا تتوفر ترجمة لهذه الآية.")}
+                </p>
+              )}
+            </section>
+          );
+        })}
+        <footer className="qtp-credit">
+          {tx("Translation:", "ترجمة المعاني:")} <bdi>{translation.edition.name}</bdi>
+        </footer>
+      </div>
+    );
+  };
 
   if (studio) {
     return (
@@ -1029,9 +1064,10 @@ export function QuranPlayer({
                 ref={measureRef}
                 aria-hidden
                 className="pointer-events-none invisible absolute -z-10 self-verse"
+                style={{ position: "absolute" }}
                 dir="rtl"
               />
-              <div ref={pageBoxRef} className="self-verse" dir="rtl" lang="ar">
+              <div ref={pageBoxRef} className={translation.edition ? undefined : "self-verse"} dir="rtl" lang="ar">
                 {renderWords((on, tappable) => `qw${on ? " on" : ""}${tappable ? "" : ""}`)}
               </div>
             </>

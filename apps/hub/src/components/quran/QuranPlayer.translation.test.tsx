@@ -1,11 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { QuranPlayer, type PlayerPayload } from "./QuranPlayer";
 
+const pref = vi.hoisted(() => ({ tag: "en", name: "M.A.S. Abdel Haleem", enabled: true }));
+beforeEach(() => Object.assign(pref, { tag: "en", name: "M.A.S. Abdel Haleem", enabled: true }));
 vi.mock("./useQuranTranslation", () => ({
   useQuranTranslation: () => ({
-    edition: { id: "85", language: "English", name: "M.A.S. Abdel Haleem" },
-    languageTag: "en",
+    edition: pref.enabled ? { id: "85", language: pref.tag, name: pref.name } : null,
+    languageTag: pref.tag,
     data: { "1:2": "Translation B", "1:1": "Translation A" },
     picker: <button>Translation</button>,
     loading: false,
@@ -31,12 +33,40 @@ describe.each(["studio", "default"] as const)("%s Quran reader translations", (v
     const view = render(<QuranPlayer payload={payload} variant={variant} ayahTo={2} />);
     const first = screen.getByText("Arabic fixture 1");
     const second = screen.getByText("Arabic fixture 2");
-    expect(first.nextElementSibling?.nextElementSibling).toBe(screen.getByText("Translation A"));
-    expect(second.nextElementSibling?.nextElementSibling).toBe(screen.getByText("Translation B"));
+    const firstBlock = screen.getByRole("region", { name: "Ayah 1:1" });
+    const secondBlock = screen.getByRole("region", { name: "Ayah 1:2" });
+    expect(firstBlock).toContainElement(first);
+    expect(secondBlock).toContainElement(second);
+    expect(firstBlock.lastElementChild).toBe(screen.getByText("Translation A"));
+    expect(secondBlock.lastElementChild).toBe(screen.getByText("Translation B"));
+    expect(first.closest("p")).toHaveAttribute("dir", "rtl");
+    expect(first.closest("p")).toHaveAttribute("lang", "ar");
+    expect(screen.getByText("Translation A")).toHaveAttribute("dir", "ltr");
     expect(screen.queryByText("Arabic fixture 3")).toBeNull();
     view.rerender(<QuranPlayer payload={payload} variant={variant} hideText />);
     expect(screen.queryByText("Translation A")).toBeNull();
     expect(screen.queryByRole("button", { name: "Translation" })).toBeNull();
+  });
+
+  it.each([
+    ["ur", "Urdu edition", "rtl"],
+    ["ur", "Roman Urdu", "ltr"],
+    ["fa", "Persian edition", "rtl"],
+    ["fr", "French edition", "ltr"],
+    ["", "Unknown script", "auto"],
+  ])("aligns %s / %s by its own writing direction", (tag, name, dir) => {
+    Object.assign(pref, { tag, name });
+    render(<QuranPlayer payload={payload} variant={variant} />);
+    expect(screen.getByText("Translation A")).toHaveAttribute("dir", dir);
+    expect(screen.getByText("Arabic fixture 1").closest("p")).toHaveAttribute("dir", "rtl");
+  });
+
+  it("restores the original continuous reading layout when translation is off", () => {
+    pref.enabled = false;
+    render(<QuranPlayer payload={payload} variant={variant} />);
+    expect(screen.queryByRole("region", { name: "Ayah 1:1" })).toBeNull();
+    expect(screen.getByText("Arabic fixture 1")).toBeVisible();
+    expect(screen.queryByText("Translation A")).toBeNull();
   });
 
   it("keeps translations on the same page as their verse, including when a translation is missing", () => {
