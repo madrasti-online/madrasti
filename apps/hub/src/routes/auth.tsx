@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { clearDemoUser } from "@/lib/demo-accounts";
 import { supabase } from "@/integrations/supabase/client";
 import { getDashboardUser } from "@/lib/dashboard-session";
@@ -58,7 +58,12 @@ async function claimAssessmentIfPresent(claim?: string, ref?: string) {
 }
 
 export function AuthPage() {
-  const search = Route.useSearch();
+  // Shared by `/auth` (legacy redirect) and `/$locale/auth` — do not bind to one Route id.
+  const search = useSearch({ strict: false }) as {
+    mode?: Mode | undefined;
+    claim?: string | undefined;
+    ref?: string | undefined;
+  };
   const [mode, setMode] = useState<Mode>(search.mode ?? "signin");
   const [show, setShow] = useState(false);
   const [role, setRole] = useState<(typeof roles)[number]>("Parent");
