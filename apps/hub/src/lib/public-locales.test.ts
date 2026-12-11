@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   PUBLIC_LOCALES,
+  PUBLIC_LOCALE_META,
   detectPublicLocale,
   matchPublicLocaleTag,
   publicLocaleDir,
@@ -13,6 +14,11 @@ describe("public locales", () => {
     expect(PUBLIC_LOCALES).toHaveLength(24);
     expect(PUBLIC_LOCALES[0]).toBe("ar");
     expect(PUBLIC_LOCALES[1]).toBe("en");
+  });
+
+  it("uses the UK flag for English", () => {
+    expect(PUBLIC_LOCALE_META.en.flagCode).toBe("gb");
+    expect(PUBLIC_LOCALE_META.en.flag).toBe("🇬🇧");
   });
 
   it("maps regional browser tags", () => {

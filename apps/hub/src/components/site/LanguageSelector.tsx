@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Globe, Search } from "lucide-react";
+import { Check, Search } from "lucide-react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   PUBLIC_LOCALES,
@@ -12,6 +12,7 @@ import {
 } from "@/lib/public-locales";
 import { usePublicI18n } from "@/lib/public-i18n";
 import { useLang } from "@/lib/i18n";
+import { LanguageFlag } from "@/components/site/LanguageFlag";
 
 function persistPublicLocale(locale: PublicLocale) {
   try {
@@ -80,13 +81,13 @@ export function LanguageSelector({ className = "" }: { className?: string }) {
         onClick={() => setOpen((v) => !v)}
         className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-2 text-xs font-bold text-foreground transition-colors hover:border-primary hover:text-primary"
       >
-        <Globe className="h-4 w-4" aria-hidden />
+        <LanguageFlag locale={locale} size={18} />
         <span className="max-w-[7rem] truncate">{label}</span>
       </button>
       {open && (
         <div
           role="listbox"
-          className="absolute end-0 z-[60] mt-2 w-[min(18rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border bg-background shadow-[var(--shadow-soft)]"
+          className="absolute end-0 z-[60] mt-2 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border bg-background shadow-[var(--shadow-soft)]"
         >
           <div className="flex items-center gap-2 border-b px-3 py-2">
             <Search className="h-4 w-4 text-muted-foreground" aria-hidden />
@@ -114,11 +115,12 @@ export function LanguageSelector({ className = "" }: { className?: string }) {
                     role="option"
                     aria-selected={active}
                     onClick={() => choose(code)}
-                    className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-sm hover:bg-muted ${active ? "bg-primary/10 font-semibold text-primary" : ""}`}
+                    className={`flex w-full items-center gap-3 px-3 py-2.5 text-start text-sm hover:bg-muted ${active ? "bg-primary/10 font-semibold text-primary" : ""}`}
                   >
-                    <span>
-                      <span className="block">{meta.nativeName}</span>
-                      <span className="block text-xs text-muted-foreground">{meta.englishName}</span>
+                    <LanguageFlag locale={code} size={22} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{meta.nativeName}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{meta.englishName}</span>
                     </span>
                     {active && <Check className="h-4 w-4 shrink-0" aria-hidden />}
                   </button>
