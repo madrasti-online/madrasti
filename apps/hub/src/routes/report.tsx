@@ -43,13 +43,6 @@ function ReportPage() {
           )}
         </p>
 
-        <div className="mt-6 rounded-2xl border border-amber-300/60 bg-amber-50 p-5 text-sm text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-50">
-          <p className="font-semibold">{t("Immediate danger?")}</p>
-          <p className="mt-1">
-            {t("In the UK, call 999. Outside the UK, contact local emergency services. Do not wait for an online response.")}
-          </p>
-        </div>
-
         <div className="mt-8 rounded-2xl border bg-card p-6">
           <p className="text-sm text-muted-foreground">
             {t("Email our safeguarding contact with a short description of what happened. Do not include passwords or payment card details.")}

@@ -291,9 +291,6 @@ const ar: Record<string, string> = {
   "and": "و",
   "If you are worried about a child's safety, inappropriate behaviour, harmful content or another serious concern involving Madrasti, you can email our safeguarding team. You do not need to be signed in.":
     "إذا كنت قلقاً بشأن سلامة طفل أو سلوك غير لائق أو محتوى ضار أو أي مخاوف جدية تتعلق بمدرستي، يمكنك مراسلة فريق حماية الطفل. لا تحتاج إلى تسجيل الدخول.",
-  "Immediate danger?": "خطر فوري؟",
-  "In the UK, call 999. Outside the UK, contact local emergency services. Do not wait for an online response.":
-    "في المملكة المتحدة اتصل بـ 999. خارج المملكة المتحدة اتصل بخدمات الطوارئ المحلية. لا تنتظر رداً عبر الإنترنت.",
   "Email our safeguarding contact with a short description of what happened. Do not include passwords or payment card details.":
     "راسل جهة حماية الطفل مع وصف موجز لما حدث. لا تُدرج كلمات المرور أو بيانات بطاقة الدفع.",
   "Email safeguarding team": "مراسلة فريق حماية الطفل",
