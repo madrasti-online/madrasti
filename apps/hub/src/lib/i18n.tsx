@@ -1,13 +1,17 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { isPublicLocale, type PublicLocale } from "@/lib/public-locales";
-import { translatePublic } from "@/lib/public-i18n";
+import { translatePublic, usePublicI18n } from "@/lib/public-i18n";
 
 export type Lang = "en" | "ar";
 
 /** When set (public `/$locale` tree), `t()` / `opt()` use the 24-lang public catalogs. */
 let publicLocaleOverride: PublicLocale | null = null;
+const publicLocaleListeners = new Set<() => void>();
+
 export function setPublicLocaleOverride(locale: PublicLocale | null) {
+  if (publicLocaleOverride === locale) return;
   publicLocaleOverride = locale;
+  publicLocaleListeners.forEach((listener) => listener());
 }
 export function getPublicLocaleOverride(): PublicLocale | null {
   return publicLocaleOverride;
@@ -541,12 +545,21 @@ export const tx = (english: string, arabic: string): string => ((uiLangOverride 
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
+  const [, setPublicTick] = useState(0);
   uiLang = lang;
 
   // The saved choice is read in an effect so the first render matches SSR.
   useEffect(() => {
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (saved === "ar" || saved === "en") setLangState(saved);
+  }, []);
+
+  useEffect(() => {
+    const bump = () => setPublicTick((n) => n + 1);
+    publicLocaleListeners.add(bump);
+    return () => {
+      publicLocaleListeners.delete(bump);
+    };
   }, []);
 
   useEffect(() => {
@@ -573,4 +586,17 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   return <LanguageContext.Provider value={{ lang, setLang, t, opt }}>{children}</LanguageContext.Provider>;
 }
 
-export const useLang = () => useContext(LanguageContext);
+export const useLang = () => {
+  const portal = useContext(LanguageContext);
+  const pub = usePublicI18n();
+  // Public `/$locale` tree: prefer the 24-lang catalog so copy tracks the URL locale.
+  if (pub.catalog) {
+    return {
+      lang: (pub.locale === "ar" ? "ar" : "en") as Lang,
+      setLang: portal.setLang,
+      t: pub.t,
+      opt: (value: string) => pub.t(value),
+    };
+  }
+  return portal;
+};

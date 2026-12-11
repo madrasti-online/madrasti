@@ -1,5 +1,5 @@
 import { Outlet, createFileRoute, notFound } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { PublicI18nProvider } from "@/lib/public-i18n";
 import { setPublicLocaleOverride } from "@/lib/i18n";
 import {
@@ -26,7 +26,7 @@ function LocaleLayout() {
   const publicLocale = locale as PublicLocale;
   const dir = publicLocaleDir(publicLocale);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setPublicLocaleOverride(publicLocale);
     try {
       window.localStorage.setItem(PUBLIC_LANG_STORAGE_KEY, publicLocale);

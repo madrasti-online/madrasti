@@ -12,7 +12,7 @@
       "text": "Skoler"
     },
     "nav.classes": {
-      "en": "Classes",
+      "en": "Online Classes",
       "text": "Kurs"
     },
     "nav.tutors": {
@@ -24,15 +24,15 @@
       "text": "Markedsplass"
     },
     "nav.for_schools": {
-      "en": "For schools",
+      "en": "For Schools",
       "text": "For skoler"
     },
     "nav.for_teachers": {
-      "en": "For teachers",
+      "en": "For Teachers",
       "text": "For lærere"
     },
     "nav.sign_in": {
-      "en": "Sign in",
+      "en": "Sign In",
       "text": "Logg inn"
     },
     "nav.register": {
@@ -100,7 +100,7 @@
       "text": "Bli lærer"
     },
     "footer.legal_trust": {
-      "en": "Legal & trust",
+      "en": "Legal & Trust",
       "text": "Juridisk og tillit"
     },
     "footer.contact": {
@@ -124,15 +124,15 @@
       "text": "Retningslinjer for informasjonskapsler"
     },
     "footer.is_operated_by": {
-      "en": "Madrasti is operated by",
+      "en": "is operated by",
       "text": "Madrasti drives av"
     },
     "footer.registered_in": {
-      "en": "Registered in",
+      "en": "Registered in England and Wales",
       "text": "Registrert i"
     },
     "footer.company_no": {
-      "en": "Company no.",
+      "en": "Company No.",
       "text": "Foretaksnr."
     },
     "footer.faq": {
@@ -160,20 +160,20 @@
       "text": "Lær arabisk og islamske studier"
     },
     "home.hero_sub_little": {
-      "en": "Little learners",
-      "text": "Små elever"
+      "en": "Little learners.",
+      "text": "Små lærende."
     },
     "home.hero_sub_limitless": {
-      "en": "Limitless futures",
-      "text": "Grenseløs fremtid"
+      "en": "Limitless futures.",
+      "text": "Grenseløse fremtider."
     },
     "home.hero_blurb": {
-      "en": "Find the right school, tutor or class for your child, and follow their progress with confidence.",
-      "text": "Finn riktig skole, lærer eller kurs for barnet ditt, og følg fremgangen med trygghet."
+      "en": "Find their perfect school, an inspiring tutor, or a new passion. A world of learning, close to home.",
+      "text": "Finn den perfekte skolen, en inspirerende lærer eller en ny lidenskap. En verden av læring, nær hjemmet."
     },
     "home.hero_cta": {
-      "en": "Find a school",
-      "text": "Finn en skole"
+      "en": "Find your next adventure",
+      "text": "Finn ditt neste eventyr"
     },
     "home.parent_app": {
       "en": "Parent app",
@@ -196,20 +196,20 @@
       "text": "Koranen og arabisk"
     },
     "home.schools_tutors": {
-      "en": "Schools & tutors",
-      "text": "Skoler og lærere"
+      "en": "Schools, tutors & more",
+      "text": "Skoler, lærere og mer"
     },
     "home.section_tagline": {
-      "en": "Everything your family needs to learn",
-      "text": "Alt familien din trenger for å lære"
+      "en": "Big dreams start here",
+      "text": "Store drømmer starter her"
     },
     "home.next_chapter": {
-      "en": "Start your child's next chapter",
-      "text": "Start barnets neste kapittel"
+      "en": "Their next chapter starts with you.",
+      "text": "Deres neste kapittel starter med deg."
     },
     "home.explore_options": {
-      "en": "Explore your options",
-      "text": "Utforsk mulighetene dine"
+      "en": "Explore learning options",
+      "text": "Utforsk læringsmuligheter"
     },
     "home.browse_category": {
       "en": "Browse by category",
@@ -228,11 +228,11 @@
       "text": "Laster …"
     },
     "home.weekend_schools": {
-      "en": "Weekend schools",
+      "en": "Weekend schools in your area",
       "text": "Helgeskoler"
     },
     "home.distances_note": {
-      "en": "Distances are approximate",
+      "en": "Distances shown are from the centre of your postcode.",
       "text": "Avstandene er omtrentlige"
     },
     "home.view_all_schools": {
@@ -244,11 +244,11 @@
       "text": "Sponset"
     },
     "home.registration_open": {
-      "en": "Registration open",
+      "en": "Registration Open",
       "text": "Påmelding åpen"
     },
     "home.registration_closed": {
-      "en": "Registration closed",
+      "en": "Registration Closed",
       "text": "Påmelding stengt"
     },
     "home.compare": {
@@ -256,7 +256,7 @@
       "text": "Sammenlign"
     },
     "home.view_school": {
-      "en": "View school",
+      "en": "View School",
       "text": "Se skolen"
     },
     "home.find_by_interest": {
@@ -264,15 +264,15 @@
       "text": "Finn etter interesse"
     },
     "home.know_want": {
-      "en": "Know what you want?",
+      "en": "Know what you want, but not which school?",
       "text": "Vet du hva du vil ha?"
     },
     "home.start_needs": {
-      "en": "Start with what your child needs",
+      "en": "Start from what your child needs — we'll match the schools that teach it.",
       "text": "Start med det barnet ditt trenger"
     },
     "home.explore_schools": {
-      "en": "Explore schools",
+      "en": "Explore Schools",
       "text": "Utforsk skoler"
     },
     "home.online_classes": {
@@ -280,15 +280,15 @@
       "text": "Nettkurs"
     },
     "home.learn_online": {
-      "en": "Learn online from anywhere",
+      "en": "Learn online with trusted teachers",
       "text": "Lær på nett, hvor som helst"
     },
     "home.view_all_classes": {
-      "en": "View all classes",
+      "en": "View all online classes",
       "text": "Se alle kurs"
     },
     "home.view_class": {
-      "en": "View class",
+      "en": "View Class",
       "text": "Se kurset"
     },
     "home.find_tutor": {
@@ -296,7 +296,7 @@
       "text": "Finn en lærer"
     },
     "home.tutor_blurb": {
-      "en": "Connect with verified tutors for one-to-one or small-group lessons.",
+      "en": "One-to-one help from verified teachers, in the languages your family speaks.",
       "text": "Kom i kontakt med verifiserte lærere for enetimer eller undervisning i små grupper."
     },
     "home.online_only": {
@@ -304,35 +304,35 @@
       "text": "Kun på nett"
     },
     "home.view_profile": {
-      "en": "View profile",
+      "en": "View Profile",
       "text": "Se profil"
     },
     "home.compare_schools": {
-      "en": "Compare schools",
+      "en": "Compare Schools",
       "text": "Sammenlign skoler"
     },
     "home.compare_up_to": {
-      "en": "Compare up to three schools side by side",
+      "en": "Compare up to 3 schools side by side.",
       "text": "Sammenlign opptil tre skoler side om side"
     },
     "home.compare_tick": {
-      "en": "Tick the schools you want to compare",
+      "en": "Tick Compare on any school card to line up what matters to your family.",
       "text": "Kryss av for skolene du vil sammenligne"
     },
     "home.marketplace": {
-      "en": "Marketplace",
+      "en": "Madrasti Marketplace",
       "text": "Markedsplass"
     },
     "home.marketplace_blurb": {
-      "en": "Books, courses and learning materials from trusted sellers.",
+      "en": "Books, games, gifts & school supplies.",
       "text": "Bøker, kurs og læremidler fra pålitelige selgere."
     },
     "home.vendor_note": {
-      "en": "Products are sold by independent sellers",
+      "en": "Every vendor ships and checks out separately.",
       "text": "Produktene selges av uavhengige selgere"
     },
     "home.explore_marketplace": {
-      "en": "Explore the marketplace",
+      "en": "Explore Marketplace",
       "text": "Utforsk markedsplassen"
     },
     "home.by": {
@@ -340,15 +340,15 @@
       "text": "av"
     },
     "home.view_product": {
-      "en": "View product",
+      "en": "View Product",
       "text": "Se produktet"
     },
     "home.reviews_trust": {
-      "en": "Reviews you can trust",
+      "en": "Reviews & trust",
       "text": "Anmeldelser du kan stole på"
     },
     "home.what_parents": {
-      "en": "What parents say",
+      "en": "What parents say.",
       "text": "Hva foreldre sier"
     },
     "home.verified_parent": {
@@ -364,23 +364,23 @@
       "text": "For skoler"
     },
     "home.run_school": {
-      "en": "Run your school with ease",
+      "en": "Run your school on Madrasti.",
       "text": "Drive skolen din enkelt"
     },
     "home.run_school_blurb": {
-      "en": "Manage admissions, attendance, fees and communication in one simple platform.",
+      "en": "Manage your whole school from one place — and get discovered by parents searching for schools like yours.",
       "text": "Administrer opptak, oppmøte, avgifter og kommunikasjon på én enkel plattform."
     },
     "home.additional_modules": {
-      "en": "Additional modules",
+      "en": "Additional modules are available.",
       "text": "Tilleggsmoduler"
     },
     "home.register_school": {
-      "en": "Register your school",
+      "en": "Register Your School",
       "text": "Registrer skolen din"
     },
     "home.learn_more": {
-      "en": "Learn more",
+      "en": "Learn More",
       "text": "Les mer"
     },
     "home.students_families": {
@@ -420,15 +420,15 @@
       "text": "For lærere"
     },
     "home.teach_online": {
-      "en": "Teach online",
+      "en": "Teach online with Madrasti.",
       "text": "Undervis på nett"
     },
     "home.teach_blurb": {
-      "en": "Reach new students, manage your classes and get paid securely.",
+      "en": "Share what you know with families across Europe — Madrasti handles the rest.",
       "text": "Nå nye elever, administrer kursene dine og få betalt på en trygg måte."
     },
     "home.become_teacher": {
-      "en": "Become a teacher",
+      "en": "Become a Teacher",
       "text": "Bli lærer"
     },
     "home.parent_app_title": {
@@ -436,11 +436,11 @@
       "text": "Madrastis foreldreapp"
     },
     "home.download_app": {
-      "en": "Download the app",
+      "en": "Download our parent app.",
       "text": "Last ned appen"
     },
     "home.download_blurb": {
-      "en": "Follow progress, message teachers and manage payments from your phone.",
+      "en": "Follow your children's learning week from your pocket — homework, attendance, messages and fees, all in one place. Free for parents.",
       "text": "Følg fremgangen, send meldinger til lærere og administrer betalinger fra telefonen."
     },
     "home.get_it_on": {
@@ -452,7 +452,7 @@
       "text": "Last ned på"
     },
     "home.loved_by_families": {
-      "en": "Loved by families",
+      "en": "Loved by families · Free to download",
       "text": "Elsket av familier"
     },
     "search.school": {
@@ -732,7 +732,7 @@
       "text": "På denne siden"
     },
     "legal.related": {
-      "en": "Related policies",
+      "en": "Related",
       "text": "Relaterte retningslinjer"
     },
     "legal.all_links": {
@@ -744,7 +744,7 @@
       "text": "Dokument"
     },
     "legal.effective": {
-      "en": "Effective date",
+      "en": "Effective",
       "text": "Ikrafttredelsesdato"
     },
     "legal.last_updated": {
@@ -788,7 +788,7 @@
       "text": "Les retningslinjene våre"
     },
     "contact.title": {
-      "en": "Contact us",
+      "en": "Contact Us",
       "text": "Kontakt oss"
     },
     "contact.blurb": {
@@ -812,7 +812,7 @@
       "text": "Takk. Meldingen din er sendt."
     },
     "report.title": {
-      "en": "Report a concern",
+      "en": "Report a Concern",
       "text": "Meld fra om et problem"
     },
     "report.blurb": {
@@ -1080,7 +1080,7 @@
       "text": "Nei"
     },
     "common.learn_more": {
-      "en": "Learn more",
+      "en": "Learn More",
       "text": "Les mer"
     },
     "common.view_all": {
@@ -1094,6 +1094,66 @@
     "seo.default_og_description": {
       "en": "Find trusted schools, tutors, online classes and learning resources for your family.",
       "text": "Finn pålitelige skoler, lærere, nettkurs og læremidler for familien din."
+    },
+    "Follow your children": {
+      "en": "Follow your children",
+      "text": "Follow your children"
+    },
+    "Read our policies, manage your privacy preferences or get in touch with our team.": {
+      "en": "Read our policies, manage your privacy preferences or get in touch with our team.",
+      "text": "Read our policies, manage your privacy preferences or get in touch with our team."
+    },
+    "Legal document": {
+      "en": "Legal document",
+      "text": "Legal document"
+    },
+    "Madina Quran Academy runs weekend Hifz and Tajweed tracks with small groups and weekly parent updates.": {
+      "en": "Madina Quran Academy runs weekend Hifz and Tajweed tracks with small groups and weekly parent updates.",
+      "text": "Madina Quran Academy runs weekend Hifz and Tajweed tracks with small groups and weekly parent updates."
+    },
+    "Find a Tutor": {
+      "en": "Find a Tutor",
+      "text": "Find a Tutor"
+    },
+    "Legal": {
+      "en": "Legal",
+      "text": "Legal"
+    },
+    "Trust & Safety": {
+      "en": "Trust & Safety",
+      "text": "Trust & Safety"
+    },
+    "about a": {
+      "en": "about a",
+      "text": "about a"
+    },
+    "is a trading name of": {
+      "en": "is a trading name of",
+      "text": "is a trading name of"
+    },
+    "Compare schools": {
+      "en": "Compare schools",
+      "text": "Compare schools"
+    },
+    "Learning. Belonging. Growing.": {
+      "en": "Learning. Belonging. Growing.",
+      "text": "Learning. Belonging. Growing."
+    },
+    "Start from what your child needs — we": {
+      "en": "Start from what your child needs — we",
+      "text": "Start from what your child needs — we"
+    },
+    "Learning with confidence.": {
+      "en": "Learning with confidence.",
+      "text": "Learning with confidence."
+    },
+    "Hifz programme for ages 6–18": {
+      "en": "Hifz programme for ages 6–18",
+      "text": "Hifz programme for ages 6–18"
+    },
+    "Registered office": {
+      "en": "Registered office",
+      "text": "Registered office"
     }
   }
 }

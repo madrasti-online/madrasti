@@ -50,4 +50,11 @@ describe("public locales", () => {
       expect(home).not.toBe("nav.home");
     }
   });
+
+  it("translates live hero copy for non-English locales", () => {
+    expect(translatePublic("fr", "home.hero_sub_little")).toBe("Petits apprenants.");
+    expect(translatePublic("fr", "Little learners.")).toBe("Petits apprenants.");
+    expect(translatePublic("ar", "home.hero_blurb")).toContain("المدرسة");
+    expect(translatePublic("de", "home.section_tagline")).toContain("Träume");
+  });
 });

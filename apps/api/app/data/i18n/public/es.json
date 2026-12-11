@@ -12,7 +12,7 @@
       "text": "Escuelas"
     },
     "nav.classes": {
-      "en": "Classes",
+      "en": "Online Classes",
       "text": "Clases"
     },
     "nav.tutors": {
@@ -24,15 +24,15 @@
       "text": "Mercado"
     },
     "nav.for_schools": {
-      "en": "For schools",
+      "en": "For Schools",
       "text": "Para escuelas"
     },
     "nav.for_teachers": {
-      "en": "For teachers",
+      "en": "For Teachers",
       "text": "Para profesores"
     },
     "nav.sign_in": {
-      "en": "Sign in",
+      "en": "Sign In",
       "text": "Iniciar sesión"
     },
     "nav.register": {
@@ -100,7 +100,7 @@
       "text": "Hazte tutor"
     },
     "footer.legal_trust": {
-      "en": "Legal & trust",
+      "en": "Legal & Trust",
       "text": "Legal y confianza"
     },
     "footer.contact": {
@@ -124,15 +124,15 @@
       "text": "Política de cookies"
     },
     "footer.is_operated_by": {
-      "en": "Madrasti is operated by",
+      "en": "is operated by",
       "text": "Madrasti está gestionada por"
     },
     "footer.registered_in": {
-      "en": "Registered in",
+      "en": "Registered in England and Wales",
       "text": "Registrada en"
     },
     "footer.company_no": {
-      "en": "Company no.",
+      "en": "Company No.",
       "text": "N.º de empresa"
     },
     "footer.faq": {
@@ -160,20 +160,20 @@
       "text": "Aprende árabe y estudios islámicos"
     },
     "home.hero_sub_little": {
-      "en": "Little learners",
-      "text": "Pequeños aprendices"
+      "en": "Little learners.",
+      "text": "Pequeños aprendices."
     },
     "home.hero_sub_limitless": {
-      "en": "Limitless futures",
-      "text": "Futuros sin límites"
+      "en": "Limitless futures.",
+      "text": "Futuros sin límites."
     },
     "home.hero_blurb": {
-      "en": "Find the right school, tutor or class for your child, and follow their progress with confidence.",
-      "text": "Encuentra la escuela, el tutor o la clase adecuados para tu hijo y sigue su progreso con confianza."
+      "en": "Find their perfect school, an inspiring tutor, or a new passion. A world of learning, close to home.",
+      "text": "Encuentra su escuela perfecta, un tutor inspirador o una nueva pasión. Un mundo de aprendizaje, cerca de casa."
     },
     "home.hero_cta": {
-      "en": "Find a school",
-      "text": "Buscar una escuela"
+      "en": "Find your next adventure",
+      "text": "Encuentra tu próxima aventura"
     },
     "home.parent_app": {
       "en": "Parent app",
@@ -196,20 +196,20 @@
       "text": "Corán y árabe"
     },
     "home.schools_tutors": {
-      "en": "Schools & tutors",
-      "text": "Escuelas y tutores"
+      "en": "Schools, tutors & more",
+      "text": "Escuelas, tutores y más"
     },
     "home.section_tagline": {
-      "en": "Everything your family needs to learn",
-      "text": "Todo lo que tu familia necesita para aprender"
+      "en": "Big dreams start here",
+      "text": "Los grandes sueños empiezan aquí"
     },
     "home.next_chapter": {
-      "en": "Start your child's next chapter",
-      "text": "Empieza el próximo capítulo de tu hijo"
+      "en": "Their next chapter starts with you.",
+      "text": "Su próximo capítulo empieza contigo."
     },
     "home.explore_options": {
-      "en": "Explore your options",
-      "text": "Explora tus opciones"
+      "en": "Explore learning options",
+      "text": "Explorar opciones de aprendizaje"
     },
     "home.browse_category": {
       "en": "Browse by category",
@@ -228,11 +228,11 @@
       "text": "Cargando…"
     },
     "home.weekend_schools": {
-      "en": "Weekend schools",
+      "en": "Weekend schools in your area",
       "text": "Escuelas de fin de semana"
     },
     "home.distances_note": {
-      "en": "Distances are approximate",
+      "en": "Distances shown are from the centre of your postcode.",
       "text": "Las distancias son aproximadas"
     },
     "home.view_all_schools": {
@@ -244,11 +244,11 @@
       "text": "Patrocinado"
     },
     "home.registration_open": {
-      "en": "Registration open",
+      "en": "Registration Open",
       "text": "Inscripción abierta"
     },
     "home.registration_closed": {
-      "en": "Registration closed",
+      "en": "Registration Closed",
       "text": "Inscripción cerrada"
     },
     "home.compare": {
@@ -256,7 +256,7 @@
       "text": "Comparar"
     },
     "home.view_school": {
-      "en": "View school",
+      "en": "View School",
       "text": "Ver escuela"
     },
     "home.find_by_interest": {
@@ -264,15 +264,15 @@
       "text": "Buscar por interés"
     },
     "home.know_want": {
-      "en": "Know what you want?",
+      "en": "Know what you want, but not which school?",
       "text": "¿Sabes lo que quieres?"
     },
     "home.start_needs": {
-      "en": "Start with what your child needs",
+      "en": "Start from what your child needs — we'll match the schools that teach it.",
       "text": "Empieza por lo que necesita tu hijo"
     },
     "home.explore_schools": {
-      "en": "Explore schools",
+      "en": "Explore Schools",
       "text": "Explorar escuelas"
     },
     "home.online_classes": {
@@ -280,15 +280,15 @@
       "text": "Clases en línea"
     },
     "home.learn_online": {
-      "en": "Learn online from anywhere",
+      "en": "Learn online with trusted teachers",
       "text": "Aprende en línea desde cualquier lugar"
     },
     "home.view_all_classes": {
-      "en": "View all classes",
+      "en": "View all online classes",
       "text": "Ver todas las clases"
     },
     "home.view_class": {
-      "en": "View class",
+      "en": "View Class",
       "text": "Ver clase"
     },
     "home.find_tutor": {
@@ -296,7 +296,7 @@
       "text": "Buscar un tutor"
     },
     "home.tutor_blurb": {
-      "en": "Connect with verified tutors for one-to-one or small-group lessons.",
+      "en": "One-to-one help from verified teachers, in the languages your family speaks.",
       "text": "Conecta con tutores verificados para clases individuales o en grupos reducidos."
     },
     "home.online_only": {
@@ -304,35 +304,35 @@
       "text": "Solo en línea"
     },
     "home.view_profile": {
-      "en": "View profile",
+      "en": "View Profile",
       "text": "Ver perfil"
     },
     "home.compare_schools": {
-      "en": "Compare schools",
+      "en": "Compare Schools",
       "text": "Comparar escuelas"
     },
     "home.compare_up_to": {
-      "en": "Compare up to three schools side by side",
+      "en": "Compare up to 3 schools side by side.",
       "text": "Compara hasta tres escuelas lado a lado"
     },
     "home.compare_tick": {
-      "en": "Tick the schools you want to compare",
+      "en": "Tick Compare on any school card to line up what matters to your family.",
       "text": "Marca las escuelas que quieres comparar"
     },
     "home.marketplace": {
-      "en": "Marketplace",
+      "en": "Madrasti Marketplace",
       "text": "Mercado"
     },
     "home.marketplace_blurb": {
-      "en": "Books, courses and learning materials from trusted sellers.",
+      "en": "Books, games, gifts & school supplies.",
       "text": "Libros, cursos y materiales de aprendizaje de vendedores de confianza."
     },
     "home.vendor_note": {
-      "en": "Products are sold by independent sellers",
+      "en": "Every vendor ships and checks out separately.",
       "text": "Los productos los venden vendedores independientes"
     },
     "home.explore_marketplace": {
-      "en": "Explore the marketplace",
+      "en": "Explore Marketplace",
       "text": "Explorar el mercado"
     },
     "home.by": {
@@ -340,15 +340,15 @@
       "text": "de"
     },
     "home.view_product": {
-      "en": "View product",
+      "en": "View Product",
       "text": "Ver producto"
     },
     "home.reviews_trust": {
-      "en": "Reviews you can trust",
+      "en": "Reviews & trust",
       "text": "Opiniones en las que puedes confiar"
     },
     "home.what_parents": {
-      "en": "What parents say",
+      "en": "What parents say.",
       "text": "Lo que dicen los padres"
     },
     "home.verified_parent": {
@@ -364,23 +364,23 @@
       "text": "Para escuelas"
     },
     "home.run_school": {
-      "en": "Run your school with ease",
+      "en": "Run your school on Madrasti.",
       "text": "Gestiona tu escuela con facilidad"
     },
     "home.run_school_blurb": {
-      "en": "Manage admissions, attendance, fees and communication in one simple platform.",
+      "en": "Manage your whole school from one place — and get discovered by parents searching for schools like yours.",
       "text": "Gestiona admisiones, asistencia, tarifas y comunicación en una plataforma sencilla."
     },
     "home.additional_modules": {
-      "en": "Additional modules",
+      "en": "Additional modules are available.",
       "text": "Módulos adicionales"
     },
     "home.register_school": {
-      "en": "Register your school",
+      "en": "Register Your School",
       "text": "Registra tu escuela"
     },
     "home.learn_more": {
-      "en": "Learn more",
+      "en": "Learn More",
       "text": "Más información"
     },
     "home.students_families": {
@@ -420,15 +420,15 @@
       "text": "Para profesores"
     },
     "home.teach_online": {
-      "en": "Teach online",
+      "en": "Teach online with Madrasti.",
       "text": "Enseña en línea"
     },
     "home.teach_blurb": {
-      "en": "Reach new students, manage your classes and get paid securely.",
+      "en": "Share what you know with families across Europe — Madrasti handles the rest.",
       "text": "Llega a nuevos estudiantes, gestiona tus clases y cobra de forma segura."
     },
     "home.become_teacher": {
-      "en": "Become a teacher",
+      "en": "Become a Teacher",
       "text": "Hazte profesor"
     },
     "home.parent_app_title": {
@@ -436,11 +436,11 @@
       "text": "La app para padres de Madrasti"
     },
     "home.download_app": {
-      "en": "Download the app",
+      "en": "Download our parent app.",
       "text": "Descarga la app"
     },
     "home.download_blurb": {
-      "en": "Follow progress, message teachers and manage payments from your phone.",
+      "en": "Follow your children's learning week from your pocket — homework, attendance, messages and fees, all in one place. Free for parents.",
       "text": "Sigue el progreso, escribe a los profesores y gestiona los pagos desde tu teléfono."
     },
     "home.get_it_on": {
@@ -452,7 +452,7 @@
       "text": "Descárgala en"
     },
     "home.loved_by_families": {
-      "en": "Loved by families",
+      "en": "Loved by families · Free to download",
       "text": "Querida por las familias"
     },
     "search.school": {
@@ -732,7 +732,7 @@
       "text": "En esta página"
     },
     "legal.related": {
-      "en": "Related policies",
+      "en": "Related",
       "text": "Políticas relacionadas"
     },
     "legal.all_links": {
@@ -744,7 +744,7 @@
       "text": "Documento"
     },
     "legal.effective": {
-      "en": "Effective date",
+      "en": "Effective",
       "text": "Fecha de entrada en vigor"
     },
     "legal.last_updated": {
@@ -788,7 +788,7 @@
       "text": "Lee nuestras políticas"
     },
     "contact.title": {
-      "en": "Contact us",
+      "en": "Contact Us",
       "text": "Contacto"
     },
     "contact.blurb": {
@@ -812,7 +812,7 @@
       "text": "Gracias. Tu mensaje ha sido enviado."
     },
     "report.title": {
-      "en": "Report a concern",
+      "en": "Report a Concern",
       "text": "Informar de un problema"
     },
     "report.blurb": {
@@ -1080,7 +1080,7 @@
       "text": "No"
     },
     "common.learn_more": {
-      "en": "Learn more",
+      "en": "Learn More",
       "text": "Más información"
     },
     "common.view_all": {
@@ -1094,6 +1094,66 @@
     "seo.default_og_description": {
       "en": "Find trusted schools, tutors, online classes and learning resources for your family.",
       "text": "Encuentra escuelas, tutores, clases en línea y recursos de aprendizaje de confianza para tu familia."
+    },
+    "Follow your children": {
+      "en": "Follow your children",
+      "text": "Follow your children"
+    },
+    "Read our policies, manage your privacy preferences or get in touch with our team.": {
+      "en": "Read our policies, manage your privacy preferences or get in touch with our team.",
+      "text": "Read our policies, manage your privacy preferences or get in touch with our team."
+    },
+    "Legal document": {
+      "en": "Legal document",
+      "text": "Legal document"
+    },
+    "Madina Quran Academy runs weekend Hifz and Tajweed tracks with small groups and weekly parent updates.": {
+      "en": "Madina Quran Academy runs weekend Hifz and Tajweed tracks with small groups and weekly parent updates.",
+      "text": "Madina Quran Academy runs weekend Hifz and Tajweed tracks with small groups and weekly parent updates."
+    },
+    "Find a Tutor": {
+      "en": "Find a Tutor",
+      "text": "Find a Tutor"
+    },
+    "Legal": {
+      "en": "Legal",
+      "text": "Legal"
+    },
+    "Trust & Safety": {
+      "en": "Trust & Safety",
+      "text": "Trust & Safety"
+    },
+    "about a": {
+      "en": "about a",
+      "text": "about a"
+    },
+    "is a trading name of": {
+      "en": "is a trading name of",
+      "text": "is a trading name of"
+    },
+    "Compare schools": {
+      "en": "Compare schools",
+      "text": "Compare schools"
+    },
+    "Learning. Belonging. Growing.": {
+      "en": "Learning. Belonging. Growing.",
+      "text": "Learning. Belonging. Growing."
+    },
+    "Start from what your child needs — we": {
+      "en": "Start from what your child needs — we",
+      "text": "Start from what your child needs — we"
+    },
+    "Learning with confidence.": {
+      "en": "Learning with confidence.",
+      "text": "Learning with confidence."
+    },
+    "Hifz programme for ages 6–18": {
+      "en": "Hifz programme for ages 6–18",
+      "text": "Hifz programme for ages 6–18"
+    },
+    "Registered office": {
+      "en": "Registered office",
+      "text": "Registered office"
     }
   }
 }

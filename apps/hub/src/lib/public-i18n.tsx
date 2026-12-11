@@ -33,6 +33,17 @@ for (const [path, mod] of Object.entries(catalogModules)) {
   if (isPublicLocale(locale)) CATALOGS[locale] = data;
 }
 
+function lookupVariants(value: string): string[] {
+  const out = [value];
+  const trimmed = value.trim();
+  if (trimmed && trimmed !== value) out.push(trimmed);
+  const noPunct = trimmed.replace(/[.!?…]+$/u, "").trim();
+  if (noPunct && noPunct !== trimmed) out.push(noPunct);
+  const withDot = noPunct ? `${noPunct}.` : "";
+  if (withDot && withDot !== trimmed) out.push(withDot);
+  return out;
+}
+
 function buildLookups(catalog: PublicCatalog | undefined) {
   const byKey = new Map<string, string>();
   const byEnglish = new Map<string, string>();
@@ -40,7 +51,10 @@ function buildLookups(catalog: PublicCatalog | undefined) {
   for (const [key, entry] of Object.entries(catalog.strings)) {
     if (!entry?.text) continue;
     byKey.set(key, entry.text);
-    if (entry.en) byEnglish.set(entry.en, entry.text);
+    for (const variant of lookupVariants(key)) byKey.set(variant, entry.text);
+    if (entry.en) {
+      for (const variant of lookupVariants(entry.en)) byEnglish.set(variant, entry.text);
+    }
   }
   return { byKey, byEnglish };
 }

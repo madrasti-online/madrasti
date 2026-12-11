@@ -28,10 +28,10 @@ export function HomeHero() {
           <div className="hero-enter mb-6">
             <img src={logo.url} alt="مدرستي" className="h-16 w-auto object-contain sm:h-20" width={240} height={80} />
           </div>
-          <p className="hero-enter mb-5 flex items-center gap-2 text-xs font-semibold uppercase tracking-normal text-primary"><Sparkles className="h-4 w-4" /> {t("Big dreams start here")}</p>
+          <p className="hero-enter mb-5 flex items-center gap-2 text-xs font-semibold uppercase tracking-normal text-primary"><Sparkles className="h-4 w-4" /> {t("home.section_tagline")}</p>
           <h1 id="home-hero-title" className="hero-enter hero-brand font-display font-extrabold text-foreground">Madrasti<span className="text-primary">.online</span></h1>
-          <p className="hero-enter hero-promise mt-4 font-display font-bold leading-tight text-foreground">{t("Little learners.")}<br /><span className="hero-underline relative inline-block">{t("Limitless futures.")}</span></p>
-          <p className="hero-enter mt-5 max-w-sm text-base leading-relaxed text-muted-foreground">{t("Find their perfect school, an inspiring tutor, or a new passion. A world of learning, close to home.")}</p>
+          <p className="hero-enter hero-promise mt-4 font-display font-bold leading-tight text-foreground">{t("home.hero_sub_little")}<br /><span className="hero-underline relative inline-block">{t("home.hero_sub_limitless")}</span></p>
+          <p className="hero-enter mt-5 max-w-sm text-base leading-relaxed text-muted-foreground">{t("home.hero_blurb")}</p>
           <div className="hero-enter mt-7 flex flex-wrap items-center gap-3">
             {showAssessment ? (
               <Button asChild size="lg" className="h-12 rounded-full px-6 font-semibold shadow-[var(--shadow-soft)]">
@@ -40,21 +40,21 @@ export function HomeHero() {
                 </Link>
               </Button>
             ) : (
-              <Button asChild size="lg" className="h-12 rounded-full px-6 font-semibold shadow-[var(--shadow-soft)]"><a href="#search">{t("Find your next adventure")} <ArrowRight /></a></Button>
+              <Button asChild size="lg" className="h-12 rounded-full px-6 font-semibold shadow-[var(--shadow-soft)]"><a href="#search">{t("home.hero_cta")} <ArrowRight /></a></Button>
             )}
-            <Button asChild variant="outline" size="lg" className="h-12 rounded-full border-primary/20 bg-card/80 px-5"><Link to="/parent-app"><Smartphone /> {t("Parent app")}</Link></Button>
+            <Button asChild variant="outline" size="lg" className="h-12 rounded-full border-primary/20 bg-card/80 px-5"><Link to="/parent-app"><Smartphone /> {t("home.parent_app")}</Link></Button>
           </div>
           <div className="hero-enter mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-primary">
-            <span className="flex items-center gap-1.5"><BookOpen className="h-4 w-4" /> {t("Quran & Arabic")}</span>
-            <span className="flex items-center gap-1.5"><GraduationCap className="h-4 w-4" /> {t("Schools, tutors & more")}</span>
+            <span className="flex items-center gap-1.5"><BookOpen className="h-4 w-4" /> {t("home.quran_arabic")}</span>
+            <span className="flex items-center gap-1.5"><GraduationCap className="h-4 w-4" /> {t("home.schools_tutors")}</span>
           </div>
         </div>
       </div>
       <div className="hero-photo-caption absolute bottom-8 end-8 hidden items-center gap-3 rounded-lg border border-card/70 bg-card/95 px-4 py-3 shadow-[var(--shadow-soft)] lg:flex">
         <span className="grid h-10 w-10 place-items-center rounded-full bg-accent text-accent-foreground"><BookOpen className="h-5 w-5" /></span>
-        <div><p className="font-display text-sm font-bold">{t("Learning. Belonging. Growing.")}</p><p className="mt-0.5 text-xs text-muted-foreground">{t("Their next chapter starts with you.")}</p></div>
+        <div><p className="font-display text-sm font-bold">{t("Learning. Belonging. Growing.")}</p><p className="mt-0.5 text-xs text-muted-foreground">{t("home.next_chapter")}</p></div>
       </div>
-      <a href="#search" aria-label={t("Explore learning options")} className="absolute bottom-6 start-6 hidden h-9 w-9 items-center justify-center rounded-full border border-primary/20 text-primary xl:flex"><ArrowDown className="h-4 w-4" /></a>
+      <a href="#search" aria-label={t("home.explore_options")} className="absolute bottom-6 start-6 hidden h-9 w-9 items-center justify-center rounded-full border border-primary/20 text-primary xl:flex"><ArrowDown className="h-4 w-4" /></a>
     </section>
   );
 }
