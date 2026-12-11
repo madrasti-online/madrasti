@@ -33,12 +33,17 @@ function normalizeDoc(raw: Partial<LegalDoc> & { id: string }, fallbackDoc?: Leg
   const sections = Array.isArray(raw.sections)
     ? raw.sections
         .filter((s) => s && typeof s === "object")
-        .map((s, i) => ({
-          id: String(s.id || `section-${i + 1}`),
-          title: String(s.title || ""),
-          body: Array.isArray(s.body) ? s.body.map(String) : [],
-        }))
-        .filter((s) => s.title || s.body.length)
+        .map((s, i) => {
+          const html = typeof s.html === "string" ? s.html.trim() : "";
+          const body = Array.isArray(s.body) ? s.body.map(String) : [];
+          return {
+            id: String(s.id || `section-${i + 1}`),
+            title: String(s.title || ""),
+            body,
+            ...(html ? { html } : {}),
+          };
+        })
+        .filter((s) => s.title || s.body.length || s.html)
     : base?.sections || [];
   return {
     id,

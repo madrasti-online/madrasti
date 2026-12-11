@@ -90,9 +90,13 @@ def _normalize_payload(payload: dict[str, Any] | None) -> dict[str, Any]:
                     body = [str(ln).strip() for ln in body_raw if str(ln).strip()]
                 else:
                     body = []
-                if not title and not body:
+                html = str(sec.get("html") or "").strip()
+                if not title and not body and not html:
                     continue
-                sections.append({"id": sid, "title": title or sid, "body": body})
+                entry: dict[str, Any] = {"id": sid, "title": title or sid, "body": body}
+                if html:
+                    entry["html"] = html
+                sections.append(entry)
         if not sections:
             sections = deepcopy(base.get("sections") or [])
         base["sections"] = sections

@@ -6,8 +6,9 @@ import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { Switch } from "@/components/ui/switch";
+import { plainBodyToHtml, sanitizeLegalHtml } from "@/lib/legal-html";
 
-type LegalSection = { id: string; title: string; body: string[] };
+type LegalSection = { id: string; title: string; body: string[]; html?: string };
 type LegalDoc = {
   id: string;
   path: string;
@@ -96,10 +97,18 @@ export function AdminLegalPolicies() {
     if (!bundle) return;
     setBusy(true);
     try {
+      const docs = bundle.docs.map((d) => ({
+        ...d,
+        summary: d.summary,
+        sections: d.sections.map((s) => {
+          const html = sanitizeLegalHtml((s.html || "").trim() || plainBodyToHtml(s.body));
+          return { ...s, html, body: s.body };
+        }),
+      }));
       const res = await fetch(`${API_BASE}/legal/admin`, {
         method: "PUT",
         headers: headers(),
-        body: JSON.stringify({ company: bundle.company, docs: bundle.docs }),
+        body: JSON.stringify({ company: bundle.company, docs }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : `Save failed (${res.status})`);
@@ -134,7 +143,10 @@ export function AdminLegalPolicies() {
     if (!doc) return;
     const id = `section-${doc.sections.length + 1}`;
     updateDoc({
-      sections: [...doc.sections, { id, title: `${doc.sections.length + 1}. New section`, body: [""] }],
+      sections: [
+        ...doc.sections,
+        { id, title: `${doc.sections.length + 1}. New section`, body: [], html: "<p></p>" },
+      ],
     });
     setSectionIdx(doc.sections.length);
   };
@@ -298,11 +310,12 @@ export function AdminLegalPolicies() {
                 />
               </label>
               <label className="block text-sm sm:col-span-2">
-                <span className="mb-1 block font-medium">Summary</span>
+                <span className="mb-1 block font-medium">Summary (HTML allowed)</span>
                 <textarea
-                  className="min-h-20 w-full rounded-lg border bg-background px-3 py-2"
+                  className="min-h-24 w-full rounded-lg border bg-background px-3 py-2 font-mono text-[13px] leading-relaxed"
                   value={doc.summary}
                   onChange={(e) => updateDoc({ summary: e.target.value })}
+                  placeholder="<p>Short intro for this policy…</p>"
                 />
               </label>
             </div>
@@ -347,25 +360,36 @@ export function AdminLegalPolicies() {
                   />
                 </label>
                 <label className="block text-sm">
-                  <span className="mb-1 block font-medium">Section body</span>
+                  <span className="mb-1 block font-medium">Section body (HTML)</span>
                   <textarea
-                    className="min-h-64 w-full rounded-lg border bg-background px-3 py-2 font-mono text-[13px] leading-relaxed"
-                    value={section.body.join("\n\n")}
+                    className="min-h-72 w-full rounded-lg border bg-background px-3 py-2 font-mono text-[13px] leading-relaxed"
+                    value={section.html?.trim() ? section.html : plainBodyToHtml(section.body)}
                     onChange={(e) =>
                       updateSection({
-                        body: e.target.value
-                          .replace(/\r\n/g, "\n")
-                          .split(/\n\n+/)
-                          .map((p) => p.trim())
-                          .filter(Boolean),
+                        html: e.target.value,
+                        body: section.body.length ? section.body : [],
                       })
                     }
-                    placeholder={"Paragraph one.\n\n• Bullet item\n• Another bullet"}
+                    placeholder={"<p>First paragraph.</p>\n<ul>\n  <li>Point one</li>\n  <li>Point two</li>\n</ul>"}
                   />
                   <span className="mt-1 block text-xs text-muted-foreground">
-                    Separate paragraphs with a blank line. Start a line with “• ” for a bullet.
+                    Use HTML for formatting: &lt;p&gt;, &lt;ul&gt;/&lt;li&gt;, &lt;strong&gt;, &lt;em&gt;, &lt;a href&gt;,
+                    tables, headings. Scripts and event handlers are stripped on save/display.
                   </span>
                 </label>
+                {!!(section.html || section.body.length) && (
+                  <div className="rounded-lg border bg-muted/40 p-4">
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Preview</p>
+                    <div
+                      className="legal-html space-y-2 text-sm leading-relaxed text-foreground [&_a]:text-primary [&_a]:underline [&_li]:ms-5 [&_ol]:list-decimal [&_ul]:list-disc"
+                      dangerouslySetInnerHTML={{
+                        __html: sanitizeLegalHtml(
+                          section.html?.trim() ? section.html : plainBodyToHtml(section.body),
+                        ),
+                      }}
+                    />
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -379,7 +403,9 @@ export function AdminLegalPolicies() {
         description="How public pages use this content"
       >
         <p>Changes you Save appear on the public Legal & Trust pages and in the site footer company line.</p>
-        <p>Pick a document on the left, edit its summary and sections, then Save. Contact and Report pages use the emails in Company & contact.</p>
+        <p>Summary and section body accept HTML so you can control bold text, lists, links and layout.</p>
+        <p>Allowed tags include p, ul/ol/li, strong, em, a, table, h2–h4. Scripts and inline event handlers are removed.</p>
+        <p>Pick a document on the left, edit, then Save. Contact and Report pages use the emails in Company & contact.</p>
         <p>Reset defaults restores the built-in Madrasti text from the product release.</p>
         <p>
           Public URLs stay fixed: /terms, /privacy, /cookies, /refunds, /safeguarding, /verification, /complaints,

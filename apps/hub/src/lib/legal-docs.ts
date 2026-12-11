@@ -14,6 +14,8 @@ export type LegalSection = {
   title: string;
   /** Plain paragraphs; use bullet lines starting with "• " for lists. */
   body: string[];
+  /** Optional HTML body (admin-controlled). When set, public pages render this instead of plain body. */
+  html?: string;
 };
 
 export type LegalDocPath =

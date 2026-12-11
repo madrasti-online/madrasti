@@ -3,36 +3,27 @@ import { useEffect, useMemo, useState } from "react";
 import { PageShell } from "@/components/site/SiteHeader";
 import { LEGAL_DOCS, type LegalDoc, type LegalDocId } from "@/lib/legal-docs";
 import { docFromBundle, fetchLegalBundle, type LegalBundle } from "@/lib/legal-api";
+import { looksLikeHtml, sanitizeLegalHtml, sectionHtml } from "@/lib/legal-html";
 import { useLang } from "@/lib/i18n";
 
-function SectionBody({ lines }: { lines: string[] }) {
-  const blocks: Array<{ type: "p"; text: string } | { type: "ul"; items: string[] }> = [];
-  for (const line of lines) {
-    if (line.startsWith("• ")) {
-      const last = blocks[blocks.length - 1];
-      if (last?.type === "ul") last.items.push(line.slice(2));
-      else blocks.push({ type: "ul", items: [line.slice(2)] });
-    } else {
-      blocks.push({ type: "p", text: line });
-    }
-  }
+function RichHtml({ html, className }: { html: string; className?: string }) {
+  const safe = sanitizeLegalHtml(html);
+  if (!safe) return null;
   return (
-    <>
-      {blocks.map((block, i) =>
-        block.type === "p" ? (
-          <p key={i} className="text-muted-foreground leading-relaxed">
-            {block.text}
-          </p>
-        ) : (
-          <ul key={i} className="list-disc space-y-2 ps-5 text-muted-foreground">
-            {block.items.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        ),
-      )}
-    </>
+    <div
+      className={
+        className ||
+        "legal-html space-y-3 text-[15px] leading-relaxed text-muted-foreground [&_a]:text-primary [&_a]:underline [&_li]:ms-5 [&_ol]:list-decimal [&_p]:mb-0 [&_strong]:text-foreground [&_ul]:list-disc"
+      }
+      dangerouslySetInnerHTML={{ __html: safe }}
+    />
   );
+}
+
+function SectionBody({ section }: { section: { html?: string; body: string[] } }) {
+  const html = sectionHtml(section);
+  if (html) return <RichHtml html={html} />;
+  return null;
 }
 
 function useLegalBundleState() {
@@ -250,7 +241,14 @@ export function LegalDocumentPage({ docId }: { docId: LegalDocId }) {
             {t("Last updated")}: {doc.lastUpdated}
           </p>
           <div className="mt-6 rounded-2xl border border-primary/20 bg-secondary/50 p-5 text-[15px] leading-relaxed text-foreground">
-            {doc.summary}
+            {looksLikeHtml(doc.summary) ? (
+              <RichHtml
+                html={doc.summary}
+                className="legal-html space-y-2 text-[15px] leading-relaxed text-foreground [&_a]:text-primary [&_a]:underline [&_p]:mb-0"
+              />
+            ) : (
+              doc.summary
+            )}
           </div>
 
           <div className="mt-10 space-y-10">
@@ -260,7 +258,7 @@ export function LegalDocumentPage({ docId }: { docId: LegalDocId }) {
                   {section.title}
                 </h3>
                 <div className="mt-4 space-y-3 text-[15px]">
-                  <SectionBody lines={section.body} />
+                  <SectionBody section={section} />
                 </div>
               </section>
             ))}
