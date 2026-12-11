@@ -558,16 +558,3 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 }
 
 export const useLang = () => useContext(LanguageContext);
-
-/**
- * Inline Arabic/English picker for study-player strings (used outside the key-based `t()` table).
- * Arabic is the default; English only when the user explicitly chose English.
- */
-export function ui(ar: string, en: string): string {
-  if (typeof window === "undefined") return ar;
-  try {
-    return window.localStorage.getItem(STORAGE_KEY) === "en" ? en : ar;
-  } catch {
-    return ar;
-  }
-}
