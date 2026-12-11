@@ -42,7 +42,7 @@ import {
   Video,
   Wallet,
 } from "lucide-react";
-import logo from "@/assets/madrasti-logo.png.asset.json";
+import logoWhite from "@/assets/madrasti-logo-white.png.asset.json";
 import school1 from "@/assets/school-1.jpg";
 import school2 from "@/assets/school-2.jpg";
 import school3 from "@/assets/school-3.jpg";
@@ -962,9 +962,7 @@ export function HomePage() {
         <div className="animate-blob absolute -bottom-32 -end-20 h-96 w-96 rounded-full bg-accent/15 blur-3xl" aria-hidden style={{ animationDelay: "-6s" }} />
         <div className="pattern absolute inset-0 opacity-[0.06]" aria-hidden />
         <div className="relative mx-auto max-w-3xl px-6 text-center">
-          <div className="reveal mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-white shadow-[var(--shadow-soft)]">
-            <img src={logo.url} alt="Madrasti" className="h-11 w-auto" />
-          </div>
+          <img src={logoWhite.url} alt="Madrasti" className="reveal mx-auto h-14 w-auto object-contain sm:h-16" width={200} height={64} />
           <p className="reveal mt-6 text-sm font-bold uppercase tracking-wider text-accent">{t("The Madrasti parent app")}</p>
           <h2 className="reveal mt-3 font-display text-3xl font-extrabold md:text-5xl">{t("Download our parent app.")}</h2>
           <p className="reveal mx-auto mt-4 max-w-xl opacity-80">
