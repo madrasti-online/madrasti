@@ -1,0 +1,1099 @@
+{
+  "locale": "id",
+  "dir": "ltr",
+  "updated_at": "2026-05-11T00:00:00Z",
+  "strings": {
+    "nav.home": {
+      "en": "Home",
+      "text": "Beranda"
+    },
+    "nav.schools": {
+      "en": "Schools",
+      "text": "Sekolah"
+    },
+    "nav.classes": {
+      "en": "Classes",
+      "text": "Kelas"
+    },
+    "nav.tutors": {
+      "en": "Tutors",
+      "text": "Tutor"
+    },
+    "nav.marketplace": {
+      "en": "Marketplace",
+      "text": "Marketplace"
+    },
+    "nav.for_schools": {
+      "en": "For schools",
+      "text": "Untuk sekolah"
+    },
+    "nav.for_teachers": {
+      "en": "For teachers",
+      "text": "Untuk guru"
+    },
+    "nav.sign_in": {
+      "en": "Sign in",
+      "text": "Masuk"
+    },
+    "nav.register": {
+      "en": "Register",
+      "text": "Daftar"
+    },
+    "nav.menu": {
+      "en": "Menu",
+      "text": "Menu"
+    },
+    "nav.pricing": {
+      "en": "Pricing",
+      "text": "Harga"
+    },
+    "nav.faq": {
+      "en": "FAQ",
+      "text": "FAQ"
+    },
+    "nav.language": {
+      "en": "Language",
+      "text": "Bahasa"
+    },
+    "brand.tagline": {
+      "en": "Learning made simple for every family",
+      "text": "Belajar jadi mudah untuk setiap keluarga"
+    },
+    "brand.blurb": {
+      "en": "Find trusted schools, tutors, online classes and learning resources, all in one place.",
+      "text": "Temukan sekolah, tutor, kelas online, dan sumber belajar tepercaya di satu tempat."
+    },
+    "footer.explore": {
+      "en": "Explore",
+      "text": "Jelajahi"
+    },
+    "footer.partners": {
+      "en": "Partners",
+      "text": "Mitra"
+    },
+    "footer.help": {
+      "en": "Help",
+      "text": "Bantuan"
+    },
+    "footer.find_school": {
+      "en": "Find a school",
+      "text": "Cari sekolah"
+    },
+    "footer.find_tutor": {
+      "en": "Find a tutor",
+      "text": "Cari tutor"
+    },
+    "footer.online_classes": {
+      "en": "Online classes",
+      "text": "Kelas online"
+    },
+    "footer.marketplace": {
+      "en": "Marketplace",
+      "text": "Marketplace"
+    },
+    "footer.register_school": {
+      "en": "Register your school",
+      "text": "Daftarkan sekolah Anda"
+    },
+    "footer.become_tutor": {
+      "en": "Become a tutor",
+      "text": "Jadi tutor"
+    },
+    "footer.legal_trust": {
+      "en": "Legal & trust",
+      "text": "Hukum & kepercayaan"
+    },
+    "footer.contact": {
+      "en": "Contact us",
+      "text": "Hubungi kami"
+    },
+    "footer.report": {
+      "en": "Report a concern",
+      "text": "Laporkan masalah"
+    },
+    "footer.privacy": {
+      "en": "Privacy Policy",
+      "text": "Kebijakan Privasi"
+    },
+    "footer.terms": {
+      "en": "Terms of Use",
+      "text": "Ketentuan Penggunaan"
+    },
+    "footer.cookies": {
+      "en": "Cookie Policy",
+      "text": "Kebijakan Cookie"
+    },
+    "footer.is_operated_by": {
+      "en": "Madrasti is operated by",
+      "text": "Madrasti dioperasikan oleh"
+    },
+    "footer.registered_in": {
+      "en": "Registered in",
+      "text": "Terdaftar di"
+    },
+    "footer.company_no": {
+      "en": "Company no.",
+      "text": "No. perusahaan"
+    },
+    "footer.faq": {
+      "en": "FAQ",
+      "text": "FAQ"
+    },
+    "footer.pricing": {
+      "en": "Pricing",
+      "text": "Harga"
+    },
+    "footer.cookie_settings": {
+      "en": "Cookie settings",
+      "text": "Pengaturan cookie"
+    },
+    "home.meta_title": {
+      "en": "Madrasti: Find schools, tutors and online classes",
+      "text": "Madrasti: temukan sekolah, tutor, dan kelas online"
+    },
+    "home.meta_description": {
+      "en": "Discover trusted weekend schools, tutors, online classes and learning resources for your family.",
+      "text": "Temukan sekolah akhir pekan, tutor, kelas online, dan sumber belajar tepercaya untuk keluarga Anda."
+    },
+    "home.hero_title": {
+      "en": "Learn Arabic and Islamic studies",
+      "text": "Pelajari bahasa Arab dan studi Islam"
+    },
+    "home.hero_sub_little": {
+      "en": "Little learners",
+      "text": "Pembelajar kecil"
+    },
+    "home.hero_sub_limitless": {
+      "en": "Limitless futures",
+      "text": "Masa depan tanpa batas"
+    },
+    "home.hero_blurb": {
+      "en": "Find the right school, tutor or class for your child, and follow their progress with confidence.",
+      "text": "Temukan sekolah, tutor, atau kelas yang tepat untuk anak Anda, dan pantau perkembangannya dengan percaya diri."
+    },
+    "home.hero_cta": {
+      "en": "Find a school",
+      "text": "Cari sekolah"
+    },
+    "home.parent_app": {
+      "en": "Parent app",
+      "text": "Aplikasi orang tua"
+    },
+    "home.assessment_cta": {
+      "en": "Take a free assessment",
+      "text": "Ikuti penilaian gratis"
+    },
+    "home.self_study": {
+      "en": "Self-study",
+      "text": "Belajar mandiri"
+    },
+    "home.self_study_blurb": {
+      "en": "Arabic and Quran self-study plans your family can follow at home.",
+      "text": "Rencana belajar mandiri bahasa Arab dan Al-Qur'an yang dapat diikuti keluarga Anda di rumah."
+    },
+    "home.quran_arabic": {
+      "en": "Quran & Arabic",
+      "text": "Al-Qur'an & bahasa Arab"
+    },
+    "home.schools_tutors": {
+      "en": "Schools & tutors",
+      "text": "Sekolah & tutor"
+    },
+    "home.section_tagline": {
+      "en": "Everything your family needs to learn",
+      "text": "Semua yang dibutuhkan keluarga Anda untuk belajar"
+    },
+    "home.next_chapter": {
+      "en": "Start your child's next chapter",
+      "text": "Mulai babak baru anak Anda"
+    },
+    "home.explore_options": {
+      "en": "Explore your options",
+      "text": "Jelajahi pilihan Anda"
+    },
+    "home.browse_category": {
+      "en": "Browse by category",
+      "text": "Telusuri berdasarkan kategori"
+    },
+    "home.what_learn": {
+      "en": "What would you like to learn?",
+      "text": "Apa yang ingin Anda pelajari?"
+    },
+    "home.schools_near": {
+      "en": "Schools near you",
+      "text": "Sekolah di dekat Anda"
+    },
+    "home.loading": {
+      "en": "Loading…",
+      "text": "Memuat…"
+    },
+    "home.weekend_schools": {
+      "en": "Weekend schools",
+      "text": "Sekolah akhir pekan"
+    },
+    "home.distances_note": {
+      "en": "Distances are approximate",
+      "text": "Jarak bersifat perkiraan"
+    },
+    "home.view_all_schools": {
+      "en": "View all schools",
+      "text": "Lihat semua sekolah"
+    },
+    "home.sponsored": {
+      "en": "Sponsored",
+      "text": "Disponsori"
+    },
+    "home.registration_open": {
+      "en": "Registration open",
+      "text": "Pendaftaran dibuka"
+    },
+    "home.registration_closed": {
+      "en": "Registration closed",
+      "text": "Pendaftaran ditutup"
+    },
+    "home.compare": {
+      "en": "Compare",
+      "text": "Bandingkan"
+    },
+    "home.view_school": {
+      "en": "View school",
+      "text": "Lihat sekolah"
+    },
+    "home.find_by_interest": {
+      "en": "Find by interest",
+      "text": "Cari berdasarkan minat"
+    },
+    "home.know_want": {
+      "en": "Know what you want?",
+      "text": "Sudah tahu yang Anda inginkan?"
+    },
+    "home.start_needs": {
+      "en": "Start with what your child needs",
+      "text": "Mulai dari kebutuhan anak Anda"
+    },
+    "home.explore_schools": {
+      "en": "Explore schools",
+      "text": "Jelajahi sekolah"
+    },
+    "home.online_classes": {
+      "en": "Online classes",
+      "text": "Kelas online"
+    },
+    "home.learn_online": {
+      "en": "Learn online from anywhere",
+      "text": "Belajar online dari mana saja"
+    },
+    "home.view_all_classes": {
+      "en": "View all classes",
+      "text": "Lihat semua kelas"
+    },
+    "home.view_class": {
+      "en": "View class",
+      "text": "Lihat kelas"
+    },
+    "home.find_tutor": {
+      "en": "Find a tutor",
+      "text": "Cari tutor"
+    },
+    "home.tutor_blurb": {
+      "en": "Connect with verified tutors for one-to-one or small-group lessons.",
+      "text": "Terhubung dengan tutor terverifikasi untuk pelajaran privat atau kelompok kecil."
+    },
+    "home.online_only": {
+      "en": "Online only",
+      "text": "Hanya online"
+    },
+    "home.view_profile": {
+      "en": "View profile",
+      "text": "Lihat profil"
+    },
+    "home.compare_schools": {
+      "en": "Compare schools",
+      "text": "Bandingkan sekolah"
+    },
+    "home.compare_up_to": {
+      "en": "Compare up to three schools side by side",
+      "text": "Bandingkan hingga tiga sekolah secara berdampingan"
+    },
+    "home.compare_tick": {
+      "en": "Tick the schools you want to compare",
+      "text": "Centang sekolah yang ingin Anda bandingkan"
+    },
+    "home.marketplace": {
+      "en": "Marketplace",
+      "text": "Marketplace"
+    },
+    "home.marketplace_blurb": {
+      "en": "Books, courses and learning materials from trusted sellers.",
+      "text": "Buku, kursus, dan materi belajar dari penjual tepercaya."
+    },
+    "home.vendor_note": {
+      "en": "Products are sold by independent sellers",
+      "text": "Produk dijual oleh penjual independen"
+    },
+    "home.explore_marketplace": {
+      "en": "Explore the marketplace",
+      "text": "Jelajahi marketplace"
+    },
+    "home.by": {
+      "en": "by",
+      "text": "oleh"
+    },
+    "home.view_product": {
+      "en": "View product",
+      "text": "Lihat produk"
+    },
+    "home.reviews_trust": {
+      "en": "Reviews you can trust",
+      "text": "Ulasan yang dapat Anda percaya"
+    },
+    "home.what_parents": {
+      "en": "What parents say",
+      "text": "Kata para orang tua"
+    },
+    "home.verified_parent": {
+      "en": "Verified parent",
+      "text": "Orang tua terverifikasi"
+    },
+    "home.verified_student": {
+      "en": "Verified student",
+      "text": "Siswa terverifikasi"
+    },
+    "home.for_schools": {
+      "en": "For schools",
+      "text": "Untuk sekolah"
+    },
+    "home.run_school": {
+      "en": "Run your school with ease",
+      "text": "Kelola sekolah Anda dengan mudah"
+    },
+    "home.run_school_blurb": {
+      "en": "Manage admissions, attendance, fees and communication in one simple platform.",
+      "text": "Kelola penerimaan, kehadiran, biaya, dan komunikasi dalam satu platform sederhana."
+    },
+    "home.additional_modules": {
+      "en": "Additional modules",
+      "text": "Modul tambahan"
+    },
+    "home.register_school": {
+      "en": "Register your school",
+      "text": "Daftarkan sekolah Anda"
+    },
+    "home.learn_more": {
+      "en": "Learn more",
+      "text": "Pelajari lebih lanjut"
+    },
+    "home.students_families": {
+      "en": "Students & families",
+      "text": "Siswa & keluarga"
+    },
+    "home.all_in_one": {
+      "en": "All in one place",
+      "text": "Semua dalam satu tempat"
+    },
+    "home.calendar": {
+      "en": "Calendar",
+      "text": "Kalender"
+    },
+    "home.calendar_blurb": {
+      "en": "Keep every class, event and deadline in a single shared calendar.",
+      "text": "Simpan semua kelas, acara, dan tenggat waktu dalam satu kalender bersama."
+    },
+    "home.wallet": {
+      "en": "Wallet",
+      "text": "Dompet"
+    },
+    "home.wallet_blurb": {
+      "en": "Pay fees and manage balances securely.",
+      "text": "Bayar biaya dan kelola saldo dengan aman."
+    },
+    "home.messages": {
+      "en": "Messages",
+      "text": "Pesan"
+    },
+    "home.messages_blurb": {
+      "en": "Stay in touch with teachers and schools.",
+      "text": "Tetap terhubung dengan guru dan sekolah."
+    },
+    "home.for_teachers": {
+      "en": "For teachers",
+      "text": "Untuk guru"
+    },
+    "home.teach_online": {
+      "en": "Teach online",
+      "text": "Mengajar online"
+    },
+    "home.teach_blurb": {
+      "en": "Reach new students, manage your classes and get paid securely.",
+      "text": "Jangkau siswa baru, kelola kelas Anda, dan terima pembayaran dengan aman."
+    },
+    "home.become_teacher": {
+      "en": "Become a teacher",
+      "text": "Jadi guru"
+    },
+    "home.parent_app_title": {
+      "en": "The Madrasti parent app",
+      "text": "Aplikasi orang tua Madrasti"
+    },
+    "home.download_app": {
+      "en": "Download the app",
+      "text": "Unduh aplikasi"
+    },
+    "home.download_blurb": {
+      "en": "Follow progress, message teachers and manage payments from your phone.",
+      "text": "Pantau perkembangan, kirim pesan ke guru, dan kelola pembayaran dari ponsel Anda."
+    },
+    "home.get_it_on": {
+      "en": "Get it on",
+      "text": "Dapatkan di"
+    },
+    "home.download_on": {
+      "en": "Download on the",
+      "text": "Unduh di"
+    },
+    "home.loved_by_families": {
+      "en": "Loved by families",
+      "text": "Disukai keluarga"
+    },
+    "search.school": {
+      "en": "School",
+      "text": "Sekolah"
+    },
+    "search.tutor": {
+      "en": "Tutor",
+      "text": "Tutor"
+    },
+    "search.online_class": {
+      "en": "Online class",
+      "text": "Kelas online"
+    },
+    "search.book": {
+      "en": "Book",
+      "text": "Pesan"
+    },
+    "search.book_now": {
+      "en": "Book now",
+      "text": "Pesan sekarang"
+    },
+    "search.gift": {
+      "en": "Gift",
+      "text": "Hadiah"
+    },
+    "search.search_schools": {
+      "en": "Search schools",
+      "text": "Cari sekolah"
+    },
+    "search.find_tutors": {
+      "en": "Find tutors",
+      "text": "Cari tutor"
+    },
+    "search.find_classes": {
+      "en": "Find classes",
+      "text": "Cari kelas"
+    },
+    "search.search_marketplace": {
+      "en": "Search the marketplace",
+      "text": "Cari di marketplace"
+    },
+    "search.location": {
+      "en": "Location",
+      "text": "Lokasi"
+    },
+    "search.city_postcode": {
+      "en": "City or postcode",
+      "text": "Kota atau kode pos"
+    },
+    "search.distance": {
+      "en": "Distance",
+      "text": "Jarak"
+    },
+    "search.subject": {
+      "en": "Subject",
+      "text": "Mata pelajaran"
+    },
+    "search.age": {
+      "en": "Age",
+      "text": "Usia"
+    },
+    "search.language": {
+      "en": "Language",
+      "text": "Bahasa"
+    },
+    "search.student_age": {
+      "en": "Student age",
+      "text": "Usia siswa"
+    },
+    "search.level": {
+      "en": "Level",
+      "text": "Tingkat"
+    },
+    "search.availability": {
+      "en": "Availability",
+      "text": "Ketersediaan"
+    },
+    "search.format": {
+      "en": "Format",
+      "text": "Format"
+    },
+    "search.day": {
+      "en": "Day",
+      "text": "Hari"
+    },
+    "search.keyword": {
+      "en": "Keyword",
+      "text": "Kata kunci"
+    },
+    "search.book_title": {
+      "en": "Book title",
+      "text": "Judul buku"
+    },
+    "search.category": {
+      "en": "Category",
+      "text": "Kategori"
+    },
+    "search.product": {
+      "en": "Product",
+      "text": "Produk"
+    },
+    "discovery.schools_title": {
+      "en": "Find a school",
+      "text": "Cari sekolah"
+    },
+    "discovery.schools_blurb": {
+      "en": "Browse verified schools and compare fees, subjects and reviews.",
+      "text": "Telusuri sekolah terverifikasi dan bandingkan biaya, mata pelajaran, dan ulasan."
+    },
+    "discovery.tutors_title": {
+      "en": "Find a tutor",
+      "text": "Cari tutor"
+    },
+    "discovery.tutors_blurb": {
+      "en": "Browse verified tutors for lessons in person or online.",
+      "text": "Telusuri tutor terverifikasi untuk pelajaran tatap muka atau online."
+    },
+    "discovery.classes_title": {
+      "en": "Online classes",
+      "text": "Kelas online"
+    },
+    "discovery.classes_blurb": {
+      "en": "Join live classes taught by qualified teachers.",
+      "text": "Ikuti kelas langsung yang diajar oleh guru berkualifikasi."
+    },
+    "discovery.marketplace_title": {
+      "en": "Marketplace",
+      "text": "Marketplace"
+    },
+    "discovery.marketplace_blurb": {
+      "en": "Discover books, courses and learning materials.",
+      "text": "Temukan buku, kursus, dan materi belajar."
+    },
+    "discovery.no_results": {
+      "en": "No results found",
+      "text": "Tidak ada hasil"
+    },
+    "discovery.filters": {
+      "en": "Filters",
+      "text": "Filter"
+    },
+    "discovery.clear_filters": {
+      "en": "Clear filters",
+      "text": "Hapus filter"
+    },
+    "discovery.reviews": {
+      "en": "Reviews",
+      "text": "Ulasan"
+    },
+    "discovery.subjects": {
+      "en": "Subjects",
+      "text": "Mata pelajaran"
+    },
+    "discovery.about": {
+      "en": "About",
+      "text": "Tentang"
+    },
+    "discovery.contact_school": {
+      "en": "Contact school",
+      "text": "Hubungi sekolah"
+    },
+    "discovery.enrol": {
+      "en": "Enrol",
+      "text": "Daftar"
+    },
+    "discovery.claim_listing": {
+      "en": "Claim this listing",
+      "text": "Klaim listing ini"
+    },
+    "discovery.buy": {
+      "en": "Buy",
+      "text": "Beli"
+    },
+    "discovery.listings": {
+      "en": "Listings",
+      "text": "Listing"
+    },
+    "auth.sign_in": {
+      "en": "Sign in",
+      "text": "Masuk"
+    },
+    "auth.register": {
+      "en": "Register",
+      "text": "Daftar"
+    },
+    "auth.email": {
+      "en": "Email",
+      "text": "Email"
+    },
+    "auth.password": {
+      "en": "Password",
+      "text": "Kata sandi"
+    },
+    "auth.full_name": {
+      "en": "Full name",
+      "text": "Nama lengkap"
+    },
+    "auth.forgot_password": {
+      "en": "Forgot your password?",
+      "text": "Lupa kata sandi?"
+    },
+    "auth.create_account": {
+      "en": "Create account",
+      "text": "Buat akun"
+    },
+    "auth.have_account": {
+      "en": "Already have an account?",
+      "text": "Sudah punya akun?"
+    },
+    "auth.no_account": {
+      "en": "Don't have an account?",
+      "text": "Belum punya akun?"
+    },
+    "auth.accept_terms": {
+      "en": "I accept the Terms of Use and Privacy Policy",
+      "text": "Saya menyetujui Ketentuan Penggunaan dan Kebijakan Privasi"
+    },
+    "auth.enter_name": {
+      "en": "Please enter your name",
+      "text": "Silakan masukkan nama Anda"
+    },
+    "auth.enter_email": {
+      "en": "Please enter your email address",
+      "text": "Silakan masukkan alamat email Anda"
+    },
+    "auth.enter_password": {
+      "en": "Please enter your password",
+      "text": "Silakan masukkan kata sandi Anda"
+    },
+    "auth.please_accept_terms": {
+      "en": "Please accept the terms to continue",
+      "text": "Silakan setujui ketentuan untuk melanjutkan"
+    },
+    "auth.meta_title": {
+      "en": "Sign in or create an account",
+      "text": "Masuk atau buat akun"
+    },
+    "auth.meta_description": {
+      "en": "Sign in or create your account to manage your family's learning.",
+      "text": "Masuk atau buat akun Anda untuk mengelola pembelajaran keluarga Anda."
+    },
+    "register.school_title": {
+      "en": "Register your school",
+      "text": "Daftarkan sekolah Anda"
+    },
+    "register.tutor_title": {
+      "en": "Register as a tutor",
+      "text": "Daftar sebagai tutor"
+    },
+    "register.continue": {
+      "en": "Continue",
+      "text": "Lanjutkan"
+    },
+    "register.back": {
+      "en": "Back",
+      "text": "Kembali"
+    },
+    "register.skip": {
+      "en": "Skip",
+      "text": "Lewati"
+    },
+    "register.complete_fields": {
+      "en": "Please complete all required fields",
+      "text": "Harap lengkapi semua kolom yang wajib diisi"
+    },
+    "legal.hub_title": {
+      "en": "Legal and trust",
+      "text": "Hukum dan kepercayaan"
+    },
+    "legal.hub_blurb": {
+      "en": "Our policies explain how we protect families, schools and tutors.",
+      "text": "Kebijakan kami menjelaskan cara kami melindungi keluarga, sekolah, dan tutor."
+    },
+    "legal.on_this_page": {
+      "en": "On this page",
+      "text": "Di halaman ini"
+    },
+    "legal.related": {
+      "en": "Related policies",
+      "text": "Kebijakan terkait"
+    },
+    "legal.all_links": {
+      "en": "All legal links",
+      "text": "Semua tautan hukum"
+    },
+    "legal.document": {
+      "en": "Document",
+      "text": "Dokumen"
+    },
+    "legal.effective": {
+      "en": "Effective date",
+      "text": "Tanggal berlaku"
+    },
+    "legal.last_updated": {
+      "en": "Last updated",
+      "text": "Terakhir diperbarui"
+    },
+    "legal.terms": {
+      "en": "Terms of Use",
+      "text": "Ketentuan Penggunaan"
+    },
+    "legal.privacy": {
+      "en": "Privacy Policy",
+      "text": "Kebijakan Privasi"
+    },
+    "legal.cookies": {
+      "en": "Cookie Policy",
+      "text": "Kebijakan Cookie"
+    },
+    "legal.refunds": {
+      "en": "Refund Policy",
+      "text": "Kebijakan Pengembalian Dana"
+    },
+    "legal.safeguarding": {
+      "en": "Safeguarding Policy",
+      "text": "Kebijakan Perlindungan Anak"
+    },
+    "legal.verification": {
+      "en": "Verification Policy",
+      "text": "Kebijakan Verifikasi"
+    },
+    "legal.complaints": {
+      "en": "Complaints Policy",
+      "text": "Kebijakan Pengaduan"
+    },
+    "legal.learning_confidence": {
+      "en": "Learning Confidence",
+      "text": "Kepercayaan dalam belajar"
+    },
+    "legal.read_policies": {
+      "en": "Read our policies",
+      "text": "Baca kebijakan kami"
+    },
+    "contact.title": {
+      "en": "Contact us",
+      "text": "Hubungi kami"
+    },
+    "contact.blurb": {
+      "en": "Have a question? Send us a message and we will reply soon.",
+      "text": "Punya pertanyaan? Kirim pesan kepada kami dan kami akan segera membalas."
+    },
+    "contact.send": {
+      "en": "Send message",
+      "text": "Kirim pesan"
+    },
+    "contact.name": {
+      "en": "Your name",
+      "text": "Nama Anda"
+    },
+    "contact.message": {
+      "en": "Your message",
+      "text": "Pesan Anda"
+    },
+    "contact.success": {
+      "en": "Thank you. Your message has been sent.",
+      "text": "Terima kasih. Pesan Anda telah terkirim."
+    },
+    "report.title": {
+      "en": "Report a concern",
+      "text": "Laporkan masalah"
+    },
+    "report.blurb": {
+      "en": "Tell us about any safety or content concern and our team will review it.",
+      "text": "Beri tahu kami tentang masalah keamanan atau konten, dan tim kami akan meninjaunya."
+    },
+    "report.submit": {
+      "en": "Submit report",
+      "text": "Kirim laporan"
+    },
+    "faq.title": {
+      "en": "Frequently asked questions",
+      "text": "Pertanyaan yang sering diajukan"
+    },
+    "faq.meta_title": {
+      "en": "FAQ | Madrasti",
+      "text": "FAQ | Madrasti"
+    },
+    "faq.meta_description": {
+      "en": "Answers to common questions about schools, tutors, classes, safeguarding and cookies.",
+      "text": "Jawaban atas pertanyaan umum tentang sekolah, tutor, kelas, perlindungan anak, dan cookie."
+    },
+    "faq.blurb": {
+      "en": "Quick answers to the questions families ask most.",
+      "text": "Jawaban singkat untuk pertanyaan yang paling sering diajukan keluarga."
+    },
+    "faq.q1": {
+      "en": "What is Madrasti?",
+      "text": "Apa itu Madrasti?"
+    },
+    "faq.a1": {
+      "en": "Madrasti is a platform where families find schools, tutors, classes and learning resources.",
+      "text": "Madrasti adalah platform tempat keluarga menemukan sekolah, tutor, kelas, dan sumber belajar."
+    },
+    "faq.q2": {
+      "en": "Is Madrasti free for parents?",
+      "text": "Apakah Madrasti gratis untuk orang tua?"
+    },
+    "faq.a2": {
+      "en": "Browsing is free. School fees and tutor bookings follow each provider's own prices.",
+      "text": "Menjelajah gratis. Biaya sekolah dan pemesanan tutor mengikuti harga masing-masing penyedia."
+    },
+    "faq.q3": {
+      "en": "Which languages is the website available in?",
+      "text": "Situs web tersedia dalam bahasa apa saja?"
+    },
+    "faq.a3": {
+      "en": "The public website supports 24 languages. The learning portals are available in Arabic and English.",
+      "text": "Situs web publik mendukung 24 bahasa. Portal pembelajaran tersedia dalam bahasa Arab dan Inggris."
+    },
+    "faq.q4": {
+      "en": "How do I register a school?",
+      "text": "Bagaimana cara mendaftarkan sekolah?"
+    },
+    "faq.a4": {
+      "en": "Use the For Schools registration page and complete the verification steps.",
+      "text": "Gunakan halaman pendaftaran Untuk Sekolah dan selesaikan langkah verifikasi."
+    },
+    "faq.q5": {
+      "en": "How do tutors join?",
+      "text": "Bagaimana tutor bergabung?"
+    },
+    "faq.a5": {
+      "en": "Register as a tutor and complete the verification process.",
+      "text": "Daftar sebagai tutor dan selesaikan proses verifikasi."
+    },
+    "faq.q6": {
+      "en": "What is self-study?",
+      "text": "Apa itu belajar mandiri?"
+    },
+    "faq.a6": {
+      "en": "Self-study offers Arabic and Quran learning plans that families can follow at home.",
+      "text": "Belajar mandiri menawarkan rencana belajar bahasa Arab dan Al-Qur'an yang dapat diikuti keluarga di rumah."
+    },
+    "faq.q7": {
+      "en": "How is safeguarding handled?",
+      "text": "Bagaimana perlindungan anak ditangani?"
+    },
+    "faq.a7": {
+      "en": "Please read our Safeguarding Policy. You can report a concern at any time.",
+      "text": "Silakan baca Kebijakan Perlindungan Anak kami. Anda dapat melaporkan masalah kapan saja."
+    },
+    "faq.q8": {
+      "en": "How do cookies work?",
+      "text": "Bagaimana cara kerja cookie?"
+    },
+    "faq.a8": {
+      "en": "Please read our Cookie Policy. You can manage your preferences in the cookie settings.",
+      "text": "Silakan baca Kebijakan Cookie kami. Anda dapat mengatur preferensi di pengaturan cookie."
+    },
+    "pricing.title": {
+      "en": "Simple, transparent pricing",
+      "text": "Harga sederhana dan transparan"
+    },
+    "pricing.meta_title": {
+      "en": "Pricing | Madrasti",
+      "text": "Harga | Madrasti"
+    },
+    "pricing.meta_description": {
+      "en": "Compare plans for schools, tutors and self-study learners.",
+      "text": "Bandingkan paket untuk sekolah, tutor, dan pembelajar mandiri."
+    },
+    "pricing.blurb": {
+      "en": "Choose the plan that fits your school, your teaching or your family.",
+      "text": "Pilih paket yang sesuai dengan sekolah, pengajaran, atau keluarga Anda."
+    },
+    "pricing.schools": {
+      "en": "Schools",
+      "text": "Sekolah"
+    },
+    "pricing.schools_blurb": {
+      "en": "Tools to manage admissions, classes, fees and communication.",
+      "text": "Alat untuk mengelola penerimaan, kelas, biaya, dan komunikasi."
+    },
+    "pricing.tutors": {
+      "en": "Tutors",
+      "text": "Tutor"
+    },
+    "pricing.tutors_blurb": {
+      "en": "Reach new students and manage your lessons and payments.",
+      "text": "Jangkau siswa baru dan kelola pelajaran serta pembayaran Anda."
+    },
+    "pricing.self_study": {
+      "en": "Self-study",
+      "text": "Belajar mandiri"
+    },
+    "pricing.self_study_blurb": {
+      "en": "Arabic and Quran learning plans for families at home.",
+      "text": "Rencana belajar bahasa Arab dan Al-Qur'an untuk keluarga di rumah."
+    },
+    "pricing.starter": {
+      "en": "Starter",
+      "text": "Pemula"
+    },
+    "pricing.growth": {
+      "en": "Growth",
+      "text": "Pertumbuhan"
+    },
+    "pricing.scale": {
+      "en": "Scale",
+      "text": "Skala"
+    },
+    "pricing.contact_sales": {
+      "en": "Contact sales",
+      "text": "Hubungi tim penjualan"
+    },
+    "pricing.per_month": {
+      "en": "per month",
+      "text": "per bulan"
+    },
+    "pricing.get_started": {
+      "en": "Get started",
+      "text": "Mulai sekarang"
+    },
+    "pricing.included": {
+      "en": "What's included",
+      "text": "Yang termasuk"
+    },
+    "cookie.banner_title": {
+      "en": "We value your privacy",
+      "text": "Kami menghargai privasi Anda"
+    },
+    "cookie.banner_body": {
+      "en": "We use cookies to make the site work and, with your consent, to understand how it is used.",
+      "text": "Kami menggunakan cookie agar situs berfungsi dan, dengan persetujuan Anda, untuk memahami cara situs digunakan."
+    },
+    "cookie.accept_all": {
+      "en": "Accept all",
+      "text": "Terima semua"
+    },
+    "cookie.reject_optional": {
+      "en": "Reject optional",
+      "text": "Tolak yang opsional"
+    },
+    "cookie.settings": {
+      "en": "Cookie settings",
+      "text": "Pengaturan cookie"
+    },
+    "cookie.settings_title": {
+      "en": "Cookie preferences",
+      "text": "Preferensi cookie"
+    },
+    "cookie.settings_body": {
+      "en": "Choose which cookies you allow. Necessary cookies are always on.",
+      "text": "Pilih cookie yang Anda izinkan. Cookie yang diperlukan selalu aktif."
+    },
+    "cookie.necessary": {
+      "en": "Necessary",
+      "text": "Diperlukan"
+    },
+    "cookie.necessary_blurb": {
+      "en": "Required for the site to work, for example to keep you signed in.",
+      "text": "Dibutuhkan agar situs berfungsi, misalnya untuk menjaga Anda tetap masuk."
+    },
+    "cookie.analytics": {
+      "en": "Analytics",
+      "text": "Analitik"
+    },
+    "cookie.analytics_blurb": {
+      "en": "Help us understand how the site is used so we can improve it.",
+      "text": "Membantu kami memahami cara situs digunakan agar dapat kami tingkatkan."
+    },
+    "cookie.save": {
+      "en": "Save preferences",
+      "text": "Simpan preferensi"
+    },
+    "cookie.close": {
+      "en": "Close",
+      "text": "Tutup"
+    },
+    "lang.choose": {
+      "en": "Choose your language",
+      "text": "Pilih bahasa Anda"
+    },
+    "lang.search": {
+      "en": "Search languages",
+      "text": "Cari bahasa"
+    },
+    "lang.no_match": {
+      "en": "No matching language",
+      "text": "Tidak ada bahasa yang cocok"
+    },
+    "lang.current": {
+      "en": "Current language",
+      "text": "Bahasa saat ini"
+    },
+    "common.save": {
+      "en": "Save",
+      "text": "Simpan"
+    },
+    "common.cancel": {
+      "en": "Cancel",
+      "text": "Batal"
+    },
+    "common.close": {
+      "en": "Close",
+      "text": "Tutup"
+    },
+    "common.loading": {
+      "en": "Loading…",
+      "text": "Memuat…"
+    },
+    "common.error": {
+      "en": "Something went wrong",
+      "text": "Terjadi kesalahan"
+    },
+    "common.back": {
+      "en": "Back",
+      "text": "Kembali"
+    },
+    "common.next": {
+      "en": "Next",
+      "text": "Berikutnya"
+    },
+    "common.submit": {
+      "en": "Submit",
+      "text": "Kirim"
+    },
+    "common.yes": {
+      "en": "Yes",
+      "text": "Ya"
+    },
+    "common.no": {
+      "en": "No",
+      "text": "Tidak"
+    },
+    "common.learn_more": {
+      "en": "Learn more",
+      "text": "Pelajari lebih lanjut"
+    },
+    "common.view_all": {
+      "en": "View all",
+      "text": "Lihat semua"
+    },
+    "seo.site_name": {
+      "en": "Madrasti",
+      "text": "Madrasti"
+    },
+    "seo.default_og_description": {
+      "en": "Find trusted schools, tutors, online classes and learning resources for your family.",
+      "text": "Temukan sekolah, tutor, kelas online, dan sumber belajar tepercaya untuk keluarga Anda."
+    }
+  }
+}

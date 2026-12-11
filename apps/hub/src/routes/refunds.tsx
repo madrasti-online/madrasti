@@ -1,13 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { redirectLegacyPublic } from "@/lib/legacy-public-redirect";
 import { LegalDocumentPage } from "@/components/site/LegalDocumentPage";
 
+export function RefundsPage() {
+  return <LegalDocumentPage docId="refunds" />;
+}
+
 export const Route = createFileRoute("/refunds")({
-  head: () => ({
-    meta: [
-      { title: "Cancellations & Refunds — Madrasti" },
-      { name: "description", content: "Cancellation and refund policy for Madrasti.online." },
-      { name: "robots", content: "index,follow" },
-    ],
-  }),
-  component: () => <LegalDocumentPage docId="refunds" />,
+  beforeLoad: async () => redirectLegacyPublic("/refunds"),
 });

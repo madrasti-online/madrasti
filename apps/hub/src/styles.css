@@ -245,11 +245,14 @@
 }
 @media (prefers-reduced-motion: reduce) { .hero-enter, .home-hero-photo, .hero-photo-caption, .hero-underline::after { animation: none; } }
 
-/* Arabic mode: right-to-left layout with the Arabic font */
+/* RTL scripts (Arabic, Urdu, Persian): right-to-left layout with Arabic-capable fonts */
 html[dir="rtl"] body,
 html[dir="rtl"] h1, html[dir="rtl"] h2, html[dir="rtl"] h3, html[dir="rtl"] h4,
 html[dir="rtl"] .font-display, html[dir="rtl"] button, html[dir="rtl"] input, html[dir="rtl"] select {
-  font-family: var(--font-arabic);
+  font-family: var(--font-arabic), "Noto Sans Arabic", "Noto Naskh Arabic", sans-serif;
+}
+html[lang="bn"] body {
+  font-family: "Noto Sans Bengali", var(--font-body), sans-serif;
 }
 html[dir="rtl"] .hero-brand { font-size: 50px; }
 html[dir="rtl"] .hero-brand span { font-size: 34px; }

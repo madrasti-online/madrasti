@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { redirectLegacyPublic } from "@/lib/legacy-public-redirect";
+
 import { useQuery } from "@tanstack/react-query";
 import { Clock, Users } from "lucide-react";
 import { classes as catalogClasses } from "@/data/catalog";
@@ -7,17 +9,7 @@ import { Chip } from "@/components/site/bits";
 import { fetchCourses } from "@/lib/api";
 
 export const Route = createFileRoute("/classes/")({
-  head: () => ({
-    meta: [
-      { title: "Courses & classes — Madrasti" },
-      { name: "description", content: "Discover school classes and online courses on Madrasti." },
-      { property: "og:title", content: "Courses & classes — Madrasti" },
-      { property: "og:description", content: "Discover school classes and online courses on Madrasti." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
-  component: ClassesPage,
+  beforeLoad: async () => redirectLegacyPublic("/classes"),
 });
 
 function ClassesPage() {
@@ -124,3 +116,5 @@ function ClassesPage() {
     </PageShell>
   );
 }
+
+export { ClassesPage as ClassesIndexPage };

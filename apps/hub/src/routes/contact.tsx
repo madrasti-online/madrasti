@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { redirectLegacyPublic } from "@/lib/legacy-public-redirect";
+
 import { useEffect, useState } from "react";
 import { PageShell } from "@/components/site/SiteHeader";
 import { COMPANY } from "@/lib/legal-docs";
@@ -6,17 +8,10 @@ import { fetchLegalBundle, type LegalCompany } from "@/lib/legal-api";
 import { useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/contact")({
-  head: () => ({
-    meta: [
-      { title: "Contact Us — Madrasti" },
-      { name: "description", content: "Contact the Madrasti.online support team." },
-      { name: "robots", content: "index,follow" },
-    ],
-  }),
-  component: ContactPage,
+  beforeLoad: async () => redirectLegacyPublic("/contact"),
 });
 
-function ContactPage() {
+export function ContactPage() {
   const { t } = useLang();
   const [company, setCompany] = useState<LegalCompany>(COMPANY);
   useEffect(() => {

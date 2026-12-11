@@ -50,6 +50,7 @@ import { AdminEmailTemplates } from "@/components/dash/AdminEmailTemplates";
 import { AdminAudit } from "@/components/dash/AdminAudit";
 import { FamilyTutorWork } from "@/components/dash/FamilyTutorWork";
 import { AdminLegalPolicies } from "@/components/dash/AdminLegalPolicies";
+import { AdminPublicI18n } from "@/components/dash/AdminPublicI18n";
 import { ParentMeetingsPanel } from "@/components/dash/ParentMeetingsPanel";
 import { SchoolHr } from "@/components/dash/SchoolHr";
 import { SchoolReports } from "@/components/dash/SchoolReports";
@@ -158,6 +159,7 @@ function PageView() {
     if (page === "teachingCatalog") return <AdminTeachingCatalog />;
     if (page === "emailTemplates") return <AdminEmailTemplates />;
     if (page === "legalPolicies") return <AdminLegalPolicies />;
+    if (page === "publicI18n") return <AdminPublicI18n />;
     if (page === "audit") return <AdminAudit />;
     if (page === "seo") return <AdminSeo />;
     if (page === "schools" || page === "tutors" || page === "users" || page === "orders") {

@@ -1,0 +1,1099 @@
+{
+  "locale": "da",
+  "dir": "ltr",
+  "updated_at": "2026-05-11T00:00:00Z",
+  "strings": {
+    "nav.home": {
+      "en": "Home",
+      "text": "Hjem"
+    },
+    "nav.schools": {
+      "en": "Schools",
+      "text": "Skoler"
+    },
+    "nav.classes": {
+      "en": "Classes",
+      "text": "Kurser"
+    },
+    "nav.tutors": {
+      "en": "Tutors",
+      "text": "Undervisere"
+    },
+    "nav.marketplace": {
+      "en": "Marketplace",
+      "text": "Markedsplads"
+    },
+    "nav.for_schools": {
+      "en": "For schools",
+      "text": "For skoler"
+    },
+    "nav.for_teachers": {
+      "en": "For teachers",
+      "text": "For undervisere"
+    },
+    "nav.sign_in": {
+      "en": "Sign in",
+      "text": "Log ind"
+    },
+    "nav.register": {
+      "en": "Register",
+      "text": "Opret konto"
+    },
+    "nav.menu": {
+      "en": "Menu",
+      "text": "Menu"
+    },
+    "nav.pricing": {
+      "en": "Pricing",
+      "text": "Priser"
+    },
+    "nav.faq": {
+      "en": "FAQ",
+      "text": "Ofte stillede spørgsmål"
+    },
+    "nav.language": {
+      "en": "Language",
+      "text": "Sprog"
+    },
+    "brand.tagline": {
+      "en": "Learning made simple for every family",
+      "text": "Enklere læring for alle familier"
+    },
+    "brand.blurb": {
+      "en": "Find trusted schools, tutors, online classes and learning resources, all in one place.",
+      "text": "Find pålidelige skoler, undervisere, onlinekurser og læremidler samlet ét sted."
+    },
+    "footer.explore": {
+      "en": "Explore",
+      "text": "Udforsk"
+    },
+    "footer.partners": {
+      "en": "Partners",
+      "text": "Partnere"
+    },
+    "footer.help": {
+      "en": "Help",
+      "text": "Hjælp"
+    },
+    "footer.find_school": {
+      "en": "Find a school",
+      "text": "Find en skole"
+    },
+    "footer.find_tutor": {
+      "en": "Find a tutor",
+      "text": "Find en underviser"
+    },
+    "footer.online_classes": {
+      "en": "Online classes",
+      "text": "Onlinekurser"
+    },
+    "footer.marketplace": {
+      "en": "Marketplace",
+      "text": "Markedsplads"
+    },
+    "footer.register_school": {
+      "en": "Register your school",
+      "text": "Tilmeld din skole"
+    },
+    "footer.become_tutor": {
+      "en": "Become a tutor",
+      "text": "Bliv underviser"
+    },
+    "footer.legal_trust": {
+      "en": "Legal & trust",
+      "text": "Jura og tillid"
+    },
+    "footer.contact": {
+      "en": "Contact us",
+      "text": "Kontakt os"
+    },
+    "footer.report": {
+      "en": "Report a concern",
+      "text": "Anmeld en bekymring"
+    },
+    "footer.privacy": {
+      "en": "Privacy Policy",
+      "text": "Privatlivspolitik"
+    },
+    "footer.terms": {
+      "en": "Terms of Use",
+      "text": "Brugsvilkår"
+    },
+    "footer.cookies": {
+      "en": "Cookie Policy",
+      "text": "Cookiepolitik"
+    },
+    "footer.is_operated_by": {
+      "en": "Madrasti is operated by",
+      "text": "Madrasti drives af"
+    },
+    "footer.registered_in": {
+      "en": "Registered in",
+      "text": "Registreret i"
+    },
+    "footer.company_no": {
+      "en": "Company no.",
+      "text": "CVR-nr."
+    },
+    "footer.faq": {
+      "en": "FAQ",
+      "text": "Ofte stillede spørgsmål"
+    },
+    "footer.pricing": {
+      "en": "Pricing",
+      "text": "Priser"
+    },
+    "footer.cookie_settings": {
+      "en": "Cookie settings",
+      "text": "Cookieindstillinger"
+    },
+    "home.meta_title": {
+      "en": "Madrasti: Find schools, tutors and online classes",
+      "text": "Madrasti: Find skoler, undervisere og onlinekurser"
+    },
+    "home.meta_description": {
+      "en": "Discover trusted weekend schools, tutors, online classes and learning resources for your family.",
+      "text": "Opdag pålidelige weekendskoler, undervisere, onlinekurser og læremidler til din familie."
+    },
+    "home.hero_title": {
+      "en": "Learn Arabic and Islamic studies",
+      "text": "Lær arabisk og islamiske studier"
+    },
+    "home.hero_sub_little": {
+      "en": "Little learners",
+      "text": "Små elever"
+    },
+    "home.hero_sub_limitless": {
+      "en": "Limitless futures",
+      "text": "Grænseløs fremtid"
+    },
+    "home.hero_blurb": {
+      "en": "Find the right school, tutor or class for your child, and follow their progress with confidence.",
+      "text": "Find den rette skole, underviser eller kursus til dit barn, og følg fremskridtene med tryghed."
+    },
+    "home.hero_cta": {
+      "en": "Find a school",
+      "text": "Find en skole"
+    },
+    "home.parent_app": {
+      "en": "Parent app",
+      "text": "Forældreapp"
+    },
+    "home.assessment_cta": {
+      "en": "Take a free assessment",
+      "text": "Tag en gratis vurdering"
+    },
+    "home.self_study": {
+      "en": "Self-study",
+      "text": "Selvstudium"
+    },
+    "home.self_study_blurb": {
+      "en": "Arabic and Quran self-study plans your family can follow at home.",
+      "text": "Selvstudieforløb i arabisk og Koranen, som din familie kan følge derhjemme."
+    },
+    "home.quran_arabic": {
+      "en": "Quran & Arabic",
+      "text": "Koranen og arabisk"
+    },
+    "home.schools_tutors": {
+      "en": "Schools & tutors",
+      "text": "Skoler og undervisere"
+    },
+    "home.section_tagline": {
+      "en": "Everything your family needs to learn",
+      "text": "Alt, hvad din familie har brug for for at lære"
+    },
+    "home.next_chapter": {
+      "en": "Start your child's next chapter",
+      "text": "Start dit barns næste kapitel"
+    },
+    "home.explore_options": {
+      "en": "Explore your options",
+      "text": "Udforsk dine muligheder"
+    },
+    "home.browse_category": {
+      "en": "Browse by category",
+      "text": "Gennemse efter kategori"
+    },
+    "home.what_learn": {
+      "en": "What would you like to learn?",
+      "text": "Hvad vil du gerne lære?"
+    },
+    "home.schools_near": {
+      "en": "Schools near you",
+      "text": "Skoler tæt på dig"
+    },
+    "home.loading": {
+      "en": "Loading…",
+      "text": "Indlæser …"
+    },
+    "home.weekend_schools": {
+      "en": "Weekend schools",
+      "text": "Weekendskoler"
+    },
+    "home.distances_note": {
+      "en": "Distances are approximate",
+      "text": "Afstande er omtrentlige"
+    },
+    "home.view_all_schools": {
+      "en": "View all schools",
+      "text": "Se alle skoler"
+    },
+    "home.sponsored": {
+      "en": "Sponsored",
+      "text": "Sponsoreret"
+    },
+    "home.registration_open": {
+      "en": "Registration open",
+      "text": "Tilmelding åben"
+    },
+    "home.registration_closed": {
+      "en": "Registration closed",
+      "text": "Tilmelding lukket"
+    },
+    "home.compare": {
+      "en": "Compare",
+      "text": "Sammenlign"
+    },
+    "home.view_school": {
+      "en": "View school",
+      "text": "Se skolen"
+    },
+    "home.find_by_interest": {
+      "en": "Find by interest",
+      "text": "Find efter interesse"
+    },
+    "home.know_want": {
+      "en": "Know what you want?",
+      "text": "Ved du, hvad du vil have?"
+    },
+    "home.start_needs": {
+      "en": "Start with what your child needs",
+      "text": "Start med det, dit barn har brug for"
+    },
+    "home.explore_schools": {
+      "en": "Explore schools",
+      "text": "Udforsk skoler"
+    },
+    "home.online_classes": {
+      "en": "Online classes",
+      "text": "Onlinekurser"
+    },
+    "home.learn_online": {
+      "en": "Learn online from anywhere",
+      "text": "Lær online fra hvor som helst"
+    },
+    "home.view_all_classes": {
+      "en": "View all classes",
+      "text": "Se alle kurser"
+    },
+    "home.view_class": {
+      "en": "View class",
+      "text": "Se kurset"
+    },
+    "home.find_tutor": {
+      "en": "Find a tutor",
+      "text": "Find en underviser"
+    },
+    "home.tutor_blurb": {
+      "en": "Connect with verified tutors for one-to-one or small-group lessons.",
+      "text": "Kom i kontakt med verificerede undervisere til individuel undervisning eller små hold."
+    },
+    "home.online_only": {
+      "en": "Online only",
+      "text": "Kun online"
+    },
+    "home.view_profile": {
+      "en": "View profile",
+      "text": "Se profil"
+    },
+    "home.compare_schools": {
+      "en": "Compare schools",
+      "text": "Sammenlign skoler"
+    },
+    "home.compare_up_to": {
+      "en": "Compare up to three schools side by side",
+      "text": "Sammenlign op til tre skoler side om side"
+    },
+    "home.compare_tick": {
+      "en": "Tick the schools you want to compare",
+      "text": "Sæt flueben ved de skoler, du vil sammenligne"
+    },
+    "home.marketplace": {
+      "en": "Marketplace",
+      "text": "Markedsplads"
+    },
+    "home.marketplace_blurb": {
+      "en": "Books, courses and learning materials from trusted sellers.",
+      "text": "Bøger, kurser og læremidler fra pålidelige sælgere."
+    },
+    "home.vendor_note": {
+      "en": "Products are sold by independent sellers",
+      "text": "Produkterne sælges af uafhængige sælgere"
+    },
+    "home.explore_marketplace": {
+      "en": "Explore the marketplace",
+      "text": "Udforsk markedspladsen"
+    },
+    "home.by": {
+      "en": "by",
+      "text": "af"
+    },
+    "home.view_product": {
+      "en": "View product",
+      "text": "Se produktet"
+    },
+    "home.reviews_trust": {
+      "en": "Reviews you can trust",
+      "text": "Anmeldelser, du kan stole på"
+    },
+    "home.what_parents": {
+      "en": "What parents say",
+      "text": "Hvad forældre siger"
+    },
+    "home.verified_parent": {
+      "en": "Verified parent",
+      "text": "Verificeret forælder"
+    },
+    "home.verified_student": {
+      "en": "Verified student",
+      "text": "Verificeret elev"
+    },
+    "home.for_schools": {
+      "en": "For schools",
+      "text": "For skoler"
+    },
+    "home.run_school": {
+      "en": "Run your school with ease",
+      "text": "Driv din skole nemt"
+    },
+    "home.run_school_blurb": {
+      "en": "Manage admissions, attendance, fees and communication in one simple platform.",
+      "text": "Administrer optagelse, fremmøde, gebyrer og kommunikation på én enkel platform."
+    },
+    "home.additional_modules": {
+      "en": "Additional modules",
+      "text": "Ekstra moduler"
+    },
+    "home.register_school": {
+      "en": "Register your school",
+      "text": "Tilmeld din skole"
+    },
+    "home.learn_more": {
+      "en": "Learn more",
+      "text": "Læs mere"
+    },
+    "home.students_families": {
+      "en": "Students & families",
+      "text": "Elever og familier"
+    },
+    "home.all_in_one": {
+      "en": "All in one place",
+      "text": "Alt samlet ét sted"
+    },
+    "home.calendar": {
+      "en": "Calendar",
+      "text": "Kalender"
+    },
+    "home.calendar_blurb": {
+      "en": "Keep every class, event and deadline in a single shared calendar.",
+      "text": "Hold styr på alle timer, begivenheder og frister i én fælles kalender."
+    },
+    "home.wallet": {
+      "en": "Wallet",
+      "text": "Tegnebog"
+    },
+    "home.wallet_blurb": {
+      "en": "Pay fees and manage balances securely.",
+      "text": "Betal gebyrer og administrer saldi sikkert."
+    },
+    "home.messages": {
+      "en": "Messages",
+      "text": "Beskeder"
+    },
+    "home.messages_blurb": {
+      "en": "Stay in touch with teachers and schools.",
+      "text": "Hold kontakten med undervisere og skoler."
+    },
+    "home.for_teachers": {
+      "en": "For teachers",
+      "text": "For undervisere"
+    },
+    "home.teach_online": {
+      "en": "Teach online",
+      "text": "Undervis online"
+    },
+    "home.teach_blurb": {
+      "en": "Reach new students, manage your classes and get paid securely.",
+      "text": "Nå nye elever, administrer dine kurser, og få sikker betaling."
+    },
+    "home.become_teacher": {
+      "en": "Become a teacher",
+      "text": "Bliv underviser"
+    },
+    "home.parent_app_title": {
+      "en": "The Madrasti parent app",
+      "text": "Madrastis forældreapp"
+    },
+    "home.download_app": {
+      "en": "Download the app",
+      "text": "Download appen"
+    },
+    "home.download_blurb": {
+      "en": "Follow progress, message teachers and manage payments from your phone.",
+      "text": "Følg fremskridt, skriv til undervisere, og administrer betalinger fra din telefon."
+    },
+    "home.get_it_on": {
+      "en": "Get it on",
+      "text": "Hent den på"
+    },
+    "home.download_on": {
+      "en": "Download on the",
+      "text": "Download fra"
+    },
+    "home.loved_by_families": {
+      "en": "Loved by families",
+      "text": "Elsket af familier"
+    },
+    "search.school": {
+      "en": "School",
+      "text": "Skole"
+    },
+    "search.tutor": {
+      "en": "Tutor",
+      "text": "Underviser"
+    },
+    "search.online_class": {
+      "en": "Online class",
+      "text": "Onlinekursus"
+    },
+    "search.book": {
+      "en": "Book",
+      "text": "Book"
+    },
+    "search.book_now": {
+      "en": "Book now",
+      "text": "Book nu"
+    },
+    "search.gift": {
+      "en": "Gift",
+      "text": "Gave"
+    },
+    "search.search_schools": {
+      "en": "Search schools",
+      "text": "Søg efter skoler"
+    },
+    "search.find_tutors": {
+      "en": "Find tutors",
+      "text": "Find undervisere"
+    },
+    "search.find_classes": {
+      "en": "Find classes",
+      "text": "Find kurser"
+    },
+    "search.search_marketplace": {
+      "en": "Search the marketplace",
+      "text": "Søg på markedspladsen"
+    },
+    "search.location": {
+      "en": "Location",
+      "text": "Sted"
+    },
+    "search.city_postcode": {
+      "en": "City or postcode",
+      "text": "By eller postnummer"
+    },
+    "search.distance": {
+      "en": "Distance",
+      "text": "Afstand"
+    },
+    "search.subject": {
+      "en": "Subject",
+      "text": "Fag"
+    },
+    "search.age": {
+      "en": "Age",
+      "text": "Alder"
+    },
+    "search.language": {
+      "en": "Language",
+      "text": "Sprog"
+    },
+    "search.student_age": {
+      "en": "Student age",
+      "text": "Elevens alder"
+    },
+    "search.level": {
+      "en": "Level",
+      "text": "Niveau"
+    },
+    "search.availability": {
+      "en": "Availability",
+      "text": "Tilgængelighed"
+    },
+    "search.format": {
+      "en": "Format",
+      "text": "Format"
+    },
+    "search.day": {
+      "en": "Day",
+      "text": "Dag"
+    },
+    "search.keyword": {
+      "en": "Keyword",
+      "text": "Søgeord"
+    },
+    "search.book_title": {
+      "en": "Book title",
+      "text": "Bogtitel"
+    },
+    "search.category": {
+      "en": "Category",
+      "text": "Kategori"
+    },
+    "search.product": {
+      "en": "Product",
+      "text": "Produkt"
+    },
+    "discovery.schools_title": {
+      "en": "Find a school",
+      "text": "Find en skole"
+    },
+    "discovery.schools_blurb": {
+      "en": "Browse verified schools and compare fees, subjects and reviews.",
+      "text": "Gennemse verificerede skoler, og sammenlign gebyrer, fag og anmeldelser."
+    },
+    "discovery.tutors_title": {
+      "en": "Find a tutor",
+      "text": "Find en underviser"
+    },
+    "discovery.tutors_blurb": {
+      "en": "Browse verified tutors for lessons in person or online.",
+      "text": "Gennemse verificerede undervisere til undervisning på stedet eller online."
+    },
+    "discovery.classes_title": {
+      "en": "Online classes",
+      "text": "Onlinekurser"
+    },
+    "discovery.classes_blurb": {
+      "en": "Join live classes taught by qualified teachers.",
+      "text": "Deltag i live-kurser med kvalificerede undervisere."
+    },
+    "discovery.marketplace_title": {
+      "en": "Marketplace",
+      "text": "Markedsplads"
+    },
+    "discovery.marketplace_blurb": {
+      "en": "Discover books, courses and learning materials.",
+      "text": "Opdag bøger, kurser og læremidler."
+    },
+    "discovery.no_results": {
+      "en": "No results found",
+      "text": "Ingen resultater fundet"
+    },
+    "discovery.filters": {
+      "en": "Filters",
+      "text": "Filtre"
+    },
+    "discovery.clear_filters": {
+      "en": "Clear filters",
+      "text": "Ryd filtre"
+    },
+    "discovery.reviews": {
+      "en": "Reviews",
+      "text": "Anmeldelser"
+    },
+    "discovery.subjects": {
+      "en": "Subjects",
+      "text": "Fag"
+    },
+    "discovery.about": {
+      "en": "About",
+      "text": "Om"
+    },
+    "discovery.contact_school": {
+      "en": "Contact school",
+      "text": "Kontakt skolen"
+    },
+    "discovery.enrol": {
+      "en": "Enrol",
+      "text": "Tilmeld dig"
+    },
+    "discovery.claim_listing": {
+      "en": "Claim this listing",
+      "text": "Gør krav på denne oplistning"
+    },
+    "discovery.buy": {
+      "en": "Buy",
+      "text": "Køb"
+    },
+    "discovery.listings": {
+      "en": "Listings",
+      "text": "Oplistninger"
+    },
+    "auth.sign_in": {
+      "en": "Sign in",
+      "text": "Log ind"
+    },
+    "auth.register": {
+      "en": "Register",
+      "text": "Opret konto"
+    },
+    "auth.email": {
+      "en": "Email",
+      "text": "E-mail"
+    },
+    "auth.password": {
+      "en": "Password",
+      "text": "Adgangskode"
+    },
+    "auth.full_name": {
+      "en": "Full name",
+      "text": "Fulde navn"
+    },
+    "auth.forgot_password": {
+      "en": "Forgot your password?",
+      "text": "Har du glemt din adgangskode?"
+    },
+    "auth.create_account": {
+      "en": "Create account",
+      "text": "Opret konto"
+    },
+    "auth.have_account": {
+      "en": "Already have an account?",
+      "text": "Har du allerede en konto?"
+    },
+    "auth.no_account": {
+      "en": "Don't have an account?",
+      "text": "Har du ikke en konto?"
+    },
+    "auth.accept_terms": {
+      "en": "I accept the Terms of Use and Privacy Policy",
+      "text": "Jeg accepterer brugsvilkårene og privatlivspolitikken"
+    },
+    "auth.enter_name": {
+      "en": "Please enter your name",
+      "text": "Indtast dit navn"
+    },
+    "auth.enter_email": {
+      "en": "Please enter your email address",
+      "text": "Indtast din e-mailadresse"
+    },
+    "auth.enter_password": {
+      "en": "Please enter your password",
+      "text": "Indtast din adgangskode"
+    },
+    "auth.please_accept_terms": {
+      "en": "Please accept the terms to continue",
+      "text": "Accepter vilkårene for at fortsætte"
+    },
+    "auth.meta_title": {
+      "en": "Sign in or create an account",
+      "text": "Log ind eller opret en konto"
+    },
+    "auth.meta_description": {
+      "en": "Sign in or create your account to manage your family's learning.",
+      "text": "Log ind eller opret din konto for at styre din families læring."
+    },
+    "register.school_title": {
+      "en": "Register your school",
+      "text": "Tilmeld din skole"
+    },
+    "register.tutor_title": {
+      "en": "Register as a tutor",
+      "text": "Tilmeld dig som underviser"
+    },
+    "register.continue": {
+      "en": "Continue",
+      "text": "Fortsæt"
+    },
+    "register.back": {
+      "en": "Back",
+      "text": "Tilbage"
+    },
+    "register.skip": {
+      "en": "Skip",
+      "text": "Spring over"
+    },
+    "register.complete_fields": {
+      "en": "Please complete all required fields",
+      "text": "Udfyld alle obligatoriske felter"
+    },
+    "legal.hub_title": {
+      "en": "Legal and trust",
+      "text": "Jura og tillid"
+    },
+    "legal.hub_blurb": {
+      "en": "Our policies explain how we protect families, schools and tutors.",
+      "text": "Vores politikker forklarer, hvordan vi beskytter familier, skoler og undervisere."
+    },
+    "legal.on_this_page": {
+      "en": "On this page",
+      "text": "På denne side"
+    },
+    "legal.related": {
+      "en": "Related policies",
+      "text": "Relaterede politikker"
+    },
+    "legal.all_links": {
+      "en": "All legal links",
+      "text": "Alle juridiske links"
+    },
+    "legal.document": {
+      "en": "Document",
+      "text": "Dokument"
+    },
+    "legal.effective": {
+      "en": "Effective date",
+      "text": "Ikrafttrædelsesdato"
+    },
+    "legal.last_updated": {
+      "en": "Last updated",
+      "text": "Senest opdateret"
+    },
+    "legal.terms": {
+      "en": "Terms of Use",
+      "text": "Brugsvilkår"
+    },
+    "legal.privacy": {
+      "en": "Privacy Policy",
+      "text": "Privatlivspolitik"
+    },
+    "legal.cookies": {
+      "en": "Cookie Policy",
+      "text": "Cookiepolitik"
+    },
+    "legal.refunds": {
+      "en": "Refund Policy",
+      "text": "Refusionspolitik"
+    },
+    "legal.safeguarding": {
+      "en": "Safeguarding Policy",
+      "text": "Politik for børnebeskyttelse"
+    },
+    "legal.verification": {
+      "en": "Verification Policy",
+      "text": "Verifikationspolitik"
+    },
+    "legal.complaints": {
+      "en": "Complaints Policy",
+      "text": "Klagepolitik"
+    },
+    "legal.learning_confidence": {
+      "en": "Learning Confidence",
+      "text": "Tillid til læring"
+    },
+    "legal.read_policies": {
+      "en": "Read our policies",
+      "text": "Læs vores politikker"
+    },
+    "contact.title": {
+      "en": "Contact us",
+      "text": "Kontakt os"
+    },
+    "contact.blurb": {
+      "en": "Have a question? Send us a message and we will reply soon.",
+      "text": "Har du et spørgsmål? Send os en besked, så svarer vi snart."
+    },
+    "contact.send": {
+      "en": "Send message",
+      "text": "Send besked"
+    },
+    "contact.name": {
+      "en": "Your name",
+      "text": "Dit navn"
+    },
+    "contact.message": {
+      "en": "Your message",
+      "text": "Din besked"
+    },
+    "contact.success": {
+      "en": "Thank you. Your message has been sent.",
+      "text": "Tak. Din besked er sendt."
+    },
+    "report.title": {
+      "en": "Report a concern",
+      "text": "Anmeld en bekymring"
+    },
+    "report.blurb": {
+      "en": "Tell us about any safety or content concern and our team will review it.",
+      "text": "Fortæl os om sikkerheds- eller indholdsproblemer, så gennemgår vores team det."
+    },
+    "report.submit": {
+      "en": "Submit report",
+      "text": "Indsend anmeldelse"
+    },
+    "faq.title": {
+      "en": "Frequently asked questions",
+      "text": "Ofte stillede spørgsmål"
+    },
+    "faq.meta_title": {
+      "en": "FAQ | Madrasti",
+      "text": "Ofte stillede spørgsmål | Madrasti"
+    },
+    "faq.meta_description": {
+      "en": "Answers to common questions about schools, tutors, classes, safeguarding and cookies.",
+      "text": "Svar på almindelige spørgsmål om skoler, undervisere, kurser, børnebeskyttelse og cookies."
+    },
+    "faq.blurb": {
+      "en": "Quick answers to the questions families ask most.",
+      "text": "Hurtige svar på de spørgsmål, familier oftest stiller."
+    },
+    "faq.q1": {
+      "en": "What is Madrasti?",
+      "text": "Hvad er Madrasti?"
+    },
+    "faq.a1": {
+      "en": "Madrasti is a platform where families find schools, tutors, classes and learning resources.",
+      "text": "Madrasti er en platform, hvor familier finder skoler, undervisere, kurser og læremidler."
+    },
+    "faq.q2": {
+      "en": "Is Madrasti free for parents?",
+      "text": "Er Madrasti gratis for forældre?"
+    },
+    "faq.a2": {
+      "en": "Browsing is free. School fees and tutor bookings follow each provider's own prices.",
+      "text": "Det er gratis at gennemse. Skolegebyrer og bookinger hos undervisere følger hver udbyders egne priser."
+    },
+    "faq.q3": {
+      "en": "Which languages is the website available in?",
+      "text": "Hvilke sprog findes hjemmesiden på?"
+    },
+    "faq.a3": {
+      "en": "The public website supports 24 languages. The learning portals are available in Arabic and English.",
+      "text": "Den offentlige hjemmeside understøtter 24 sprog. Læringsportalerne findes på arabisk og engelsk."
+    },
+    "faq.q4": {
+      "en": "How do I register a school?",
+      "text": "Hvordan tilmelder jeg en skole?"
+    },
+    "faq.a4": {
+      "en": "Use the For Schools registration page and complete the verification steps.",
+      "text": "Brug tilmeldingssiden For skoler, og gennemfør verifikationen."
+    },
+    "faq.q5": {
+      "en": "How do tutors join?",
+      "text": "Hvordan kan undervisere deltage?"
+    },
+    "faq.a5": {
+      "en": "Register as a tutor and complete the verification process.",
+      "text": "Tilmeld dig som underviser, og gennemfør verifikationen."
+    },
+    "faq.q6": {
+      "en": "What is self-study?",
+      "text": "Hvad er selvstudium?"
+    },
+    "faq.a6": {
+      "en": "Self-study offers Arabic and Quran learning plans that families can follow at home.",
+      "text": "Selvstudium tilbyder læringsforløb i arabisk og Koranen, som familier kan følge derhjemme."
+    },
+    "faq.q7": {
+      "en": "How is safeguarding handled?",
+      "text": "Hvordan håndteres børnebeskyttelse?"
+    },
+    "faq.a7": {
+      "en": "Please read our Safeguarding Policy. You can report a concern at any time.",
+      "text": "Læs vores politik for børnebeskyttelse. Du kan til enhver tid anmelde en bekymring."
+    },
+    "faq.q8": {
+      "en": "How do cookies work?",
+      "text": "Hvordan fungerer cookies?"
+    },
+    "faq.a8": {
+      "en": "Please read our Cookie Policy. You can manage your preferences in the cookie settings.",
+      "text": "Læs vores cookiepolitik. Du kan administrere dine valg i cookieindstillingerne."
+    },
+    "pricing.title": {
+      "en": "Simple, transparent pricing",
+      "text": "Enkle og gennemsigtige priser"
+    },
+    "pricing.meta_title": {
+      "en": "Pricing | Madrasti",
+      "text": "Priser | Madrasti"
+    },
+    "pricing.meta_description": {
+      "en": "Compare plans for schools, tutors and self-study learners.",
+      "text": "Sammenlign abonnementer for skoler, undervisere og selvstudium."
+    },
+    "pricing.blurb": {
+      "en": "Choose the plan that fits your school, your teaching or your family.",
+      "text": "Vælg det abonnement, der passer til din skole, din undervisning eller din familie."
+    },
+    "pricing.schools": {
+      "en": "Schools",
+      "text": "Skoler"
+    },
+    "pricing.schools_blurb": {
+      "en": "Tools to manage admissions, classes, fees and communication.",
+      "text": "Værktøjer til optagelse, kurser, gebyrer og kommunikation."
+    },
+    "pricing.tutors": {
+      "en": "Tutors",
+      "text": "Undervisere"
+    },
+    "pricing.tutors_blurb": {
+      "en": "Reach new students and manage your lessons and payments.",
+      "text": "Nå nye elever, og administrer dine timer og betalinger."
+    },
+    "pricing.self_study": {
+      "en": "Self-study",
+      "text": "Selvstudium"
+    },
+    "pricing.self_study_blurb": {
+      "en": "Arabic and Quran learning plans for families at home.",
+      "text": "Læringsforløb i arabisk og Koranen for familier derhjemme."
+    },
+    "pricing.starter": {
+      "en": "Starter",
+      "text": "Start"
+    },
+    "pricing.growth": {
+      "en": "Growth",
+      "text": "Vækst"
+    },
+    "pricing.scale": {
+      "en": "Scale",
+      "text": "Skala"
+    },
+    "pricing.contact_sales": {
+      "en": "Contact sales",
+      "text": "Kontakt salg"
+    },
+    "pricing.per_month": {
+      "en": "per month",
+      "text": "pr. måned"
+    },
+    "pricing.get_started": {
+      "en": "Get started",
+      "text": "Kom i gang"
+    },
+    "pricing.included": {
+      "en": "What's included",
+      "text": "Hvad er inkluderet"
+    },
+    "cookie.banner_title": {
+      "en": "We value your privacy",
+      "text": "Vi værdsætter dit privatliv"
+    },
+    "cookie.banner_body": {
+      "en": "We use cookies to make the site work and, with your consent, to understand how it is used.",
+      "text": "Vi bruger cookies, så hjemmesiden fungerer, og med dit samtykke for at forstå, hvordan den bruges."
+    },
+    "cookie.accept_all": {
+      "en": "Accept all",
+      "text": "Accepter alle"
+    },
+    "cookie.reject_optional": {
+      "en": "Reject optional",
+      "text": "Afvis valgfrie"
+    },
+    "cookie.settings": {
+      "en": "Cookie settings",
+      "text": "Cookieindstillinger"
+    },
+    "cookie.settings_title": {
+      "en": "Cookie preferences",
+      "text": "Cookievalg"
+    },
+    "cookie.settings_body": {
+      "en": "Choose which cookies you allow. Necessary cookies are always on.",
+      "text": "Vælg, hvilke cookies du tillader. Nødvendige cookies er altid slået til."
+    },
+    "cookie.necessary": {
+      "en": "Necessary",
+      "text": "Nødvendige"
+    },
+    "cookie.necessary_blurb": {
+      "en": "Required for the site to work, for example to keep you signed in.",
+      "text": "Påkrævet for, at hjemmesiden fungerer, for eksempel for at holde dig logget ind."
+    },
+    "cookie.analytics": {
+      "en": "Analytics",
+      "text": "Analyse"
+    },
+    "cookie.analytics_blurb": {
+      "en": "Help us understand how the site is used so we can improve it.",
+      "text": "Hjælper os med at forstå, hvordan hjemmesiden bruges, så vi kan forbedre den."
+    },
+    "cookie.save": {
+      "en": "Save preferences",
+      "text": "Gem valg"
+    },
+    "cookie.close": {
+      "en": "Close",
+      "text": "Luk"
+    },
+    "lang.choose": {
+      "en": "Choose your language",
+      "text": "Vælg sprog"
+    },
+    "lang.search": {
+      "en": "Search languages",
+      "text": "Søg efter sprog"
+    },
+    "lang.no_match": {
+      "en": "No matching language",
+      "text": "Intet matchende sprog"
+    },
+    "lang.current": {
+      "en": "Current language",
+      "text": "Nuværende sprog"
+    },
+    "common.save": {
+      "en": "Save",
+      "text": "Gem"
+    },
+    "common.cancel": {
+      "en": "Cancel",
+      "text": "Annuller"
+    },
+    "common.close": {
+      "en": "Close",
+      "text": "Luk"
+    },
+    "common.loading": {
+      "en": "Loading…",
+      "text": "Indlæser …"
+    },
+    "common.error": {
+      "en": "Something went wrong",
+      "text": "Noget gik galt"
+    },
+    "common.back": {
+      "en": "Back",
+      "text": "Tilbage"
+    },
+    "common.next": {
+      "en": "Next",
+      "text": "Næste"
+    },
+    "common.submit": {
+      "en": "Submit",
+      "text": "Send"
+    },
+    "common.yes": {
+      "en": "Yes",
+      "text": "Ja"
+    },
+    "common.no": {
+      "en": "No",
+      "text": "Nej"
+    },
+    "common.learn_more": {
+      "en": "Learn more",
+      "text": "Læs mere"
+    },
+    "common.view_all": {
+      "en": "View all",
+      "text": "Se alle"
+    },
+    "seo.site_name": {
+      "en": "Madrasti",
+      "text": "Madrasti"
+    },
+    "seo.default_og_description": {
+      "en": "Find trusted schools, tutors, online classes and learning resources for your family.",
+      "text": "Find pålidelige skoler, undervisere, onlinekurser og læremidler til din familie."
+    }
+  }
+}

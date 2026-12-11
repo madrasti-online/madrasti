@@ -1,14 +1,18 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { HomePage } from "@/components/site/HomePage";
+import { isPublicLocale, type PublicLocale } from "@/lib/public-locales";
+import { publicHead } from "@/lib/public-seo";
 
-/** /en and /ar set language then open home. */
 export const Route = createFileRoute("/$locale/")({
-  beforeLoad: ({ params }) => {
-    const locale = params.locale;
-    if (locale === "en" || locale === "ar") {
-      if (typeof localStorage !== "undefined") {
-        localStorage.setItem("madrasti-lang", locale);
-      }
-    }
-    throw redirect({ to: "/" });
+  head: ({ params }) => {
+    const locale = params.locale as string;
+    if (!isPublicLocale(locale)) return {};
+    return publicHead({
+      locale: locale as PublicLocale,
+      path: "/",
+      titleKey: "home.meta_title",
+      descriptionKey: "home.meta_description",
+    });
   },
+  component: HomePage,
 });

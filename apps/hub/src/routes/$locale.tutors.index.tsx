@@ -1,13 +1,19 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { TutorsIndexPage } from "./tutors.index";
+import { isPublicLocale, type PublicLocale } from "@/lib/public-locales";
+import { publicHead } from "@/lib/public-seo";
 
 export const Route = createFileRoute("/$locale/tutors/")({
-  beforeLoad: ({ params }) => {
-    const locale = params.locale;
-    if (locale === "en" || locale === "ar") {
-      if (typeof localStorage !== "undefined") {
-        localStorage.setItem("madrasti-lang", locale);
-      }
-    }
-    throw redirect({ to: "/tutors" });
+  head: ({ params }) => {
+    const locale = params.locale as string;
+    if (!isPublicLocale(locale)) return {};
+    const path = "/tutors";
+    return publicHead({
+      locale: locale as PublicLocale,
+      path,
+      titleKey: "discovery.tutors_title",
+      descriptionKey: "discovery.tutors_blurb",
+    });
   },
+  component: TutorsIndexPage,
 });

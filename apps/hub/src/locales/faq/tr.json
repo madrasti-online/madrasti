@@ -1,0 +1,45 @@
+{
+  "locale": "tr",
+  "items": [
+    {
+      "id": "what-is",
+      "question": "Madrasti nedir?",
+      "answer": "Madrasti, ailelerin okul, özel öğretmen, ders ve öğrenme kaynağı bulduğu bir platformdur."
+    },
+    {
+      "id": "free-for-parents",
+      "question": "Madrasti veliler için ücretsiz mi?",
+      "answer": "Göz atmak ücretsizdir. Okul ücretleri ve özel öğretmen rezervasyonları her sağlayıcının kendi fiyatlarına tabidir."
+    },
+    {
+      "id": "languages",
+      "question": "Web sitesi hangi dillerde mevcut?",
+      "answer": "Herkese açık web sitesi 24 dili destekler. Öğrenme portalları Arapça ve İngilizce olarak sunulur."
+    },
+    {
+      "id": "register-school",
+      "question": "Bir okulu nasıl kaydederim?",
+      "answer": "Okullar İçin kayıt sayfasını kullanın ve doğrulama adımlarını tamamlayın."
+    },
+    {
+      "id": "tutors-join",
+      "question": "Özel öğretmenler nasıl katılır?",
+      "answer": "Özel öğretmen olarak kaydolun ve doğrulama sürecini tamamlayın."
+    },
+    {
+      "id": "self-study",
+      "question": "Kendi kendine öğrenme nedir?",
+      "answer": "Kendi kendine öğrenme, ailelerin evde izleyebileceği Arapça ve Kur'an öğrenme planları sunar."
+    },
+    {
+      "id": "safeguarding",
+      "question": "Çocukların korunması nasıl ele alınıyor?",
+      "answer": "Lütfen Çocukları Koruma Politikamızı okuyun. Bir endişenizi istediğiniz zaman bildirebilirsiniz."
+    },
+    {
+      "id": "cookies",
+      "question": "Çerezler nasıl çalışır?",
+      "answer": "Lütfen Çerez Politikamızı okuyun. Tercihlerinizi çerez ayarlarından yönetebilirsiniz."
+    }
+  ]
+}

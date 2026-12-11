@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import {
+  PUBLIC_LOCALES,
+  detectPublicLocale,
+  matchPublicLocaleTag,
+  publicLocaleDir,
+  withPublicLocale,
+} from "@/lib/public-locales";
+import { translatePublic } from "@/lib/public-i18n";
+
+describe("public locales", () => {
+  it("lists 24 locales with Arabic first and English second", () => {
+    expect(PUBLIC_LOCALES).toHaveLength(24);
+    expect(PUBLIC_LOCALES[0]).toBe("ar");
+    expect(PUBLIC_LOCALES[1]).toBe("en");
+  });
+
+  it("maps regional browser tags", () => {
+    expect(matchPublicLocaleTag("nb-NO")).toBe("nb");
+    expect(matchPublicLocaleTag("no")).toBe("nb");
+    expect(matchPublicLocaleTag("fr-BE")).toBe("fr");
+    expect(matchPublicLocaleTag("de-CH")).toBe("de");
+    expect(detectPublicLocale("sv-SE,en;q=0.8")).toBe("sv");
+    expect(detectPublicLocale("zh-CN")).toBe("en");
+  });
+
+  it("marks RTL locales", () => {
+    expect(publicLocaleDir("ar")).toBe("rtl");
+    expect(publicLocaleDir("ur")).toBe("rtl");
+    expect(publicLocaleDir("fa")).toBe("rtl");
+    expect(publicLocaleDir("fr")).toBe("ltr");
+  });
+
+  it("builds locale URLs and preserves query strings", () => {
+    expect(withPublicLocale("fr", "/schools")).toBe("/fr/schools");
+    expect(withPublicLocale("ar", "/")).toBe("/ar");
+    expect(withPublicLocale("en", "/auth?mode=register")).toBe("/en/auth?mode=register");
+  });
+
+  it("translates catalog keys for every locale", () => {
+    for (const locale of PUBLIC_LOCALES) {
+      const home = translatePublic(locale, "nav.home");
+      expect(home.length).toBeGreaterThan(0);
+      expect(home).not.toBe("nav.home");
+    }
+  });
+});

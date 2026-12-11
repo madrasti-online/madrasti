@@ -1,0 +1,45 @@
+{
+  "locale": "sq",
+  "items": [
+    {
+      "id": "what-is",
+      "question": "Çfarë është Madrasti?",
+      "answer": "Madrasti është një platformë ku familjet gjejnë shkolla, mësues privatë, mësime dhe burime mësimore."
+    },
+    {
+      "id": "free-for-parents",
+      "question": "A është Madrasti falas për prindërit?",
+      "answer": "Shfletimi është falas. Tarifat shkollore dhe rezervimet me mësues privatë ndjekin çmimet e secilit ofrues."
+    },
+    {
+      "id": "languages",
+      "question": "Në cilat gjuhë është e disponueshme faqja e internetit?",
+      "answer": "Faqja publike mbështet 24 gjuhë. Portalet e të nxënit janë të disponueshme në arabisht dhe anglisht."
+    },
+    {
+      "id": "register-school",
+      "question": "Si regjistroj një shkollë?",
+      "answer": "Përdorni faqen e regjistrimit Për shkollat dhe plotësoni hapat e verifikimit."
+    },
+    {
+      "id": "tutors-join",
+      "question": "Si bashkohen mësuesit privatë?",
+      "answer": "Regjistrohuni si mësues privat dhe plotësoni procesin e verifikimit."
+    },
+    {
+      "id": "self-study",
+      "question": "Çfarë është vetëmësimi?",
+      "answer": "Vetëmësimi ofron plane mësimi për arabisht dhe Kuran që familjet mund t'i ndjekin në shtëpi."
+    },
+    {
+      "id": "safeguarding",
+      "question": "Si trajtohet mbrojtja e fëmijëve?",
+      "answer": "Ju lutemi lexoni Politikën tonë të mbrojtjes së fëmijëve. Mund të raportoni një shqetësim në çdo kohë."
+    },
+    {
+      "id": "cookies",
+      "question": "Si funksionojnë cookie-t?",
+      "answer": "Ju lutemi lexoni Politikën tonë të cookie-ve. Mund t'i menaxhoni preferencat tuaja te cilësimet e cookie-ve."
+    }
+  ]
+}

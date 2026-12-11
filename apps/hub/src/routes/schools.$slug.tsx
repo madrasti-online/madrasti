@@ -1,4 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { redirectLegacyPublic } from "@/lib/legacy-public-redirect";
+
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -27,47 +29,7 @@ type PageData =
   | { source: "api"; school: null; api: ApiSchool };
 
 export const Route = createFileRoute("/schools/$slug")({
-  loader: async ({ params }): Promise<PageData> => {
-    const catalog = findSchool(params.slug);
-    if (catalog) return { source: "catalog", school: catalog, api: null };
-    try {
-      const api = await fetchSchool(params.slug);
-      return { source: "api", school: null, api };
-    } catch {
-      throw notFound();
-    }
-  },
-  head: ({ loaderData }) => {
-    const title =
-      loaderData?.source === "catalog"
-        ? loaderData.school.name
-        : loaderData?.api?.name ?? "School";
-    const description =
-      loaderData?.source === "catalog"
-        ? loaderData.school.about
-        : loaderData?.api?.description || "School listing on Madrasti";
-    return {
-      meta: [
-        { title: `${title} — Madrasti` },
-        { name: "description", content: description },
-        { property: "og:title", content: `${title} — Madrasti` },
-        { property: "og:description", content: description },
-        { property: "og:type", content: "website" },
-        { name: "twitter:card", content: "summary_large_image" },
-      ],
-    };
-  },
-  component: SchoolPage,
-  notFoundComponent: () => (
-    <PageShell>
-      <NotFoundBlock what="School" />
-    </PageShell>
-  ),
-  errorComponent: () => (
-    <PageShell>
-      <NotFoundBlock what="School" />
-    </PageShell>
-  ),
+  beforeLoad: async () => redirectLegacyPublic("/schools/$slug"),
 });
 
 function SchoolPage() {
@@ -479,3 +441,5 @@ function CatalogSchoolPage({ s }: { s: School }) {
     </PageShell>
   );
 }
+
+export { SchoolPage as SchoolsSlugPage };

@@ -1,0 +1,45 @@
+{
+  "locale": "bs",
+  "items": [
+    {
+      "id": "what-is",
+      "question": "Šta je Madrasti?",
+      "answer": "Madrasti je platforma na kojoj porodice pronalaze škole, tutore, časove i materijale za učenje."
+    },
+    {
+      "id": "free-for-parents",
+      "question": "Je li Madrasti besplatan za roditelje?",
+      "answer": "Pregledanje je besplatno. Školarine i rezervacije kod tutora prate cijene svakog pružatelja usluga."
+    },
+    {
+      "id": "languages",
+      "question": "Na kojim jezicima je dostupna web stranica?",
+      "answer": "Javna web stranica podržava 24 jezika. Portali za učenje dostupni su na arapskom i engleskom jeziku."
+    },
+    {
+      "id": "register-school",
+      "question": "Kako da registrujem školu?",
+      "answer": "Koristite stranicu za registraciju Za škole i završite korake provjere."
+    },
+    {
+      "id": "tutors-join",
+      "question": "Kako se tutori mogu pridružiti?",
+      "answer": "Registrirajte se kao tutor i završite proces provjere."
+    },
+    {
+      "id": "self-study",
+      "question": "Šta je samostalno učenje?",
+      "answer": "Samostalno učenje nudi planove učenja arapskog jezika i Kur'ana koje porodice mogu pratiti kod kuće."
+    },
+    {
+      "id": "safeguarding",
+      "question": "Kako se provodi zaštita djece?",
+      "answer": "Pročitajte našu Politiku zaštite djece. Problem možete prijaviti u bilo koje vrijeme."
+    },
+    {
+      "id": "cookies",
+      "question": "Kako funkcionišu kolačići?",
+      "answer": "Pročitajte našu Politiku kolačića. Svoje postavke možete urediti u postavkama kolačića."
+    }
+  ]
+}

@@ -1,13 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { redirectLegacyPublic } from "@/lib/legacy-public-redirect";
 import { LegalDocumentPage } from "@/components/site/LegalDocumentPage";
 
+export function PrivacyPage() {
+  return <LegalDocumentPage docId="privacy" />;
+}
+
 export const Route = createFileRoute("/privacy")({
-  head: () => ({
-    meta: [
-      { title: "Privacy Policy — Madrasti" },
-      { name: "description", content: "How Madrasti collects and uses personal data." },
-      { name: "robots", content: "index,follow" },
-    ],
-  }),
-  component: () => <LegalDocumentPage docId="privacy" />,
+  beforeLoad: async () => redirectLegacyPublic("/privacy"),
 });

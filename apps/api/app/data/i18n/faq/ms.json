@@ -1,0 +1,45 @@
+{
+  "locale": "ms",
+  "items": [
+    {
+      "id": "what-is",
+      "question": "Apakah Madrasti?",
+      "answer": "Madrasti ialah platform tempat keluarga mencari sekolah, tutor, kelas dan sumber pembelajaran."
+    },
+    {
+      "id": "free-for-parents",
+      "question": "Adakah Madrasti percuma untuk ibu bapa?",
+      "answer": "Menyemak imbas adalah percuma. Yuran sekolah dan tempahan tutor mengikut harga setiap penyedia."
+    },
+    {
+      "id": "languages",
+      "question": "Laman web ini tersedia dalam bahasa apa?",
+      "answer": "Laman web awam menyokong 24 bahasa. Portal pembelajaran tersedia dalam bahasa Arab dan Inggeris."
+    },
+    {
+      "id": "register-school",
+      "question": "Bagaimanakah saya mendaftarkan sekolah?",
+      "answer": "Gunakan halaman pendaftaran Untuk Sekolah dan lengkapkan langkah pengesahan."
+    },
+    {
+      "id": "tutors-join",
+      "question": "Bagaimanakah tutor menyertai?",
+      "answer": "Daftar sebagai tutor dan lengkapkan proses pengesahan."
+    },
+    {
+      "id": "self-study",
+      "question": "Apakah belajar sendiri?",
+      "answer": "Belajar sendiri menawarkan pelan pembelajaran bahasa Arab dan Al-Quran yang boleh diikuti keluarga di rumah."
+    },
+    {
+      "id": "safeguarding",
+      "question": "Bagaimanakah perlindungan kanak-kanak dikendalikan?",
+      "answer": "Sila baca Dasar Perlindungan Kanak-kanak kami. Anda boleh melaporkan kebimbangan pada bila-bila masa."
+    },
+    {
+      "id": "cookies",
+      "question": "Bagaimanakah kuki berfungsi?",
+      "answer": "Sila baca Dasar Kuki kami. Anda boleh mengurus keutamaan anda dalam tetapan kuki."
+    }
+  ]
+}

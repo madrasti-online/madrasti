@@ -1,27 +1,49 @@
 import { Outlet, createFileRoute, notFound } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { useLang, type Lang } from "@/lib/i18n";
+import { PublicI18nProvider } from "@/lib/public-i18n";
+import { setPublicLocaleOverride } from "@/lib/i18n";
+import {
+  PUBLIC_LANG_COOKIE,
+  PUBLIC_LANG_STORAGE_KEY,
+  isPublicLocale,
+  publicLocaleDir,
+  type PublicLocale,
+} from "@/lib/public-locales";
 
 export const Route = createFileRoute("/$locale")({
   beforeLoad: ({ params }) => {
     const locale = params.locale as string;
-    if (locale !== "en" && locale !== "ar") {
+    if (!isPublicLocale(locale)) {
       throw notFound();
     }
+    return { publicLocale: locale as PublicLocale };
   },
   component: LocaleLayout,
 });
 
 function LocaleLayout() {
   const { locale } = Route.useParams();
-  const { setLang, lang } = useLang();
+  const publicLocale = locale as PublicLocale;
+  const dir = publicLocaleDir(publicLocale);
 
   useEffect(() => {
-    if ((locale === "en" || locale === "ar") && lang !== locale) {
-      setLang(locale as Lang);
+    setPublicLocaleOverride(publicLocale);
+    try {
+      window.localStorage.setItem(PUBLIC_LANG_STORAGE_KEY, publicLocale);
+      document.cookie = `${PUBLIC_LANG_COOKIE}=${publicLocale}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    } catch {
+      /* ignore */
     }
-  }, [locale, lang, setLang]);
+    document.documentElement.lang = publicLocale;
+    document.documentElement.dir = dir;
+    return () => {
+      setPublicLocaleOverride(null);
+    };
+  }, [publicLocale, dir]);
 
-  return <Outlet />;
+  return (
+    <PublicI18nProvider locale={publicLocale}>
+      <Outlet />
+    </PublicI18nProvider>
+  );
 }
-

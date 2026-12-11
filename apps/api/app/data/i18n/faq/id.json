@@ -1,0 +1,45 @@
+{
+  "locale": "id",
+  "items": [
+    {
+      "id": "what-is",
+      "question": "Apa itu Madrasti?",
+      "answer": "Madrasti adalah platform tempat keluarga menemukan sekolah, tutor, kelas, dan sumber belajar."
+    },
+    {
+      "id": "free-for-parents",
+      "question": "Apakah Madrasti gratis untuk orang tua?",
+      "answer": "Menjelajah gratis. Biaya sekolah dan pemesanan tutor mengikuti harga masing-masing penyedia."
+    },
+    {
+      "id": "languages",
+      "question": "Situs web tersedia dalam bahasa apa saja?",
+      "answer": "Situs web publik mendukung 24 bahasa. Portal pembelajaran tersedia dalam bahasa Arab dan Inggris."
+    },
+    {
+      "id": "register-school",
+      "question": "Bagaimana cara mendaftarkan sekolah?",
+      "answer": "Gunakan halaman pendaftaran Untuk Sekolah dan selesaikan langkah verifikasi."
+    },
+    {
+      "id": "tutors-join",
+      "question": "Bagaimana tutor bergabung?",
+      "answer": "Daftar sebagai tutor dan selesaikan proses verifikasi."
+    },
+    {
+      "id": "self-study",
+      "question": "Apa itu belajar mandiri?",
+      "answer": "Belajar mandiri menawarkan rencana belajar bahasa Arab dan Al-Qur'an yang dapat diikuti keluarga di rumah."
+    },
+    {
+      "id": "safeguarding",
+      "question": "Bagaimana perlindungan anak ditangani?",
+      "answer": "Silakan baca Kebijakan Perlindungan Anak kami. Anda dapat melaporkan masalah kapan saja."
+    },
+    {
+      "id": "cookies",
+      "question": "Bagaimana cara kerja cookie?",
+      "answer": "Silakan baca Kebijakan Cookie kami. Anda dapat mengatur preferensi di pengaturan cookie."
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "locale": "nb",
+  "items": [
+    {
+      "id": "what-is",
+      "question": "Hva er Madrasti?",
+      "answer": "Madrasti er en plattform der familier finner skoler, lærere, kurs og læremidler."
+    },
+    {
+      "id": "free-for-parents",
+      "question": "Er Madrasti gratis for foreldre?",
+      "answer": "Det er gratis å bla. Skoleavgifter og timebestillinger hos lærere følger hver tilbyders egne priser."
+    },
+    {
+      "id": "languages",
+      "question": "Hvilke språk er nettstedet tilgjengelig på?",
+      "answer": "Det offentlige nettstedet støtter 24 språk. Læringsportalene er tilgjengelige på arabisk og engelsk."
+    },
+    {
+      "id": "register-school",
+      "question": "Hvordan registrerer jeg en skole?",
+      "answer": "Bruk registreringssiden For skoler og fullfør verifiseringen."
+    },
+    {
+      "id": "tutors-join",
+      "question": "Hvordan blir lærere med?",
+      "answer": "Registrer deg som lærer og fullfør verifiseringen."
+    },
+    {
+      "id": "self-study",
+      "question": "Hva er selvstudium?",
+      "answer": "Selvstudium tilbyr læringsplaner i arabisk og Koranen som familier kan følge hjemme."
+    },
+    {
+      "id": "safeguarding",
+      "question": "Hvordan ivaretas barnevernet?",
+      "answer": "Les retningslinjene våre for barnevern. Du kan når som helst melde fra om en bekymring."
+    },
+    {
+      "id": "cookies",
+      "question": "Hvordan fungerer informasjonskapsler?",
+      "answer": "Les retningslinjene våre for informasjonskapsler. Du kan administrere valgene dine i innstillingene for informasjonskapsler."
+    }
+  ]
+}

@@ -1,0 +1,1099 @@
+{
+  "locale": "uk",
+  "dir": "ltr",
+  "updated_at": "2026-05-11T00:00:00Z",
+  "strings": {
+    "nav.home": {
+      "en": "Home",
+      "text": "Головна"
+    },
+    "nav.schools": {
+      "en": "Schools",
+      "text": "Школи"
+    },
+    "nav.classes": {
+      "en": "Classes",
+      "text": "Заняття"
+    },
+    "nav.tutors": {
+      "en": "Tutors",
+      "text": "Репетитори"
+    },
+    "nav.marketplace": {
+      "en": "Marketplace",
+      "text": "Маркетплейс"
+    },
+    "nav.for_schools": {
+      "en": "For schools",
+      "text": "Для шкіл"
+    },
+    "nav.for_teachers": {
+      "en": "For teachers",
+      "text": "Для вчителів"
+    },
+    "nav.sign_in": {
+      "en": "Sign in",
+      "text": "Увійти"
+    },
+    "nav.register": {
+      "en": "Register",
+      "text": "Реєстрація"
+    },
+    "nav.menu": {
+      "en": "Menu",
+      "text": "Меню"
+    },
+    "nav.pricing": {
+      "en": "Pricing",
+      "text": "Ціни"
+    },
+    "nav.faq": {
+      "en": "FAQ",
+      "text": "Поширені запитання"
+    },
+    "nav.language": {
+      "en": "Language",
+      "text": "Мова"
+    },
+    "brand.tagline": {
+      "en": "Learning made simple for every family",
+      "text": "Просте навчання для кожної родини"
+    },
+    "brand.blurb": {
+      "en": "Find trusted schools, tutors, online classes and learning resources, all in one place.",
+      "text": "Знаходьте надійні школи, репетиторів, онлайн-заняття та навчальні матеріали в одному місці."
+    },
+    "footer.explore": {
+      "en": "Explore",
+      "text": "Огляд"
+    },
+    "footer.partners": {
+      "en": "Partners",
+      "text": "Партнери"
+    },
+    "footer.help": {
+      "en": "Help",
+      "text": "Допомога"
+    },
+    "footer.find_school": {
+      "en": "Find a school",
+      "text": "Знайти школу"
+    },
+    "footer.find_tutor": {
+      "en": "Find a tutor",
+      "text": "Знайти репетитора"
+    },
+    "footer.online_classes": {
+      "en": "Online classes",
+      "text": "Онлайн-заняття"
+    },
+    "footer.marketplace": {
+      "en": "Marketplace",
+      "text": "Маркетплейс"
+    },
+    "footer.register_school": {
+      "en": "Register your school",
+      "text": "Зареєструвати школу"
+    },
+    "footer.become_tutor": {
+      "en": "Become a tutor",
+      "text": "Стати репетитором"
+    },
+    "footer.legal_trust": {
+      "en": "Legal & trust",
+      "text": "Правова інформація та довіра"
+    },
+    "footer.contact": {
+      "en": "Contact us",
+      "text": "Зв'язатися з нами"
+    },
+    "footer.report": {
+      "en": "Report a concern",
+      "text": "Повідомити про проблему"
+    },
+    "footer.privacy": {
+      "en": "Privacy Policy",
+      "text": "Політика конфіденційності"
+    },
+    "footer.terms": {
+      "en": "Terms of Use",
+      "text": "Умови користування"
+    },
+    "footer.cookies": {
+      "en": "Cookie Policy",
+      "text": "Політика використання файлів cookie"
+    },
+    "footer.is_operated_by": {
+      "en": "Madrasti is operated by",
+      "text": "Madrasti керує компанія"
+    },
+    "footer.registered_in": {
+      "en": "Registered in",
+      "text": "Зареєстрована в"
+    },
+    "footer.company_no": {
+      "en": "Company no.",
+      "text": "Реєстраційний номер"
+    },
+    "footer.faq": {
+      "en": "FAQ",
+      "text": "Поширені запитання"
+    },
+    "footer.pricing": {
+      "en": "Pricing",
+      "text": "Ціни"
+    },
+    "footer.cookie_settings": {
+      "en": "Cookie settings",
+      "text": "Налаштування cookie"
+    },
+    "home.meta_title": {
+      "en": "Madrasti: Find schools, tutors and online classes",
+      "text": "Madrasti: знайдіть школи, репетиторів та онлайн-заняття"
+    },
+    "home.meta_description": {
+      "en": "Discover trusted weekend schools, tutors, online classes and learning resources for your family.",
+      "text": "Відкрийте для своєї родини надійні школи вихідного дня, репетиторів, онлайн-заняття та навчальні матеріали."
+    },
+    "home.hero_title": {
+      "en": "Learn Arabic and Islamic studies",
+      "text": "Вивчайте арабську мову та ісламські науки"
+    },
+    "home.hero_sub_little": {
+      "en": "Little learners",
+      "text": "Маленькі учні"
+    },
+    "home.hero_sub_limitless": {
+      "en": "Limitless futures",
+      "text": "Безмежне майбутнє"
+    },
+    "home.hero_blurb": {
+      "en": "Find the right school, tutor or class for your child, and follow their progress with confidence.",
+      "text": "Знайдіть відповідну школу, репетитора чи заняття для вашої дитини та впевнено стежте за її успіхами."
+    },
+    "home.hero_cta": {
+      "en": "Find a school",
+      "text": "Знайти школу"
+    },
+    "home.parent_app": {
+      "en": "Parent app",
+      "text": "Застосунок для батьків"
+    },
+    "home.assessment_cta": {
+      "en": "Take a free assessment",
+      "text": "Пройти безкоштовне оцінювання"
+    },
+    "home.self_study": {
+      "en": "Self-study",
+      "text": "Самостійне навчання"
+    },
+    "home.self_study_blurb": {
+      "en": "Arabic and Quran self-study plans your family can follow at home.",
+      "text": "Плани самостійного вивчення арабської мови та Корану, за якими ваша родина може займатися вдома."
+    },
+    "home.quran_arabic": {
+      "en": "Quran & Arabic",
+      "text": "Коран і арабська мова"
+    },
+    "home.schools_tutors": {
+      "en": "Schools & tutors",
+      "text": "Школи та репетитори"
+    },
+    "home.section_tagline": {
+      "en": "Everything your family needs to learn",
+      "text": "Усе, що потрібно вашій родині для навчання"
+    },
+    "home.next_chapter": {
+      "en": "Start your child's next chapter",
+      "text": "Розпочніть новий розділ у житті вашої дитини"
+    },
+    "home.explore_options": {
+      "en": "Explore your options",
+      "text": "Дослідіть варіанти"
+    },
+    "home.browse_category": {
+      "en": "Browse by category",
+      "text": "Перегляд за категоріями"
+    },
+    "home.what_learn": {
+      "en": "What would you like to learn?",
+      "text": "Чого ви хочете навчитися?"
+    },
+    "home.schools_near": {
+      "en": "Schools near you",
+      "text": "Школи поруч із вами"
+    },
+    "home.loading": {
+      "en": "Loading…",
+      "text": "Завантаження…"
+    },
+    "home.weekend_schools": {
+      "en": "Weekend schools",
+      "text": "Школи вихідного дня"
+    },
+    "home.distances_note": {
+      "en": "Distances are approximate",
+      "text": "Відстані наближені"
+    },
+    "home.view_all_schools": {
+      "en": "View all schools",
+      "text": "Переглянути всі школи"
+    },
+    "home.sponsored": {
+      "en": "Sponsored",
+      "text": "Реклама"
+    },
+    "home.registration_open": {
+      "en": "Registration open",
+      "text": "Набір відкрито"
+    },
+    "home.registration_closed": {
+      "en": "Registration closed",
+      "text": "Набір закрито"
+    },
+    "home.compare": {
+      "en": "Compare",
+      "text": "Порівняти"
+    },
+    "home.view_school": {
+      "en": "View school",
+      "text": "Переглянути школу"
+    },
+    "home.find_by_interest": {
+      "en": "Find by interest",
+      "text": "Пошук за інтересами"
+    },
+    "home.know_want": {
+      "en": "Know what you want?",
+      "text": "Знаєте, що вам потрібно?"
+    },
+    "home.start_needs": {
+      "en": "Start with what your child needs",
+      "text": "Почніть із потреб вашої дитини"
+    },
+    "home.explore_schools": {
+      "en": "Explore schools",
+      "text": "Дослідити школи"
+    },
+    "home.online_classes": {
+      "en": "Online classes",
+      "text": "Онлайн-заняття"
+    },
+    "home.learn_online": {
+      "en": "Learn online from anywhere",
+      "text": "Навчайтеся онлайн з будь-якого місця"
+    },
+    "home.view_all_classes": {
+      "en": "View all classes",
+      "text": "Переглянути всі заняття"
+    },
+    "home.view_class": {
+      "en": "View class",
+      "text": "Переглянути заняття"
+    },
+    "home.find_tutor": {
+      "en": "Find a tutor",
+      "text": "Знайти репетитора"
+    },
+    "home.tutor_blurb": {
+      "en": "Connect with verified tutors for one-to-one or small-group lessons.",
+      "text": "Зв'яжіться з перевіреними репетиторами для індивідуальних занять або занять у малих групах."
+    },
+    "home.online_only": {
+      "en": "Online only",
+      "text": "Лише онлайн"
+    },
+    "home.view_profile": {
+      "en": "View profile",
+      "text": "Переглянути профіль"
+    },
+    "home.compare_schools": {
+      "en": "Compare schools",
+      "text": "Порівняти школи"
+    },
+    "home.compare_up_to": {
+      "en": "Compare up to three schools side by side",
+      "text": "Порівнюйте до трьох шкіл одночасно"
+    },
+    "home.compare_tick": {
+      "en": "Tick the schools you want to compare",
+      "text": "Позначте школи, які хочете порівняти"
+    },
+    "home.marketplace": {
+      "en": "Marketplace",
+      "text": "Маркетплейс"
+    },
+    "home.marketplace_blurb": {
+      "en": "Books, courses and learning materials from trusted sellers.",
+      "text": "Книги, курси та навчальні матеріали від надійних продавців."
+    },
+    "home.vendor_note": {
+      "en": "Products are sold by independent sellers",
+      "text": "Товари продають незалежні продавці"
+    },
+    "home.explore_marketplace": {
+      "en": "Explore the marketplace",
+      "text": "Відкрити маркетплейс"
+    },
+    "home.by": {
+      "en": "by",
+      "text": "від"
+    },
+    "home.view_product": {
+      "en": "View product",
+      "text": "Переглянути товар"
+    },
+    "home.reviews_trust": {
+      "en": "Reviews you can trust",
+      "text": "Відгуки, яким можна довіряти"
+    },
+    "home.what_parents": {
+      "en": "What parents say",
+      "text": "Що кажуть батьки"
+    },
+    "home.verified_parent": {
+      "en": "Verified parent",
+      "text": "Перевірений батько або мати"
+    },
+    "home.verified_student": {
+      "en": "Verified student",
+      "text": "Перевірений учень"
+    },
+    "home.for_schools": {
+      "en": "For schools",
+      "text": "Для шкіл"
+    },
+    "home.run_school": {
+      "en": "Run your school with ease",
+      "text": "Керуйте школою легко"
+    },
+    "home.run_school_blurb": {
+      "en": "Manage admissions, attendance, fees and communication in one simple platform.",
+      "text": "Керуйте прийомом, відвідуваністю, оплатою та спілкуванням на одній простій платформі."
+    },
+    "home.additional_modules": {
+      "en": "Additional modules",
+      "text": "Додаткові модулі"
+    },
+    "home.register_school": {
+      "en": "Register your school",
+      "text": "Зареєструвати школу"
+    },
+    "home.learn_more": {
+      "en": "Learn more",
+      "text": "Дізнатися більше"
+    },
+    "home.students_families": {
+      "en": "Students & families",
+      "text": "Учні та родини"
+    },
+    "home.all_in_one": {
+      "en": "All in one place",
+      "text": "Усе в одному місці"
+    },
+    "home.calendar": {
+      "en": "Calendar",
+      "text": "Календар"
+    },
+    "home.calendar_blurb": {
+      "en": "Keep every class, event and deadline in a single shared calendar.",
+      "text": "Збирайте всі заняття, події та терміни в одному спільному календарі."
+    },
+    "home.wallet": {
+      "en": "Wallet",
+      "text": "Гаманець"
+    },
+    "home.wallet_blurb": {
+      "en": "Pay fees and manage balances securely.",
+      "text": "Сплачуйте внески та керуйте балансом безпечно."
+    },
+    "home.messages": {
+      "en": "Messages",
+      "text": "Повідомлення"
+    },
+    "home.messages_blurb": {
+      "en": "Stay in touch with teachers and schools.",
+      "text": "Залишайтеся на зв'язку з учителями та школами."
+    },
+    "home.for_teachers": {
+      "en": "For teachers",
+      "text": "Для вчителів"
+    },
+    "home.teach_online": {
+      "en": "Teach online",
+      "text": "Викладайте онлайн"
+    },
+    "home.teach_blurb": {
+      "en": "Reach new students, manage your classes and get paid securely.",
+      "text": "Знаходьте нових учнів, керуйте заняттями та отримуйте оплату безпечно."
+    },
+    "home.become_teacher": {
+      "en": "Become a teacher",
+      "text": "Стати вчителем"
+    },
+    "home.parent_app_title": {
+      "en": "The Madrasti parent app",
+      "text": "Застосунок Madrasti для батьків"
+    },
+    "home.download_app": {
+      "en": "Download the app",
+      "text": "Завантажити застосунок"
+    },
+    "home.download_blurb": {
+      "en": "Follow progress, message teachers and manage payments from your phone.",
+      "text": "Стежте за успіхами, пишіть учителям і керуйте платежами з телефона."
+    },
+    "home.get_it_on": {
+      "en": "Get it on",
+      "text": "Доступно в"
+    },
+    "home.download_on": {
+      "en": "Download on the",
+      "text": "Завантажте з"
+    },
+    "home.loved_by_families": {
+      "en": "Loved by families",
+      "text": "Улюблений родинами"
+    },
+    "search.school": {
+      "en": "School",
+      "text": "Школа"
+    },
+    "search.tutor": {
+      "en": "Tutor",
+      "text": "Репетитор"
+    },
+    "search.online_class": {
+      "en": "Online class",
+      "text": "Онлайн-заняття"
+    },
+    "search.book": {
+      "en": "Book",
+      "text": "Записатися"
+    },
+    "search.book_now": {
+      "en": "Book now",
+      "text": "Записатися зараз"
+    },
+    "search.gift": {
+      "en": "Gift",
+      "text": "Подарунок"
+    },
+    "search.search_schools": {
+      "en": "Search schools",
+      "text": "Пошук шкіл"
+    },
+    "search.find_tutors": {
+      "en": "Find tutors",
+      "text": "Знайти репетиторів"
+    },
+    "search.find_classes": {
+      "en": "Find classes",
+      "text": "Знайти заняття"
+    },
+    "search.search_marketplace": {
+      "en": "Search the marketplace",
+      "text": "Пошук на маркетплейсі"
+    },
+    "search.location": {
+      "en": "Location",
+      "text": "Місцезнаходження"
+    },
+    "search.city_postcode": {
+      "en": "City or postcode",
+      "text": "Місто або поштовий індекс"
+    },
+    "search.distance": {
+      "en": "Distance",
+      "text": "Відстань"
+    },
+    "search.subject": {
+      "en": "Subject",
+      "text": "Предмет"
+    },
+    "search.age": {
+      "en": "Age",
+      "text": "Вік"
+    },
+    "search.language": {
+      "en": "Language",
+      "text": "Мова"
+    },
+    "search.student_age": {
+      "en": "Student age",
+      "text": "Вік учня"
+    },
+    "search.level": {
+      "en": "Level",
+      "text": "Рівень"
+    },
+    "search.availability": {
+      "en": "Availability",
+      "text": "Доступність"
+    },
+    "search.format": {
+      "en": "Format",
+      "text": "Формат"
+    },
+    "search.day": {
+      "en": "Day",
+      "text": "День"
+    },
+    "search.keyword": {
+      "en": "Keyword",
+      "text": "Ключове слово"
+    },
+    "search.book_title": {
+      "en": "Book title",
+      "text": "Назва книги"
+    },
+    "search.category": {
+      "en": "Category",
+      "text": "Категорія"
+    },
+    "search.product": {
+      "en": "Product",
+      "text": "Товар"
+    },
+    "discovery.schools_title": {
+      "en": "Find a school",
+      "text": "Знайти школу"
+    },
+    "discovery.schools_blurb": {
+      "en": "Browse verified schools and compare fees, subjects and reviews.",
+      "text": "Переглядайте перевірені школи та порівнюйте вартість, предмети й відгуки."
+    },
+    "discovery.tutors_title": {
+      "en": "Find a tutor",
+      "text": "Знайти репетитора"
+    },
+    "discovery.tutors_blurb": {
+      "en": "Browse verified tutors for lessons in person or online.",
+      "text": "Переглядайте перевірених репетиторів для очних або онлайн-занять."
+    },
+    "discovery.classes_title": {
+      "en": "Online classes",
+      "text": "Онлайн-заняття"
+    },
+    "discovery.classes_blurb": {
+      "en": "Join live classes taught by qualified teachers.",
+      "text": "Приєднуйтеся до живих занять із кваліфікованими вчителями."
+    },
+    "discovery.marketplace_title": {
+      "en": "Marketplace",
+      "text": "Маркетплейс"
+    },
+    "discovery.marketplace_blurb": {
+      "en": "Discover books, courses and learning materials.",
+      "text": "Відкривайте книги, курси та навчальні матеріали."
+    },
+    "discovery.no_results": {
+      "en": "No results found",
+      "text": "Нічого не знайдено"
+    },
+    "discovery.filters": {
+      "en": "Filters",
+      "text": "Фільтри"
+    },
+    "discovery.clear_filters": {
+      "en": "Clear filters",
+      "text": "Скинути фільтри"
+    },
+    "discovery.reviews": {
+      "en": "Reviews",
+      "text": "Відгуки"
+    },
+    "discovery.subjects": {
+      "en": "Subjects",
+      "text": "Предмети"
+    },
+    "discovery.about": {
+      "en": "About",
+      "text": "Про школу"
+    },
+    "discovery.contact_school": {
+      "en": "Contact school",
+      "text": "Зв'язатися зі школою"
+    },
+    "discovery.enrol": {
+      "en": "Enrol",
+      "text": "Записатися"
+    },
+    "discovery.claim_listing": {
+      "en": "Claim this listing",
+      "text": "Заявити права на цю сторінку"
+    },
+    "discovery.buy": {
+      "en": "Buy",
+      "text": "Купити"
+    },
+    "discovery.listings": {
+      "en": "Listings",
+      "text": "Оголошення"
+    },
+    "auth.sign_in": {
+      "en": "Sign in",
+      "text": "Увійти"
+    },
+    "auth.register": {
+      "en": "Register",
+      "text": "Реєстрація"
+    },
+    "auth.email": {
+      "en": "Email",
+      "text": "Електронна пошта"
+    },
+    "auth.password": {
+      "en": "Password",
+      "text": "Пароль"
+    },
+    "auth.full_name": {
+      "en": "Full name",
+      "text": "Повне ім'я"
+    },
+    "auth.forgot_password": {
+      "en": "Forgot your password?",
+      "text": "Забули пароль?"
+    },
+    "auth.create_account": {
+      "en": "Create account",
+      "text": "Створити акаунт"
+    },
+    "auth.have_account": {
+      "en": "Already have an account?",
+      "text": "Вже маєте акаунт?"
+    },
+    "auth.no_account": {
+      "en": "Don't have an account?",
+      "text": "Не маєте акаунта?"
+    },
+    "auth.accept_terms": {
+      "en": "I accept the Terms of Use and Privacy Policy",
+      "text": "Я приймаю Умови користування та Політику конфіденційності"
+    },
+    "auth.enter_name": {
+      "en": "Please enter your name",
+      "text": "Введіть ваше ім'я"
+    },
+    "auth.enter_email": {
+      "en": "Please enter your email address",
+      "text": "Введіть вашу адресу електронної пошти"
+    },
+    "auth.enter_password": {
+      "en": "Please enter your password",
+      "text": "Введіть ваш пароль"
+    },
+    "auth.please_accept_terms": {
+      "en": "Please accept the terms to continue",
+      "text": "Прийміть умови, щоб продовжити"
+    },
+    "auth.meta_title": {
+      "en": "Sign in or create an account",
+      "text": "Вхід або створення акаунта"
+    },
+    "auth.meta_description": {
+      "en": "Sign in or create your account to manage your family's learning.",
+      "text": "Увійдіть або створіть акаунт, щоб керувати навчанням вашої родини."
+    },
+    "register.school_title": {
+      "en": "Register your school",
+      "text": "Зареєструвати школу"
+    },
+    "register.tutor_title": {
+      "en": "Register as a tutor",
+      "text": "Зареєструватися як репетитор"
+    },
+    "register.continue": {
+      "en": "Continue",
+      "text": "Продовжити"
+    },
+    "register.back": {
+      "en": "Back",
+      "text": "Назад"
+    },
+    "register.skip": {
+      "en": "Skip",
+      "text": "Пропустити"
+    },
+    "register.complete_fields": {
+      "en": "Please complete all required fields",
+      "text": "Заповніть усі обов'язкові поля"
+    },
+    "legal.hub_title": {
+      "en": "Legal and trust",
+      "text": "Правова інформація та довіра"
+    },
+    "legal.hub_blurb": {
+      "en": "Our policies explain how we protect families, schools and tutors.",
+      "text": "Наші політики пояснюють, як ми захищаємо родини, школи та репетиторів."
+    },
+    "legal.on_this_page": {
+      "en": "On this page",
+      "text": "На цій сторінці"
+    },
+    "legal.related": {
+      "en": "Related policies",
+      "text": "Пов'язані політики"
+    },
+    "legal.all_links": {
+      "en": "All legal links",
+      "text": "Усі правові посилання"
+    },
+    "legal.document": {
+      "en": "Document",
+      "text": "Документ"
+    },
+    "legal.effective": {
+      "en": "Effective date",
+      "text": "Дата набрання чинності"
+    },
+    "legal.last_updated": {
+      "en": "Last updated",
+      "text": "Останнє оновлення"
+    },
+    "legal.terms": {
+      "en": "Terms of Use",
+      "text": "Умови користування"
+    },
+    "legal.privacy": {
+      "en": "Privacy Policy",
+      "text": "Політика конфіденційності"
+    },
+    "legal.cookies": {
+      "en": "Cookie Policy",
+      "text": "Політика використання файлів cookie"
+    },
+    "legal.refunds": {
+      "en": "Refund Policy",
+      "text": "Політика повернення коштів"
+    },
+    "legal.safeguarding": {
+      "en": "Safeguarding Policy",
+      "text": "Політика захисту дітей"
+    },
+    "legal.verification": {
+      "en": "Verification Policy",
+      "text": "Політика перевірки"
+    },
+    "legal.complaints": {
+      "en": "Complaints Policy",
+      "text": "Політика розгляду скарг"
+    },
+    "legal.learning_confidence": {
+      "en": "Learning Confidence",
+      "text": "Довіра до навчання"
+    },
+    "legal.read_policies": {
+      "en": "Read our policies",
+      "text": "Прочитайте наші політики"
+    },
+    "contact.title": {
+      "en": "Contact us",
+      "text": "Зв'язатися з нами"
+    },
+    "contact.blurb": {
+      "en": "Have a question? Send us a message and we will reply soon.",
+      "text": "Маєте запитання? Надішліть нам повідомлення, і ми скоро відповімо."
+    },
+    "contact.send": {
+      "en": "Send message",
+      "text": "Надіслати повідомлення"
+    },
+    "contact.name": {
+      "en": "Your name",
+      "text": "Ваше ім'я"
+    },
+    "contact.message": {
+      "en": "Your message",
+      "text": "Ваше повідомлення"
+    },
+    "contact.success": {
+      "en": "Thank you. Your message has been sent.",
+      "text": "Дякуємо. Ваше повідомлення надіслано."
+    },
+    "report.title": {
+      "en": "Report a concern",
+      "text": "Повідомити про проблему"
+    },
+    "report.blurb": {
+      "en": "Tell us about any safety or content concern and our team will review it.",
+      "text": "Розкажіть нам про проблему з безпекою чи вмістом, і наша команда її розгляне."
+    },
+    "report.submit": {
+      "en": "Submit report",
+      "text": "Надіслати повідомлення про проблему"
+    },
+    "faq.title": {
+      "en": "Frequently asked questions",
+      "text": "Поширені запитання"
+    },
+    "faq.meta_title": {
+      "en": "FAQ | Madrasti",
+      "text": "Поширені запитання | Madrasti"
+    },
+    "faq.meta_description": {
+      "en": "Answers to common questions about schools, tutors, classes, safeguarding and cookies.",
+      "text": "Відповіді на поширені запитання про школи, репетиторів, заняття, захист дітей та файли cookie."
+    },
+    "faq.blurb": {
+      "en": "Quick answers to the questions families ask most.",
+      "text": "Швидкі відповіді на запитання, які родини ставлять найчастіше."
+    },
+    "faq.q1": {
+      "en": "What is Madrasti?",
+      "text": "Що таке Madrasti?"
+    },
+    "faq.a1": {
+      "en": "Madrasti is a platform where families find schools, tutors, classes and learning resources.",
+      "text": "Madrasti — це платформа, де родини знаходять школи, репетиторів, заняття та навчальні матеріали."
+    },
+    "faq.q2": {
+      "en": "Is Madrasti free for parents?",
+      "text": "Чи безкоштовний Madrasti для батьків?"
+    },
+    "faq.a2": {
+      "en": "Browsing is free. School fees and tutor bookings follow each provider's own prices.",
+      "text": "Перегляд безкоштовний. Оплата шкіл і бронювання репетиторів залежать від цін кожного постачальника."
+    },
+    "faq.q3": {
+      "en": "Which languages is the website available in?",
+      "text": "Якими мовами доступний вебсайт?"
+    },
+    "faq.a3": {
+      "en": "The public website supports 24 languages. The learning portals are available in Arabic and English.",
+      "text": "Публічний вебсайт підтримує 24 мови. Навчальні портали доступні арабською та англійською мовами."
+    },
+    "faq.q4": {
+      "en": "How do I register a school?",
+      "text": "Як зареєструвати школу?"
+    },
+    "faq.a4": {
+      "en": "Use the For Schools registration page and complete the verification steps.",
+      "text": "Скористайтеся сторінкою реєстрації «Для шкіл» і пройдіть етапи перевірки."
+    },
+    "faq.q5": {
+      "en": "How do tutors join?",
+      "text": "Як репетитори долучаються до платформи?"
+    },
+    "faq.a5": {
+      "en": "Register as a tutor and complete the verification process.",
+      "text": "Зареєструйтеся як репетитор і пройдіть процес перевірки."
+    },
+    "faq.q6": {
+      "en": "What is self-study?",
+      "text": "Що таке самостійне навчання?"
+    },
+    "faq.a6": {
+      "en": "Self-study offers Arabic and Quran learning plans that families can follow at home.",
+      "text": "Самостійне навчання пропонує плани вивчення арабської мови та Корану, за якими родини можуть займатися вдома."
+    },
+    "faq.q7": {
+      "en": "How is safeguarding handled?",
+      "text": "Як забезпечується захист дітей?"
+    },
+    "faq.a7": {
+      "en": "Please read our Safeguarding Policy. You can report a concern at any time.",
+      "text": "Прочитайте нашу Політику захисту дітей. Ви можете повідомити про проблему в будь-який час."
+    },
+    "faq.q8": {
+      "en": "How do cookies work?",
+      "text": "Як працюють файли cookie?"
+    },
+    "faq.a8": {
+      "en": "Please read our Cookie Policy. You can manage your preferences in the cookie settings.",
+      "text": "Прочитайте нашу Політику використання файлів cookie. Ви можете керувати налаштуваннями в параметрах cookie."
+    },
+    "pricing.title": {
+      "en": "Simple, transparent pricing",
+      "text": "Прості та прозорі ціни"
+    },
+    "pricing.meta_title": {
+      "en": "Pricing | Madrasti",
+      "text": "Ціни | Madrasti"
+    },
+    "pricing.meta_description": {
+      "en": "Compare plans for schools, tutors and self-study learners.",
+      "text": "Порівняйте тарифи для шкіл, репетиторів і тих, хто навчається самостійно."
+    },
+    "pricing.blurb": {
+      "en": "Choose the plan that fits your school, your teaching or your family.",
+      "text": "Оберіть тариф, що підходить вашій школі, викладанню або родині."
+    },
+    "pricing.schools": {
+      "en": "Schools",
+      "text": "Школи"
+    },
+    "pricing.schools_blurb": {
+      "en": "Tools to manage admissions, classes, fees and communication.",
+      "text": "Інструменти для керування прийомом, заняттями, оплатою та спілкуванням."
+    },
+    "pricing.tutors": {
+      "en": "Tutors",
+      "text": "Репетитори"
+    },
+    "pricing.tutors_blurb": {
+      "en": "Reach new students and manage your lessons and payments.",
+      "text": "Знаходьте нових учнів і керуйте уроками та платежами."
+    },
+    "pricing.self_study": {
+      "en": "Self-study",
+      "text": "Самостійне навчання"
+    },
+    "pricing.self_study_blurb": {
+      "en": "Arabic and Quran learning plans for families at home.",
+      "text": "Плани вивчення арабської мови та Корану для родин удома."
+    },
+    "pricing.starter": {
+      "en": "Starter",
+      "text": "Стартовий"
+    },
+    "pricing.growth": {
+      "en": "Growth",
+      "text": "Зростання"
+    },
+    "pricing.scale": {
+      "en": "Scale",
+      "text": "Масштаб"
+    },
+    "pricing.contact_sales": {
+      "en": "Contact sales",
+      "text": "Зв'язатися з відділом продажів"
+    },
+    "pricing.per_month": {
+      "en": "per month",
+      "text": "на місяць"
+    },
+    "pricing.get_started": {
+      "en": "Get started",
+      "text": "Розпочати"
+    },
+    "pricing.included": {
+      "en": "What's included",
+      "text": "Що входить"
+    },
+    "cookie.banner_title": {
+      "en": "We value your privacy",
+      "text": "Ми цінуємо вашу конфіденційність"
+    },
+    "cookie.banner_body": {
+      "en": "We use cookies to make the site work and, with your consent, to understand how it is used.",
+      "text": "Ми використовуємо файли cookie, щоб сайт працював, а за вашої згоди — щоб розуміти, як він використовується."
+    },
+    "cookie.accept_all": {
+      "en": "Accept all",
+      "text": "Прийняти все"
+    },
+    "cookie.reject_optional": {
+      "en": "Reject optional",
+      "text": "Відхилити необов'язкові"
+    },
+    "cookie.settings": {
+      "en": "Cookie settings",
+      "text": "Налаштування cookie"
+    },
+    "cookie.settings_title": {
+      "en": "Cookie preferences",
+      "text": "Уподобання щодо cookie"
+    },
+    "cookie.settings_body": {
+      "en": "Choose which cookies you allow. Necessary cookies are always on.",
+      "text": "Оберіть, які файли cookie ви дозволяєте. Необхідні файли cookie завжди ввімкнені."
+    },
+    "cookie.necessary": {
+      "en": "Necessary",
+      "text": "Необхідні"
+    },
+    "cookie.necessary_blurb": {
+      "en": "Required for the site to work, for example to keep you signed in.",
+      "text": "Потрібні для роботи сайту, наприклад, щоб ви залишалися в системі."
+    },
+    "cookie.analytics": {
+      "en": "Analytics",
+      "text": "Аналітичні"
+    },
+    "cookie.analytics_blurb": {
+      "en": "Help us understand how the site is used so we can improve it.",
+      "text": "Допомагають нам зрозуміти, як використовується сайт, щоб ми могли його покращувати."
+    },
+    "cookie.save": {
+      "en": "Save preferences",
+      "text": "Зберегти уподобання"
+    },
+    "cookie.close": {
+      "en": "Close",
+      "text": "Закрити"
+    },
+    "lang.choose": {
+      "en": "Choose your language",
+      "text": "Оберіть мову"
+    },
+    "lang.search": {
+      "en": "Search languages",
+      "text": "Пошук мов"
+    },
+    "lang.no_match": {
+      "en": "No matching language",
+      "text": "Відповідної мови не знайдено"
+    },
+    "lang.current": {
+      "en": "Current language",
+      "text": "Поточна мова"
+    },
+    "common.save": {
+      "en": "Save",
+      "text": "Зберегти"
+    },
+    "common.cancel": {
+      "en": "Cancel",
+      "text": "Скасувати"
+    },
+    "common.close": {
+      "en": "Close",
+      "text": "Закрити"
+    },
+    "common.loading": {
+      "en": "Loading…",
+      "text": "Завантаження…"
+    },
+    "common.error": {
+      "en": "Something went wrong",
+      "text": "Щось пішло не так"
+    },
+    "common.back": {
+      "en": "Back",
+      "text": "Назад"
+    },
+    "common.next": {
+      "en": "Next",
+      "text": "Далі"
+    },
+    "common.submit": {
+      "en": "Submit",
+      "text": "Надіслати"
+    },
+    "common.yes": {
+      "en": "Yes",
+      "text": "Так"
+    },
+    "common.no": {
+      "en": "No",
+      "text": "Ні"
+    },
+    "common.learn_more": {
+      "en": "Learn more",
+      "text": "Дізнатися більше"
+    },
+    "common.view_all": {
+      "en": "View all",
+      "text": "Показати все"
+    },
+    "seo.site_name": {
+      "en": "Madrasti",
+      "text": "Madrasti"
+    },
+    "seo.default_og_description": {
+      "en": "Find trusted schools, tutors, online classes and learning resources for your family.",
+      "text": "Знаходьте надійні школи, репетиторів, онлайн-заняття та навчальні матеріали для вашої родини."
+    }
+  }
+}

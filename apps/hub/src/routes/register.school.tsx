@@ -1,20 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { redirectLegacyPublic } from "@/lib/legacy-public-redirect";
+
 import { Mail, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import logo from "@/assets/madrasti-logo.png.asset.json";
 
 export const Route = createFileRoute("/register/school")({
-  head: () => ({
-    meta: [
-      { title: "Register your school — Madrasti" },
-      { name: "description", content: "Schools join Madrasti with an invite email from our team." },
-      { property: "og:title", content: "Register your school — Madrasti" },
-      { property: "og:description", content: "Get an invite and register your school on Madrasti." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
-  component: RegisterSchoolGate,
+  beforeLoad: async () => redirectLegacyPublic("/register/school"),
 });
 
 function RegisterSchoolGate() {
@@ -56,3 +48,5 @@ function RegisterSchoolGate() {
     </div>
   );
 }
+
+export { RegisterSchoolGate as RegisterSchoolPage };

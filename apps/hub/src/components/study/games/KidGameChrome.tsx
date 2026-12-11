@@ -147,18 +147,18 @@ export function KidGameCard({
   icon?: ReactNode;
 }) {
   return (
-    <section className="kid-game" dir="rtl">
-      <header className="kid-game-head">
-        <div className="kid-game-title">
-          {icon ? <span className="kid-game-icon">{icon}</span> : null}
+    <section className="kid-game lt-game-shell" dir="rtl">
+      <header className="kid-game-head lt-game-head">
+        <div className="kid-game-title lt-game-title">
+          {icon ? <span className="kid-game-icon lt-game-icon">{icon}</span> : null}
           <div>
-            {eyebrow ? <div className="kid-eyebrow">{eyebrow}</div> : null}
-            <h2>{title}</h2>
+            {eyebrow ? <div className="kid-eyebrow lt-game-eyebrow">{eyebrow}</div> : null}
+            <h2 className="lt-game-heading">{title}</h2>
           </div>
         </div>
         <MuteButton />
       </header>
-      <div className="kid-game-body">{children}</div>
+      <div className="kid-game-body lt-game-body">{children}</div>
     </section>
   );
 }

@@ -1,0 +1,1099 @@
+{
+  "locale": "sq",
+  "dir": "ltr",
+  "updated_at": "2026-05-11T00:00:00Z",
+  "strings": {
+    "nav.home": {
+      "en": "Home",
+      "text": "Ballina"
+    },
+    "nav.schools": {
+      "en": "Schools",
+      "text": "Shkollat"
+    },
+    "nav.classes": {
+      "en": "Classes",
+      "text": "Mësimet"
+    },
+    "nav.tutors": {
+      "en": "Tutors",
+      "text": "Mësuesit privatë"
+    },
+    "nav.marketplace": {
+      "en": "Marketplace",
+      "text": "Tregu"
+    },
+    "nav.for_schools": {
+      "en": "For schools",
+      "text": "Për shkollat"
+    },
+    "nav.for_teachers": {
+      "en": "For teachers",
+      "text": "Për mësuesit"
+    },
+    "nav.sign_in": {
+      "en": "Sign in",
+      "text": "Hyr"
+    },
+    "nav.register": {
+      "en": "Register",
+      "text": "Regjistrohu"
+    },
+    "nav.menu": {
+      "en": "Menu",
+      "text": "Menyja"
+    },
+    "nav.pricing": {
+      "en": "Pricing",
+      "text": "Çmimet"
+    },
+    "nav.faq": {
+      "en": "FAQ",
+      "text": "Pyetje të shpeshta"
+    },
+    "nav.language": {
+      "en": "Language",
+      "text": "Gjuha"
+    },
+    "brand.tagline": {
+      "en": "Learning made simple for every family",
+      "text": "Të mësuarit i thjeshtë për çdo familje"
+    },
+    "brand.blurb": {
+      "en": "Find trusted schools, tutors, online classes and learning resources, all in one place.",
+      "text": "Gjeni shkolla, mësues privatë, mësime në internet dhe burime mësimore të besueshme në një vend të vetëm."
+    },
+    "footer.explore": {
+      "en": "Explore",
+      "text": "Eksploro"
+    },
+    "footer.partners": {
+      "en": "Partners",
+      "text": "Partnerët"
+    },
+    "footer.help": {
+      "en": "Help",
+      "text": "Ndihmë"
+    },
+    "footer.find_school": {
+      "en": "Find a school",
+      "text": "Gjej një shkollë"
+    },
+    "footer.find_tutor": {
+      "en": "Find a tutor",
+      "text": "Gjej një mësues privat"
+    },
+    "footer.online_classes": {
+      "en": "Online classes",
+      "text": "Mësime në internet"
+    },
+    "footer.marketplace": {
+      "en": "Marketplace",
+      "text": "Tregu"
+    },
+    "footer.register_school": {
+      "en": "Register your school",
+      "text": "Regjistro shkollën tënde"
+    },
+    "footer.become_tutor": {
+      "en": "Become a tutor",
+      "text": "Bëhu mësues privat"
+    },
+    "footer.legal_trust": {
+      "en": "Legal & trust",
+      "text": "Ligjore dhe besim"
+    },
+    "footer.contact": {
+      "en": "Contact us",
+      "text": "Na kontaktoni"
+    },
+    "footer.report": {
+      "en": "Report a concern",
+      "text": "Raporto një shqetësim"
+    },
+    "footer.privacy": {
+      "en": "Privacy Policy",
+      "text": "Politika e privatësisë"
+    },
+    "footer.terms": {
+      "en": "Terms of Use",
+      "text": "Kushtet e përdorimit"
+    },
+    "footer.cookies": {
+      "en": "Cookie Policy",
+      "text": "Politika e cookie-ve"
+    },
+    "footer.is_operated_by": {
+      "en": "Madrasti is operated by",
+      "text": "Madrasti drejtohet nga"
+    },
+    "footer.registered_in": {
+      "en": "Registered in",
+      "text": "Regjistruar në"
+    },
+    "footer.company_no": {
+      "en": "Company no.",
+      "text": "Nr. i kompanisë"
+    },
+    "footer.faq": {
+      "en": "FAQ",
+      "text": "Pyetje të shpeshta"
+    },
+    "footer.pricing": {
+      "en": "Pricing",
+      "text": "Çmimet"
+    },
+    "footer.cookie_settings": {
+      "en": "Cookie settings",
+      "text": "Cilësimet e cookie-ve"
+    },
+    "home.meta_title": {
+      "en": "Madrasti: Find schools, tutors and online classes",
+      "text": "Madrasti: gjeni shkolla, mësues privatë dhe mësime në internet"
+    },
+    "home.meta_description": {
+      "en": "Discover trusted weekend schools, tutors, online classes and learning resources for your family.",
+      "text": "Zbuloni shkolla të fundjavës, mësues privatë, mësime në internet dhe burime mësimore të besueshme për familjen tuaj."
+    },
+    "home.hero_title": {
+      "en": "Learn Arabic and Islamic studies",
+      "text": "Mësoni arabisht dhe studime islame"
+    },
+    "home.hero_sub_little": {
+      "en": "Little learners",
+      "text": "Nxënës të vegjël"
+    },
+    "home.hero_sub_limitless": {
+      "en": "Limitless futures",
+      "text": "Të ardhme pa kufij"
+    },
+    "home.hero_blurb": {
+      "en": "Find the right school, tutor or class for your child, and follow their progress with confidence.",
+      "text": "Gjeni shkollën, mësuesin ose mësimin e duhur për fëmijën tuaj dhe ndiqni përparimin e tij me besim."
+    },
+    "home.hero_cta": {
+      "en": "Find a school",
+      "text": "Gjej një shkollë"
+    },
+    "home.parent_app": {
+      "en": "Parent app",
+      "text": "Aplikacioni për prindër"
+    },
+    "home.assessment_cta": {
+      "en": "Take a free assessment",
+      "text": "Bëni një vlerësim falas"
+    },
+    "home.self_study": {
+      "en": "Self-study",
+      "text": "Vetëmësim"
+    },
+    "home.self_study_blurb": {
+      "en": "Arabic and Quran self-study plans your family can follow at home.",
+      "text": "Plane vetëmësimi për arabisht dhe Kuran që familja juaj mund t'i ndjekë në shtëpi."
+    },
+    "home.quran_arabic": {
+      "en": "Quran & Arabic",
+      "text": "Kurani dhe arabishtja"
+    },
+    "home.schools_tutors": {
+      "en": "Schools & tutors",
+      "text": "Shkolla dhe mësues privatë"
+    },
+    "home.section_tagline": {
+      "en": "Everything your family needs to learn",
+      "text": "Gjithçka që i nevojitet familjes suaj për të mësuar"
+    },
+    "home.next_chapter": {
+      "en": "Start your child's next chapter",
+      "text": "Filloni kapitullin tjetër të fëmijës suaj"
+    },
+    "home.explore_options": {
+      "en": "Explore your options",
+      "text": "Eksploroni opsionet tuaja"
+    },
+    "home.browse_category": {
+      "en": "Browse by category",
+      "text": "Shfleto sipas kategorisë"
+    },
+    "home.what_learn": {
+      "en": "What would you like to learn?",
+      "text": "Çfarë dëshironi të mësoni?"
+    },
+    "home.schools_near": {
+      "en": "Schools near you",
+      "text": "Shkolla pranë jush"
+    },
+    "home.loading": {
+      "en": "Loading…",
+      "text": "Po ngarkohet…"
+    },
+    "home.weekend_schools": {
+      "en": "Weekend schools",
+      "text": "Shkolla të fundjavës"
+    },
+    "home.distances_note": {
+      "en": "Distances are approximate",
+      "text": "Distancat janë të përafërta"
+    },
+    "home.view_all_schools": {
+      "en": "View all schools",
+      "text": "Shiko të gjitha shkollat"
+    },
+    "home.sponsored": {
+      "en": "Sponsored",
+      "text": "Sponsorizuar"
+    },
+    "home.registration_open": {
+      "en": "Registration open",
+      "text": "Regjistrimi është i hapur"
+    },
+    "home.registration_closed": {
+      "en": "Registration closed",
+      "text": "Regjistrimi është i mbyllur"
+    },
+    "home.compare": {
+      "en": "Compare",
+      "text": "Krahaso"
+    },
+    "home.view_school": {
+      "en": "View school",
+      "text": "Shiko shkollën"
+    },
+    "home.find_by_interest": {
+      "en": "Find by interest",
+      "text": "Gjej sipas interesit"
+    },
+    "home.know_want": {
+      "en": "Know what you want?",
+      "text": "E dini çfarë dëshironi?"
+    },
+    "home.start_needs": {
+      "en": "Start with what your child needs",
+      "text": "Filloni me atë që i nevojitet fëmijës suaj"
+    },
+    "home.explore_schools": {
+      "en": "Explore schools",
+      "text": "Eksploro shkollat"
+    },
+    "home.online_classes": {
+      "en": "Online classes",
+      "text": "Mësime në internet"
+    },
+    "home.learn_online": {
+      "en": "Learn online from anywhere",
+      "text": "Mësoni në internet nga kudo"
+    },
+    "home.view_all_classes": {
+      "en": "View all classes",
+      "text": "Shiko të gjitha mësimet"
+    },
+    "home.view_class": {
+      "en": "View class",
+      "text": "Shiko mësimin"
+    },
+    "home.find_tutor": {
+      "en": "Find a tutor",
+      "text": "Gjej një mësues privat"
+    },
+    "home.tutor_blurb": {
+      "en": "Connect with verified tutors for one-to-one or small-group lessons.",
+      "text": "Lidhuni me mësues privatë të verifikuar për mësime individuale ose në grupe të vogla."
+    },
+    "home.online_only": {
+      "en": "Online only",
+      "text": "Vetëm në internet"
+    },
+    "home.view_profile": {
+      "en": "View profile",
+      "text": "Shiko profilin"
+    },
+    "home.compare_schools": {
+      "en": "Compare schools",
+      "text": "Krahaso shkollat"
+    },
+    "home.compare_up_to": {
+      "en": "Compare up to three schools side by side",
+      "text": "Krahasoni deri në tri shkolla krah për krah"
+    },
+    "home.compare_tick": {
+      "en": "Tick the schools you want to compare",
+      "text": "Zgjidhni shkollat që dëshironi të krahasoni"
+    },
+    "home.marketplace": {
+      "en": "Marketplace",
+      "text": "Tregu"
+    },
+    "home.marketplace_blurb": {
+      "en": "Books, courses and learning materials from trusted sellers.",
+      "text": "Libra, kurse dhe materiale mësimore nga shitës të besueshëm."
+    },
+    "home.vendor_note": {
+      "en": "Products are sold by independent sellers",
+      "text": "Produktet shiten nga shitës të pavarur"
+    },
+    "home.explore_marketplace": {
+      "en": "Explore the marketplace",
+      "text": "Eksploro tregun"
+    },
+    "home.by": {
+      "en": "by",
+      "text": "nga"
+    },
+    "home.view_product": {
+      "en": "View product",
+      "text": "Shiko produktin"
+    },
+    "home.reviews_trust": {
+      "en": "Reviews you can trust",
+      "text": "Vlerësime që mund t'u besoni"
+    },
+    "home.what_parents": {
+      "en": "What parents say",
+      "text": "Çfarë thonë prindërit"
+    },
+    "home.verified_parent": {
+      "en": "Verified parent",
+      "text": "Prind i verifikuar"
+    },
+    "home.verified_student": {
+      "en": "Verified student",
+      "text": "Nxënës i verifikuar"
+    },
+    "home.for_schools": {
+      "en": "For schools",
+      "text": "Për shkollat"
+    },
+    "home.run_school": {
+      "en": "Run your school with ease",
+      "text": "Drejtoni shkollën tuaj me lehtësi"
+    },
+    "home.run_school_blurb": {
+      "en": "Manage admissions, attendance, fees and communication in one simple platform.",
+      "text": "Menaxhoni pranimet, praninë, tarifat dhe komunikimin në një platformë të thjeshtë."
+    },
+    "home.additional_modules": {
+      "en": "Additional modules",
+      "text": "Module shtesë"
+    },
+    "home.register_school": {
+      "en": "Register your school",
+      "text": "Regjistro shkollën tënde"
+    },
+    "home.learn_more": {
+      "en": "Learn more",
+      "text": "Mëso më shumë"
+    },
+    "home.students_families": {
+      "en": "Students & families",
+      "text": "Nxënës dhe familje"
+    },
+    "home.all_in_one": {
+      "en": "All in one place",
+      "text": "Gjithçka në një vend"
+    },
+    "home.calendar": {
+      "en": "Calendar",
+      "text": "Kalendari"
+    },
+    "home.calendar_blurb": {
+      "en": "Keep every class, event and deadline in a single shared calendar.",
+      "text": "Mbani të gjitha mësimet, ngjarjet dhe afatet në një kalendar të përbashkët."
+    },
+    "home.wallet": {
+      "en": "Wallet",
+      "text": "Portofoli"
+    },
+    "home.wallet_blurb": {
+      "en": "Pay fees and manage balances securely.",
+      "text": "Paguani tarifat dhe menaxhoni gjendjen në mënyrë të sigurt."
+    },
+    "home.messages": {
+      "en": "Messages",
+      "text": "Mesazhet"
+    },
+    "home.messages_blurb": {
+      "en": "Stay in touch with teachers and schools.",
+      "text": "Qëndroni në kontakt me mësuesit dhe shkollat."
+    },
+    "home.for_teachers": {
+      "en": "For teachers",
+      "text": "Për mësuesit"
+    },
+    "home.teach_online": {
+      "en": "Teach online",
+      "text": "Jepni mësim në internet"
+    },
+    "home.teach_blurb": {
+      "en": "Reach new students, manage your classes and get paid securely.",
+      "text": "Arrini nxënës të rinj, menaxhoni mësimet tuaja dhe paguhuni në mënyrë të sigurt."
+    },
+    "home.become_teacher": {
+      "en": "Become a teacher",
+      "text": "Bëhu mësues"
+    },
+    "home.parent_app_title": {
+      "en": "The Madrasti parent app",
+      "text": "Aplikacioni Madrasti për prindër"
+    },
+    "home.download_app": {
+      "en": "Download the app",
+      "text": "Shkarko aplikacionin"
+    },
+    "home.download_blurb": {
+      "en": "Follow progress, message teachers and manage payments from your phone.",
+      "text": "Ndiqni përparimin, shkruani mësuesve dhe menaxhoni pagesat nga telefoni juaj."
+    },
+    "home.get_it_on": {
+      "en": "Get it on",
+      "text": "Merreni në"
+    },
+    "home.download_on": {
+      "en": "Download on the",
+      "text": "Shkarkoni nga"
+    },
+    "home.loved_by_families": {
+      "en": "Loved by families",
+      "text": "I dashur nga familjet"
+    },
+    "search.school": {
+      "en": "School",
+      "text": "Shkollë"
+    },
+    "search.tutor": {
+      "en": "Tutor",
+      "text": "Mësues privat"
+    },
+    "search.online_class": {
+      "en": "Online class",
+      "text": "Mësim në internet"
+    },
+    "search.book": {
+      "en": "Book",
+      "text": "Rezervo"
+    },
+    "search.book_now": {
+      "en": "Book now",
+      "text": "Rezervo tani"
+    },
+    "search.gift": {
+      "en": "Gift",
+      "text": "Dhuratë"
+    },
+    "search.search_schools": {
+      "en": "Search schools",
+      "text": "Kërko shkolla"
+    },
+    "search.find_tutors": {
+      "en": "Find tutors",
+      "text": "Gjej mësues privatë"
+    },
+    "search.find_classes": {
+      "en": "Find classes",
+      "text": "Gjej mësime"
+    },
+    "search.search_marketplace": {
+      "en": "Search the marketplace",
+      "text": "Kërko në treg"
+    },
+    "search.location": {
+      "en": "Location",
+      "text": "Vendndodhja"
+    },
+    "search.city_postcode": {
+      "en": "City or postcode",
+      "text": "Qyteti ose kodi postar"
+    },
+    "search.distance": {
+      "en": "Distance",
+      "text": "Distanca"
+    },
+    "search.subject": {
+      "en": "Subject",
+      "text": "Lënda"
+    },
+    "search.age": {
+      "en": "Age",
+      "text": "Mosha"
+    },
+    "search.language": {
+      "en": "Language",
+      "text": "Gjuha"
+    },
+    "search.student_age": {
+      "en": "Student age",
+      "text": "Mosha e nxënësit"
+    },
+    "search.level": {
+      "en": "Level",
+      "text": "Niveli"
+    },
+    "search.availability": {
+      "en": "Availability",
+      "text": "Disponueshmëria"
+    },
+    "search.format": {
+      "en": "Format",
+      "text": "Formati"
+    },
+    "search.day": {
+      "en": "Day",
+      "text": "Dita"
+    },
+    "search.keyword": {
+      "en": "Keyword",
+      "text": "Fjalë kyçe"
+    },
+    "search.book_title": {
+      "en": "Book title",
+      "text": "Titulli i librit"
+    },
+    "search.category": {
+      "en": "Category",
+      "text": "Kategoria"
+    },
+    "search.product": {
+      "en": "Product",
+      "text": "Produkti"
+    },
+    "discovery.schools_title": {
+      "en": "Find a school",
+      "text": "Gjej një shkollë"
+    },
+    "discovery.schools_blurb": {
+      "en": "Browse verified schools and compare fees, subjects and reviews.",
+      "text": "Shfletoni shkolla të verifikuara dhe krahasoni tarifat, lëndët dhe vlerësimet."
+    },
+    "discovery.tutors_title": {
+      "en": "Find a tutor",
+      "text": "Gjej një mësues privat"
+    },
+    "discovery.tutors_blurb": {
+      "en": "Browse verified tutors for lessons in person or online.",
+      "text": "Shfletoni mësues privatë të verifikuar për mësime ballë për ballë ose në internet."
+    },
+    "discovery.classes_title": {
+      "en": "Online classes",
+      "text": "Mësime në internet"
+    },
+    "discovery.classes_blurb": {
+      "en": "Join live classes taught by qualified teachers.",
+      "text": "Bashkohuni me mësime drejtpërdrejt nga mësues të kualifikuar."
+    },
+    "discovery.marketplace_title": {
+      "en": "Marketplace",
+      "text": "Tregu"
+    },
+    "discovery.marketplace_blurb": {
+      "en": "Discover books, courses and learning materials.",
+      "text": "Zbuloni libra, kurse dhe materiale mësimore."
+    },
+    "discovery.no_results": {
+      "en": "No results found",
+      "text": "Nuk u gjet asnjë rezultat"
+    },
+    "discovery.filters": {
+      "en": "Filters",
+      "text": "Filtrat"
+    },
+    "discovery.clear_filters": {
+      "en": "Clear filters",
+      "text": "Pastro filtrat"
+    },
+    "discovery.reviews": {
+      "en": "Reviews",
+      "text": "Vlerësimet"
+    },
+    "discovery.subjects": {
+      "en": "Subjects",
+      "text": "Lëndët"
+    },
+    "discovery.about": {
+      "en": "About",
+      "text": "Rreth nesh"
+    },
+    "discovery.contact_school": {
+      "en": "Contact school",
+      "text": "Kontakto shkollën"
+    },
+    "discovery.enrol": {
+      "en": "Enrol",
+      "text": "Regjistrohu"
+    },
+    "discovery.claim_listing": {
+      "en": "Claim this listing",
+      "text": "Kërko këtë listim"
+    },
+    "discovery.buy": {
+      "en": "Buy",
+      "text": "Bli"
+    },
+    "discovery.listings": {
+      "en": "Listings",
+      "text": "Listimet"
+    },
+    "auth.sign_in": {
+      "en": "Sign in",
+      "text": "Hyr"
+    },
+    "auth.register": {
+      "en": "Register",
+      "text": "Regjistrohu"
+    },
+    "auth.email": {
+      "en": "Email",
+      "text": "Email"
+    },
+    "auth.password": {
+      "en": "Password",
+      "text": "Fjalëkalimi"
+    },
+    "auth.full_name": {
+      "en": "Full name",
+      "text": "Emri i plotë"
+    },
+    "auth.forgot_password": {
+      "en": "Forgot your password?",
+      "text": "Harruat fjalëkalimin?"
+    },
+    "auth.create_account": {
+      "en": "Create account",
+      "text": "Krijo llogari"
+    },
+    "auth.have_account": {
+      "en": "Already have an account?",
+      "text": "Keni tashmë një llogari?"
+    },
+    "auth.no_account": {
+      "en": "Don't have an account?",
+      "text": "Nuk keni llogari?"
+    },
+    "auth.accept_terms": {
+      "en": "I accept the Terms of Use and Privacy Policy",
+      "text": "Pranoj Kushtet e përdorimit dhe Politikën e privatësisë"
+    },
+    "auth.enter_name": {
+      "en": "Please enter your name",
+      "text": "Ju lutemi shkruani emrin tuaj"
+    },
+    "auth.enter_email": {
+      "en": "Please enter your email address",
+      "text": "Ju lutemi shkruani adresën tuaj të email-it"
+    },
+    "auth.enter_password": {
+      "en": "Please enter your password",
+      "text": "Ju lutemi shkruani fjalëkalimin tuaj"
+    },
+    "auth.please_accept_terms": {
+      "en": "Please accept the terms to continue",
+      "text": "Ju lutemi pranoni kushtet për të vazhduar"
+    },
+    "auth.meta_title": {
+      "en": "Sign in or create an account",
+      "text": "Hyni ose krijoni një llogari"
+    },
+    "auth.meta_description": {
+      "en": "Sign in or create your account to manage your family's learning.",
+      "text": "Hyni ose krijoni llogarinë tuaj për të menaxhuar të nxënit e familjes suaj."
+    },
+    "register.school_title": {
+      "en": "Register your school",
+      "text": "Regjistro shkollën tënde"
+    },
+    "register.tutor_title": {
+      "en": "Register as a tutor",
+      "text": "Regjistrohu si mësues privat"
+    },
+    "register.continue": {
+      "en": "Continue",
+      "text": "Vazhdo"
+    },
+    "register.back": {
+      "en": "Back",
+      "text": "Kthehu"
+    },
+    "register.skip": {
+      "en": "Skip",
+      "text": "Kalo"
+    },
+    "register.complete_fields": {
+      "en": "Please complete all required fields",
+      "text": "Ju lutemi plotësoni të gjitha fushat e detyrueshme"
+    },
+    "legal.hub_title": {
+      "en": "Legal and trust",
+      "text": "Ligjore dhe besim"
+    },
+    "legal.hub_blurb": {
+      "en": "Our policies explain how we protect families, schools and tutors.",
+      "text": "Politikat tona shpjegojnë se si mbrojmë familjet, shkollat dhe mësuesit privatë."
+    },
+    "legal.on_this_page": {
+      "en": "On this page",
+      "text": "Në këtë faqe"
+    },
+    "legal.related": {
+      "en": "Related policies",
+      "text": "Politika të lidhura"
+    },
+    "legal.all_links": {
+      "en": "All legal links",
+      "text": "Të gjitha lidhjet ligjore"
+    },
+    "legal.document": {
+      "en": "Document",
+      "text": "Dokumenti"
+    },
+    "legal.effective": {
+      "en": "Effective date",
+      "text": "Data e hyrjes në fuqi"
+    },
+    "legal.last_updated": {
+      "en": "Last updated",
+      "text": "Përditësuar së fundi"
+    },
+    "legal.terms": {
+      "en": "Terms of Use",
+      "text": "Kushtet e përdorimit"
+    },
+    "legal.privacy": {
+      "en": "Privacy Policy",
+      "text": "Politika e privatësisë"
+    },
+    "legal.cookies": {
+      "en": "Cookie Policy",
+      "text": "Politika e cookie-ve"
+    },
+    "legal.refunds": {
+      "en": "Refund Policy",
+      "text": "Politika e rimbursimit"
+    },
+    "legal.safeguarding": {
+      "en": "Safeguarding Policy",
+      "text": "Politika e mbrojtjes së fëmijëve"
+    },
+    "legal.verification": {
+      "en": "Verification Policy",
+      "text": "Politika e verifikimit"
+    },
+    "legal.complaints": {
+      "en": "Complaints Policy",
+      "text": "Politika e ankesave"
+    },
+    "legal.learning_confidence": {
+      "en": "Learning Confidence",
+      "text": "Besim në të nxënit"
+    },
+    "legal.read_policies": {
+      "en": "Read our policies",
+      "text": "Lexoni politikat tona"
+    },
+    "contact.title": {
+      "en": "Contact us",
+      "text": "Na kontaktoni"
+    },
+    "contact.blurb": {
+      "en": "Have a question? Send us a message and we will reply soon.",
+      "text": "Keni një pyetje? Dërgoni një mesazh dhe do t'ju përgjigjemi së shpejti."
+    },
+    "contact.send": {
+      "en": "Send message",
+      "text": "Dërgo mesazhin"
+    },
+    "contact.name": {
+      "en": "Your name",
+      "text": "Emri juaj"
+    },
+    "contact.message": {
+      "en": "Your message",
+      "text": "Mesazhi juaj"
+    },
+    "contact.success": {
+      "en": "Thank you. Your message has been sent.",
+      "text": "Faleminderit. Mesazhi juaj u dërgua."
+    },
+    "report.title": {
+      "en": "Report a concern",
+      "text": "Raporto një shqetësim"
+    },
+    "report.blurb": {
+      "en": "Tell us about any safety or content concern and our team will review it.",
+      "text": "Na tregoni për çdo shqetësim lidhur me sigurinë ose përmbajtjen dhe ekipi ynë do ta shqyrtojë."
+    },
+    "report.submit": {
+      "en": "Submit report",
+      "text": "Dërgo raportin"
+    },
+    "faq.title": {
+      "en": "Frequently asked questions",
+      "text": "Pyetje të shpeshta"
+    },
+    "faq.meta_title": {
+      "en": "FAQ | Madrasti",
+      "text": "Pyetje të shpeshta | Madrasti"
+    },
+    "faq.meta_description": {
+      "en": "Answers to common questions about schools, tutors, classes, safeguarding and cookies.",
+      "text": "Përgjigje për pyetjet e zakonshme rreth shkollave, mësuesve privatë, mësimeve, mbrojtjes së fëmijëve dhe cookie-ve."
+    },
+    "faq.blurb": {
+      "en": "Quick answers to the questions families ask most.",
+      "text": "Përgjigje të shpejta për pyetjet që familjet bëjnë më shpesh."
+    },
+    "faq.q1": {
+      "en": "What is Madrasti?",
+      "text": "Çfarë është Madrasti?"
+    },
+    "faq.a1": {
+      "en": "Madrasti is a platform where families find schools, tutors, classes and learning resources.",
+      "text": "Madrasti është një platformë ku familjet gjejnë shkolla, mësues privatë, mësime dhe burime mësimore."
+    },
+    "faq.q2": {
+      "en": "Is Madrasti free for parents?",
+      "text": "A është Madrasti falas për prindërit?"
+    },
+    "faq.a2": {
+      "en": "Browsing is free. School fees and tutor bookings follow each provider's own prices.",
+      "text": "Shfletimi është falas. Tarifat shkollore dhe rezervimet me mësues privatë ndjekin çmimet e secilit ofrues."
+    },
+    "faq.q3": {
+      "en": "Which languages is the website available in?",
+      "text": "Në cilat gjuhë është e disponueshme faqja e internetit?"
+    },
+    "faq.a3": {
+      "en": "The public website supports 24 languages. The learning portals are available in Arabic and English.",
+      "text": "Faqja publike mbështet 24 gjuhë. Portalet e të nxënit janë të disponueshme në arabisht dhe anglisht."
+    },
+    "faq.q4": {
+      "en": "How do I register a school?",
+      "text": "Si regjistroj një shkollë?"
+    },
+    "faq.a4": {
+      "en": "Use the For Schools registration page and complete the verification steps.",
+      "text": "Përdorni faqen e regjistrimit Për shkollat dhe plotësoni hapat e verifikimit."
+    },
+    "faq.q5": {
+      "en": "How do tutors join?",
+      "text": "Si bashkohen mësuesit privatë?"
+    },
+    "faq.a5": {
+      "en": "Register as a tutor and complete the verification process.",
+      "text": "Regjistrohuni si mësues privat dhe plotësoni procesin e verifikimit."
+    },
+    "faq.q6": {
+      "en": "What is self-study?",
+      "text": "Çfarë është vetëmësimi?"
+    },
+    "faq.a6": {
+      "en": "Self-study offers Arabic and Quran learning plans that families can follow at home.",
+      "text": "Vetëmësimi ofron plane mësimi për arabisht dhe Kuran që familjet mund t'i ndjekin në shtëpi."
+    },
+    "faq.q7": {
+      "en": "How is safeguarding handled?",
+      "text": "Si trajtohet mbrojtja e fëmijëve?"
+    },
+    "faq.a7": {
+      "en": "Please read our Safeguarding Policy. You can report a concern at any time.",
+      "text": "Ju lutemi lexoni Politikën tonë të mbrojtjes së fëmijëve. Mund të raportoni një shqetësim në çdo kohë."
+    },
+    "faq.q8": {
+      "en": "How do cookies work?",
+      "text": "Si funksionojnë cookie-t?"
+    },
+    "faq.a8": {
+      "en": "Please read our Cookie Policy. You can manage your preferences in the cookie settings.",
+      "text": "Ju lutemi lexoni Politikën tonë të cookie-ve. Mund t'i menaxhoni preferencat tuaja te cilësimet e cookie-ve."
+    },
+    "pricing.title": {
+      "en": "Simple, transparent pricing",
+      "text": "Çmime të thjeshta dhe transparente"
+    },
+    "pricing.meta_title": {
+      "en": "Pricing | Madrasti",
+      "text": "Çmimet | Madrasti"
+    },
+    "pricing.meta_description": {
+      "en": "Compare plans for schools, tutors and self-study learners.",
+      "text": "Krahasoni planet për shkollat, mësuesit privatë dhe nxënësit e vetëmësimit."
+    },
+    "pricing.blurb": {
+      "en": "Choose the plan that fits your school, your teaching or your family.",
+      "text": "Zgjidhni planin që i përshtatet shkollës, mësimdhënies ose familjes suaj."
+    },
+    "pricing.schools": {
+      "en": "Schools",
+      "text": "Shkollat"
+    },
+    "pricing.schools_blurb": {
+      "en": "Tools to manage admissions, classes, fees and communication.",
+      "text": "Mjete për menaxhimin e pranimeve, mësimeve, tarifave dhe komunikimit."
+    },
+    "pricing.tutors": {
+      "en": "Tutors",
+      "text": "Mësuesit privatë"
+    },
+    "pricing.tutors_blurb": {
+      "en": "Reach new students and manage your lessons and payments.",
+      "text": "Arrini nxënës të rinj dhe menaxhoni mësimet dhe pagesat tuaja."
+    },
+    "pricing.self_study": {
+      "en": "Self-study",
+      "text": "Vetëmësimi"
+    },
+    "pricing.self_study_blurb": {
+      "en": "Arabic and Quran learning plans for families at home.",
+      "text": "Plane mësimi për arabisht dhe Kuran për familjet në shtëpi."
+    },
+    "pricing.starter": {
+      "en": "Starter",
+      "text": "Fillestar"
+    },
+    "pricing.growth": {
+      "en": "Growth",
+      "text": "Rritje"
+    },
+    "pricing.scale": {
+      "en": "Scale",
+      "text": "Shkallë"
+    },
+    "pricing.contact_sales": {
+      "en": "Contact sales",
+      "text": "Kontakto shitjet"
+    },
+    "pricing.per_month": {
+      "en": "per month",
+      "text": "në muaj"
+    },
+    "pricing.get_started": {
+      "en": "Get started",
+      "text": "Fillo tani"
+    },
+    "pricing.included": {
+      "en": "What's included",
+      "text": "Çfarë përfshihet"
+    },
+    "cookie.banner_title": {
+      "en": "We value your privacy",
+      "text": "Ne e çmojmë privatësinë tuaj"
+    },
+    "cookie.banner_body": {
+      "en": "We use cookies to make the site work and, with your consent, to understand how it is used.",
+      "text": "Ne përdorim cookie që faqja të funksionojë dhe, me pëlqimin tuaj, për të kuptuar se si përdoret."
+    },
+    "cookie.accept_all": {
+      "en": "Accept all",
+      "text": "Prano të gjitha"
+    },
+    "cookie.reject_optional": {
+      "en": "Reject optional",
+      "text": "Refuzo opsionalet"
+    },
+    "cookie.settings": {
+      "en": "Cookie settings",
+      "text": "Cilësimet e cookie-ve"
+    },
+    "cookie.settings_title": {
+      "en": "Cookie preferences",
+      "text": "Preferencat e cookie-ve"
+    },
+    "cookie.settings_body": {
+      "en": "Choose which cookies you allow. Necessary cookies are always on.",
+      "text": "Zgjidhni cilat cookie lejoni. Cookie-t e nevojshme janë gjithmonë të aktivizuara."
+    },
+    "cookie.necessary": {
+      "en": "Necessary",
+      "text": "Të nevojshme"
+    },
+    "cookie.necessary_blurb": {
+      "en": "Required for the site to work, for example to keep you signed in.",
+      "text": "Të domosdoshme që faqja të funksionojë, për shembull për t'ju mbajtur të identifikuar."
+    },
+    "cookie.analytics": {
+      "en": "Analytics",
+      "text": "Analitike"
+    },
+    "cookie.analytics_blurb": {
+      "en": "Help us understand how the site is used so we can improve it.",
+      "text": "Na ndihmojnë të kuptojmë se si përdoret faqja për ta përmirësuar atë."
+    },
+    "cookie.save": {
+      "en": "Save preferences",
+      "text": "Ruaj preferencat"
+    },
+    "cookie.close": {
+      "en": "Close",
+      "text": "Mbyll"
+    },
+    "lang.choose": {
+      "en": "Choose your language",
+      "text": "Zgjidhni gjuhën tuaj"
+    },
+    "lang.search": {
+      "en": "Search languages",
+      "text": "Kërko gjuhë"
+    },
+    "lang.no_match": {
+      "en": "No matching language",
+      "text": "Asnjë gjuhë që përputhet"
+    },
+    "lang.current": {
+      "en": "Current language",
+      "text": "Gjuha aktuale"
+    },
+    "common.save": {
+      "en": "Save",
+      "text": "Ruaj"
+    },
+    "common.cancel": {
+      "en": "Cancel",
+      "text": "Anulo"
+    },
+    "common.close": {
+      "en": "Close",
+      "text": "Mbyll"
+    },
+    "common.loading": {
+      "en": "Loading…",
+      "text": "Po ngarkohet…"
+    },
+    "common.error": {
+      "en": "Something went wrong",
+      "text": "Diçka shkoi keq"
+    },
+    "common.back": {
+      "en": "Back",
+      "text": "Kthehu"
+    },
+    "common.next": {
+      "en": "Next",
+      "text": "Tjetra"
+    },
+    "common.submit": {
+      "en": "Submit",
+      "text": "Dërgo"
+    },
+    "common.yes": {
+      "en": "Yes",
+      "text": "Po"
+    },
+    "common.no": {
+      "en": "No",
+      "text": "Jo"
+    },
+    "common.learn_more": {
+      "en": "Learn more",
+      "text": "Mëso më shumë"
+    },
+    "common.view_all": {
+      "en": "View all",
+      "text": "Shiko të gjitha"
+    },
+    "seo.site_name": {
+      "en": "Madrasti",
+      "text": "Madrasti"
+    },
+    "seo.default_og_description": {
+      "en": "Find trusted schools, tutors, online classes and learning resources for your family.",
+      "text": "Gjeni shkolla, mësues privatë, mësime në internet dhe burime mësimore të besueshme për familjen tuaj."
+    }
+  }
+}

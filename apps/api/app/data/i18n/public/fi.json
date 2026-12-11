@@ -1,0 +1,1099 @@
+{
+  "locale": "fi",
+  "dir": "ltr",
+  "updated_at": "2026-05-11T00:00:00Z",
+  "strings": {
+    "nav.home": {
+      "en": "Home",
+      "text": "Etusivu"
+    },
+    "nav.schools": {
+      "en": "Schools",
+      "text": "Koulut"
+    },
+    "nav.classes": {
+      "en": "Classes",
+      "text": "Kurssit"
+    },
+    "nav.tutors": {
+      "en": "Tutors",
+      "text": "Opettajat"
+    },
+    "nav.marketplace": {
+      "en": "Marketplace",
+      "text": "Markkinapaikka"
+    },
+    "nav.for_schools": {
+      "en": "For schools",
+      "text": "Kouluille"
+    },
+    "nav.for_teachers": {
+      "en": "For teachers",
+      "text": "Opettajille"
+    },
+    "nav.sign_in": {
+      "en": "Sign in",
+      "text": "Kirjaudu sisään"
+    },
+    "nav.register": {
+      "en": "Register",
+      "text": "Rekisteröidy"
+    },
+    "nav.menu": {
+      "en": "Menu",
+      "text": "Valikko"
+    },
+    "nav.pricing": {
+      "en": "Pricing",
+      "text": "Hinnat"
+    },
+    "nav.faq": {
+      "en": "FAQ",
+      "text": "Usein kysytyt kysymykset"
+    },
+    "nav.language": {
+      "en": "Language",
+      "text": "Kieli"
+    },
+    "brand.tagline": {
+      "en": "Learning made simple for every family",
+      "text": "Oppiminen helpoksi jokaiselle perheelle"
+    },
+    "brand.blurb": {
+      "en": "Find trusted schools, tutors, online classes and learning resources, all in one place.",
+      "text": "Löydä luotettavia kouluja, opettajia, verkkokursseja ja oppimateriaaleja yhdestä paikasta."
+    },
+    "footer.explore": {
+      "en": "Explore",
+      "text": "Tutustu"
+    },
+    "footer.partners": {
+      "en": "Partners",
+      "text": "Kumppanit"
+    },
+    "footer.help": {
+      "en": "Help",
+      "text": "Ohje"
+    },
+    "footer.find_school": {
+      "en": "Find a school",
+      "text": "Etsi koulu"
+    },
+    "footer.find_tutor": {
+      "en": "Find a tutor",
+      "text": "Etsi opettaja"
+    },
+    "footer.online_classes": {
+      "en": "Online classes",
+      "text": "Verkkokurssit"
+    },
+    "footer.marketplace": {
+      "en": "Marketplace",
+      "text": "Markkinapaikka"
+    },
+    "footer.register_school": {
+      "en": "Register your school",
+      "text": "Rekisteröi koulusi"
+    },
+    "footer.become_tutor": {
+      "en": "Become a tutor",
+      "text": "Ryhdy opettajaksi"
+    },
+    "footer.legal_trust": {
+      "en": "Legal & trust",
+      "text": "Lakiasiat ja luottamus"
+    },
+    "footer.contact": {
+      "en": "Contact us",
+      "text": "Ota yhteyttä"
+    },
+    "footer.report": {
+      "en": "Report a concern",
+      "text": "Ilmoita huolenaiheesta"
+    },
+    "footer.privacy": {
+      "en": "Privacy Policy",
+      "text": "Tietosuojakäytäntö"
+    },
+    "footer.terms": {
+      "en": "Terms of Use",
+      "text": "Käyttöehdot"
+    },
+    "footer.cookies": {
+      "en": "Cookie Policy",
+      "text": "Evästekäytäntö"
+    },
+    "footer.is_operated_by": {
+      "en": "Madrasti is operated by",
+      "text": "Madrastia ylläpitää"
+    },
+    "footer.registered_in": {
+      "en": "Registered in",
+      "text": "Rekisteröity maassa"
+    },
+    "footer.company_no": {
+      "en": "Company no.",
+      "text": "Y-tunnus"
+    },
+    "footer.faq": {
+      "en": "FAQ",
+      "text": "Usein kysytyt kysymykset"
+    },
+    "footer.pricing": {
+      "en": "Pricing",
+      "text": "Hinnat"
+    },
+    "footer.cookie_settings": {
+      "en": "Cookie settings",
+      "text": "Evästeasetukset"
+    },
+    "home.meta_title": {
+      "en": "Madrasti: Find schools, tutors and online classes",
+      "text": "Madrasti: löydä koulut, opettajat ja verkkokurssit"
+    },
+    "home.meta_description": {
+      "en": "Discover trusted weekend schools, tutors, online classes and learning resources for your family.",
+      "text": "Löydä luotettavia viikonloppukouluja, opettajia, verkkokursseja ja oppimateriaaleja perheellesi."
+    },
+    "home.hero_title": {
+      "en": "Learn Arabic and Islamic studies",
+      "text": "Opi arabiaa ja islamilaisia opintoja"
+    },
+    "home.hero_sub_little": {
+      "en": "Little learners",
+      "text": "Pienet oppijat"
+    },
+    "home.hero_sub_limitless": {
+      "en": "Limitless futures",
+      "text": "Rajattomat tulevaisuudet"
+    },
+    "home.hero_blurb": {
+      "en": "Find the right school, tutor or class for your child, and follow their progress with confidence.",
+      "text": "Löydä lapsellesi sopiva koulu, opettaja tai kurssi ja seuraa edistymistä luottavaisin mielin."
+    },
+    "home.hero_cta": {
+      "en": "Find a school",
+      "text": "Etsi koulu"
+    },
+    "home.parent_app": {
+      "en": "Parent app",
+      "text": "Vanhempien sovellus"
+    },
+    "home.assessment_cta": {
+      "en": "Take a free assessment",
+      "text": "Tee ilmainen arviointi"
+    },
+    "home.self_study": {
+      "en": "Self-study",
+      "text": "Itseopiskelu"
+    },
+    "home.self_study_blurb": {
+      "en": "Arabic and Quran self-study plans your family can follow at home.",
+      "text": "Arabian ja Koraanin itseopiskelusuunnitelmia, joita perheesi voi seurata kotona."
+    },
+    "home.quran_arabic": {
+      "en": "Quran & Arabic",
+      "text": "Koraani ja arabia"
+    },
+    "home.schools_tutors": {
+      "en": "Schools & tutors",
+      "text": "Koulut ja opettajat"
+    },
+    "home.section_tagline": {
+      "en": "Everything your family needs to learn",
+      "text": "Kaikki mitä perheesi tarvitsee oppimiseen"
+    },
+    "home.next_chapter": {
+      "en": "Start your child's next chapter",
+      "text": "Aloita lapsesi seuraava luku"
+    },
+    "home.explore_options": {
+      "en": "Explore your options",
+      "text": "Tutustu vaihtoehtoihin"
+    },
+    "home.browse_category": {
+      "en": "Browse by category",
+      "text": "Selaa luokittain"
+    },
+    "home.what_learn": {
+      "en": "What would you like to learn?",
+      "text": "Mitä haluaisit oppia?"
+    },
+    "home.schools_near": {
+      "en": "Schools near you",
+      "text": "Kouluja lähelläsi"
+    },
+    "home.loading": {
+      "en": "Loading…",
+      "text": "Ladataan…"
+    },
+    "home.weekend_schools": {
+      "en": "Weekend schools",
+      "text": "Viikonloppukoulut"
+    },
+    "home.distances_note": {
+      "en": "Distances are approximate",
+      "text": "Etäisyydet ovat suuntaa antavia"
+    },
+    "home.view_all_schools": {
+      "en": "View all schools",
+      "text": "Näytä kaikki koulut"
+    },
+    "home.sponsored": {
+      "en": "Sponsored",
+      "text": "Sponsoroitu"
+    },
+    "home.registration_open": {
+      "en": "Registration open",
+      "text": "Ilmoittautuminen auki"
+    },
+    "home.registration_closed": {
+      "en": "Registration closed",
+      "text": "Ilmoittautuminen suljettu"
+    },
+    "home.compare": {
+      "en": "Compare",
+      "text": "Vertaa"
+    },
+    "home.view_school": {
+      "en": "View school",
+      "text": "Näytä koulu"
+    },
+    "home.find_by_interest": {
+      "en": "Find by interest",
+      "text": "Etsi kiinnostuksen mukaan"
+    },
+    "home.know_want": {
+      "en": "Know what you want?",
+      "text": "Tiedätkö, mitä haluat?"
+    },
+    "home.start_needs": {
+      "en": "Start with what your child needs",
+      "text": "Aloita siitä, mitä lapsesi tarvitsee"
+    },
+    "home.explore_schools": {
+      "en": "Explore schools",
+      "text": "Tutustu kouluihin"
+    },
+    "home.online_classes": {
+      "en": "Online classes",
+      "text": "Verkkokurssit"
+    },
+    "home.learn_online": {
+      "en": "Learn online from anywhere",
+      "text": "Opiskele verkossa mistä tahansa"
+    },
+    "home.view_all_classes": {
+      "en": "View all classes",
+      "text": "Näytä kaikki kurssit"
+    },
+    "home.view_class": {
+      "en": "View class",
+      "text": "Näytä kurssi"
+    },
+    "home.find_tutor": {
+      "en": "Find a tutor",
+      "text": "Etsi opettaja"
+    },
+    "home.tutor_blurb": {
+      "en": "Connect with verified tutors for one-to-one or small-group lessons.",
+      "text": "Ota yhteyttä vahvistettuihin opettajiin yksityis- tai pienryhmätunneille."
+    },
+    "home.online_only": {
+      "en": "Online only",
+      "text": "Vain verkossa"
+    },
+    "home.view_profile": {
+      "en": "View profile",
+      "text": "Näytä profiili"
+    },
+    "home.compare_schools": {
+      "en": "Compare schools",
+      "text": "Vertaa kouluja"
+    },
+    "home.compare_up_to": {
+      "en": "Compare up to three schools side by side",
+      "text": "Vertaa jopa kolmea koulua rinnakkain"
+    },
+    "home.compare_tick": {
+      "en": "Tick the schools you want to compare",
+      "text": "Valitse koulut, joita haluat verrata"
+    },
+    "home.marketplace": {
+      "en": "Marketplace",
+      "text": "Markkinapaikka"
+    },
+    "home.marketplace_blurb": {
+      "en": "Books, courses and learning materials from trusted sellers.",
+      "text": "Kirjoja, kursseja ja oppimateriaaleja luotettavilta myyjiltä."
+    },
+    "home.vendor_note": {
+      "en": "Products are sold by independent sellers",
+      "text": "Tuotteita myyvät riippumattomat myyjät"
+    },
+    "home.explore_marketplace": {
+      "en": "Explore the marketplace",
+      "text": "Tutustu markkinapaikkaan"
+    },
+    "home.by": {
+      "en": "by",
+      "text": "myyjä:"
+    },
+    "home.view_product": {
+      "en": "View product",
+      "text": "Näytä tuote"
+    },
+    "home.reviews_trust": {
+      "en": "Reviews you can trust",
+      "text": "Arvostelut, joihin voi luottaa"
+    },
+    "home.what_parents": {
+      "en": "What parents say",
+      "text": "Mitä vanhemmat sanovat"
+    },
+    "home.verified_parent": {
+      "en": "Verified parent",
+      "text": "Vahvistettu vanhempi"
+    },
+    "home.verified_student": {
+      "en": "Verified student",
+      "text": "Vahvistettu oppilas"
+    },
+    "home.for_schools": {
+      "en": "For schools",
+      "text": "Kouluille"
+    },
+    "home.run_school": {
+      "en": "Run your school with ease",
+      "text": "Johda koulua helposti"
+    },
+    "home.run_school_blurb": {
+      "en": "Manage admissions, attendance, fees and communication in one simple platform.",
+      "text": "Hallinnoi ilmoittautumisia, läsnäoloa, maksuja ja viestintää yhdellä yksinkertaisella alustalla."
+    },
+    "home.additional_modules": {
+      "en": "Additional modules",
+      "text": "Lisämoduulit"
+    },
+    "home.register_school": {
+      "en": "Register your school",
+      "text": "Rekisteröi koulusi"
+    },
+    "home.learn_more": {
+      "en": "Learn more",
+      "text": "Lue lisää"
+    },
+    "home.students_families": {
+      "en": "Students & families",
+      "text": "Oppilaat ja perheet"
+    },
+    "home.all_in_one": {
+      "en": "All in one place",
+      "text": "Kaikki yhdessä paikassa"
+    },
+    "home.calendar": {
+      "en": "Calendar",
+      "text": "Kalenteri"
+    },
+    "home.calendar_blurb": {
+      "en": "Keep every class, event and deadline in a single shared calendar.",
+      "text": "Pidä kaikki tunnit, tapahtumat ja määräajat yhdessä jaetussa kalenterissa."
+    },
+    "home.wallet": {
+      "en": "Wallet",
+      "text": "Lompakko"
+    },
+    "home.wallet_blurb": {
+      "en": "Pay fees and manage balances securely.",
+      "text": "Maksa maksuja ja hallinnoi saldoja turvallisesti."
+    },
+    "home.messages": {
+      "en": "Messages",
+      "text": "Viestit"
+    },
+    "home.messages_blurb": {
+      "en": "Stay in touch with teachers and schools.",
+      "text": "Pysy yhteydessä opettajiin ja kouluihin."
+    },
+    "home.for_teachers": {
+      "en": "For teachers",
+      "text": "Opettajille"
+    },
+    "home.teach_online": {
+      "en": "Teach online",
+      "text": "Opeta verkossa"
+    },
+    "home.teach_blurb": {
+      "en": "Reach new students, manage your classes and get paid securely.",
+      "text": "Tavoita uusia oppilaita, hallinnoi kurssejasi ja saa palkkasi turvallisesti."
+    },
+    "home.become_teacher": {
+      "en": "Become a teacher",
+      "text": "Ryhdy opettajaksi"
+    },
+    "home.parent_app_title": {
+      "en": "The Madrasti parent app",
+      "text": "Madrastin vanhempien sovellus"
+    },
+    "home.download_app": {
+      "en": "Download the app",
+      "text": "Lataa sovellus"
+    },
+    "home.download_blurb": {
+      "en": "Follow progress, message teachers and manage payments from your phone.",
+      "text": "Seuraa edistymistä, viesti opettajille ja hallinnoi maksuja puhelimellasi."
+    },
+    "home.get_it_on": {
+      "en": "Get it on",
+      "text": "Hanki sieltä"
+    },
+    "home.download_on": {
+      "en": "Download on the",
+      "text": "Lataa täältä"
+    },
+    "home.loved_by_families": {
+      "en": "Loved by families",
+      "text": "Perheiden suosikki"
+    },
+    "search.school": {
+      "en": "School",
+      "text": "Koulu"
+    },
+    "search.tutor": {
+      "en": "Tutor",
+      "text": "Opettaja"
+    },
+    "search.online_class": {
+      "en": "Online class",
+      "text": "Verkkokurssi"
+    },
+    "search.book": {
+      "en": "Book",
+      "text": "Varaa"
+    },
+    "search.book_now": {
+      "en": "Book now",
+      "text": "Varaa nyt"
+    },
+    "search.gift": {
+      "en": "Gift",
+      "text": "Lahja"
+    },
+    "search.search_schools": {
+      "en": "Search schools",
+      "text": "Hae kouluja"
+    },
+    "search.find_tutors": {
+      "en": "Find tutors",
+      "text": "Etsi opettajia"
+    },
+    "search.find_classes": {
+      "en": "Find classes",
+      "text": "Etsi kursseja"
+    },
+    "search.search_marketplace": {
+      "en": "Search the marketplace",
+      "text": "Hae markkinapaikalta"
+    },
+    "search.location": {
+      "en": "Location",
+      "text": "Sijainti"
+    },
+    "search.city_postcode": {
+      "en": "City or postcode",
+      "text": "Kaupunki tai postinumero"
+    },
+    "search.distance": {
+      "en": "Distance",
+      "text": "Etäisyys"
+    },
+    "search.subject": {
+      "en": "Subject",
+      "text": "Aine"
+    },
+    "search.age": {
+      "en": "Age",
+      "text": "Ikä"
+    },
+    "search.language": {
+      "en": "Language",
+      "text": "Kieli"
+    },
+    "search.student_age": {
+      "en": "Student age",
+      "text": "Oppilaan ikä"
+    },
+    "search.level": {
+      "en": "Level",
+      "text": "Taso"
+    },
+    "search.availability": {
+      "en": "Availability",
+      "text": "Saatavuus"
+    },
+    "search.format": {
+      "en": "Format",
+      "text": "Muoto"
+    },
+    "search.day": {
+      "en": "Day",
+      "text": "Päivä"
+    },
+    "search.keyword": {
+      "en": "Keyword",
+      "text": "Hakusana"
+    },
+    "search.book_title": {
+      "en": "Book title",
+      "text": "Kirjan nimi"
+    },
+    "search.category": {
+      "en": "Category",
+      "text": "Luokka"
+    },
+    "search.product": {
+      "en": "Product",
+      "text": "Tuote"
+    },
+    "discovery.schools_title": {
+      "en": "Find a school",
+      "text": "Etsi koulu"
+    },
+    "discovery.schools_blurb": {
+      "en": "Browse verified schools and compare fees, subjects and reviews.",
+      "text": "Selaa vahvistettuja kouluja ja vertaa maksuja, aineita ja arvosteluja."
+    },
+    "discovery.tutors_title": {
+      "en": "Find a tutor",
+      "text": "Etsi opettaja"
+    },
+    "discovery.tutors_blurb": {
+      "en": "Browse verified tutors for lessons in person or online.",
+      "text": "Selaa vahvistettuja opettajia lähi- tai verkkotunteihin."
+    },
+    "discovery.classes_title": {
+      "en": "Online classes",
+      "text": "Verkkokurssit"
+    },
+    "discovery.classes_blurb": {
+      "en": "Join live classes taught by qualified teachers.",
+      "text": "Osallistu pätevien opettajien live-kursseille."
+    },
+    "discovery.marketplace_title": {
+      "en": "Marketplace",
+      "text": "Markkinapaikka"
+    },
+    "discovery.marketplace_blurb": {
+      "en": "Discover books, courses and learning materials.",
+      "text": "Löydä kirjoja, kursseja ja oppimateriaaleja."
+    },
+    "discovery.no_results": {
+      "en": "No results found",
+      "text": "Tuloksia ei löytynyt"
+    },
+    "discovery.filters": {
+      "en": "Filters",
+      "text": "Suodattimet"
+    },
+    "discovery.clear_filters": {
+      "en": "Clear filters",
+      "text": "Tyhjennä suodattimet"
+    },
+    "discovery.reviews": {
+      "en": "Reviews",
+      "text": "Arvostelut"
+    },
+    "discovery.subjects": {
+      "en": "Subjects",
+      "text": "Aineet"
+    },
+    "discovery.about": {
+      "en": "About",
+      "text": "Tietoa"
+    },
+    "discovery.contact_school": {
+      "en": "Contact school",
+      "text": "Ota yhteyttä kouluun"
+    },
+    "discovery.enrol": {
+      "en": "Enrol",
+      "text": "Ilmoittaudu"
+    },
+    "discovery.claim_listing": {
+      "en": "Claim this listing",
+      "text": "Vaadi tämä listaus"
+    },
+    "discovery.buy": {
+      "en": "Buy",
+      "text": "Osta"
+    },
+    "discovery.listings": {
+      "en": "Listings",
+      "text": "Listaukset"
+    },
+    "auth.sign_in": {
+      "en": "Sign in",
+      "text": "Kirjaudu sisään"
+    },
+    "auth.register": {
+      "en": "Register",
+      "text": "Rekisteröidy"
+    },
+    "auth.email": {
+      "en": "Email",
+      "text": "Sähköposti"
+    },
+    "auth.password": {
+      "en": "Password",
+      "text": "Salasana"
+    },
+    "auth.full_name": {
+      "en": "Full name",
+      "text": "Koko nimi"
+    },
+    "auth.forgot_password": {
+      "en": "Forgot your password?",
+      "text": "Unohtuiko salasana?"
+    },
+    "auth.create_account": {
+      "en": "Create account",
+      "text": "Luo tili"
+    },
+    "auth.have_account": {
+      "en": "Already have an account?",
+      "text": "Onko sinulla jo tili?"
+    },
+    "auth.no_account": {
+      "en": "Don't have an account?",
+      "text": "Eikö sinulla ole tiliä?"
+    },
+    "auth.accept_terms": {
+      "en": "I accept the Terms of Use and Privacy Policy",
+      "text": "Hyväksyn käyttöehdot ja tietosuojakäytännön"
+    },
+    "auth.enter_name": {
+      "en": "Please enter your name",
+      "text": "Anna nimesi"
+    },
+    "auth.enter_email": {
+      "en": "Please enter your email address",
+      "text": "Anna sähköpostiosoitteesi"
+    },
+    "auth.enter_password": {
+      "en": "Please enter your password",
+      "text": "Anna salasanasi"
+    },
+    "auth.please_accept_terms": {
+      "en": "Please accept the terms to continue",
+      "text": "Hyväksy ehdot jatkaaksesi"
+    },
+    "auth.meta_title": {
+      "en": "Sign in or create an account",
+      "text": "Kirjaudu sisään tai luo tili"
+    },
+    "auth.meta_description": {
+      "en": "Sign in or create your account to manage your family's learning.",
+      "text": "Kirjaudu sisään tai luo tili hallinnoidaksesi perheesi oppimista."
+    },
+    "register.school_title": {
+      "en": "Register your school",
+      "text": "Rekisteröi koulusi"
+    },
+    "register.tutor_title": {
+      "en": "Register as a tutor",
+      "text": "Rekisteröidy opettajaksi"
+    },
+    "register.continue": {
+      "en": "Continue",
+      "text": "Jatka"
+    },
+    "register.back": {
+      "en": "Back",
+      "text": "Takaisin"
+    },
+    "register.skip": {
+      "en": "Skip",
+      "text": "Ohita"
+    },
+    "register.complete_fields": {
+      "en": "Please complete all required fields",
+      "text": "Täytä kaikki pakolliset kentät"
+    },
+    "legal.hub_title": {
+      "en": "Legal and trust",
+      "text": "Lakiasiat ja luottamus"
+    },
+    "legal.hub_blurb": {
+      "en": "Our policies explain how we protect families, schools and tutors.",
+      "text": "Käytäntömme kertovat, miten suojelemme perheitä, kouluja ja opettajia."
+    },
+    "legal.on_this_page": {
+      "en": "On this page",
+      "text": "Tällä sivulla"
+    },
+    "legal.related": {
+      "en": "Related policies",
+      "text": "Aiheeseen liittyvät käytännöt"
+    },
+    "legal.all_links": {
+      "en": "All legal links",
+      "text": "Kaikki lakilinkit"
+    },
+    "legal.document": {
+      "en": "Document",
+      "text": "Asiakirja"
+    },
+    "legal.effective": {
+      "en": "Effective date",
+      "text": "Voimaantulopäivä"
+    },
+    "legal.last_updated": {
+      "en": "Last updated",
+      "text": "Päivitetty viimeksi"
+    },
+    "legal.terms": {
+      "en": "Terms of Use",
+      "text": "Käyttöehdot"
+    },
+    "legal.privacy": {
+      "en": "Privacy Policy",
+      "text": "Tietosuojakäytäntö"
+    },
+    "legal.cookies": {
+      "en": "Cookie Policy",
+      "text": "Evästekäytäntö"
+    },
+    "legal.refunds": {
+      "en": "Refund Policy",
+      "text": "Hyvityskäytäntö"
+    },
+    "legal.safeguarding": {
+      "en": "Safeguarding Policy",
+      "text": "Lastensuojelukäytäntö"
+    },
+    "legal.verification": {
+      "en": "Verification Policy",
+      "text": "Vahvistuskäytäntö"
+    },
+    "legal.complaints": {
+      "en": "Complaints Policy",
+      "text": "Valituskäytäntö"
+    },
+    "legal.learning_confidence": {
+      "en": "Learning Confidence",
+      "text": "Luottamus oppimiseen"
+    },
+    "legal.read_policies": {
+      "en": "Read our policies",
+      "text": "Lue käytäntömme"
+    },
+    "contact.title": {
+      "en": "Contact us",
+      "text": "Ota yhteyttä"
+    },
+    "contact.blurb": {
+      "en": "Have a question? Send us a message and we will reply soon.",
+      "text": "Onko sinulla kysyttävää? Lähetä meille viesti, niin vastaamme pian."
+    },
+    "contact.send": {
+      "en": "Send message",
+      "text": "Lähetä viesti"
+    },
+    "contact.name": {
+      "en": "Your name",
+      "text": "Nimesi"
+    },
+    "contact.message": {
+      "en": "Your message",
+      "text": "Viestisi"
+    },
+    "contact.success": {
+      "en": "Thank you. Your message has been sent.",
+      "text": "Kiitos. Viestisi on lähetetty."
+    },
+    "report.title": {
+      "en": "Report a concern",
+      "text": "Ilmoita huolenaiheesta"
+    },
+    "report.blurb": {
+      "en": "Tell us about any safety or content concern and our team will review it.",
+      "text": "Kerro meille turvallisuuteen tai sisältöön liittyvästä huolesta, niin tiimimme käsittelee sen."
+    },
+    "report.submit": {
+      "en": "Submit report",
+      "text": "Lähetä ilmoitus"
+    },
+    "faq.title": {
+      "en": "Frequently asked questions",
+      "text": "Usein kysytyt kysymykset"
+    },
+    "faq.meta_title": {
+      "en": "FAQ | Madrasti",
+      "text": "Usein kysytyt kysymykset | Madrasti"
+    },
+    "faq.meta_description": {
+      "en": "Answers to common questions about schools, tutors, classes, safeguarding and cookies.",
+      "text": "Vastauksia yleisiin kysymyksiin kouluista, opettajista, kursseista, lastensuojelusta ja evästeistä."
+    },
+    "faq.blurb": {
+      "en": "Quick answers to the questions families ask most.",
+      "text": "Nopeat vastaukset perheiden useimmin esittämiin kysymyksiin."
+    },
+    "faq.q1": {
+      "en": "What is Madrasti?",
+      "text": "Mikä Madrasti on?"
+    },
+    "faq.a1": {
+      "en": "Madrasti is a platform where families find schools, tutors, classes and learning resources.",
+      "text": "Madrasti on alusta, jolla perheet löytävät kouluja, opettajia, kursseja ja oppimateriaaleja."
+    },
+    "faq.q2": {
+      "en": "Is Madrasti free for parents?",
+      "text": "Onko Madrasti vanhemmille ilmainen?"
+    },
+    "faq.a2": {
+      "en": "Browsing is free. School fees and tutor bookings follow each provider's own prices.",
+      "text": "Selaaminen on ilmaista. Koulumaksut ja opettajavaraukset noudattavat kunkin palveluntarjoajan hintoja."
+    },
+    "faq.q3": {
+      "en": "Which languages is the website available in?",
+      "text": "Millä kielillä verkkosivusto on saatavilla?"
+    },
+    "faq.a3": {
+      "en": "The public website supports 24 languages. The learning portals are available in Arabic and English.",
+      "text": "Julkinen verkkosivusto tukee 24 kieltä. Oppimisportaalit ovat saatavilla arabiaksi ja englanniksi."
+    },
+    "faq.q4": {
+      "en": "How do I register a school?",
+      "text": "Miten rekisteröin koulun?"
+    },
+    "faq.a4": {
+      "en": "Use the For Schools registration page and complete the verification steps.",
+      "text": "Käytä Kouluille-rekisteröintisivua ja suorita vahvistusvaiheet."
+    },
+    "faq.q5": {
+      "en": "How do tutors join?",
+      "text": "Miten opettajat voivat liittyä?"
+    },
+    "faq.a5": {
+      "en": "Register as a tutor and complete the verification process.",
+      "text": "Rekisteröidy opettajaksi ja suorita vahvistusprosessi."
+    },
+    "faq.q6": {
+      "en": "What is self-study?",
+      "text": "Mitä itseopiskelu on?"
+    },
+    "faq.a6": {
+      "en": "Self-study offers Arabic and Quran learning plans that families can follow at home.",
+      "text": "Itseopiskelu tarjoaa arabian ja Koraanin oppimissuunnitelmia, joita perheet voivat seurata kotona."
+    },
+    "faq.q7": {
+      "en": "How is safeguarding handled?",
+      "text": "Miten lastensuojelu hoidetaan?"
+    },
+    "faq.a7": {
+      "en": "Please read our Safeguarding Policy. You can report a concern at any time.",
+      "text": "Lue lastensuojelukäytäntömme. Voit ilmoittaa huolenaiheesta milloin tahansa."
+    },
+    "faq.q8": {
+      "en": "How do cookies work?",
+      "text": "Miten evästeet toimivat?"
+    },
+    "faq.a8": {
+      "en": "Please read our Cookie Policy. You can manage your preferences in the cookie settings.",
+      "text": "Lue evästekäytäntömme. Voit hallita asetuksiasi evästeasetuksissa."
+    },
+    "pricing.title": {
+      "en": "Simple, transparent pricing",
+      "text": "Yksinkertaiset ja selkeät hinnat"
+    },
+    "pricing.meta_title": {
+      "en": "Pricing | Madrasti",
+      "text": "Hinnat | Madrasti"
+    },
+    "pricing.meta_description": {
+      "en": "Compare plans for schools, tutors and self-study learners.",
+      "text": "Vertaa kouluille, opettajille ja itseopiskelijoille tarkoitettuja paketteja."
+    },
+    "pricing.blurb": {
+      "en": "Choose the plan that fits your school, your teaching or your family.",
+      "text": "Valitse koulullesi, opetuksellesi tai perheellesi sopiva paketti."
+    },
+    "pricing.schools": {
+      "en": "Schools",
+      "text": "Koulut"
+    },
+    "pricing.schools_blurb": {
+      "en": "Tools to manage admissions, classes, fees and communication.",
+      "text": "Työkalut ilmoittautumisten, kurssien, maksujen ja viestinnän hallintaan."
+    },
+    "pricing.tutors": {
+      "en": "Tutors",
+      "text": "Opettajat"
+    },
+    "pricing.tutors_blurb": {
+      "en": "Reach new students and manage your lessons and payments.",
+      "text": "Tavoita uusia oppilaita ja hallinnoi tunteja ja maksuja."
+    },
+    "pricing.self_study": {
+      "en": "Self-study",
+      "text": "Itseopiskelu"
+    },
+    "pricing.self_study_blurb": {
+      "en": "Arabic and Quran learning plans for families at home.",
+      "text": "Arabian ja Koraanin oppimissuunnitelmia perheille kotiin."
+    },
+    "pricing.starter": {
+      "en": "Starter",
+      "text": "Aloitus"
+    },
+    "pricing.growth": {
+      "en": "Growth",
+      "text": "Kasvu"
+    },
+    "pricing.scale": {
+      "en": "Scale",
+      "text": "Laajennus"
+    },
+    "pricing.contact_sales": {
+      "en": "Contact sales",
+      "text": "Ota yhteyttä myyntiin"
+    },
+    "pricing.per_month": {
+      "en": "per month",
+      "text": "kuukaudessa"
+    },
+    "pricing.get_started": {
+      "en": "Get started",
+      "text": "Aloita"
+    },
+    "pricing.included": {
+      "en": "What's included",
+      "text": "Mitä sisältyy"
+    },
+    "cookie.banner_title": {
+      "en": "We value your privacy",
+      "text": "Arvostamme yksityisyyttäsi"
+    },
+    "cookie.banner_body": {
+      "en": "We use cookies to make the site work and, with your consent, to understand how it is used.",
+      "text": "Käytämme evästeitä sivuston toimintaan ja suostumuksellasi ymmärtääksemme, miten sitä käytetään."
+    },
+    "cookie.accept_all": {
+      "en": "Accept all",
+      "text": "Hyväksy kaikki"
+    },
+    "cookie.reject_optional": {
+      "en": "Reject optional",
+      "text": "Hylkää valinnaiset"
+    },
+    "cookie.settings": {
+      "en": "Cookie settings",
+      "text": "Evästeasetukset"
+    },
+    "cookie.settings_title": {
+      "en": "Cookie preferences",
+      "text": "Evästeiden asetukset"
+    },
+    "cookie.settings_body": {
+      "en": "Choose which cookies you allow. Necessary cookies are always on.",
+      "text": "Valitse, mitkä evästeet sallit. Välttämättömät evästeet ovat aina käytössä."
+    },
+    "cookie.necessary": {
+      "en": "Necessary",
+      "text": "Välttämättömät"
+    },
+    "cookie.necessary_blurb": {
+      "en": "Required for the site to work, for example to keep you signed in.",
+      "text": "Tarvitaan sivuston toimintaan, esimerkiksi kirjautuneena pysymiseen."
+    },
+    "cookie.analytics": {
+      "en": "Analytics",
+      "text": "Analytiikka"
+    },
+    "cookie.analytics_blurb": {
+      "en": "Help us understand how the site is used so we can improve it.",
+      "text": "Auttavat meitä ymmärtämään, miten sivustoa käytetään, jotta voimme parantaa sitä."
+    },
+    "cookie.save": {
+      "en": "Save preferences",
+      "text": "Tallenna asetukset"
+    },
+    "cookie.close": {
+      "en": "Close",
+      "text": "Sulje"
+    },
+    "lang.choose": {
+      "en": "Choose your language",
+      "text": "Valitse kieli"
+    },
+    "lang.search": {
+      "en": "Search languages",
+      "text": "Hae kieliä"
+    },
+    "lang.no_match": {
+      "en": "No matching language",
+      "text": "Ei vastaavaa kieltä"
+    },
+    "lang.current": {
+      "en": "Current language",
+      "text": "Nykyinen kieli"
+    },
+    "common.save": {
+      "en": "Save",
+      "text": "Tallenna"
+    },
+    "common.cancel": {
+      "en": "Cancel",
+      "text": "Peruuta"
+    },
+    "common.close": {
+      "en": "Close",
+      "text": "Sulje"
+    },
+    "common.loading": {
+      "en": "Loading…",
+      "text": "Ladataan…"
+    },
+    "common.error": {
+      "en": "Something went wrong",
+      "text": "Jokin meni pieleen"
+    },
+    "common.back": {
+      "en": "Back",
+      "text": "Takaisin"
+    },
+    "common.next": {
+      "en": "Next",
+      "text": "Seuraava"
+    },
+    "common.submit": {
+      "en": "Submit",
+      "text": "Lähetä"
+    },
+    "common.yes": {
+      "en": "Yes",
+      "text": "Kyllä"
+    },
+    "common.no": {
+      "en": "No",
+      "text": "Ei"
+    },
+    "common.learn_more": {
+      "en": "Learn more",
+      "text": "Lue lisää"
+    },
+    "common.view_all": {
+      "en": "View all",
+      "text": "Näytä kaikki"
+    },
+    "seo.site_name": {
+      "en": "Madrasti",
+      "text": "Madrasti"
+    },
+    "seo.default_og_description": {
+      "en": "Find trusted schools, tutors, online classes and learning resources for your family.",
+      "text": "Löydä luotettavia kouluja, opettajia, verkkokursseja ja oppimateriaaleja perheellesi."
+    }
+  }
+}

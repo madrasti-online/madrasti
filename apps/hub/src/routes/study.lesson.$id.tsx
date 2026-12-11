@@ -25,6 +25,8 @@ import { lessonCoverUrl } from "@/lib/category-covers";
 import { studyApi } from "@/lib/study-api";
 import { selfStudyApi } from "@/lib/self-study-api";
 import { setUiLangOverride, ui, useLang } from "@/lib/i18n";
+import { matchPageTheme } from "@/lib/lessonThemeMatch";
+import { resolveWordLookup } from "@/lib/wordLookup";
 import "@/styles/study-player.css";
 import "@/styles/study-player-fit.css";
 import { FitStage } from "@/components/study/FitStage";
@@ -494,6 +496,15 @@ function LessonPlayerPage() {
     }
   };
 
+  // Must stay above early returns — mute sync is a hook and cannot run only after load.
+  useEffect(() => {
+    const root = shellRef.current;
+    if (!root) return;
+    root.querySelectorAll("audio").forEach((el) => {
+      el.muted = muted;
+    });
+  }, [muted, playIndex, readAgainNonce]);
+
   if (error) {
     return (
       <div className="kid-player">
@@ -607,60 +618,73 @@ function LessonPlayerPage() {
   })();
   const englishOpen = Boolean(englishCaption && (showEnglish || englishCaption.always));
 
+  const contentTools = (
+    <div className="lt-content-tools" role="toolbar" aria-label={ui("أدوات الدرس", "Lesson tools")}>
+      {englishCaption && englishCaption.always !== true ? (
+        <button
+          type="button"
+          className={`lt-tool-btn lt-translation-toggle${englishOpen ? " is-on" : ""}`}
+          onClick={() => setShowEnglish((v) => !v)}
+          aria-pressed={englishOpen}
+        >
+          <Languages size={16} />
+          <span>{ui("الترجمة", "Translation")}</span>
+        </button>
+      ) : null}
+      <button
+        type="button"
+        className="lt-tool-btn"
+        onClick={() => setMuted((m) => !m)}
+        title={ui("الصوت", "Sound")}
+        aria-pressed={!muted}
+      >
+        {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+        <span>{muted ? ui("صامت", "Muted") : ui("الصوت", "Sound")}</span>
+      </button>
+    </div>
+  );
+
+  /** Compact icon tools for the bottom مشغّل سفلي dock. */
+  const dockExtras = (
+    <>
+      {englishCaption && englishCaption.always !== true ? (
+        <button
+          type="button"
+          className={`lt-dock-ico lt-translation-toggle${englishOpen ? " on" : ""}`}
+          onClick={() => setShowEnglish((v) => !v)}
+          aria-pressed={englishOpen}
+          aria-label={ui("الترجمة", "Translation")}
+          title={ui("الترجمة", "Translation")}
+        >
+          <Languages size={15} />
+        </button>
+      ) : null}
+      <button
+        type="button"
+        className="lt-dock-ico"
+        onClick={() => setMuted((m) => !m)}
+        aria-pressed={!muted}
+        aria-label={muted ? ui("صامت", "Muted") : ui("الصوت", "Sound")}
+        title={ui("الصوت", "Sound")}
+      >
+        {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+      </button>
+    </>
+  );
+
   return (
-    <div className={`kid-player ${fullscreen ? "kid-fs" : ""} ${sequential ? "kid-fit" : ""}`} dir={rtl ? "rtl" : "ltr"} ref={shellRef}>
+    <div
+      className={`kid-player lt-headerless ${fullscreen ? "kid-fs" : ""}`}
+      dir={rtl ? "rtl" : "ltr"}
+      ref={shellRef}
+    >
       <div className={`kid-player-shell kid-sequential ${sequential ? "kid-sequential-only" : "kid-story-pinned"}`}>
-        <div className="kid-topbar">
-          <div>
-            <h1>{studentLessonTitle || "…"}</h1>
-            <p>
-              {String(lesson.category || "")} · {String(lesson.age_band || "")}
-              {saving ? ` · ${ui("جاري الحفظ…", "Saving…")}` : ""}
-            </p>
-          </div>
-          <div className="kid-toolbar">
-            {!sequential ? (
-              <button type="button" className="kid-icon-btn" onClick={jumpToStory} title={ui("العودة للقصة", "Back to the story")}>
-                <BookOpen size={18} />
-              </button>
-            ) : null}
-            {englishCaption ? (
-              <button
-                type="button"
-                className={`kid-icon-btn${englishOpen ? " kid-icon-btn--on" : ""}`}
-                onClick={() => setShowEnglish((v) => !v)}
-                title={ui("الترجمة الإنجليزية", "English translation")}
-                aria-pressed={englishOpen}
-              >
-                <Languages size={18} />
-              </button>
-            ) : null}
-            <button type="button" className="kid-icon-btn" onClick={() => setMuted((m) => !m)} title={ui("الصوت", "Sound")}>
-              {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-            </button>
-            <button type="button" className="kid-icon-btn" onClick={() => void toggleFullscreen()} title={ui("ملء الشاشة", "Full screen")}>
-              {fullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-            </button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                void persist({}).then(() => {
-                  toast.success(ui("تم حفظ التقدّم", "Progress saved"));
-                  window.location.href = exitHref;
-                })
-              }
-            >
-              <X size={16} className="ms-1" />
-              {ui("خروج", "Exit")}
-            </Button>
-          </div>
-        </div>
+        <h1 className="sr-only">{studentLessonTitle || ui("درس", "Lesson")}</h1>
 
         {/* Sequential: illustration lives inside each page stage — do not hang a duplicate cover outside the lesson box. */}
 
         {!sequential ? (
-          <section className="kid-story-flow" ref={storyRef}>
+          <section className="kid-story-flow lt-storybook-pinned" ref={storyRef}>
             {(() => {
               const blocks: { key: string; img?: string; text: string }[] = [];
               for (let i = 0; i < storyPageSteps.length; i++) {
@@ -682,39 +706,31 @@ function LessonPlayerPage() {
                 blocks.push({ key: s.key, img, text: String(page.text || "") });
               }
               return blocks.map((b) => (
-                <div key={b.key} className="kid-story-flow-block">
+                <div key={b.key} className="kid-story-flow-block lt-storybook">
                   {b.img ? (
-                    <img
-                      className="kid-page-illust"
-                      src={b.img}
-                      alt=""
-                      onError={(e) => {
-                        if (cover && e.currentTarget.src !== cover) e.currentTarget.src = cover;
-                      }}
-                    />
+                    <div className="lt-story-art">
+                      <img
+                        className="kid-page-illust lt-story-illust"
+                        src={b.img}
+                        alt=""
+                        onError={(e) => {
+                          if (cover && e.currentTarget.src !== cover) e.currentTarget.src = cover;
+                        }}
+                      />
+                    </div>
                   ) : null}
-                  {b.text ? <p className="kid-page-text">{b.text}</p> : null}
+                  {b.text ? <p className="kid-page-text lt-story-text">{b.text}</p> : null}
                 </div>
               ));
             })()}
           </section>
         ) : null}
 
-        <div className="kid-play-box">
-          <div className="kid-step-meter">
-            <div className="kid-step-meter-bar" style={{ width: `${progressPct}%` }} />
-          </div>
-          <div className="kid-step-meta">
-            <span>{stepMetaLabel}</span>
-            <span>{currentStepTitle}</span>
-            <span>
-              {playIndex + 1}/{playSteps.length} · {progressPct}%
-            </span>
-          </div>
-
+        <div className="kid-play-box lt-play-box">
+          {/* Theme layouts must not use FitStage shrink-to-fit — it made art/fonts look tiny. */}
           <FitStage
             className="kid-stage"
-            enabled={sequential}
+            enabled={false}
             key={`${current?.key || playIndex}-${readAgainNonce}`}
             stageRef={stageRef}
           >
@@ -724,7 +740,84 @@ function LessonPlayerPage() {
                   const page = (current.page ||
                     pages.find((p) => p.id === current.page_id) ||
                     {}) as Record<string, unknown>;
-                  if (isVisualTeachingPage(page)) {
+                  const pageTheme = matchPageTheme(page);
+                  const playQs =
+                    typeof window !== "undefined"
+                      ? new URLSearchParams(window.location.search)
+                      : new URLSearchParams();
+                  const revealListeningScript =
+                    playQs.get("preview") === "1" ||
+                    (playQs.get("from") || "").toLowerCase() === "studio";
+
+                  // Reading theme before broad visual-teaching (reading pages may carry template_id).
+                  if (pageTheme === "reading") {
+                    const pageIdx = storyPageSteps.findIndex((s) => s.key === current.key);
+                    const rawImg = String(
+                      current.image_url ||
+                        page.image_url ||
+                        page.image ||
+                        images[pageIdx]?.url ||
+                        images[0]?.url ||
+                        "",
+                    ).trim();
+                    const looksLikePlaceholder =
+                      /category-covers\//i.test(rawImg) || rawImg.endsWith("/rhetoric.jpg");
+                    const img = rawImg && !looksLikePlaceholder ? mediaUrl(rawImg) || undefined : undefined;
+                    const pageText = String(page.text || page.sentence || "");
+                    const timings = (page.word_timings as WordTiming[] | undefined) || undefined;
+                    const audioUrl = String(page.audio || page.audio_url || "") || undefined;
+                    const hideTranscript =
+                      String(page.student_transcript_visibility || "") === "after_submission_only";
+                    const wordLookup = resolveWordLookup(page, {
+                      text: pageText,
+                      wordTimings: timings,
+                      audioUrl,
+                      allowLookup: !hideTranscript || revealListeningScript,
+                    });
+                    return (
+                      <div className="lt-storybook lt-reading-page">
+                        {img ? (
+                          <div className="lt-story-art">
+                            <img
+                              className="kid-page-illust lt-story-illust"
+                              src={img}
+                              alt={String(page.image_alt || "")}
+                              onError={(e) => {
+                                e.currentTarget.style.display = "none";
+                              }}
+                            />
+                          </div>
+                        ) : null}
+                        <div className="lt-story-copy">
+                          <h2 className="kid-page-heading lt-story-heading">
+                            {current.title || String(page.title || ui("صفحة", "Page"))}
+                          </h2>
+                          <WordHighlightNarration
+                            text={pageText}
+                            audioUrl={audioUrl}
+                            wordTimings={timings}
+                            alignmentStatus={String(page.alignment_status || "") || undefined}
+                            wordLookup={wordLookup}
+                            muted={muted}
+                            themePassage
+                            dockExtras={dockExtras}
+                            className={`whn-display-${String(page.text_display || "paragraphs")}`}
+                            belowText={
+                              englishOpen && englishCaption ? (
+                                <div className="kid-en-caption lt-inline-translation" dir="ltr" lang="en">
+                                  {englishCaption.lines.map((line, i) => (
+                                    <p key={i}>{line}</p>
+                                  ))}
+                                </div>
+                              ) : null
+                            }
+                          />
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  if (pageTheme === "visual" || isVisualTeachingPage(page)) {
                     // Prefer real page art only. Do NOT fall back to category-cover placeholders —
                     // those often 404 and leave an empty broken box that makes grammar lessons look messy.
                     const vtPageIdx = storyPageSteps.findIndex((s) => s.key === current.key);
@@ -748,21 +841,27 @@ function LessonPlayerPage() {
                         .replace(/\s+[—–-]\s+(اختيار|تمييز|ترتيب|مطابقة|إكمال).*$/u, "")
                         .trim(),
                     };
-                    const playQs =
-                      typeof window !== "undefined"
-                        ? new URLSearchParams(window.location.search)
-                        : new URLSearchParams();
-                    const revealListeningScript =
-                      playQs.get("preview") === "1" ||
-                      (playQs.get("from") || "").toLowerCase() === "studio";
                     return (
-                      <VisualTeachingPage
-                        page={visual}
-                        revealListeningScript={revealListeningScript}
-                        autoPlayAudio={readAgainNonce > 0}
-                      />
+                      <div className="lt-visual-wrap">
+                        <VisualTeachingPage
+                          page={visual}
+                          revealListeningScript={revealListeningScript}
+                          autoPlayAudio={readAgainNonce > 0}
+                          themeLayout="visual"
+                          muted={muted}
+                          dockExtras={dockExtras}
+                        />
+                        {englishOpen && englishCaption ? (
+                          <div className="kid-en-caption lt-inline-translation" dir="ltr" lang="en">
+                            {englishCaption.lines.map((line, i) => (
+                              <p key={i}>{line}</p>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
                     );
                   }
+
                   const pageIdx = storyPageSteps.findIndex((s) => s.key === current.key);
                   const img =
                     mediaUrl(
@@ -776,6 +875,14 @@ function LessonPlayerPage() {
                           "",
                       ),
                     ) || undefined;
+                  const pageText = String(page.text || "");
+                  const timings = (page.word_timings as WordTiming[] | undefined) || undefined;
+                  const audioUrl = String(page.audio || page.audio_url || "") || undefined;
+                  const wordLookup = resolveWordLookup(page, {
+                    text: pageText,
+                    wordTimings: timings,
+                    audioUrl,
+                  });
                   return (
                     <>
                       {img ? (
@@ -796,11 +903,24 @@ function LessonPlayerPage() {
                       ) : null}
                       <h2 className="kid-page-heading">{current.title || String(page.title || ui("صفحة", "Page"))}</h2>
                       <WordHighlightNarration
-                        text={String(page.text || "")}
-                        audioUrl={String(page.audio || page.audio_url || "") || undefined}
-                        wordTimings={(page.word_timings as WordTiming[] | undefined) || undefined}
+                        text={pageText}
+                        audioUrl={audioUrl}
+                        wordTimings={timings}
                         alignmentStatus={String(page.alignment_status || "") || undefined}
-                        className={`whn-display-${String(page.text_display || "paragraph")}`}
+                        wordLookup={wordLookup}
+                        muted={muted}
+                        themePassage
+                        dockExtras={dockExtras}
+                        className={`whn-display-${String(page.text_display || "paragraphs")}`}
+                        belowText={
+                          englishOpen && englishCaption ? (
+                            <div className="kid-en-caption lt-inline-translation" dir="ltr" lang="en">
+                              {englishCaption.lines.map((line, i) => (
+                                <p key={i}>{line}</p>
+                              ))}
+                            </div>
+                          ) : null
+                        }
                       />
                     </>
                   );
@@ -810,6 +930,7 @@ function LessonPlayerPage() {
 
             {current?.kind === "activity" && current.activity ? (
               <section className="kid-stage-activity">
+                {contentTools}
                 {(() => {
                   const act = current.activity;
                   const payload = (act.payload || {}) as Record<string, unknown>;
@@ -842,9 +963,17 @@ function LessonPlayerPage() {
                       lessonId={lessonId}
                       lessonVersion={version}
                       libraryMeta={libraryMeta}
+                      lessonCategory={String(lesson?.category || "")}
                     />
                   );
                 })()}
+                {englishOpen && englishCaption ? (
+                  <div className="kid-en-caption lt-inline-translation" dir="ltr" lang="en">
+                    {englishCaption.lines.map((line, i) => (
+                      <p key={i}>{line}</p>
+                    ))}
+                  </div>
+                ) : null}
                 {current.required !== false && !completed[current.key] ? (
                   <p className="kid-gate-hint">
                     {ui(
@@ -861,14 +990,6 @@ function LessonPlayerPage() {
                 ) : null}
               </section>
             ) : null}
-
-          {englishOpen && englishCaption ? (
-            <div className="kid-en-caption" dir="ltr" lang="en">
-              {englishCaption.lines.map((line, i) => (
-                <p key={i}>{line}</p>
-              ))}
-            </div>
-          ) : null}
 
           {current?.kind === "results" ? (
             <section className="kid-results" dir={rtl ? "rtl" : "ltr"}>
@@ -962,23 +1083,71 @@ function LessonPlayerPage() {
           ) : null}
           </FitStage>
 
-          {playSteps.length ? (
-            <div className="kid-nav">
-              <button type="button" className="kid-nav-btn" disabled={playIndex <= 0} onClick={() => void go(-1)}>
-                {rtl ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
-                {ui("السابق", "Previous")}
-              </button>
+          <div className="lt-footer">
+            <div className="lt-footer-meta" aria-live="polite">
+              <span>{stepMetaLabel}</span>
+              <span>{currentStepTitle}</span>
+              {playSteps.length ? (
+                <span>
+                  {playIndex + 1}/{playSteps.length} · {progressPct}%
+                </span>
+              ) : null}
+              {saving ? <span>{ui("جاري الحفظ…", "Saving…")}</span> : null}
+            </div>
+            <div className="lt-footer-progress" aria-hidden>
+              <div className="kid-step-meter">
+                <div className="kid-step-meter-bar" style={{ width: `${progressPct}%` }} />
+              </div>
+            </div>
+            <div className="lt-footer-actions">
+              {!sequential ? (
+                <button type="button" className="lt-tool-btn" onClick={jumpToStory} title={ui("العودة للقصة", "Back to the story")}>
+                  <BookOpen size={16} />
+                  <span>{ui("القصة", "Story")}</span>
+                </button>
+              ) : null}
               <button
                 type="button"
-                className="kid-nav-btn primary"
-                disabled={playIndex >= playSteps.length - 1 || !canAdvance()}
-                onClick={() => void go(1)}
+                className="lt-tool-btn"
+                onClick={() => void toggleFullscreen()}
+                title={ui("ملء الشاشة", "Full screen")}
               >
-                {ui("التالي", "Next")}
-                {rtl ? <ChevronLeft size={20} /> : <ChevronRight size={20} />}
+                {fullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                <span>{fullscreen ? ui("تصغير", "Exit full") : ui("ملء الشاشة", "Full screen")}</span>
               </button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="lt-exit-btn"
+                onClick={() =>
+                  void persist({}).then(() => {
+                    toast.success(ui("تم حفظ التقدّم", "Progress saved"));
+                    window.location.href = exitHref;
+                  })
+                }
+              >
+                <X size={16} className="ms-1" />
+                {ui("حفظ وخروج", "Save & exit")}
+              </Button>
             </div>
-          ) : null}
+            {playSteps.length ? (
+              <div className="kid-nav lt-footer-nav">
+                <button type="button" className="kid-nav-btn" disabled={playIndex <= 0} onClick={() => void go(-1)}>
+                  {rtl ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
+                  {ui("السابق", "Previous")}
+                </button>
+                <button
+                  type="button"
+                  className="kid-nav-btn primary"
+                  disabled={playIndex >= playSteps.length - 1 || !canAdvance()}
+                  onClick={() => void go(1)}
+                >
+                  {ui("التالي", "Next")}
+                  {rtl ? <ChevronLeft size={20} /> : <ChevronRight size={20} />}
+                </button>
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
     </div>

@@ -1,6 +1,8 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { mediaUrl } from "@/lib/api";
 import { WordHighlightNarration, type WordTiming } from "@/components/study/WordHighlightNarration";
+import { hasAuthoredBalancePair, hasRevealableTeachingParts } from "@/lib/lessonThemeMatch";
+import { resolveWordLookup, type WordLookupBundle } from "@/lib/wordLookup";
 
 import { ui } from "@/lib/i18n";
 /** Central semantic colours — must match apps/api/.../grammar_roles.py */
@@ -117,15 +119,24 @@ export function VisualTeachingPage({
   page,
   revealListeningScript = false,
   autoPlayAudio = false,
+  themeLayout = "visual",
+  muted = false,
+  dockExtras = null,
 }: {
   page: VisualTeachingContent;
   /** Studio/preview: show hidden listening passage for QA + word highlighting */
   revealListeningScript?: boolean;
   /** Start narration audio when remounting after «اقرأ من جديد» */
   autoPlayAudio?: boolean;
+  /** visual = illustrated explanation theme; legacy keeps stacked layout */
+  themeLayout?: "visual" | "legacy";
+  muted?: boolean;
+  /** Icon tools for the bottom audio dock (translation / mute). */
+  dockExtras?: ReactNode;
 }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [objOpen, setObjOpen] = useState(false);
+  const [revealedRules, setRevealedRules] = useState(1);
   const image = mediaUrl(page.image_url || page.image) || undefined;
   const tokens = page.tokens || [];
   const definitions = (page.definitions || []).filter((d) => String(d.text || "").trim());
@@ -219,8 +230,151 @@ export function VisualTeachingPage({
         page.timing_review_required !== true &&
         (page.alignment_status === "aligned" || page.alignment_status === "review")));
 
+  const hideForLookup =
+    hideTranscript && !revealListeningScript && Boolean(recordingScript) && !showScript;
+  const wordLookup: WordLookupBundle | null = resolveWordLookup(page as Record<string, unknown>, {
+    text: String(narrationText || bodyText || ""),
+    wordTimings: wordTimings ?? null,
+    audioUrl: page.audio || page.audio_url || null,
+    allowLookup: !hideForLookup && !listenOnly,
+  });
+
+  const themed = themeLayout === "visual";
+  const progressive = themed && hasRevealableTeachingParts(page as Record<string, unknown>);
+  const showBalance = themed && hasAuthoredBalancePair(page as Record<string, unknown>);
+  const visibleDefs = progressive ? teachingDefs.slice(0, Math.max(1, revealedRules)) : teachingDefs;
+  const canRevealMore = progressive && revealedRules < teachingDefs.length;
+
+  const balanceLeft =
+    tokens.find((t) => ["past", "present", "form", "root"].includes(String(t.role || "")))?.text ||
+    tokens[0]?.text ||
+    "";
+  const balanceRight =
+    tokens.find((t) => String(t.role || "") === "pattern")?.text || tokens[1]?.text || "";
+
+  const mediaBlock = image ? (
+    <figure className={`vt-figure ${themed ? "lt-visual-figure" : ""}`}>
+      <img
+        src={image}
+        alt={imageAltSafe || page.title || ""}
+        onError={(e) => {
+          const fig = e.currentTarget.closest("figure");
+          if (fig) fig.style.display = "none";
+        }}
+      />
+      {showCaption ? <figcaption>{imageAltSafe}</figcaption> : null}
+    </figure>
+  ) : showBalance ? (
+    <div className="lt-balance" aria-label={ui("ميزان الصرف", "Morphology balance")}>
+      <div className="lt-balance-pan">
+        <strong>{balanceLeft}</strong>
+      </div>
+      <div className="lt-balance-beam" aria-hidden />
+      <div className="lt-balance-pan">
+        <strong>{balanceRight}</strong>
+      </div>
+    </div>
+  ) : null;
+
+  const bodyBlock = showBody ? (
+    <div
+      className={`vt-sentence vt-read-hero vt-display-${page.text_display || "paragraph"}`}
+      aria-label={ui("النص للقراءة", "Text to read")}
+    >
+      {tokens.length ? (
+        tokens.map((t, i) => {
+          const meta = roleStyle(t.role);
+          const active = selected === i;
+          return (
+            <button
+              key={`${t.text}-${i}`}
+              type="button"
+              className={`vt-token ${active ? "active" : ""}`}
+              style={{ color: meta.color, borderColor: meta.color }}
+              onClick={() => setSelected(active ? null : i)}
+              aria-pressed={active}
+              title={meta.label}
+            >
+              <span className="vt-token-text">{t.text}</span>
+              <span className="vt-token-label">{meta.label}</span>
+            </button>
+          );
+        })
+      ) : page.template_id === "reading" || page.audio || page.audio_url || showScript ? (
+        <WordHighlightNarration
+          text={String(narrationText)}
+          audioUrl={page.audio || page.audio_url}
+          wordTimings={wordTimings}
+          alignmentStatus={page.alignment_status}
+          audioApproved={audioApproved}
+          listenOnly={listenOnly}
+          autoPlay={autoPlayAudio}
+          wordLookup={wordLookup}
+          muted={muted}
+          themePassage={themed}
+          dockExtras={themed ? dockExtras : null}
+          className={`whn-display-${page.text_display || (themed ? "paragraphs" : "paragraph")}`}
+        />
+      ) : (
+        <>
+          <p
+            className={`vt-sentence-plain vt-display-${page.text_display || "paragraph"}`}
+            style={
+              themed
+                ? {
+                    fontFamily: '"Noto Sans Arabic", "IBM Plex Sans Arabic", Tahoma, sans-serif',
+                    fontSize: 16,
+                    fontWeight: 400,
+                    lineHeight: 1.9,
+                    whiteSpace: "pre-wrap",
+                  }
+                : undefined
+            }
+          >
+            {narrationText}
+          </p>
+          {themed && dockExtras ? (
+            <div className="lt-audio-dock" role="toolbar" aria-label={ui("أدوات الدرس", "Lesson tools")}>
+              <span className="lt-dock-spacer" />
+              {dockExtras}
+            </div>
+          ) : null}
+        </>
+      )}
+    </div>
+  ) : null;
+
+  const defsBlock = teachingDefs.length ? (
+    <div className="vt-definitions" aria-label={ui("شرح الأجزاء", "Explanation of the parts")}>
+      {!progressive ? <p className="vt-parts-label">{ui("شرح الأجزاء", "Explanation of the parts")}</p> : null}
+      {visibleDefs.map((d, i) => {
+        const meta = roleStyle(d.role);
+        return (
+          <section key={`${d.label}-${i}`} className="vt-def-card lt-mapping-row" style={{ borderColor: meta.color }}>
+            <strong style={{ color: meta.color }}>{d.label}</strong>
+            <p>{d.text}</p>
+          </section>
+        );
+      })}
+      {canRevealMore ? (
+        <button
+          type="button"
+          className="lt-reveal-btn"
+          onClick={() => setRevealedRules((n) => Math.min(teachingDefs.length, n + 1))}
+        >
+          {ui("اعرض القاعدة التالية", "Show next rule")}
+        </button>
+      ) : null}
+    </div>
+  ) : null;
+
   return (
-    <article className="vt-page" dir="rtl" lang="ar" translate="no">
+    <article
+      className={`vt-page ${themed ? "lt-visual-page" : ""}`}
+      dir="rtl"
+      lang="ar"
+      translate="no"
+    >
       <header className="vt-head">
         <h2 className="vt-title">{page.title || ui("شرح", "Explanation")}</h2>
         <div className="vt-head-tools">
@@ -251,126 +405,108 @@ export function VisualTeachingPage({
         </div>
       </header>
 
-      {image ? (
-        <figure className="vt-figure">
-          <img
-            src={image}
-            alt={imageAltSafe || page.title || ""}
-            onError={(e) => {
-              const fig = e.currentTarget.closest("figure");
-              if (fig) fig.style.display = "none";
-            }}
-          />
-          {showCaption ? <figcaption>{imageAltSafe}</figcaption> : null}
-        </figure>
-      ) : null}
-
-      {/* 1) What to do — one short line */}
-      {instructionText ? (
-        <p className="vt-start-line" aria-label={ui("التعليمات", "Instructions")}>
-          <span className="vt-start-label">{ui("ابدأ من هنا", "Start here")}</span>
-          <span className="vt-start-text">{instructionText}</span>
-        </p>
-      ) : null}
-
-      {/* 2) What to read — hero sentence / passage */}
-      {showBody ? (
-        <div
-          className={`vt-sentence vt-read-hero vt-display-${page.text_display || "paragraph"}`}
-          aria-label={ui("النص للقراءة", "Text to read")}
-        >
+      {themed ? (
+        <div className="lt-explanation-layout">
+          <div className="lt-scale-area">{mediaBlock}</div>
+          <div className="lt-explanation-copy">
+            {instructionText ? (
+              <p className="vt-start-line" aria-label={ui("التعليمات", "Instructions")}>
+                <span className="vt-start-label">{ui("ابدأ من هنا", "Start here")}</span>
+                <span className="vt-start-text">{instructionText}</span>
+              </p>
+            ) : null}
+            {bodyBlock}
+            {legend.length ? (
+              <ul className="vt-legend" aria-label={ui("مفتاح الألوان", "Colour key")}>
+                {legend.map((rid) => {
+                  const meta = roleStyle(rid);
+                  return (
+                    <li key={rid}>
+                      <span className="vt-swatch" style={{ background: meta.color }} aria-hidden />
+                      <span>{meta.label}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+            {defsBlock}
+            {tokens.length ? (
+              <div className="vt-analysis">
+                {tokens.map((t, i) => {
+                  const meta = roleStyle(t.role);
+                  const highlight = selected === null || selected === i;
+                  return (
+                    <section
+                      key={`a-${i}`}
+                      className={`vt-analysis-card ${highlight ? "" : "dim"}`}
+                      style={{ borderColor: meta.color }}
+                    >
+                      <strong style={{ color: meta.color }}>{t.text}</strong>
+                      <div className="vt-analysis-meta">
+                        <span>{meta.label}</span>
+                        {t.case ? <span>· {t.case}</span> : null}
+                        {t.mark ? <span>· {t.mark}</span> : null}
+                      </div>
+                      {t.analysis ? <p>{t.analysis}</p> : null}
+                    </section>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : (
+        <>
+          {mediaBlock}
+          {instructionText ? (
+            <p className="vt-start-line" aria-label={ui("التعليمات", "Instructions")}>
+              <span className="vt-start-label">{ui("ابدأ من هنا", "Start here")}</span>
+              <span className="vt-start-text">{instructionText}</span>
+            </p>
+          ) : null}
+          {bodyBlock}
+          {legend.length ? (
+            <ul className="vt-legend" aria-label={ui("مفتاح الألوان", "Colour key")}>
+              {legend.map((rid) => {
+                const meta = roleStyle(rid);
+                return (
+                  <li key={rid}>
+                    <span className="vt-swatch" style={{ background: meta.color }} aria-hidden />
+                    <span>{meta.label}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+          {defsBlock}
           {tokens.length ? (
-            tokens.map((t, i) => {
-              const meta = roleStyle(t.role);
-              const active = selected === i;
-              return (
-                <button
-                  key={`${t.text}-${i}`}
-                  type="button"
-                  className={`vt-token ${active ? "active" : ""}`}
-                  style={{ color: meta.color, borderColor: meta.color }}
-                  onClick={() => setSelected(active ? null : i)}
-                  aria-pressed={active}
-                  title={meta.label}
-                >
-                  <span className="vt-token-text">{t.text}</span>
-                  <span className="vt-token-label">{meta.label}</span>
-                </button>
-              );
-            })
-          ) : page.template_id === "reading" || page.audio || page.audio_url || showScript ? (
-            <WordHighlightNarration
-              text={String(narrationText)}
-              audioUrl={page.audio || page.audio_url}
-              wordTimings={wordTimings}
-              alignmentStatus={page.alignment_status}
-              audioApproved={audioApproved}
-              listenOnly={listenOnly}
-              autoPlay={autoPlayAudio}
-              className={`whn-display-${page.text_display || "paragraph"}`}
-            />
-          ) : (
-            <p className={`vt-sentence-plain vt-display-${page.text_display || "paragraph"}`}>{narrationText}</p>
-          )}
-        </div>
-      ) : null}
-
-      {legend.length ? (
-        <ul className="vt-legend" aria-label={ui("مفتاح الألوان", "Colour key")}>
-          {legend.map((rid) => {
-            const meta = roleStyle(rid);
-            return (
-              <li key={rid}>
-                <span className="vt-swatch" style={{ background: meta.color }} aria-hidden />
-                <span>{meta.label}</span>
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
-
-      {/* 3) Teaching parts — after the student has read the sentence */}
-      {teachingDefs.length ? (
-        <div className="vt-definitions" aria-label={ui("شرح الأجزاء", "Explanation of the parts")}>
-          <p className="vt-parts-label">{ui("شرح الأجزاء", "Explanation of the parts")}</p>
-          {teachingDefs.map((d, i) => {
-            const meta = roleStyle(d.role);
-            return (
-              <section key={`${d.label}-${i}`} className="vt-def-card" style={{ borderColor: meta.color }}>
-                <strong style={{ color: meta.color }}>{d.label}</strong>
-                <p>{d.text}</p>
-              </section>
-            );
-          })}
-        </div>
-      ) : null}
-
-      {tokens.length ? (
-        <div className="vt-analysis">
-          {tokens.map((t, i) => {
-            const meta = roleStyle(t.role);
-            const highlight = selected === null || selected === i;
-            return (
-              <section
-                key={`a-${i}`}
-                className={`vt-analysis-card ${highlight ? "" : "dim"}`}
-                style={{ borderColor: meta.color }}
-              >
-                <strong style={{ color: meta.color }}>{t.text}</strong>
-                <div className="vt-analysis-meta">
-                  <span>{meta.label}</span>
-                  {t.case ? <span>· {t.case}</span> : null}
-                  {t.mark ? <span>· {t.mark}</span> : null}
-                </div>
-                {t.analysis ? <p>{t.analysis}</p> : null}
-              </section>
-            );
-          })}
-        </div>
-      ) : null}
+            <div className="vt-analysis">
+              {tokens.map((t, i) => {
+                const meta = roleStyle(t.role);
+                const highlight = selected === null || selected === i;
+                return (
+                  <section
+                    key={`a-${i}`}
+                    className={`vt-analysis-card ${highlight ? "" : "dim"}`}
+                    style={{ borderColor: meta.color }}
+                  >
+                    <strong style={{ color: meta.color }}>{t.text}</strong>
+                    <div className="vt-analysis-meta">
+                      <span>{meta.label}</span>
+                      {t.case ? <span>· {t.case}</span> : null}
+                      {t.mark ? <span>· {t.mark}</span> : null}
+                    </div>
+                    {t.analysis ? <p>{t.analysis}</p> : null}
+                  </section>
+                );
+              })}
+            </div>
+          ) : null}
+        </>
+      )}
 
       {page.note ? (
-        <aside className="vt-note">
+        <aside className={`vt-note ${themed ? "lt-example-note" : ""}`}>
           <strong>{ui("ملاحظة", "Note")}</strong>
           <p>{page.note}</p>
         </aside>

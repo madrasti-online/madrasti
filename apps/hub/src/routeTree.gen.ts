@@ -30,6 +30,20 @@ import { Route as StudyRouteImport } from './routes/study'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerificationRouteImport } from './routes/verification'
 import { Route as LocaleIndexRouteImport } from './routes/$locale.index'
+import { Route as LocaleAuthRouteImport } from './routes/$locale.auth'
+import { Route as LocaleComplaintsRouteImport } from './routes/$locale.complaints'
+import { Route as LocaleContactRouteImport } from './routes/$locale.contact'
+import { Route as LocaleCookiesRouteImport } from './routes/$locale.cookies'
+import { Route as LocaleFaqRouteImport } from './routes/$locale.faq'
+import { Route as LocaleLegalPoliciesRouteImport } from './routes/$locale.legal-policies'
+import { Route as LocaleMarketplaceRouteImport } from './routes/$locale.marketplace'
+import { Route as LocalePricingRouteImport } from './routes/$locale.pricing'
+import { Route as LocalePrivacyRouteImport } from './routes/$locale.privacy'
+import { Route as LocaleRefundsRouteImport } from './routes/$locale.refunds'
+import { Route as LocaleReportRouteImport } from './routes/$locale.report'
+import { Route as LocaleSafeguardingRouteImport } from './routes/$locale.safeguarding'
+import { Route as LocaleTermsRouteImport } from './routes/$locale.terms'
+import { Route as LocaleVerificationRouteImport } from './routes/$locale.verification'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as ClassesIndexRouteImport } from './routes/classes.index'
 import { Route as ClassesSlugRouteImport } from './routes/classes.$slug'
@@ -61,8 +75,15 @@ import { Route as StudyQuranRouteImport } from './routes/study.quran'
 import { Route as TutorInviteTokenRouteImport } from './routes/tutor-invite.$token'
 import { Route as TutorsIndexRouteImport } from './routes/tutors.index'
 import { Route as TutorsSlugRouteImport } from './routes/tutors.$slug'
+import { Route as LocaleClassesIndexRouteImport } from './routes/$locale.classes.index'
+import { Route as LocaleClassesSlugRouteImport } from './routes/$locale.classes.$slug'
+import { Route as LocaleRegisterSchoolRouteImport } from './routes/$locale.register.school'
+import { Route as LocaleRegisterTutorRouteImport } from './routes/$locale.register.tutor'
 import { Route as LocaleSchoolsIndexRouteImport } from './routes/$locale.schools.index'
+import { Route as LocaleSchoolsSlugRouteImport } from './routes/$locale.schools.$slug'
+import { Route as LocaleSelfStudyAssessmentRouteImport } from './routes/$locale.self-study.assessment'
 import { Route as LocaleTutorsIndexRouteImport } from './routes/$locale.tutors.index'
+import { Route as LocaleTutorsSlugRouteImport } from './routes/$locale.tutors.$slug'
 import { Route as StudyCreationIndexRouteImport } from './routes/study.creation.index'
 import { Route as StudyCreationSectionRouteImport } from './routes/study.creation.$section'
 import { Route as StudyHomeworkIdRouteImport } from './routes/study.homework.$id'
@@ -178,6 +199,76 @@ const VerificationRoute = VerificationRouteImport.update({
 const LocaleIndexRoute = LocaleIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleAuthRoute = LocaleAuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleComplaintsRoute = LocaleComplaintsRouteImport.update({
+  id: '/complaints',
+  path: '/complaints',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleContactRoute = LocaleContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleCookiesRoute = LocaleCookiesRouteImport.update({
+  id: '/cookies',
+  path: '/cookies',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleFaqRoute = LocaleFaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleLegalPoliciesRoute = LocaleLegalPoliciesRouteImport.update({
+  id: '/legal-policies',
+  path: '/legal-policies',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleMarketplaceRoute = LocaleMarketplaceRouteImport.update({
+  id: '/marketplace',
+  path: '/marketplace',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocalePricingRoute = LocalePricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocalePrivacyRoute = LocalePrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleRefundsRoute = LocaleRefundsRouteImport.update({
+  id: '/refunds',
+  path: '/refunds',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleReportRoute = LocaleReportRouteImport.update({
+  id: '/report',
+  path: '/report',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleSafeguardingRoute = LocaleSafeguardingRouteImport.update({
+  id: '/safeguarding',
+  path: '/safeguarding',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleTermsRoute = LocaleTermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleVerificationRoute = LocaleVerificationRouteImport.update({
+  id: '/verification',
+  path: '/verification',
   getParentRoute: () => LocaleRoute,
 } as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
@@ -335,14 +426,50 @@ const TutorsSlugRoute = TutorsSlugRouteImport.update({
   path: '/tutors/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LocaleClassesIndexRoute = LocaleClassesIndexRouteImport.update({
+  id: '/classes/',
+  path: '/classes/',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleClassesSlugRoute = LocaleClassesSlugRouteImport.update({
+  id: '/classes/$slug',
+  path: '/classes/$slug',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleRegisterSchoolRoute = LocaleRegisterSchoolRouteImport.update({
+  id: '/register/school',
+  path: '/register/school',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleRegisterTutorRoute = LocaleRegisterTutorRouteImport.update({
+  id: '/register/tutor',
+  path: '/register/tutor',
+  getParentRoute: () => LocaleRoute,
+} as any)
 const LocaleSchoolsIndexRoute = LocaleSchoolsIndexRouteImport.update({
   id: '/schools/',
   path: '/schools/',
   getParentRoute: () => LocaleRoute,
 } as any)
+const LocaleSchoolsSlugRoute = LocaleSchoolsSlugRouteImport.update({
+  id: '/schools/$slug',
+  path: '/schools/$slug',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleSelfStudyAssessmentRoute =
+  LocaleSelfStudyAssessmentRouteImport.update({
+    id: '/self-study/assessment',
+    path: '/self-study/assessment',
+    getParentRoute: () => LocaleRoute,
+  } as any)
 const LocaleTutorsIndexRoute = LocaleTutorsIndexRouteImport.update({
   id: '/tutors/',
   path: '/tutors/',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleTutorsSlugRoute = LocaleTutorsSlugRouteImport.update({
+  id: '/tutors/$slug',
+  path: '/tutors/$slug',
   getParentRoute: () => LocaleRoute,
 } as any)
 const StudyCreationIndexRoute = StudyCreationIndexRouteImport.update({
@@ -422,6 +549,20 @@ export interface FileRoutesByFullPath {
   '/study': typeof StudyRouteWithChildren
   '/terms': typeof TermsRoute
   '/verification': typeof VerificationRoute
+  '/$locale/auth': typeof LocaleAuthRoute
+  '/$locale/complaints': typeof LocaleComplaintsRoute
+  '/$locale/contact': typeof LocaleContactRoute
+  '/$locale/cookies': typeof LocaleCookiesRoute
+  '/$locale/faq': typeof LocaleFaqRoute
+  '/$locale/legal-policies': typeof LocaleLegalPoliciesRoute
+  '/$locale/marketplace': typeof LocaleMarketplaceRoute
+  '/$locale/pricing': typeof LocalePricingRoute
+  '/$locale/privacy': typeof LocalePrivacyRoute
+  '/$locale/refunds': typeof LocaleRefundsRoute
+  '/$locale/report': typeof LocaleReportRoute
+  '/$locale/safeguarding': typeof LocaleSafeguardingRoute
+  '/$locale/terms': typeof LocaleTermsRoute
+  '/$locale/verification': typeof LocaleVerificationRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/classes/$slug': typeof ClassesSlugRoute
   '/dashboard/$page': typeof DashboardPageRoute
@@ -454,6 +595,12 @@ export interface FileRoutesByFullPath {
   '/schools/': typeof SchoolsIndexRoute
   '/study/': typeof StudyIndexRoute
   '/tutors/': typeof TutorsIndexRoute
+  '/$locale/classes/$slug': typeof LocaleClassesSlugRoute
+  '/$locale/register/school': typeof LocaleRegisterSchoolRoute
+  '/$locale/register/tutor': typeof LocaleRegisterTutorRoute
+  '/$locale/schools/$slug': typeof LocaleSchoolsSlugRoute
+  '/$locale/self-study/assessment': typeof LocaleSelfStudyAssessmentRoute
+  '/$locale/tutors/$slug': typeof LocaleTutorsSlugRoute
   '/study/creation/$section': typeof StudyCreationSectionRoute
   '/study/homework/$id': typeof StudyHomeworkIdRoute
   '/study/lesson/$id': typeof StudyLessonIdRoute
@@ -461,6 +608,7 @@ export interface FileRoutesByFullPath {
   '/study/quran/plan': typeof StudyQuranPlanRoute
   '/study/quran/progress': typeof StudyQuranProgressRoute
   '/study/quran/revision': typeof StudyQuranRevisionRoute
+  '/$locale/classes/': typeof LocaleClassesIndexRoute
   '/$locale/schools/': typeof LocaleSchoolsIndexRoute
   '/$locale/tutors/': typeof LocaleTutorsIndexRoute
   '/study/creation/': typeof StudyCreationIndexRoute
@@ -485,6 +633,20 @@ export interface FileRoutesByTo {
   '/safeguarding': typeof SafeguardingRoute
   '/terms': typeof TermsRoute
   '/verification': typeof VerificationRoute
+  '/$locale/auth': typeof LocaleAuthRoute
+  '/$locale/complaints': typeof LocaleComplaintsRoute
+  '/$locale/contact': typeof LocaleContactRoute
+  '/$locale/cookies': typeof LocaleCookiesRoute
+  '/$locale/faq': typeof LocaleFaqRoute
+  '/$locale/legal-policies': typeof LocaleLegalPoliciesRoute
+  '/$locale/marketplace': typeof LocaleMarketplaceRoute
+  '/$locale/pricing': typeof LocalePricingRoute
+  '/$locale/privacy': typeof LocalePrivacyRoute
+  '/$locale/refunds': typeof LocaleRefundsRoute
+  '/$locale/report': typeof LocaleReportRoute
+  '/$locale/safeguarding': typeof LocaleSafeguardingRoute
+  '/$locale/terms': typeof LocaleTermsRoute
+  '/$locale/verification': typeof LocaleVerificationRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/classes/$slug': typeof ClassesSlugRoute
   '/dashboard/$page': typeof DashboardPageRoute
@@ -515,6 +677,12 @@ export interface FileRoutesByTo {
   '/schools': typeof SchoolsIndexRoute
   '/study': typeof StudyIndexRoute
   '/tutors': typeof TutorsIndexRoute
+  '/$locale/classes/$slug': typeof LocaleClassesSlugRoute
+  '/$locale/register/school': typeof LocaleRegisterSchoolRoute
+  '/$locale/register/tutor': typeof LocaleRegisterTutorRoute
+  '/$locale/schools/$slug': typeof LocaleSchoolsSlugRoute
+  '/$locale/self-study/assessment': typeof LocaleSelfStudyAssessmentRoute
+  '/$locale/tutors/$slug': typeof LocaleTutorsSlugRoute
   '/study/creation/$section': typeof StudyCreationSectionRoute
   '/study/homework/$id': typeof StudyHomeworkIdRoute
   '/study/lesson/$id': typeof StudyLessonIdRoute
@@ -522,6 +690,7 @@ export interface FileRoutesByTo {
   '/study/quran/plan': typeof StudyQuranPlanRoute
   '/study/quran/progress': typeof StudyQuranProgressRoute
   '/study/quran/revision': typeof StudyQuranRevisionRoute
+  '/$locale/classes': typeof LocaleClassesIndexRoute
   '/$locale/schools': typeof LocaleSchoolsIndexRoute
   '/$locale/tutors': typeof LocaleTutorsIndexRoute
   '/study/creation': typeof StudyCreationIndexRoute
@@ -551,6 +720,20 @@ export interface FileRoutesById {
   '/study': typeof StudyRouteWithChildren
   '/terms': typeof TermsRoute
   '/verification': typeof VerificationRoute
+  '/$locale/auth': typeof LocaleAuthRoute
+  '/$locale/complaints': typeof LocaleComplaintsRoute
+  '/$locale/contact': typeof LocaleContactRoute
+  '/$locale/cookies': typeof LocaleCookiesRoute
+  '/$locale/faq': typeof LocaleFaqRoute
+  '/$locale/legal-policies': typeof LocaleLegalPoliciesRoute
+  '/$locale/marketplace': typeof LocaleMarketplaceRoute
+  '/$locale/pricing': typeof LocalePricingRoute
+  '/$locale/privacy': typeof LocalePrivacyRoute
+  '/$locale/refunds': typeof LocaleRefundsRoute
+  '/$locale/report': typeof LocaleReportRoute
+  '/$locale/safeguarding': typeof LocaleSafeguardingRoute
+  '/$locale/terms': typeof LocaleTermsRoute
+  '/$locale/verification': typeof LocaleVerificationRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/classes/$slug': typeof ClassesSlugRoute
   '/dashboard/$page': typeof DashboardPageRoute
@@ -583,6 +766,12 @@ export interface FileRoutesById {
   '/schools/': typeof SchoolsIndexRoute
   '/study/': typeof StudyIndexRoute
   '/tutors/': typeof TutorsIndexRoute
+  '/$locale/classes/$slug': typeof LocaleClassesSlugRoute
+  '/$locale/register/school': typeof LocaleRegisterSchoolRoute
+  '/$locale/register/tutor': typeof LocaleRegisterTutorRoute
+  '/$locale/schools/$slug': typeof LocaleSchoolsSlugRoute
+  '/$locale/self-study/assessment': typeof LocaleSelfStudyAssessmentRoute
+  '/$locale/tutors/$slug': typeof LocaleTutorsSlugRoute
   '/study/creation/$section': typeof StudyCreationSectionRoute
   '/study/homework/$id': typeof StudyHomeworkIdRoute
   '/study/lesson/$id': typeof StudyLessonIdRoute
@@ -590,6 +779,7 @@ export interface FileRoutesById {
   '/study/quran/plan': typeof StudyQuranPlanRoute
   '/study/quran/progress': typeof StudyQuranProgressRoute
   '/study/quran/revision': typeof StudyQuranRevisionRoute
+  '/$locale/classes/': typeof LocaleClassesIndexRoute
   '/$locale/schools/': typeof LocaleSchoolsIndexRoute
   '/$locale/tutors/': typeof LocaleTutorsIndexRoute
   '/study/creation/': typeof StudyCreationIndexRoute
@@ -620,6 +810,20 @@ export interface FileRouteTypes {
     | '/study'
     | '/terms'
     | '/verification'
+    | '/$locale/auth'
+    | '/$locale/complaints'
+    | '/$locale/contact'
+    | '/$locale/cookies'
+    | '/$locale/faq'
+    | '/$locale/legal-policies'
+    | '/$locale/marketplace'
+    | '/$locale/pricing'
+    | '/$locale/privacy'
+    | '/$locale/refunds'
+    | '/$locale/report'
+    | '/$locale/safeguarding'
+    | '/$locale/terms'
+    | '/$locale/verification'
     | '/auth/callback'
     | '/classes/$slug'
     | '/dashboard/$page'
@@ -652,6 +856,12 @@ export interface FileRouteTypes {
     | '/schools/'
     | '/study/'
     | '/tutors/'
+    | '/$locale/classes/$slug'
+    | '/$locale/register/school'
+    | '/$locale/register/tutor'
+    | '/$locale/schools/$slug'
+    | '/$locale/self-study/assessment'
+    | '/$locale/tutors/$slug'
     | '/study/creation/$section'
     | '/study/homework/$id'
     | '/study/lesson/$id'
@@ -659,6 +869,7 @@ export interface FileRouteTypes {
     | '/study/quran/plan'
     | '/study/quran/progress'
     | '/study/quran/revision'
+    | '/$locale/classes/'
     | '/$locale/schools/'
     | '/$locale/tutors/'
     | '/study/creation/'
@@ -683,6 +894,20 @@ export interface FileRouteTypes {
     | '/safeguarding'
     | '/terms'
     | '/verification'
+    | '/$locale/auth'
+    | '/$locale/complaints'
+    | '/$locale/contact'
+    | '/$locale/cookies'
+    | '/$locale/faq'
+    | '/$locale/legal-policies'
+    | '/$locale/marketplace'
+    | '/$locale/pricing'
+    | '/$locale/privacy'
+    | '/$locale/refunds'
+    | '/$locale/report'
+    | '/$locale/safeguarding'
+    | '/$locale/terms'
+    | '/$locale/verification'
     | '/auth/callback'
     | '/classes/$slug'
     | '/dashboard/$page'
@@ -713,6 +938,12 @@ export interface FileRouteTypes {
     | '/schools'
     | '/study'
     | '/tutors'
+    | '/$locale/classes/$slug'
+    | '/$locale/register/school'
+    | '/$locale/register/tutor'
+    | '/$locale/schools/$slug'
+    | '/$locale/self-study/assessment'
+    | '/$locale/tutors/$slug'
     | '/study/creation/$section'
     | '/study/homework/$id'
     | '/study/lesson/$id'
@@ -720,6 +951,7 @@ export interface FileRouteTypes {
     | '/study/quran/plan'
     | '/study/quran/progress'
     | '/study/quran/revision'
+    | '/$locale/classes'
     | '/$locale/schools'
     | '/$locale/tutors'
     | '/study/creation'
@@ -748,6 +980,20 @@ export interface FileRouteTypes {
     | '/study'
     | '/terms'
     | '/verification'
+    | '/$locale/auth'
+    | '/$locale/complaints'
+    | '/$locale/contact'
+    | '/$locale/cookies'
+    | '/$locale/faq'
+    | '/$locale/legal-policies'
+    | '/$locale/marketplace'
+    | '/$locale/pricing'
+    | '/$locale/privacy'
+    | '/$locale/refunds'
+    | '/$locale/report'
+    | '/$locale/safeguarding'
+    | '/$locale/terms'
+    | '/$locale/verification'
     | '/auth/callback'
     | '/classes/$slug'
     | '/dashboard/$page'
@@ -780,6 +1026,12 @@ export interface FileRouteTypes {
     | '/schools/'
     | '/study/'
     | '/tutors/'
+    | '/$locale/classes/$slug'
+    | '/$locale/register/school'
+    | '/$locale/register/tutor'
+    | '/$locale/schools/$slug'
+    | '/$locale/self-study/assessment'
+    | '/$locale/tutors/$slug'
     | '/study/creation/$section'
     | '/study/homework/$id'
     | '/study/lesson/$id'
@@ -787,6 +1039,7 @@ export interface FileRouteTypes {
     | '/study/quran/plan'
     | '/study/quran/progress'
     | '/study/quran/revision'
+    | '/$locale/classes/'
     | '/$locale/schools/'
     | '/$locale/tutors/'
     | '/study/creation/'
@@ -981,6 +1234,104 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/$locale/'
       preLoaderRoute: typeof LocaleIndexRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/auth': {
+      id: '/$locale/auth'
+      path: '/auth'
+      fullPath: '/$locale/auth'
+      preLoaderRoute: typeof LocaleAuthRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/complaints': {
+      id: '/$locale/complaints'
+      path: '/complaints'
+      fullPath: '/$locale/complaints'
+      preLoaderRoute: typeof LocaleComplaintsRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/contact': {
+      id: '/$locale/contact'
+      path: '/contact'
+      fullPath: '/$locale/contact'
+      preLoaderRoute: typeof LocaleContactRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/cookies': {
+      id: '/$locale/cookies'
+      path: '/cookies'
+      fullPath: '/$locale/cookies'
+      preLoaderRoute: typeof LocaleCookiesRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/faq': {
+      id: '/$locale/faq'
+      path: '/faq'
+      fullPath: '/$locale/faq'
+      preLoaderRoute: typeof LocaleFaqRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/legal-policies': {
+      id: '/$locale/legal-policies'
+      path: '/legal-policies'
+      fullPath: '/$locale/legal-policies'
+      preLoaderRoute: typeof LocaleLegalPoliciesRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/marketplace': {
+      id: '/$locale/marketplace'
+      path: '/marketplace'
+      fullPath: '/$locale/marketplace'
+      preLoaderRoute: typeof LocaleMarketplaceRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/pricing': {
+      id: '/$locale/pricing'
+      path: '/pricing'
+      fullPath: '/$locale/pricing'
+      preLoaderRoute: typeof LocalePricingRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/privacy': {
+      id: '/$locale/privacy'
+      path: '/privacy'
+      fullPath: '/$locale/privacy'
+      preLoaderRoute: typeof LocalePrivacyRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/refunds': {
+      id: '/$locale/refunds'
+      path: '/refunds'
+      fullPath: '/$locale/refunds'
+      preLoaderRoute: typeof LocaleRefundsRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/report': {
+      id: '/$locale/report'
+      path: '/report'
+      fullPath: '/$locale/report'
+      preLoaderRoute: typeof LocaleReportRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/safeguarding': {
+      id: '/$locale/safeguarding'
+      path: '/safeguarding'
+      fullPath: '/$locale/safeguarding'
+      preLoaderRoute: typeof LocaleSafeguardingRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/terms': {
+      id: '/$locale/terms'
+      path: '/terms'
+      fullPath: '/$locale/terms'
+      preLoaderRoute: typeof LocaleTermsRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/verification': {
+      id: '/$locale/verification'
+      path: '/verification'
+      fullPath: '/$locale/verification'
+      preLoaderRoute: typeof LocaleVerificationRouteImport
       parentRoute: typeof LocaleRoute
     }
     '/auth/callback': {
@@ -1200,6 +1551,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TutorsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$locale/classes/': {
+      id: '/$locale/classes/'
+      path: '/classes'
+      fullPath: '/$locale/classes/'
+      preLoaderRoute: typeof LocaleClassesIndexRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/classes/$slug': {
+      id: '/$locale/classes/$slug'
+      path: '/classes/$slug'
+      fullPath: '/$locale/classes/$slug'
+      preLoaderRoute: typeof LocaleClassesSlugRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/register/school': {
+      id: '/$locale/register/school'
+      path: '/register/school'
+      fullPath: '/$locale/register/school'
+      preLoaderRoute: typeof LocaleRegisterSchoolRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/register/tutor': {
+      id: '/$locale/register/tutor'
+      path: '/register/tutor'
+      fullPath: '/$locale/register/tutor'
+      preLoaderRoute: typeof LocaleRegisterTutorRouteImport
+      parentRoute: typeof LocaleRoute
+    }
     '/$locale/schools/': {
       id: '/$locale/schools/'
       path: '/schools'
@@ -1207,11 +1586,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleSchoolsIndexRouteImport
       parentRoute: typeof LocaleRoute
     }
+    '/$locale/schools/$slug': {
+      id: '/$locale/schools/$slug'
+      path: '/schools/$slug'
+      fullPath: '/$locale/schools/$slug'
+      preLoaderRoute: typeof LocaleSchoolsSlugRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/self-study/assessment': {
+      id: '/$locale/self-study/assessment'
+      path: '/self-study/assessment'
+      fullPath: '/$locale/self-study/assessment'
+      preLoaderRoute: typeof LocaleSelfStudyAssessmentRouteImport
+      parentRoute: typeof LocaleRoute
+    }
     '/$locale/tutors/': {
       id: '/$locale/tutors/'
       path: '/tutors'
       fullPath: '/$locale/tutors/'
       preLoaderRoute: typeof LocaleTutorsIndexRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/tutors/$slug': {
+      id: '/$locale/tutors/$slug'
+      path: '/tutors/$slug'
+      fullPath: '/$locale/tutors/$slug'
+      preLoaderRoute: typeof LocaleTutorsSlugRouteImport
       parentRoute: typeof LocaleRoute
     }
     '/study/creation/': {
@@ -1295,13 +1695,55 @@ declare module '@tanstack/react-router' {
 }
 
 interface LocaleRouteChildren {
+  LocaleAuthRoute: typeof LocaleAuthRoute
+  LocaleComplaintsRoute: typeof LocaleComplaintsRoute
+  LocaleContactRoute: typeof LocaleContactRoute
+  LocaleCookiesRoute: typeof LocaleCookiesRoute
+  LocaleFaqRoute: typeof LocaleFaqRoute
+  LocaleLegalPoliciesRoute: typeof LocaleLegalPoliciesRoute
+  LocaleMarketplaceRoute: typeof LocaleMarketplaceRoute
+  LocalePricingRoute: typeof LocalePricingRoute
+  LocalePrivacyRoute: typeof LocalePrivacyRoute
+  LocaleRefundsRoute: typeof LocaleRefundsRoute
+  LocaleReportRoute: typeof LocaleReportRoute
+  LocaleSafeguardingRoute: typeof LocaleSafeguardingRoute
+  LocaleTermsRoute: typeof LocaleTermsRoute
+  LocaleVerificationRoute: typeof LocaleVerificationRoute
   LocaleIndexRoute: typeof LocaleIndexRoute
+  LocaleClassesSlugRoute: typeof LocaleClassesSlugRoute
+  LocaleRegisterSchoolRoute: typeof LocaleRegisterSchoolRoute
+  LocaleRegisterTutorRoute: typeof LocaleRegisterTutorRoute
+  LocaleSchoolsSlugRoute: typeof LocaleSchoolsSlugRoute
+  LocaleSelfStudyAssessmentRoute: typeof LocaleSelfStudyAssessmentRoute
+  LocaleTutorsSlugRoute: typeof LocaleTutorsSlugRoute
+  LocaleClassesIndexRoute: typeof LocaleClassesIndexRoute
   LocaleSchoolsIndexRoute: typeof LocaleSchoolsIndexRoute
   LocaleTutorsIndexRoute: typeof LocaleTutorsIndexRoute
 }
 
 const LocaleRouteChildren: LocaleRouteChildren = {
+  LocaleAuthRoute: LocaleAuthRoute,
+  LocaleComplaintsRoute: LocaleComplaintsRoute,
+  LocaleContactRoute: LocaleContactRoute,
+  LocaleCookiesRoute: LocaleCookiesRoute,
+  LocaleFaqRoute: LocaleFaqRoute,
+  LocaleLegalPoliciesRoute: LocaleLegalPoliciesRoute,
+  LocaleMarketplaceRoute: LocaleMarketplaceRoute,
+  LocalePricingRoute: LocalePricingRoute,
+  LocalePrivacyRoute: LocalePrivacyRoute,
+  LocaleRefundsRoute: LocaleRefundsRoute,
+  LocaleReportRoute: LocaleReportRoute,
+  LocaleSafeguardingRoute: LocaleSafeguardingRoute,
+  LocaleTermsRoute: LocaleTermsRoute,
+  LocaleVerificationRoute: LocaleVerificationRoute,
   LocaleIndexRoute: LocaleIndexRoute,
+  LocaleClassesSlugRoute: LocaleClassesSlugRoute,
+  LocaleRegisterSchoolRoute: LocaleRegisterSchoolRoute,
+  LocaleRegisterTutorRoute: LocaleRegisterTutorRoute,
+  LocaleSchoolsSlugRoute: LocaleSchoolsSlugRoute,
+  LocaleSelfStudyAssessmentRoute: LocaleSelfStudyAssessmentRoute,
+  LocaleTutorsSlugRoute: LocaleTutorsSlugRoute,
+  LocaleClassesIndexRoute: LocaleClassesIndexRoute,
   LocaleSchoolsIndexRoute: LocaleSchoolsIndexRoute,
   LocaleTutorsIndexRoute: LocaleTutorsIndexRoute,
 }

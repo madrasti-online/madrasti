@@ -1,33 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { redirectLegacyPublic } from "@/lib/legacy-public-redirect";
+
 import { useQuery } from "@tanstack/react-query";
 import { BadgeCheck, ClipboardList } from "lucide-react";
 import { tutors as catalogTutors } from "@/data/catalog";
 import { PageShell } from "@/components/site/SiteHeader";
 import { Chip, Initials, Stars } from "@/components/site/bits";
 import { fetchTutors, mediaUrl } from "@/lib/api";
-import { useLang } from "@/lib/i18n";
+import { getPublicLocaleOverride, useLang } from "@/lib/i18n";
 import { selfStudyApi } from "@/lib/self-study-api";
 
 export const Route = createFileRoute("/tutors/")({
-  head: () => ({
-    meta: [
-      { title: "Tutors — Madrasti" },
-      { name: "description", content: "Find verified one-to-one tutors for Quran, Arabic and more." },
-      { property: "og:title", content: "Tutors — Madrasti" },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-    links: [
-      { rel: "alternate", hrefLang: "en", href: "/en/tutors" },
-      { rel: "alternate", hrefLang: "ar", href: "/ar/tutors" },
-    ],
-  }),
-  component: TutorsPage,
+  beforeLoad: async () => redirectLegacyPublic("/tutors"),
 });
 
 function TutorsPage() {
   const { t, lang } = useLang();
-  const isAr = lang === "ar";
+  const isAr = (getPublicLocaleOverride() ?? lang) === "ar";
   const { data, isLoading, isError } = useQuery({
     queryKey: ["directory-tutors"],
     queryFn: () => fetchTutors(),
@@ -49,7 +38,7 @@ function TutorsPage() {
     apiList.length > 0
       ? apiList.map((tutor) => ({
           slug: tutor.slug,
-          name: lang === "ar" && tutor.display_name_ar ? tutor.display_name_ar : tutor.display_name,
+          name: isAr && tutor.display_name_ar ? tutor.display_name_ar : tutor.display_name,
           headline: tutor.bio || tutor.subjects || "",
           subjects: (tutor.subjects || "").split(",").map((s) => s.trim()).filter(Boolean),
           rating: 5,
@@ -121,3 +110,5 @@ function TutorsPage() {
     </PageShell>
   );
 }
+
+export { TutorsPage as TutorsIndexPage };

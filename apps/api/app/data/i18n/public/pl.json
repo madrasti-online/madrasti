@@ -1,0 +1,1099 @@
+{
+  "locale": "pl",
+  "dir": "ltr",
+  "updated_at": "2026-05-11T00:00:00Z",
+  "strings": {
+    "nav.home": {
+      "en": "Home",
+      "text": "Strona główna"
+    },
+    "nav.schools": {
+      "en": "Schools",
+      "text": "Szkoły"
+    },
+    "nav.classes": {
+      "en": "Classes",
+      "text": "Zajęcia"
+    },
+    "nav.tutors": {
+      "en": "Tutors",
+      "text": "Korepetytorzy"
+    },
+    "nav.marketplace": {
+      "en": "Marketplace",
+      "text": "Marketplace"
+    },
+    "nav.for_schools": {
+      "en": "For schools",
+      "text": "Dla szkół"
+    },
+    "nav.for_teachers": {
+      "en": "For teachers",
+      "text": "Dla nauczycieli"
+    },
+    "nav.sign_in": {
+      "en": "Sign in",
+      "text": "Zaloguj się"
+    },
+    "nav.register": {
+      "en": "Register",
+      "text": "Zarejestruj się"
+    },
+    "nav.menu": {
+      "en": "Menu",
+      "text": "Menu"
+    },
+    "nav.pricing": {
+      "en": "Pricing",
+      "text": "Cennik"
+    },
+    "nav.faq": {
+      "en": "FAQ",
+      "text": "FAQ"
+    },
+    "nav.language": {
+      "en": "Language",
+      "text": "Język"
+    },
+    "brand.tagline": {
+      "en": "Learning made simple for every family",
+      "text": "Nauka prosta dla każdej rodziny"
+    },
+    "brand.blurb": {
+      "en": "Find trusted schools, tutors, online classes and learning resources, all in one place.",
+      "text": "Znajdź zaufane szkoły, korepetytorów, zajęcia online i materiały edukacyjne w jednym miejscu."
+    },
+    "footer.explore": {
+      "en": "Explore",
+      "text": "Odkrywaj"
+    },
+    "footer.partners": {
+      "en": "Partners",
+      "text": "Partnerzy"
+    },
+    "footer.help": {
+      "en": "Help",
+      "text": "Pomoc"
+    },
+    "footer.find_school": {
+      "en": "Find a school",
+      "text": "Znajdź szkołę"
+    },
+    "footer.find_tutor": {
+      "en": "Find a tutor",
+      "text": "Znajdź korepetytora"
+    },
+    "footer.online_classes": {
+      "en": "Online classes",
+      "text": "Zajęcia online"
+    },
+    "footer.marketplace": {
+      "en": "Marketplace",
+      "text": "Marketplace"
+    },
+    "footer.register_school": {
+      "en": "Register your school",
+      "text": "Zarejestruj swoją szkołę"
+    },
+    "footer.become_tutor": {
+      "en": "Become a tutor",
+      "text": "Zostań korepetytorem"
+    },
+    "footer.legal_trust": {
+      "en": "Legal & trust",
+      "text": "Prawo i zaufanie"
+    },
+    "footer.contact": {
+      "en": "Contact us",
+      "text": "Skontaktuj się z nami"
+    },
+    "footer.report": {
+      "en": "Report a concern",
+      "text": "Zgłoś problem"
+    },
+    "footer.privacy": {
+      "en": "Privacy Policy",
+      "text": "Polityka prywatności"
+    },
+    "footer.terms": {
+      "en": "Terms of Use",
+      "text": "Regulamin"
+    },
+    "footer.cookies": {
+      "en": "Cookie Policy",
+      "text": "Polityka plików cookie"
+    },
+    "footer.is_operated_by": {
+      "en": "Madrasti is operated by",
+      "text": "Madrasti jest prowadzona przez"
+    },
+    "footer.registered_in": {
+      "en": "Registered in",
+      "text": "Zarejestrowana w"
+    },
+    "footer.company_no": {
+      "en": "Company no.",
+      "text": "Numer firmy"
+    },
+    "footer.faq": {
+      "en": "FAQ",
+      "text": "FAQ"
+    },
+    "footer.pricing": {
+      "en": "Pricing",
+      "text": "Cennik"
+    },
+    "footer.cookie_settings": {
+      "en": "Cookie settings",
+      "text": "Ustawienia plików cookie"
+    },
+    "home.meta_title": {
+      "en": "Madrasti: Find schools, tutors and online classes",
+      "text": "Madrasti: znajdź szkoły, korepetytorów i zajęcia online"
+    },
+    "home.meta_description": {
+      "en": "Discover trusted weekend schools, tutors, online classes and learning resources for your family.",
+      "text": "Odkryj zaufane szkoły weekendowe, korepetytorów, zajęcia online i materiały edukacyjne dla swojej rodziny."
+    },
+    "home.hero_title": {
+      "en": "Learn Arabic and Islamic studies",
+      "text": "Ucz się arabskiego i nauk islamskich"
+    },
+    "home.hero_sub_little": {
+      "en": "Little learners",
+      "text": "Mali uczniowie"
+    },
+    "home.hero_sub_limitless": {
+      "en": "Limitless futures",
+      "text": "Nieograniczone możliwości"
+    },
+    "home.hero_blurb": {
+      "en": "Find the right school, tutor or class for your child, and follow their progress with confidence.",
+      "text": "Znajdź odpowiednią szkołę, korepetytora lub zajęcia dla swojego dziecka i śledź jego postępy z pewnością."
+    },
+    "home.hero_cta": {
+      "en": "Find a school",
+      "text": "Znajdź szkołę"
+    },
+    "home.parent_app": {
+      "en": "Parent app",
+      "text": "Aplikacja dla rodziców"
+    },
+    "home.assessment_cta": {
+      "en": "Take a free assessment",
+      "text": "Wykonaj bezpłatną ocenę"
+    },
+    "home.self_study": {
+      "en": "Self-study",
+      "text": "Nauka własna"
+    },
+    "home.self_study_blurb": {
+      "en": "Arabic and Quran self-study plans your family can follow at home.",
+      "text": "Plany nauki własnej arabskiego i Koranu, które Twoja rodzina może realizować w domu."
+    },
+    "home.quran_arabic": {
+      "en": "Quran & Arabic",
+      "text": "Koran i arabski"
+    },
+    "home.schools_tutors": {
+      "en": "Schools & tutors",
+      "text": "Szkoły i korepetytorzy"
+    },
+    "home.section_tagline": {
+      "en": "Everything your family needs to learn",
+      "text": "Wszystko, czego Twoja rodzina potrzebuje do nauki"
+    },
+    "home.next_chapter": {
+      "en": "Start your child's next chapter",
+      "text": "Rozpocznij kolejny rozdział swojego dziecka"
+    },
+    "home.explore_options": {
+      "en": "Explore your options",
+      "text": "Poznaj swoje możliwości"
+    },
+    "home.browse_category": {
+      "en": "Browse by category",
+      "text": "Przeglądaj według kategorii"
+    },
+    "home.what_learn": {
+      "en": "What would you like to learn?",
+      "text": "Czego chcesz się nauczyć?"
+    },
+    "home.schools_near": {
+      "en": "Schools near you",
+      "text": "Szkoły w Twojej okolicy"
+    },
+    "home.loading": {
+      "en": "Loading…",
+      "text": "Ładowanie…"
+    },
+    "home.weekend_schools": {
+      "en": "Weekend schools",
+      "text": "Szkoły weekendowe"
+    },
+    "home.distances_note": {
+      "en": "Distances are approximate",
+      "text": "Odległości są przybliżone"
+    },
+    "home.view_all_schools": {
+      "en": "View all schools",
+      "text": "Zobacz wszystkie szkoły"
+    },
+    "home.sponsored": {
+      "en": "Sponsored",
+      "text": "Sponsorowane"
+    },
+    "home.registration_open": {
+      "en": "Registration open",
+      "text": "Zapisy otwarte"
+    },
+    "home.registration_closed": {
+      "en": "Registration closed",
+      "text": "Zapisy zamknięte"
+    },
+    "home.compare": {
+      "en": "Compare",
+      "text": "Porównaj"
+    },
+    "home.view_school": {
+      "en": "View school",
+      "text": "Zobacz szkołę"
+    },
+    "home.find_by_interest": {
+      "en": "Find by interest",
+      "text": "Znajdź według zainteresowań"
+    },
+    "home.know_want": {
+      "en": "Know what you want?",
+      "text": "Wiesz, czego szukasz?"
+    },
+    "home.start_needs": {
+      "en": "Start with what your child needs",
+      "text": "Zacznij od potrzeb swojego dziecka"
+    },
+    "home.explore_schools": {
+      "en": "Explore schools",
+      "text": "Poznaj szkoły"
+    },
+    "home.online_classes": {
+      "en": "Online classes",
+      "text": "Zajęcia online"
+    },
+    "home.learn_online": {
+      "en": "Learn online from anywhere",
+      "text": "Ucz się online z dowolnego miejsca"
+    },
+    "home.view_all_classes": {
+      "en": "View all classes",
+      "text": "Zobacz wszystkie zajęcia"
+    },
+    "home.view_class": {
+      "en": "View class",
+      "text": "Zobacz zajęcia"
+    },
+    "home.find_tutor": {
+      "en": "Find a tutor",
+      "text": "Znajdź korepetytora"
+    },
+    "home.tutor_blurb": {
+      "en": "Connect with verified tutors for one-to-one or small-group lessons.",
+      "text": "Skontaktuj się ze zweryfikowanymi korepetytorami na lekcje indywidualne lub w małych grupach."
+    },
+    "home.online_only": {
+      "en": "Online only",
+      "text": "Tylko online"
+    },
+    "home.view_profile": {
+      "en": "View profile",
+      "text": "Zobacz profil"
+    },
+    "home.compare_schools": {
+      "en": "Compare schools",
+      "text": "Porównaj szkoły"
+    },
+    "home.compare_up_to": {
+      "en": "Compare up to three schools side by side",
+      "text": "Porównaj do trzech szkół obok siebie"
+    },
+    "home.compare_tick": {
+      "en": "Tick the schools you want to compare",
+      "text": "Zaznacz szkoły, które chcesz porównać"
+    },
+    "home.marketplace": {
+      "en": "Marketplace",
+      "text": "Marketplace"
+    },
+    "home.marketplace_blurb": {
+      "en": "Books, courses and learning materials from trusted sellers.",
+      "text": "Książki, kursy i materiały edukacyjne od zaufanych sprzedawców."
+    },
+    "home.vendor_note": {
+      "en": "Products are sold by independent sellers",
+      "text": "Produkty sprzedają niezależni sprzedawcy"
+    },
+    "home.explore_marketplace": {
+      "en": "Explore the marketplace",
+      "text": "Odkryj Marketplace"
+    },
+    "home.by": {
+      "en": "by",
+      "text": "sprzedawca:"
+    },
+    "home.view_product": {
+      "en": "View product",
+      "text": "Zobacz produkt"
+    },
+    "home.reviews_trust": {
+      "en": "Reviews you can trust",
+      "text": "Opinie, którym możesz zaufać"
+    },
+    "home.what_parents": {
+      "en": "What parents say",
+      "text": "Co mówią rodzice"
+    },
+    "home.verified_parent": {
+      "en": "Verified parent",
+      "text": "Zweryfikowany rodzic"
+    },
+    "home.verified_student": {
+      "en": "Verified student",
+      "text": "Zweryfikowany uczeń"
+    },
+    "home.for_schools": {
+      "en": "For schools",
+      "text": "Dla szkół"
+    },
+    "home.run_school": {
+      "en": "Run your school with ease",
+      "text": "Prowadź szkołę z łatwością"
+    },
+    "home.run_school_blurb": {
+      "en": "Manage admissions, attendance, fees and communication in one simple platform.",
+      "text": "Zarządzaj rekrutacją, frekwencją, opłatami i komunikacją na jednej prostej platformie."
+    },
+    "home.additional_modules": {
+      "en": "Additional modules",
+      "text": "Dodatkowe moduły"
+    },
+    "home.register_school": {
+      "en": "Register your school",
+      "text": "Zarejestruj swoją szkołę"
+    },
+    "home.learn_more": {
+      "en": "Learn more",
+      "text": "Dowiedz się więcej"
+    },
+    "home.students_families": {
+      "en": "Students & families",
+      "text": "Uczniowie i rodziny"
+    },
+    "home.all_in_one": {
+      "en": "All in one place",
+      "text": "Wszystko w jednym miejscu"
+    },
+    "home.calendar": {
+      "en": "Calendar",
+      "text": "Kalendarz"
+    },
+    "home.calendar_blurb": {
+      "en": "Keep every class, event and deadline in a single shared calendar.",
+      "text": "Miej wszystkie zajęcia, wydarzenia i terminy w jednym wspólnym kalendarzu."
+    },
+    "home.wallet": {
+      "en": "Wallet",
+      "text": "Portfel"
+    },
+    "home.wallet_blurb": {
+      "en": "Pay fees and manage balances securely.",
+      "text": "Płać opłaty i zarządzaj saldem w bezpieczny sposób."
+    },
+    "home.messages": {
+      "en": "Messages",
+      "text": "Wiadomości"
+    },
+    "home.messages_blurb": {
+      "en": "Stay in touch with teachers and schools.",
+      "text": "Pozostań w kontakcie z nauczycielami i szkołami."
+    },
+    "home.for_teachers": {
+      "en": "For teachers",
+      "text": "Dla nauczycieli"
+    },
+    "home.teach_online": {
+      "en": "Teach online",
+      "text": "Ucz online"
+    },
+    "home.teach_blurb": {
+      "en": "Reach new students, manage your classes and get paid securely.",
+      "text": "Docieraj do nowych uczniów, zarządzaj zajęciami i otrzymuj wynagrodzenie w bezpieczny sposób."
+    },
+    "home.become_teacher": {
+      "en": "Become a teacher",
+      "text": "Zostań nauczycielem"
+    },
+    "home.parent_app_title": {
+      "en": "The Madrasti parent app",
+      "text": "Aplikacja Madrasti dla rodziców"
+    },
+    "home.download_app": {
+      "en": "Download the app",
+      "text": "Pobierz aplikację"
+    },
+    "home.download_blurb": {
+      "en": "Follow progress, message teachers and manage payments from your phone.",
+      "text": "Śledź postępy, pisz do nauczycieli i zarządzaj płatnościami z telefonu."
+    },
+    "home.get_it_on": {
+      "en": "Get it on",
+      "text": "Pobierz z"
+    },
+    "home.download_on": {
+      "en": "Download on the",
+      "text": "Pobierz w"
+    },
+    "home.loved_by_families": {
+      "en": "Loved by families",
+      "text": "Uwielbiana przez rodziny"
+    },
+    "search.school": {
+      "en": "School",
+      "text": "Szkoła"
+    },
+    "search.tutor": {
+      "en": "Tutor",
+      "text": "Korepetytor"
+    },
+    "search.online_class": {
+      "en": "Online class",
+      "text": "Zajęcia online"
+    },
+    "search.book": {
+      "en": "Book",
+      "text": "Zarezerwuj"
+    },
+    "search.book_now": {
+      "en": "Book now",
+      "text": "Zarezerwuj teraz"
+    },
+    "search.gift": {
+      "en": "Gift",
+      "text": "Prezent"
+    },
+    "search.search_schools": {
+      "en": "Search schools",
+      "text": "Szukaj szkół"
+    },
+    "search.find_tutors": {
+      "en": "Find tutors",
+      "text": "Znajdź korepetytorów"
+    },
+    "search.find_classes": {
+      "en": "Find classes",
+      "text": "Znajdź zajęcia"
+    },
+    "search.search_marketplace": {
+      "en": "Search the marketplace",
+      "text": "Szukaj w Marketplace"
+    },
+    "search.location": {
+      "en": "Location",
+      "text": "Lokalizacja"
+    },
+    "search.city_postcode": {
+      "en": "City or postcode",
+      "text": "Miasto lub kod pocztowy"
+    },
+    "search.distance": {
+      "en": "Distance",
+      "text": "Odległość"
+    },
+    "search.subject": {
+      "en": "Subject",
+      "text": "Przedmiot"
+    },
+    "search.age": {
+      "en": "Age",
+      "text": "Wiek"
+    },
+    "search.language": {
+      "en": "Language",
+      "text": "Język"
+    },
+    "search.student_age": {
+      "en": "Student age",
+      "text": "Wiek ucznia"
+    },
+    "search.level": {
+      "en": "Level",
+      "text": "Poziom"
+    },
+    "search.availability": {
+      "en": "Availability",
+      "text": "Dostępność"
+    },
+    "search.format": {
+      "en": "Format",
+      "text": "Forma"
+    },
+    "search.day": {
+      "en": "Day",
+      "text": "Dzień"
+    },
+    "search.keyword": {
+      "en": "Keyword",
+      "text": "Słowo kluczowe"
+    },
+    "search.book_title": {
+      "en": "Book title",
+      "text": "Tytuł książki"
+    },
+    "search.category": {
+      "en": "Category",
+      "text": "Kategoria"
+    },
+    "search.product": {
+      "en": "Product",
+      "text": "Produkt"
+    },
+    "discovery.schools_title": {
+      "en": "Find a school",
+      "text": "Znajdź szkołę"
+    },
+    "discovery.schools_blurb": {
+      "en": "Browse verified schools and compare fees, subjects and reviews.",
+      "text": "Przeglądaj zweryfikowane szkoły i porównuj opłaty, przedmioty i opinie."
+    },
+    "discovery.tutors_title": {
+      "en": "Find a tutor",
+      "text": "Znajdź korepetytora"
+    },
+    "discovery.tutors_blurb": {
+      "en": "Browse verified tutors for lessons in person or online.",
+      "text": "Przeglądaj zweryfikowanych korepetytorów do lekcji stacjonarnych lub online."
+    },
+    "discovery.classes_title": {
+      "en": "Online classes",
+      "text": "Zajęcia online"
+    },
+    "discovery.classes_blurb": {
+      "en": "Join live classes taught by qualified teachers.",
+      "text": "Dołącz do zajęć na żywo prowadzonych przez wykwalifikowanych nauczycieli."
+    },
+    "discovery.marketplace_title": {
+      "en": "Marketplace",
+      "text": "Marketplace"
+    },
+    "discovery.marketplace_blurb": {
+      "en": "Discover books, courses and learning materials.",
+      "text": "Odkrywaj książki, kursy i materiały edukacyjne."
+    },
+    "discovery.no_results": {
+      "en": "No results found",
+      "text": "Nie znaleziono wyników"
+    },
+    "discovery.filters": {
+      "en": "Filters",
+      "text": "Filtry"
+    },
+    "discovery.clear_filters": {
+      "en": "Clear filters",
+      "text": "Wyczyść filtry"
+    },
+    "discovery.reviews": {
+      "en": "Reviews",
+      "text": "Opinie"
+    },
+    "discovery.subjects": {
+      "en": "Subjects",
+      "text": "Przedmioty"
+    },
+    "discovery.about": {
+      "en": "About",
+      "text": "O nas"
+    },
+    "discovery.contact_school": {
+      "en": "Contact school",
+      "text": "Skontaktuj się ze szkołą"
+    },
+    "discovery.enrol": {
+      "en": "Enrol",
+      "text": "Zapisz się"
+    },
+    "discovery.claim_listing": {
+      "en": "Claim this listing",
+      "text": "Przejmij ten wpis"
+    },
+    "discovery.buy": {
+      "en": "Buy",
+      "text": "Kup"
+    },
+    "discovery.listings": {
+      "en": "Listings",
+      "text": "Wpisy"
+    },
+    "auth.sign_in": {
+      "en": "Sign in",
+      "text": "Zaloguj się"
+    },
+    "auth.register": {
+      "en": "Register",
+      "text": "Zarejestruj się"
+    },
+    "auth.email": {
+      "en": "Email",
+      "text": "E-mail"
+    },
+    "auth.password": {
+      "en": "Password",
+      "text": "Hasło"
+    },
+    "auth.full_name": {
+      "en": "Full name",
+      "text": "Imię i nazwisko"
+    },
+    "auth.forgot_password": {
+      "en": "Forgot your password?",
+      "text": "Nie pamiętasz hasła?"
+    },
+    "auth.create_account": {
+      "en": "Create account",
+      "text": "Utwórz konto"
+    },
+    "auth.have_account": {
+      "en": "Already have an account?",
+      "text": "Masz już konto?"
+    },
+    "auth.no_account": {
+      "en": "Don't have an account?",
+      "text": "Nie masz konta?"
+    },
+    "auth.accept_terms": {
+      "en": "I accept the Terms of Use and Privacy Policy",
+      "text": "Akceptuję Regulamin i Politykę prywatności"
+    },
+    "auth.enter_name": {
+      "en": "Please enter your name",
+      "text": "Podaj swoje imię"
+    },
+    "auth.enter_email": {
+      "en": "Please enter your email address",
+      "text": "Podaj swój adres e-mail"
+    },
+    "auth.enter_password": {
+      "en": "Please enter your password",
+      "text": "Podaj swoje hasło"
+    },
+    "auth.please_accept_terms": {
+      "en": "Please accept the terms to continue",
+      "text": "Zaakceptuj warunki, aby kontynuować"
+    },
+    "auth.meta_title": {
+      "en": "Sign in or create an account",
+      "text": "Zaloguj się lub utwórz konto"
+    },
+    "auth.meta_description": {
+      "en": "Sign in or create your account to manage your family's learning.",
+      "text": "Zaloguj się lub utwórz konto, aby zarządzać nauką swojej rodziny."
+    },
+    "register.school_title": {
+      "en": "Register your school",
+      "text": "Zarejestruj swoją szkołę"
+    },
+    "register.tutor_title": {
+      "en": "Register as a tutor",
+      "text": "Zarejestruj się jako korepetytor"
+    },
+    "register.continue": {
+      "en": "Continue",
+      "text": "Kontynuuj"
+    },
+    "register.back": {
+      "en": "Back",
+      "text": "Wstecz"
+    },
+    "register.skip": {
+      "en": "Skip",
+      "text": "Pomiń"
+    },
+    "register.complete_fields": {
+      "en": "Please complete all required fields",
+      "text": "Uzupełnij wszystkie wymagane pola"
+    },
+    "legal.hub_title": {
+      "en": "Legal and trust",
+      "text": "Prawo i zaufanie"
+    },
+    "legal.hub_blurb": {
+      "en": "Our policies explain how we protect families, schools and tutors.",
+      "text": "Nasze polityki wyjaśniają, jak chronimy rodziny, szkoły i korepetytorów."
+    },
+    "legal.on_this_page": {
+      "en": "On this page",
+      "text": "Na tej stronie"
+    },
+    "legal.related": {
+      "en": "Related policies",
+      "text": "Powiązane polityki"
+    },
+    "legal.all_links": {
+      "en": "All legal links",
+      "text": "Wszystkie linki prawne"
+    },
+    "legal.document": {
+      "en": "Document",
+      "text": "Dokument"
+    },
+    "legal.effective": {
+      "en": "Effective date",
+      "text": "Data wejścia w życie"
+    },
+    "legal.last_updated": {
+      "en": "Last updated",
+      "text": "Ostatnia aktualizacja"
+    },
+    "legal.terms": {
+      "en": "Terms of Use",
+      "text": "Regulamin"
+    },
+    "legal.privacy": {
+      "en": "Privacy Policy",
+      "text": "Polityka prywatności"
+    },
+    "legal.cookies": {
+      "en": "Cookie Policy",
+      "text": "Polityka plików cookie"
+    },
+    "legal.refunds": {
+      "en": "Refund Policy",
+      "text": "Polityka zwrotów"
+    },
+    "legal.safeguarding": {
+      "en": "Safeguarding Policy",
+      "text": "Polityka ochrony dzieci"
+    },
+    "legal.verification": {
+      "en": "Verification Policy",
+      "text": "Polityka weryfikacji"
+    },
+    "legal.complaints": {
+      "en": "Complaints Policy",
+      "text": "Polityka reklamacji"
+    },
+    "legal.learning_confidence": {
+      "en": "Learning Confidence",
+      "text": "Zaufanie do nauki"
+    },
+    "legal.read_policies": {
+      "en": "Read our policies",
+      "text": "Przeczytaj nasze polityki"
+    },
+    "contact.title": {
+      "en": "Contact us",
+      "text": "Skontaktuj się z nami"
+    },
+    "contact.blurb": {
+      "en": "Have a question? Send us a message and we will reply soon.",
+      "text": "Masz pytanie? Wyślij nam wiadomość, a wkrótce odpowiemy."
+    },
+    "contact.send": {
+      "en": "Send message",
+      "text": "Wyślij wiadomość"
+    },
+    "contact.name": {
+      "en": "Your name",
+      "text": "Twoje imię i nazwisko"
+    },
+    "contact.message": {
+      "en": "Your message",
+      "text": "Twoja wiadomość"
+    },
+    "contact.success": {
+      "en": "Thank you. Your message has been sent.",
+      "text": "Dziękujemy. Twoja wiadomość została wysłana."
+    },
+    "report.title": {
+      "en": "Report a concern",
+      "text": "Zgłoś problem"
+    },
+    "report.blurb": {
+      "en": "Tell us about any safety or content concern and our team will review it.",
+      "text": "Powiedz nam o problemie dotyczącym bezpieczeństwa lub treści, a nasz zespół go sprawdzi."
+    },
+    "report.submit": {
+      "en": "Submit report",
+      "text": "Wyślij zgłoszenie"
+    },
+    "faq.title": {
+      "en": "Frequently asked questions",
+      "text": "Najczęściej zadawane pytania"
+    },
+    "faq.meta_title": {
+      "en": "FAQ | Madrasti",
+      "text": "FAQ | Madrasti"
+    },
+    "faq.meta_description": {
+      "en": "Answers to common questions about schools, tutors, classes, safeguarding and cookies.",
+      "text": "Odpowiedzi na częste pytania o szkoły, korepetytorów, zajęcia, ochronę dzieci i pliki cookie."
+    },
+    "faq.blurb": {
+      "en": "Quick answers to the questions families ask most.",
+      "text": "Szybkie odpowiedzi na pytania, które rodziny zadają najczęściej."
+    },
+    "faq.q1": {
+      "en": "What is Madrasti?",
+      "text": "Czym jest Madrasti?"
+    },
+    "faq.a1": {
+      "en": "Madrasti is a platform where families find schools, tutors, classes and learning resources.",
+      "text": "Madrasti to platforma, na której rodziny znajdują szkoły, korepetytorów, zajęcia i materiały edukacyjne."
+    },
+    "faq.q2": {
+      "en": "Is Madrasti free for parents?",
+      "text": "Czy Madrasti jest bezpłatna dla rodziców?"
+    },
+    "faq.a2": {
+      "en": "Browsing is free. School fees and tutor bookings follow each provider's own prices.",
+      "text": "Przeglądanie jest bezpłatne. Czesne i rezerwacje u korepetytorów zależą od cen każdego usługodawcy."
+    },
+    "faq.q3": {
+      "en": "Which languages is the website available in?",
+      "text": "W jakich językach dostępna jest strona?"
+    },
+    "faq.a3": {
+      "en": "The public website supports 24 languages. The learning portals are available in Arabic and English.",
+      "text": "Publiczna strona obsługuje 24 języki. Portale edukacyjne są dostępne po arabsku i angielsku."
+    },
+    "faq.q4": {
+      "en": "How do I register a school?",
+      "text": "Jak zarejestrować szkołę?"
+    },
+    "faq.a4": {
+      "en": "Use the For Schools registration page and complete the verification steps.",
+      "text": "Skorzystaj ze strony rejestracji Dla szkół i przejdź kroki weryfikacji."
+    },
+    "faq.q5": {
+      "en": "How do tutors join?",
+      "text": "Jak dołączają korepetytorzy?"
+    },
+    "faq.a5": {
+      "en": "Register as a tutor and complete the verification process.",
+      "text": "Zarejestruj się jako korepetytor i przejdź proces weryfikacji."
+    },
+    "faq.q6": {
+      "en": "What is self-study?",
+      "text": "Czym jest nauka własna?"
+    },
+    "faq.a6": {
+      "en": "Self-study offers Arabic and Quran learning plans that families can follow at home.",
+      "text": "Nauka własna oferuje plany nauki arabskiego i Koranu, które rodziny mogą realizować w domu."
+    },
+    "faq.q7": {
+      "en": "How is safeguarding handled?",
+      "text": "Jak zapewniana jest ochrona dzieci?"
+    },
+    "faq.a7": {
+      "en": "Please read our Safeguarding Policy. You can report a concern at any time.",
+      "text": "Przeczytaj naszą Politykę ochrony dzieci. Możesz zgłosić problem w dowolnym momencie."
+    },
+    "faq.q8": {
+      "en": "How do cookies work?",
+      "text": "Jak działają pliki cookie?"
+    },
+    "faq.a8": {
+      "en": "Please read our Cookie Policy. You can manage your preferences in the cookie settings.",
+      "text": "Przeczytaj naszą Politykę plików cookie. Swoimi preferencjami możesz zarządzać w ustawieniach plików cookie."
+    },
+    "pricing.title": {
+      "en": "Simple, transparent pricing",
+      "text": "Proste i przejrzyste ceny"
+    },
+    "pricing.meta_title": {
+      "en": "Pricing | Madrasti",
+      "text": "Cennik | Madrasti"
+    },
+    "pricing.meta_description": {
+      "en": "Compare plans for schools, tutors and self-study learners.",
+      "text": "Porównaj plany dla szkół, korepetytorów i osób uczących się samodzielnie."
+    },
+    "pricing.blurb": {
+      "en": "Choose the plan that fits your school, your teaching or your family.",
+      "text": "Wybierz plan, który pasuje do Twojej szkoły, nauczania lub rodziny."
+    },
+    "pricing.schools": {
+      "en": "Schools",
+      "text": "Szkoły"
+    },
+    "pricing.schools_blurb": {
+      "en": "Tools to manage admissions, classes, fees and communication.",
+      "text": "Narzędzia do zarządzania rekrutacją, zajęciami, opłatami i komunikacją."
+    },
+    "pricing.tutors": {
+      "en": "Tutors",
+      "text": "Korepetytorzy"
+    },
+    "pricing.tutors_blurb": {
+      "en": "Reach new students and manage your lessons and payments.",
+      "text": "Docieraj do nowych uczniów i zarządzaj lekcjami oraz płatnościami."
+    },
+    "pricing.self_study": {
+      "en": "Self-study",
+      "text": "Nauka własna"
+    },
+    "pricing.self_study_blurb": {
+      "en": "Arabic and Quran learning plans for families at home.",
+      "text": "Plany nauki arabskiego i Koranu dla rodzin w domu."
+    },
+    "pricing.starter": {
+      "en": "Starter",
+      "text": "Starter"
+    },
+    "pricing.growth": {
+      "en": "Growth",
+      "text": "Rozwój"
+    },
+    "pricing.scale": {
+      "en": "Scale",
+      "text": "Skala"
+    },
+    "pricing.contact_sales": {
+      "en": "Contact sales",
+      "text": "Skontaktuj się z działem sprzedaży"
+    },
+    "pricing.per_month": {
+      "en": "per month",
+      "text": "miesięcznie"
+    },
+    "pricing.get_started": {
+      "en": "Get started",
+      "text": "Rozpocznij"
+    },
+    "pricing.included": {
+      "en": "What's included",
+      "text": "Co zawiera"
+    },
+    "cookie.banner_title": {
+      "en": "We value your privacy",
+      "text": "Cenimy Twoją prywatność"
+    },
+    "cookie.banner_body": {
+      "en": "We use cookies to make the site work and, with your consent, to understand how it is used.",
+      "text": "Używamy plików cookie, aby strona działała, a za Twoją zgodą także, aby zrozumieć, jak jest używana."
+    },
+    "cookie.accept_all": {
+      "en": "Accept all",
+      "text": "Zaakceptuj wszystkie"
+    },
+    "cookie.reject_optional": {
+      "en": "Reject optional",
+      "text": "Odrzuć opcjonalne"
+    },
+    "cookie.settings": {
+      "en": "Cookie settings",
+      "text": "Ustawienia plików cookie"
+    },
+    "cookie.settings_title": {
+      "en": "Cookie preferences",
+      "text": "Preferencje plików cookie"
+    },
+    "cookie.settings_body": {
+      "en": "Choose which cookies you allow. Necessary cookies are always on.",
+      "text": "Wybierz, na jakie pliki cookie się zgadzasz. Niezbędne pliki cookie są zawsze włączone."
+    },
+    "cookie.necessary": {
+      "en": "Necessary",
+      "text": "Niezbędne"
+    },
+    "cookie.necessary_blurb": {
+      "en": "Required for the site to work, for example to keep you signed in.",
+      "text": "Wymagane do działania strony, na przykład do utrzymania zalogowania."
+    },
+    "cookie.analytics": {
+      "en": "Analytics",
+      "text": "Analityczne"
+    },
+    "cookie.analytics_blurb": {
+      "en": "Help us understand how the site is used so we can improve it.",
+      "text": "Pomagają nam zrozumieć, jak strona jest używana, abyśmy mogli ją ulepszać."
+    },
+    "cookie.save": {
+      "en": "Save preferences",
+      "text": "Zapisz preferencje"
+    },
+    "cookie.close": {
+      "en": "Close",
+      "text": "Zamknij"
+    },
+    "lang.choose": {
+      "en": "Choose your language",
+      "text": "Wybierz język"
+    },
+    "lang.search": {
+      "en": "Search languages",
+      "text": "Szukaj języków"
+    },
+    "lang.no_match": {
+      "en": "No matching language",
+      "text": "Brak pasującego języka"
+    },
+    "lang.current": {
+      "en": "Current language",
+      "text": "Bieżący język"
+    },
+    "common.save": {
+      "en": "Save",
+      "text": "Zapisz"
+    },
+    "common.cancel": {
+      "en": "Cancel",
+      "text": "Anuluj"
+    },
+    "common.close": {
+      "en": "Close",
+      "text": "Zamknij"
+    },
+    "common.loading": {
+      "en": "Loading…",
+      "text": "Ładowanie…"
+    },
+    "common.error": {
+      "en": "Something went wrong",
+      "text": "Coś poszło nie tak"
+    },
+    "common.back": {
+      "en": "Back",
+      "text": "Wstecz"
+    },
+    "common.next": {
+      "en": "Next",
+      "text": "Dalej"
+    },
+    "common.submit": {
+      "en": "Submit",
+      "text": "Wyślij"
+    },
+    "common.yes": {
+      "en": "Yes",
+      "text": "Tak"
+    },
+    "common.no": {
+      "en": "No",
+      "text": "Nie"
+    },
+    "common.learn_more": {
+      "en": "Learn more",
+      "text": "Dowiedz się więcej"
+    },
+    "common.view_all": {
+      "en": "View all",
+      "text": "Zobacz wszystko"
+    },
+    "seo.site_name": {
+      "en": "Madrasti",
+      "text": "Madrasti"
+    },
+    "seo.default_og_description": {
+      "en": "Find trusted schools, tutors, online classes and learning resources for your family.",
+      "text": "Znajdź zaufane szkoły, korepetytorów, zajęcia online i materiały edukacyjne dla swojej rodziny."
+    }
+  }
+}

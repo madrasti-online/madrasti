@@ -1,0 +1,1099 @@
+{
+  "locale": "nl",
+  "dir": "ltr",
+  "updated_at": "2026-05-11T00:00:00Z",
+  "strings": {
+    "nav.home": {
+      "en": "Home",
+      "text": "Home"
+    },
+    "nav.schools": {
+      "en": "Schools",
+      "text": "Scholen"
+    },
+    "nav.classes": {
+      "en": "Classes",
+      "text": "Lessen"
+    },
+    "nav.tutors": {
+      "en": "Tutors",
+      "text": "Docenten"
+    },
+    "nav.marketplace": {
+      "en": "Marketplace",
+      "text": "Marktplaats"
+    },
+    "nav.for_schools": {
+      "en": "For schools",
+      "text": "Voor scholen"
+    },
+    "nav.for_teachers": {
+      "en": "For teachers",
+      "text": "Voor docenten"
+    },
+    "nav.sign_in": {
+      "en": "Sign in",
+      "text": "Inloggen"
+    },
+    "nav.register": {
+      "en": "Register",
+      "text": "Registreren"
+    },
+    "nav.menu": {
+      "en": "Menu",
+      "text": "Menu"
+    },
+    "nav.pricing": {
+      "en": "Pricing",
+      "text": "Prijzen"
+    },
+    "nav.faq": {
+      "en": "FAQ",
+      "text": "Veelgestelde vragen"
+    },
+    "nav.language": {
+      "en": "Language",
+      "text": "Taal"
+    },
+    "brand.tagline": {
+      "en": "Learning made simple for every family",
+      "text": "Leren, eenvoudig gemaakt voor elk gezin"
+    },
+    "brand.blurb": {
+      "en": "Find trusted schools, tutors, online classes and learning resources, all in one place.",
+      "text": "Vind betrouwbare scholen, docenten, online lessen en leermiddelen op één plek."
+    },
+    "footer.explore": {
+      "en": "Explore",
+      "text": "Ontdekken"
+    },
+    "footer.partners": {
+      "en": "Partners",
+      "text": "Partners"
+    },
+    "footer.help": {
+      "en": "Help",
+      "text": "Hulp"
+    },
+    "footer.find_school": {
+      "en": "Find a school",
+      "text": "Zoek een school"
+    },
+    "footer.find_tutor": {
+      "en": "Find a tutor",
+      "text": "Zoek een docent"
+    },
+    "footer.online_classes": {
+      "en": "Online classes",
+      "text": "Online lessen"
+    },
+    "footer.marketplace": {
+      "en": "Marketplace",
+      "text": "Marktplaats"
+    },
+    "footer.register_school": {
+      "en": "Register your school",
+      "text": "Registreer je school"
+    },
+    "footer.become_tutor": {
+      "en": "Become a tutor",
+      "text": "Word docent"
+    },
+    "footer.legal_trust": {
+      "en": "Legal & trust",
+      "text": "Juridisch en vertrouwen"
+    },
+    "footer.contact": {
+      "en": "Contact us",
+      "text": "Contact"
+    },
+    "footer.report": {
+      "en": "Report a concern",
+      "text": "Een zorg melden"
+    },
+    "footer.privacy": {
+      "en": "Privacy Policy",
+      "text": "Privacybeleid"
+    },
+    "footer.terms": {
+      "en": "Terms of Use",
+      "text": "Gebruiksvoorwaarden"
+    },
+    "footer.cookies": {
+      "en": "Cookie Policy",
+      "text": "Cookiebeleid"
+    },
+    "footer.is_operated_by": {
+      "en": "Madrasti is operated by",
+      "text": "Madrasti wordt beheerd door"
+    },
+    "footer.registered_in": {
+      "en": "Registered in",
+      "text": "Geregistreerd in"
+    },
+    "footer.company_no": {
+      "en": "Company no.",
+      "text": "Bedrijfsnr."
+    },
+    "footer.faq": {
+      "en": "FAQ",
+      "text": "Veelgestelde vragen"
+    },
+    "footer.pricing": {
+      "en": "Pricing",
+      "text": "Prijzen"
+    },
+    "footer.cookie_settings": {
+      "en": "Cookie settings",
+      "text": "Cookie-instellingen"
+    },
+    "home.meta_title": {
+      "en": "Madrasti: Find schools, tutors and online classes",
+      "text": "Madrasti: vind scholen, docenten en online lessen"
+    },
+    "home.meta_description": {
+      "en": "Discover trusted weekend schools, tutors, online classes and learning resources for your family.",
+      "text": "Ontdek betrouwbare weekendscholen, docenten, online lessen en leermiddelen voor jouw gezin."
+    },
+    "home.hero_title": {
+      "en": "Learn Arabic and Islamic studies",
+      "text": "Leer Arabisch en islamitische studies"
+    },
+    "home.hero_sub_little": {
+      "en": "Little learners",
+      "text": "Kleine leerlingen"
+    },
+    "home.hero_sub_limitless": {
+      "en": "Limitless futures",
+      "text": "Grenzeloze toekomst"
+    },
+    "home.hero_blurb": {
+      "en": "Find the right school, tutor or class for your child, and follow their progress with confidence.",
+      "text": "Vind de juiste school, docent of les voor je kind en volg de voortgang met vertrouwen."
+    },
+    "home.hero_cta": {
+      "en": "Find a school",
+      "text": "Zoek een school"
+    },
+    "home.parent_app": {
+      "en": "Parent app",
+      "text": "Ouderapp"
+    },
+    "home.assessment_cta": {
+      "en": "Take a free assessment",
+      "text": "Doe een gratis beoordeling"
+    },
+    "home.self_study": {
+      "en": "Self-study",
+      "text": "Zelfstudie"
+    },
+    "home.self_study_blurb": {
+      "en": "Arabic and Quran self-study plans your family can follow at home.",
+      "text": "Zelfstudieplannen voor Arabisch en Koran die je gezin thuis kan volgen."
+    },
+    "home.quran_arabic": {
+      "en": "Quran & Arabic",
+      "text": "Koran en Arabisch"
+    },
+    "home.schools_tutors": {
+      "en": "Schools & tutors",
+      "text": "Scholen en docenten"
+    },
+    "home.section_tagline": {
+      "en": "Everything your family needs to learn",
+      "text": "Alles wat je gezin nodig heeft om te leren"
+    },
+    "home.next_chapter": {
+      "en": "Start your child's next chapter",
+      "text": "Begin het volgende hoofdstuk van je kind"
+    },
+    "home.explore_options": {
+      "en": "Explore your options",
+      "text": "Ontdek je opties"
+    },
+    "home.browse_category": {
+      "en": "Browse by category",
+      "text": "Bladeren op categorie"
+    },
+    "home.what_learn": {
+      "en": "What would you like to learn?",
+      "text": "Wat wil je leren?"
+    },
+    "home.schools_near": {
+      "en": "Schools near you",
+      "text": "Scholen bij jou in de buurt"
+    },
+    "home.loading": {
+      "en": "Loading…",
+      "text": "Laden…"
+    },
+    "home.weekend_schools": {
+      "en": "Weekend schools",
+      "text": "Weekendscholen"
+    },
+    "home.distances_note": {
+      "en": "Distances are approximate",
+      "text": "Afstanden zijn bij benadering"
+    },
+    "home.view_all_schools": {
+      "en": "View all schools",
+      "text": "Alle scholen bekijken"
+    },
+    "home.sponsored": {
+      "en": "Sponsored",
+      "text": "Gesponsord"
+    },
+    "home.registration_open": {
+      "en": "Registration open",
+      "text": "Inschrijving open"
+    },
+    "home.registration_closed": {
+      "en": "Registration closed",
+      "text": "Inschrijving gesloten"
+    },
+    "home.compare": {
+      "en": "Compare",
+      "text": "Vergelijken"
+    },
+    "home.view_school": {
+      "en": "View school",
+      "text": "School bekijken"
+    },
+    "home.find_by_interest": {
+      "en": "Find by interest",
+      "text": "Zoeken op interesse"
+    },
+    "home.know_want": {
+      "en": "Know what you want?",
+      "text": "Weet je wat je wilt?"
+    },
+    "home.start_needs": {
+      "en": "Start with what your child needs",
+      "text": "Begin met wat je kind nodig heeft"
+    },
+    "home.explore_schools": {
+      "en": "Explore schools",
+      "text": "Scholen ontdekken"
+    },
+    "home.online_classes": {
+      "en": "Online classes",
+      "text": "Online lessen"
+    },
+    "home.learn_online": {
+      "en": "Learn online from anywhere",
+      "text": "Leer online, waar je ook bent"
+    },
+    "home.view_all_classes": {
+      "en": "View all classes",
+      "text": "Alle lessen bekijken"
+    },
+    "home.view_class": {
+      "en": "View class",
+      "text": "Les bekijken"
+    },
+    "home.find_tutor": {
+      "en": "Find a tutor",
+      "text": "Zoek een docent"
+    },
+    "home.tutor_blurb": {
+      "en": "Connect with verified tutors for one-to-one or small-group lessons.",
+      "text": "Neem contact op met geverifieerde docenten voor individuele lessen of lessen in kleine groepen."
+    },
+    "home.online_only": {
+      "en": "Online only",
+      "text": "Alleen online"
+    },
+    "home.view_profile": {
+      "en": "View profile",
+      "text": "Profiel bekijken"
+    },
+    "home.compare_schools": {
+      "en": "Compare schools",
+      "text": "Scholen vergelijken"
+    },
+    "home.compare_up_to": {
+      "en": "Compare up to three schools side by side",
+      "text": "Vergelijk maximaal drie scholen naast elkaar"
+    },
+    "home.compare_tick": {
+      "en": "Tick the schools you want to compare",
+      "text": "Vink de scholen aan die je wilt vergelijken"
+    },
+    "home.marketplace": {
+      "en": "Marketplace",
+      "text": "Marktplaats"
+    },
+    "home.marketplace_blurb": {
+      "en": "Books, courses and learning materials from trusted sellers.",
+      "text": "Boeken, cursussen en leermiddelen van betrouwbare verkopers."
+    },
+    "home.vendor_note": {
+      "en": "Products are sold by independent sellers",
+      "text": "Producten worden verkocht door onafhankelijke verkopers"
+    },
+    "home.explore_marketplace": {
+      "en": "Explore the marketplace",
+      "text": "Ontdek de marktplaats"
+    },
+    "home.by": {
+      "en": "by",
+      "text": "door"
+    },
+    "home.view_product": {
+      "en": "View product",
+      "text": "Product bekijken"
+    },
+    "home.reviews_trust": {
+      "en": "Reviews you can trust",
+      "text": "Beoordelingen die je kunt vertrouwen"
+    },
+    "home.what_parents": {
+      "en": "What parents say",
+      "text": "Wat ouders zeggen"
+    },
+    "home.verified_parent": {
+      "en": "Verified parent",
+      "text": "Geverifieerde ouder"
+    },
+    "home.verified_student": {
+      "en": "Verified student",
+      "text": "Geverifieerde leerling"
+    },
+    "home.for_schools": {
+      "en": "For schools",
+      "text": "Voor scholen"
+    },
+    "home.run_school": {
+      "en": "Run your school with ease",
+      "text": "Beheer je school met gemak"
+    },
+    "home.run_school_blurb": {
+      "en": "Manage admissions, attendance, fees and communication in one simple platform.",
+      "text": "Beheer inschrijvingen, aanwezigheid, kosten en communicatie op één eenvoudig platform."
+    },
+    "home.additional_modules": {
+      "en": "Additional modules",
+      "text": "Extra modules"
+    },
+    "home.register_school": {
+      "en": "Register your school",
+      "text": "Registreer je school"
+    },
+    "home.learn_more": {
+      "en": "Learn more",
+      "text": "Meer informatie"
+    },
+    "home.students_families": {
+      "en": "Students & families",
+      "text": "Leerlingen en gezinnen"
+    },
+    "home.all_in_one": {
+      "en": "All in one place",
+      "text": "Alles op één plek"
+    },
+    "home.calendar": {
+      "en": "Calendar",
+      "text": "Agenda"
+    },
+    "home.calendar_blurb": {
+      "en": "Keep every class, event and deadline in a single shared calendar.",
+      "text": "Houd alle lessen, activiteiten en deadlines bij in één gedeelde agenda."
+    },
+    "home.wallet": {
+      "en": "Wallet",
+      "text": "Portemonnee"
+    },
+    "home.wallet_blurb": {
+      "en": "Pay fees and manage balances securely.",
+      "text": "Betaal kosten en beheer saldo's veilig."
+    },
+    "home.messages": {
+      "en": "Messages",
+      "text": "Berichten"
+    },
+    "home.messages_blurb": {
+      "en": "Stay in touch with teachers and schools.",
+      "text": "Blijf in contact met docenten en scholen."
+    },
+    "home.for_teachers": {
+      "en": "For teachers",
+      "text": "Voor docenten"
+    },
+    "home.teach_online": {
+      "en": "Teach online",
+      "text": "Online lesgeven"
+    },
+    "home.teach_blurb": {
+      "en": "Reach new students, manage your classes and get paid securely.",
+      "text": "Bereik nieuwe leerlingen, beheer je lessen en word veilig betaald."
+    },
+    "home.become_teacher": {
+      "en": "Become a teacher",
+      "text": "Word docent"
+    },
+    "home.parent_app_title": {
+      "en": "The Madrasti parent app",
+      "text": "De Madrasti-ouderapp"
+    },
+    "home.download_app": {
+      "en": "Download the app",
+      "text": "Download de app"
+    },
+    "home.download_blurb": {
+      "en": "Follow progress, message teachers and manage payments from your phone.",
+      "text": "Volg de voortgang, stuur berichten naar docenten en beheer betalingen vanaf je telefoon."
+    },
+    "home.get_it_on": {
+      "en": "Get it on",
+      "text": "Download op"
+    },
+    "home.download_on": {
+      "en": "Download on the",
+      "text": "Download in de"
+    },
+    "home.loved_by_families": {
+      "en": "Loved by families",
+      "text": "Geliefd bij gezinnen"
+    },
+    "search.school": {
+      "en": "School",
+      "text": "School"
+    },
+    "search.tutor": {
+      "en": "Tutor",
+      "text": "Docent"
+    },
+    "search.online_class": {
+      "en": "Online class",
+      "text": "Online les"
+    },
+    "search.book": {
+      "en": "Book",
+      "text": "Boeken"
+    },
+    "search.book_now": {
+      "en": "Book now",
+      "text": "Nu boeken"
+    },
+    "search.gift": {
+      "en": "Gift",
+      "text": "Cadeau"
+    },
+    "search.search_schools": {
+      "en": "Search schools",
+      "text": "Scholen zoeken"
+    },
+    "search.find_tutors": {
+      "en": "Find tutors",
+      "text": "Docenten zoeken"
+    },
+    "search.find_classes": {
+      "en": "Find classes",
+      "text": "Lessen zoeken"
+    },
+    "search.search_marketplace": {
+      "en": "Search the marketplace",
+      "text": "De marktplaats doorzoeken"
+    },
+    "search.location": {
+      "en": "Location",
+      "text": "Locatie"
+    },
+    "search.city_postcode": {
+      "en": "City or postcode",
+      "text": "Stad of postcode"
+    },
+    "search.distance": {
+      "en": "Distance",
+      "text": "Afstand"
+    },
+    "search.subject": {
+      "en": "Subject",
+      "text": "Vak"
+    },
+    "search.age": {
+      "en": "Age",
+      "text": "Leeftijd"
+    },
+    "search.language": {
+      "en": "Language",
+      "text": "Taal"
+    },
+    "search.student_age": {
+      "en": "Student age",
+      "text": "Leeftijd leerling"
+    },
+    "search.level": {
+      "en": "Level",
+      "text": "Niveau"
+    },
+    "search.availability": {
+      "en": "Availability",
+      "text": "Beschikbaarheid"
+    },
+    "search.format": {
+      "en": "Format",
+      "text": "Vorm"
+    },
+    "search.day": {
+      "en": "Day",
+      "text": "Dag"
+    },
+    "search.keyword": {
+      "en": "Keyword",
+      "text": "Trefwoord"
+    },
+    "search.book_title": {
+      "en": "Book title",
+      "text": "Boektitel"
+    },
+    "search.category": {
+      "en": "Category",
+      "text": "Categorie"
+    },
+    "search.product": {
+      "en": "Product",
+      "text": "Product"
+    },
+    "discovery.schools_title": {
+      "en": "Find a school",
+      "text": "Zoek een school"
+    },
+    "discovery.schools_blurb": {
+      "en": "Browse verified schools and compare fees, subjects and reviews.",
+      "text": "Bekijk geverifieerde scholen en vergelijk kosten, vakken en beoordelingen."
+    },
+    "discovery.tutors_title": {
+      "en": "Find a tutor",
+      "text": "Zoek een docent"
+    },
+    "discovery.tutors_blurb": {
+      "en": "Browse verified tutors for lessons in person or online.",
+      "text": "Bekijk geverifieerde docenten voor lessen op locatie of online."
+    },
+    "discovery.classes_title": {
+      "en": "Online classes",
+      "text": "Online lessen"
+    },
+    "discovery.classes_blurb": {
+      "en": "Join live classes taught by qualified teachers.",
+      "text": "Volg live lessen van gekwalificeerde docenten."
+    },
+    "discovery.marketplace_title": {
+      "en": "Marketplace",
+      "text": "Marktplaats"
+    },
+    "discovery.marketplace_blurb": {
+      "en": "Discover books, courses and learning materials.",
+      "text": "Ontdek boeken, cursussen en leermiddelen."
+    },
+    "discovery.no_results": {
+      "en": "No results found",
+      "text": "Geen resultaten gevonden"
+    },
+    "discovery.filters": {
+      "en": "Filters",
+      "text": "Filters"
+    },
+    "discovery.clear_filters": {
+      "en": "Clear filters",
+      "text": "Filters wissen"
+    },
+    "discovery.reviews": {
+      "en": "Reviews",
+      "text": "Beoordelingen"
+    },
+    "discovery.subjects": {
+      "en": "Subjects",
+      "text": "Vakken"
+    },
+    "discovery.about": {
+      "en": "About",
+      "text": "Over"
+    },
+    "discovery.contact_school": {
+      "en": "Contact school",
+      "text": "Contact opnemen met school"
+    },
+    "discovery.enrol": {
+      "en": "Enrol",
+      "text": "Inschrijven"
+    },
+    "discovery.claim_listing": {
+      "en": "Claim this listing",
+      "text": "Dit aanbod claimen"
+    },
+    "discovery.buy": {
+      "en": "Buy",
+      "text": "Kopen"
+    },
+    "discovery.listings": {
+      "en": "Listings",
+      "text": "Aanbod"
+    },
+    "auth.sign_in": {
+      "en": "Sign in",
+      "text": "Inloggen"
+    },
+    "auth.register": {
+      "en": "Register",
+      "text": "Registreren"
+    },
+    "auth.email": {
+      "en": "Email",
+      "text": "E-mailadres"
+    },
+    "auth.password": {
+      "en": "Password",
+      "text": "Wachtwoord"
+    },
+    "auth.full_name": {
+      "en": "Full name",
+      "text": "Volledige naam"
+    },
+    "auth.forgot_password": {
+      "en": "Forgot your password?",
+      "text": "Wachtwoord vergeten?"
+    },
+    "auth.create_account": {
+      "en": "Create account",
+      "text": "Account aanmaken"
+    },
+    "auth.have_account": {
+      "en": "Already have an account?",
+      "text": "Heb je al een account?"
+    },
+    "auth.no_account": {
+      "en": "Don't have an account?",
+      "text": "Heb je nog geen account?"
+    },
+    "auth.accept_terms": {
+      "en": "I accept the Terms of Use and Privacy Policy",
+      "text": "Ik ga akkoord met de gebruiksvoorwaarden en het privacybeleid"
+    },
+    "auth.enter_name": {
+      "en": "Please enter your name",
+      "text": "Vul je naam in"
+    },
+    "auth.enter_email": {
+      "en": "Please enter your email address",
+      "text": "Vul je e-mailadres in"
+    },
+    "auth.enter_password": {
+      "en": "Please enter your password",
+      "text": "Vul je wachtwoord in"
+    },
+    "auth.please_accept_terms": {
+      "en": "Please accept the terms to continue",
+      "text": "Ga akkoord met de voorwaarden om verder te gaan"
+    },
+    "auth.meta_title": {
+      "en": "Sign in or create an account",
+      "text": "Inloggen of een account aanmaken"
+    },
+    "auth.meta_description": {
+      "en": "Sign in or create your account to manage your family's learning.",
+      "text": "Log in of maak je account aan om het leren van je gezin te beheren."
+    },
+    "register.school_title": {
+      "en": "Register your school",
+      "text": "Registreer je school"
+    },
+    "register.tutor_title": {
+      "en": "Register as a tutor",
+      "text": "Registreer als docent"
+    },
+    "register.continue": {
+      "en": "Continue",
+      "text": "Doorgaan"
+    },
+    "register.back": {
+      "en": "Back",
+      "text": "Terug"
+    },
+    "register.skip": {
+      "en": "Skip",
+      "text": "Overslaan"
+    },
+    "register.complete_fields": {
+      "en": "Please complete all required fields",
+      "text": "Vul alle verplichte velden in"
+    },
+    "legal.hub_title": {
+      "en": "Legal and trust",
+      "text": "Juridisch en vertrouwen"
+    },
+    "legal.hub_blurb": {
+      "en": "Our policies explain how we protect families, schools and tutors.",
+      "text": "In ons beleid leggen we uit hoe we gezinnen, scholen en docenten beschermen."
+    },
+    "legal.on_this_page": {
+      "en": "On this page",
+      "text": "Op deze pagina"
+    },
+    "legal.related": {
+      "en": "Related policies",
+      "text": "Gerelateerd beleid"
+    },
+    "legal.all_links": {
+      "en": "All legal links",
+      "text": "Alle juridische links"
+    },
+    "legal.document": {
+      "en": "Document",
+      "text": "Document"
+    },
+    "legal.effective": {
+      "en": "Effective date",
+      "text": "Ingangsdatum"
+    },
+    "legal.last_updated": {
+      "en": "Last updated",
+      "text": "Laatst bijgewerkt"
+    },
+    "legal.terms": {
+      "en": "Terms of Use",
+      "text": "Gebruiksvoorwaarden"
+    },
+    "legal.privacy": {
+      "en": "Privacy Policy",
+      "text": "Privacybeleid"
+    },
+    "legal.cookies": {
+      "en": "Cookie Policy",
+      "text": "Cookiebeleid"
+    },
+    "legal.refunds": {
+      "en": "Refund Policy",
+      "text": "Restitutiebeleid"
+    },
+    "legal.safeguarding": {
+      "en": "Safeguarding Policy",
+      "text": "Beleid voor kinderbescherming"
+    },
+    "legal.verification": {
+      "en": "Verification Policy",
+      "text": "Verificatiebeleid"
+    },
+    "legal.complaints": {
+      "en": "Complaints Policy",
+      "text": "Klachtenbeleid"
+    },
+    "legal.learning_confidence": {
+      "en": "Learning Confidence",
+      "text": "Vertrouwen in leren"
+    },
+    "legal.read_policies": {
+      "en": "Read our policies",
+      "text": "Lees ons beleid"
+    },
+    "contact.title": {
+      "en": "Contact us",
+      "text": "Contact"
+    },
+    "contact.blurb": {
+      "en": "Have a question? Send us a message and we will reply soon.",
+      "text": "Heb je een vraag? Stuur ons een bericht en we reageren snel."
+    },
+    "contact.send": {
+      "en": "Send message",
+      "text": "Bericht versturen"
+    },
+    "contact.name": {
+      "en": "Your name",
+      "text": "Je naam"
+    },
+    "contact.message": {
+      "en": "Your message",
+      "text": "Je bericht"
+    },
+    "contact.success": {
+      "en": "Thank you. Your message has been sent.",
+      "text": "Bedankt. Je bericht is verzonden."
+    },
+    "report.title": {
+      "en": "Report a concern",
+      "text": "Een zorg melden"
+    },
+    "report.blurb": {
+      "en": "Tell us about any safety or content concern and our team will review it.",
+      "text": "Vertel ons over zorgen over veiligheid of inhoud en ons team bekijkt het."
+    },
+    "report.submit": {
+      "en": "Submit report",
+      "text": "Melding indienen"
+    },
+    "faq.title": {
+      "en": "Frequently asked questions",
+      "text": "Veelgestelde vragen"
+    },
+    "faq.meta_title": {
+      "en": "FAQ | Madrasti",
+      "text": "Veelgestelde vragen | Madrasti"
+    },
+    "faq.meta_description": {
+      "en": "Answers to common questions about schools, tutors, classes, safeguarding and cookies.",
+      "text": "Antwoorden op veelgestelde vragen over scholen, docenten, lessen, kinderbescherming en cookies."
+    },
+    "faq.blurb": {
+      "en": "Quick answers to the questions families ask most.",
+      "text": "Snelle antwoorden op de vragen die gezinnen het vaakst stellen."
+    },
+    "faq.q1": {
+      "en": "What is Madrasti?",
+      "text": "Wat is Madrasti?"
+    },
+    "faq.a1": {
+      "en": "Madrasti is a platform where families find schools, tutors, classes and learning resources.",
+      "text": "Madrasti is een platform waar gezinnen scholen, docenten, lessen en leermiddelen vinden."
+    },
+    "faq.q2": {
+      "en": "Is Madrasti free for parents?",
+      "text": "Is Madrasti gratis voor ouders?"
+    },
+    "faq.a2": {
+      "en": "Browsing is free. School fees and tutor bookings follow each provider's own prices.",
+      "text": "Bladeren is gratis. Schoolgeld en boekingen bij docenten volgen de prijzen van elke aanbieder."
+    },
+    "faq.q3": {
+      "en": "Which languages is the website available in?",
+      "text": "In welke talen is de website beschikbaar?"
+    },
+    "faq.a3": {
+      "en": "The public website supports 24 languages. The learning portals are available in Arabic and English.",
+      "text": "De openbare website ondersteunt 24 talen. De leerportalen zijn beschikbaar in het Arabisch en Engels."
+    },
+    "faq.q4": {
+      "en": "How do I register a school?",
+      "text": "Hoe registreer ik een school?"
+    },
+    "faq.a4": {
+      "en": "Use the For Schools registration page and complete the verification steps.",
+      "text": "Gebruik de registratiepagina Voor scholen en doorloop de verificatiestappen."
+    },
+    "faq.q5": {
+      "en": "How do tutors join?",
+      "text": "Hoe kunnen docenten zich aansluiten?"
+    },
+    "faq.a5": {
+      "en": "Register as a tutor and complete the verification process.",
+      "text": "Registreer je als docent en doorloop het verificatieproces."
+    },
+    "faq.q6": {
+      "en": "What is self-study?",
+      "text": "Wat is zelfstudie?"
+    },
+    "faq.a6": {
+      "en": "Self-study offers Arabic and Quran learning plans that families can follow at home.",
+      "text": "Zelfstudie biedt leerplannen voor Arabisch en Koran die gezinnen thuis kunnen volgen."
+    },
+    "faq.q7": {
+      "en": "How is safeguarding handled?",
+      "text": "Hoe wordt kinderbescherming geregeld?"
+    },
+    "faq.a7": {
+      "en": "Please read our Safeguarding Policy. You can report a concern at any time.",
+      "text": "Lees ons Beleid voor kinderbescherming. Je kunt op elk moment een zorg melden."
+    },
+    "faq.q8": {
+      "en": "How do cookies work?",
+      "text": "Hoe werken cookies?"
+    },
+    "faq.a8": {
+      "en": "Please read our Cookie Policy. You can manage your preferences in the cookie settings.",
+      "text": "Lees ons Cookiebeleid. Je kunt je voorkeuren beheren in de cookie-instellingen."
+    },
+    "pricing.title": {
+      "en": "Simple, transparent pricing",
+      "text": "Eenvoudige, transparante prijzen"
+    },
+    "pricing.meta_title": {
+      "en": "Pricing | Madrasti",
+      "text": "Prijzen | Madrasti"
+    },
+    "pricing.meta_description": {
+      "en": "Compare plans for schools, tutors and self-study learners.",
+      "text": "Vergelijk abonnementen voor scholen, docenten en zelfstudie."
+    },
+    "pricing.blurb": {
+      "en": "Choose the plan that fits your school, your teaching or your family.",
+      "text": "Kies het abonnement dat past bij je school, je lesgeven of je gezin."
+    },
+    "pricing.schools": {
+      "en": "Schools",
+      "text": "Scholen"
+    },
+    "pricing.schools_blurb": {
+      "en": "Tools to manage admissions, classes, fees and communication.",
+      "text": "Hulpmiddelen voor inschrijvingen, lessen, kosten en communicatie."
+    },
+    "pricing.tutors": {
+      "en": "Tutors",
+      "text": "Docenten"
+    },
+    "pricing.tutors_blurb": {
+      "en": "Reach new students and manage your lessons and payments.",
+      "text": "Bereik nieuwe leerlingen en beheer je lessen en betalingen."
+    },
+    "pricing.self_study": {
+      "en": "Self-study",
+      "text": "Zelfstudie"
+    },
+    "pricing.self_study_blurb": {
+      "en": "Arabic and Quran learning plans for families at home.",
+      "text": "Leerplannen voor Arabisch en Koran voor gezinnen thuis."
+    },
+    "pricing.starter": {
+      "en": "Starter",
+      "text": "Starter"
+    },
+    "pricing.growth": {
+      "en": "Growth",
+      "text": "Groei"
+    },
+    "pricing.scale": {
+      "en": "Scale",
+      "text": "Schaal"
+    },
+    "pricing.contact_sales": {
+      "en": "Contact sales",
+      "text": "Neem contact op met sales"
+    },
+    "pricing.per_month": {
+      "en": "per month",
+      "text": "per maand"
+    },
+    "pricing.get_started": {
+      "en": "Get started",
+      "text": "Aan de slag"
+    },
+    "pricing.included": {
+      "en": "What's included",
+      "text": "Wat is inbegrepen"
+    },
+    "cookie.banner_title": {
+      "en": "We value your privacy",
+      "text": "Wij hechten waarde aan je privacy"
+    },
+    "cookie.banner_body": {
+      "en": "We use cookies to make the site work and, with your consent, to understand how it is used.",
+      "text": "We gebruiken cookies om de site te laten werken en, met je toestemming, om te begrijpen hoe de site wordt gebruikt."
+    },
+    "cookie.accept_all": {
+      "en": "Accept all",
+      "text": "Alles accepteren"
+    },
+    "cookie.reject_optional": {
+      "en": "Reject optional",
+      "text": "Optionele weigeren"
+    },
+    "cookie.settings": {
+      "en": "Cookie settings",
+      "text": "Cookie-instellingen"
+    },
+    "cookie.settings_title": {
+      "en": "Cookie preferences",
+      "text": "Cookievoorkeuren"
+    },
+    "cookie.settings_body": {
+      "en": "Choose which cookies you allow. Necessary cookies are always on.",
+      "text": "Kies welke cookies je toestaat. Noodzakelijke cookies staan altijd aan."
+    },
+    "cookie.necessary": {
+      "en": "Necessary",
+      "text": "Noodzakelijk"
+    },
+    "cookie.necessary_blurb": {
+      "en": "Required for the site to work, for example to keep you signed in.",
+      "text": "Nodig om de site te laten werken, bijvoorbeeld om je ingelogd te houden."
+    },
+    "cookie.analytics": {
+      "en": "Analytics",
+      "text": "Analytisch"
+    },
+    "cookie.analytics_blurb": {
+      "en": "Help us understand how the site is used so we can improve it.",
+      "text": "Helpen ons te begrijpen hoe de site wordt gebruikt, zodat we hem kunnen verbeteren."
+    },
+    "cookie.save": {
+      "en": "Save preferences",
+      "text": "Voorkeuren opslaan"
+    },
+    "cookie.close": {
+      "en": "Close",
+      "text": "Sluiten"
+    },
+    "lang.choose": {
+      "en": "Choose your language",
+      "text": "Kies je taal"
+    },
+    "lang.search": {
+      "en": "Search languages",
+      "text": "Talen zoeken"
+    },
+    "lang.no_match": {
+      "en": "No matching language",
+      "text": "Geen overeenkomende taal"
+    },
+    "lang.current": {
+      "en": "Current language",
+      "text": "Huidige taal"
+    },
+    "common.save": {
+      "en": "Save",
+      "text": "Opslaan"
+    },
+    "common.cancel": {
+      "en": "Cancel",
+      "text": "Annuleren"
+    },
+    "common.close": {
+      "en": "Close",
+      "text": "Sluiten"
+    },
+    "common.loading": {
+      "en": "Loading…",
+      "text": "Laden…"
+    },
+    "common.error": {
+      "en": "Something went wrong",
+      "text": "Er is iets misgegaan"
+    },
+    "common.back": {
+      "en": "Back",
+      "text": "Terug"
+    },
+    "common.next": {
+      "en": "Next",
+      "text": "Volgende"
+    },
+    "common.submit": {
+      "en": "Submit",
+      "text": "Versturen"
+    },
+    "common.yes": {
+      "en": "Yes",
+      "text": "Ja"
+    },
+    "common.no": {
+      "en": "No",
+      "text": "Nee"
+    },
+    "common.learn_more": {
+      "en": "Learn more",
+      "text": "Meer informatie"
+    },
+    "common.view_all": {
+      "en": "View all",
+      "text": "Alles bekijken"
+    },
+    "seo.site_name": {
+      "en": "Madrasti",
+      "text": "Madrasti"
+    },
+    "seo.default_og_description": {
+      "en": "Find trusted schools, tutors, online classes and learning resources for your family.",
+      "text": "Vind betrouwbare scholen, docenten, online lessen en leermiddelen voor jouw gezin."
+    }
+  }
+}

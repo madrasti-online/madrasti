@@ -1,0 +1,45 @@
+{
+  "locale": "de",
+  "items": [
+    {
+      "id": "what-is",
+      "question": "Was ist Madrasti?",
+      "answer": "Madrasti ist eine Plattform, auf der Familien Schulen, Nachhilfelehrer, Kurse und Lernmaterialien finden."
+    },
+    {
+      "id": "free-for-parents",
+      "question": "Ist Madrasti für Eltern kostenlos?",
+      "answer": "Das Stöbern ist kostenlos. Schulgebühren und Buchungen bei Nachhilfelehrern richten sich nach den Preisen des jeweiligen Anbieters."
+    },
+    {
+      "id": "languages",
+      "question": "In welchen Sprachen ist die Website verfügbar?",
+      "answer": "Die öffentliche Website unterstützt 24 Sprachen. Die Lernportale sind auf Arabisch und Englisch verfügbar."
+    },
+    {
+      "id": "register-school",
+      "question": "Wie registriere ich eine Schule?",
+      "answer": "Nutzen Sie die Registrierungsseite für Schulen und schließen Sie die Verifizierung ab."
+    },
+    {
+      "id": "tutors-join",
+      "question": "Wie können Nachhilfelehrer teilnehmen?",
+      "answer": "Registrieren Sie sich als Nachhilfelehrer und schließen Sie die Verifizierung ab."
+    },
+    {
+      "id": "self-study",
+      "question": "Was ist Selbststudium?",
+      "answer": "Das Selbststudium bietet Lernpläne für Arabisch und Koran, die Familien zu Hause nutzen können."
+    },
+    {
+      "id": "safeguarding",
+      "question": "Wie wird der Kinderschutz gewährleistet?",
+      "answer": "Bitte lesen Sie unsere Richtlinie zum Kinderschutz. Sie können jederzeit ein Anliegen melden."
+    },
+    {
+      "id": "cookies",
+      "question": "Wie funktionieren Cookies?",
+      "answer": "Bitte lesen Sie unsere Cookie-Richtlinie. Ihre Einstellungen können Sie in den Cookie-Einstellungen verwalten."
+    }
+  ]
+}

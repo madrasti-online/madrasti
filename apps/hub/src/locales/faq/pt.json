@@ -1,0 +1,45 @@
+{
+  "locale": "pt",
+  "items": [
+    {
+      "id": "what-is",
+      "question": "O que é a Madrasti?",
+      "answer": "A Madrasti é uma plataforma onde as famílias encontram escolas, tutores, aulas e recursos de aprendizagem."
+    },
+    {
+      "id": "free-for-parents",
+      "question": "A Madrasti é gratuita para os pais?",
+      "answer": "Navegar é gratuito. As propinas escolares e as marcações com tutores seguem os preços de cada prestador."
+    },
+    {
+      "id": "languages",
+      "question": "Em que idiomas está disponível o site?",
+      "answer": "O site público suporta 24 idiomas. Os portais de aprendizagem estão disponíveis em árabe e inglês."
+    },
+    {
+      "id": "register-school",
+      "question": "Como registo uma escola?",
+      "answer": "Utilize a página de registo Para escolas e conclua os passos de verificação."
+    },
+    {
+      "id": "tutors-join",
+      "question": "Como se juntam os tutores?",
+      "answer": "Registe-se como tutor e conclua o processo de verificação."
+    },
+    {
+      "id": "self-study",
+      "question": "O que é o autoestudo?",
+      "answer": "O autoestudo oferece planos de aprendizagem de árabe e Alcorão que as famílias podem seguir em casa."
+    },
+    {
+      "id": "safeguarding",
+      "question": "Como é tratada a proteção de menores?",
+      "answer": "Leia a nossa Política de proteção de menores. Pode comunicar uma preocupação a qualquer momento."
+    },
+    {
+      "id": "cookies",
+      "question": "Como funcionam os cookies?",
+      "answer": "Leia a nossa Política de cookies. Pode gerir as suas preferências nas definições de cookies."
+    }
+  ]
+}

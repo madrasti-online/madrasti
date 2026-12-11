@@ -1,0 +1,45 @@
+{
+  "locale": "it",
+  "items": [
+    {
+      "id": "what-is",
+      "question": "Che cos'è Madrasti?",
+      "answer": "Madrasti è una piattaforma in cui le famiglie trovano scuole, tutor, corsi e risorse didattiche."
+    },
+    {
+      "id": "free-for-parents",
+      "question": "Madrasti è gratuito per i genitori?",
+      "answer": "Navigare è gratuito. Le rette scolastiche e le prenotazioni dei tutor seguono i prezzi di ciascun fornitore."
+    },
+    {
+      "id": "languages",
+      "question": "In quali lingue è disponibile il sito?",
+      "answer": "Il sito pubblico supporta 24 lingue. I portali di apprendimento sono disponibili in arabo e inglese."
+    },
+    {
+      "id": "register-school",
+      "question": "Come registro una scuola?",
+      "answer": "Usa la pagina di registrazione Per le scuole e completa i passaggi di verifica."
+    },
+    {
+      "id": "tutors-join",
+      "question": "Come si uniscono i tutor?",
+      "answer": "Registrati come tutor e completa il processo di verifica."
+    },
+    {
+      "id": "self-study",
+      "question": "Che cos'è lo studio autonomo?",
+      "answer": "Lo studio autonomo offre piani di apprendimento di arabo e Corano che le famiglie possono seguire a casa."
+    },
+    {
+      "id": "safeguarding",
+      "question": "Come viene gestita la tutela dei minori?",
+      "answer": "Leggi la nostra Politica di tutela dei minori. Puoi segnalare un problema in qualsiasi momento."
+    },
+    {
+      "id": "cookies",
+      "question": "Come funzionano i cookie?",
+      "answer": "Leggi la nostra Informativa sui cookie. Puoi gestire le tue preferenze nelle impostazioni dei cookie."
+    }
+  ]
+}

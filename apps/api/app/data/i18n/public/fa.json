@@ -1,0 +1,1099 @@
+{
+  "locale": "fa",
+  "dir": "rtl",
+  "updated_at": "2026-05-11T00:00:00Z",
+  "strings": {
+    "nav.home": {
+      "en": "Home",
+      "text": "خانه"
+    },
+    "nav.schools": {
+      "en": "Schools",
+      "text": "مدرسه‌ها"
+    },
+    "nav.classes": {
+      "en": "Classes",
+      "text": "کلاس‌ها"
+    },
+    "nav.tutors": {
+      "en": "Tutors",
+      "text": "مدرس‌های خصوصی"
+    },
+    "nav.marketplace": {
+      "en": "Marketplace",
+      "text": "بازارچه"
+    },
+    "nav.for_schools": {
+      "en": "For schools",
+      "text": "برای مدرسه‌ها"
+    },
+    "nav.for_teachers": {
+      "en": "For teachers",
+      "text": "برای معلمان"
+    },
+    "nav.sign_in": {
+      "en": "Sign in",
+      "text": "ورود"
+    },
+    "nav.register": {
+      "en": "Register",
+      "text": "ثبت‌نام"
+    },
+    "nav.menu": {
+      "en": "Menu",
+      "text": "منو"
+    },
+    "nav.pricing": {
+      "en": "Pricing",
+      "text": "تعرفه‌ها"
+    },
+    "nav.faq": {
+      "en": "FAQ",
+      "text": "پرسش‌های متداول"
+    },
+    "nav.language": {
+      "en": "Language",
+      "text": "زبان"
+    },
+    "brand.tagline": {
+      "en": "Learning made simple for every family",
+      "text": "یادگیری ساده برای هر خانواده"
+    },
+    "brand.blurb": {
+      "en": "Find trusted schools, tutors, online classes and learning resources, all in one place.",
+      "text": "مدرسه‌ها، مدرس‌های خصوصی، کلاس‌های آنلاین و منابع آموزشی معتبر را در یک جا پیدا کنید."
+    },
+    "footer.explore": {
+      "en": "Explore",
+      "text": "کاوش"
+    },
+    "footer.partners": {
+      "en": "Partners",
+      "text": "شرکا"
+    },
+    "footer.help": {
+      "en": "Help",
+      "text": "راهنما"
+    },
+    "footer.find_school": {
+      "en": "Find a school",
+      "text": "یافتن مدرسه"
+    },
+    "footer.find_tutor": {
+      "en": "Find a tutor",
+      "text": "یافتن مدرس خصوصی"
+    },
+    "footer.online_classes": {
+      "en": "Online classes",
+      "text": "کلاس‌های آنلاین"
+    },
+    "footer.marketplace": {
+      "en": "Marketplace",
+      "text": "بازارچه"
+    },
+    "footer.register_school": {
+      "en": "Register your school",
+      "text": "ثبت مدرسه شما"
+    },
+    "footer.become_tutor": {
+      "en": "Become a tutor",
+      "text": "مدرس خصوصی شوید"
+    },
+    "footer.legal_trust": {
+      "en": "Legal & trust",
+      "text": "مسائل حقوقی و اعتماد"
+    },
+    "footer.contact": {
+      "en": "Contact us",
+      "text": "تماس با ما"
+    },
+    "footer.report": {
+      "en": "Report a concern",
+      "text": "گزارش یک نگرانی"
+    },
+    "footer.privacy": {
+      "en": "Privacy Policy",
+      "text": "سیاست حریم خصوصی"
+    },
+    "footer.terms": {
+      "en": "Terms of Use",
+      "text": "شرایط استفاده"
+    },
+    "footer.cookies": {
+      "en": "Cookie Policy",
+      "text": "سیاست کوکی‌ها"
+    },
+    "footer.is_operated_by": {
+      "en": "Madrasti is operated by",
+      "text": "مدرستی توسط این شرکت اداره می‌شود:"
+    },
+    "footer.registered_in": {
+      "en": "Registered in",
+      "text": "ثبت‌شده در"
+    },
+    "footer.company_no": {
+      "en": "Company no.",
+      "text": "شماره شرکت"
+    },
+    "footer.faq": {
+      "en": "FAQ",
+      "text": "پرسش‌های متداول"
+    },
+    "footer.pricing": {
+      "en": "Pricing",
+      "text": "تعرفه‌ها"
+    },
+    "footer.cookie_settings": {
+      "en": "Cookie settings",
+      "text": "تنظیمات کوکی"
+    },
+    "home.meta_title": {
+      "en": "Madrasti: Find schools, tutors and online classes",
+      "text": "مدرستی: مدرسه، مدرس خصوصی و کلاس آنلاین پیدا کنید"
+    },
+    "home.meta_description": {
+      "en": "Discover trusted weekend schools, tutors, online classes and learning resources for your family.",
+      "text": "مدرسه‌های آخر هفته، مدرس‌های خصوصی، کلاس‌های آنلاین و منابع آموزشی معتبر را برای خانواده خود کشف کنید."
+    },
+    "home.hero_title": {
+      "en": "Learn Arabic and Islamic studies",
+      "text": "عربی و علوم اسلامی بیاموزید"
+    },
+    "home.hero_sub_little": {
+      "en": "Little learners",
+      "text": "یادگیرندگان کوچک"
+    },
+    "home.hero_sub_limitless": {
+      "en": "Limitless futures",
+      "text": "آینده‌ای بی‌کران"
+    },
+    "home.hero_blurb": {
+      "en": "Find the right school, tutor or class for your child, and follow their progress with confidence.",
+      "text": "مدرسه، مدرس یا کلاس مناسب فرزندتان را پیدا کنید و با اطمینان پیشرفت او را دنبال کنید."
+    },
+    "home.hero_cta": {
+      "en": "Find a school",
+      "text": "یافتن مدرسه"
+    },
+    "home.parent_app": {
+      "en": "Parent app",
+      "text": "برنامه اولیا"
+    },
+    "home.assessment_cta": {
+      "en": "Take a free assessment",
+      "text": "ارزیابی رایگان انجام دهید"
+    },
+    "home.self_study": {
+      "en": "Self-study",
+      "text": "خودآموزی"
+    },
+    "home.self_study_blurb": {
+      "en": "Arabic and Quran self-study plans your family can follow at home.",
+      "text": "برنامه‌های خودآموزی عربی و قرآن که خانواده شما می‌تواند در خانه دنبال کند."
+    },
+    "home.quran_arabic": {
+      "en": "Quran & Arabic",
+      "text": "قرآن و عربی"
+    },
+    "home.schools_tutors": {
+      "en": "Schools & tutors",
+      "text": "مدرسه‌ها و مدرس‌ها"
+    },
+    "home.section_tagline": {
+      "en": "Everything your family needs to learn",
+      "text": "هر آنچه خانواده شما برای یادگیری نیاز دارد"
+    },
+    "home.next_chapter": {
+      "en": "Start your child's next chapter",
+      "text": "فصل بعدی فرزندتان را آغاز کنید"
+    },
+    "home.explore_options": {
+      "en": "Explore your options",
+      "text": "گزینه‌های خود را کاوش کنید"
+    },
+    "home.browse_category": {
+      "en": "Browse by category",
+      "text": "مرور بر اساس دسته‌بندی"
+    },
+    "home.what_learn": {
+      "en": "What would you like to learn?",
+      "text": "می‌خواهید چه چیزی یاد بگیرید؟"
+    },
+    "home.schools_near": {
+      "en": "Schools near you",
+      "text": "مدرسه‌های نزدیک شما"
+    },
+    "home.loading": {
+      "en": "Loading…",
+      "text": "در حال بارگذاری…"
+    },
+    "home.weekend_schools": {
+      "en": "Weekend schools",
+      "text": "مدرسه‌های آخر هفته"
+    },
+    "home.distances_note": {
+      "en": "Distances are approximate",
+      "text": "فاصله‌ها تقریبی هستند"
+    },
+    "home.view_all_schools": {
+      "en": "View all schools",
+      "text": "مشاهده همه مدرسه‌ها"
+    },
+    "home.sponsored": {
+      "en": "Sponsored",
+      "text": "حمایت‌شده"
+    },
+    "home.registration_open": {
+      "en": "Registration open",
+      "text": "ثبت‌نام باز است"
+    },
+    "home.registration_closed": {
+      "en": "Registration closed",
+      "text": "ثبت‌نام بسته است"
+    },
+    "home.compare": {
+      "en": "Compare",
+      "text": "مقایسه"
+    },
+    "home.view_school": {
+      "en": "View school",
+      "text": "مشاهده مدرسه"
+    },
+    "home.find_by_interest": {
+      "en": "Find by interest",
+      "text": "یافتن بر اساس علاقه"
+    },
+    "home.know_want": {
+      "en": "Know what you want?",
+      "text": "می‌دانید چه می‌خواهید؟"
+    },
+    "home.start_needs": {
+      "en": "Start with what your child needs",
+      "text": "از نیازهای فرزندتان شروع کنید"
+    },
+    "home.explore_schools": {
+      "en": "Explore schools",
+      "text": "کاوش مدرسه‌ها"
+    },
+    "home.online_classes": {
+      "en": "Online classes",
+      "text": "کلاس‌های آنلاین"
+    },
+    "home.learn_online": {
+      "en": "Learn online from anywhere",
+      "text": "از هر جا به‌صورت آنلاین یاد بگیرید"
+    },
+    "home.view_all_classes": {
+      "en": "View all classes",
+      "text": "مشاهده همه کلاس‌ها"
+    },
+    "home.view_class": {
+      "en": "View class",
+      "text": "مشاهده کلاس"
+    },
+    "home.find_tutor": {
+      "en": "Find a tutor",
+      "text": "یافتن مدرس خصوصی"
+    },
+    "home.tutor_blurb": {
+      "en": "Connect with verified tutors for one-to-one or small-group lessons.",
+      "text": "برای درس‌های خصوصی یا گروه‌های کوچک با مدرس‌های تأییدشده ارتباط بگیرید."
+    },
+    "home.online_only": {
+      "en": "Online only",
+      "text": "فقط آنلاین"
+    },
+    "home.view_profile": {
+      "en": "View profile",
+      "text": "مشاهده نمایه"
+    },
+    "home.compare_schools": {
+      "en": "Compare schools",
+      "text": "مقایسه مدرسه‌ها"
+    },
+    "home.compare_up_to": {
+      "en": "Compare up to three schools side by side",
+      "text": "تا سه مدرسه را کنار هم مقایسه کنید"
+    },
+    "home.compare_tick": {
+      "en": "Tick the schools you want to compare",
+      "text": "مدرسه‌هایی را که می‌خواهید مقایسه کنید علامت بزنید"
+    },
+    "home.marketplace": {
+      "en": "Marketplace",
+      "text": "بازارچه"
+    },
+    "home.marketplace_blurb": {
+      "en": "Books, courses and learning materials from trusted sellers.",
+      "text": "کتاب، دوره و مواد آموزشی از فروشندگان معتبر."
+    },
+    "home.vendor_note": {
+      "en": "Products are sold by independent sellers",
+      "text": "محصولات توسط فروشندگان مستقل فروخته می‌شوند"
+    },
+    "home.explore_marketplace": {
+      "en": "Explore the marketplace",
+      "text": "کاوش بازارچه"
+    },
+    "home.by": {
+      "en": "by",
+      "text": "از"
+    },
+    "home.view_product": {
+      "en": "View product",
+      "text": "مشاهده محصول"
+    },
+    "home.reviews_trust": {
+      "en": "Reviews you can trust",
+      "text": "نظرهایی که می‌توانید به آن‌ها اعتماد کنید"
+    },
+    "home.what_parents": {
+      "en": "What parents say",
+      "text": "والدین چه می‌گویند"
+    },
+    "home.verified_parent": {
+      "en": "Verified parent",
+      "text": "والد تأییدشده"
+    },
+    "home.verified_student": {
+      "en": "Verified student",
+      "text": "دانش‌آموز تأییدشده"
+    },
+    "home.for_schools": {
+      "en": "For schools",
+      "text": "برای مدرسه‌ها"
+    },
+    "home.run_school": {
+      "en": "Run your school with ease",
+      "text": "مدرسه خود را به‌راحتی اداره کنید"
+    },
+    "home.run_school_blurb": {
+      "en": "Manage admissions, attendance, fees and communication in one simple platform.",
+      "text": "پذیرش، حضور و غیاب، شهریه و ارتباطات را در یک پلتفرم ساده مدیریت کنید."
+    },
+    "home.additional_modules": {
+      "en": "Additional modules",
+      "text": "ماژول‌های اضافی"
+    },
+    "home.register_school": {
+      "en": "Register your school",
+      "text": "ثبت مدرسه شما"
+    },
+    "home.learn_more": {
+      "en": "Learn more",
+      "text": "بیشتر بدانید"
+    },
+    "home.students_families": {
+      "en": "Students & families",
+      "text": "دانش‌آموزان و خانواده‌ها"
+    },
+    "home.all_in_one": {
+      "en": "All in one place",
+      "text": "همه‌چیز در یک جا"
+    },
+    "home.calendar": {
+      "en": "Calendar",
+      "text": "تقویم"
+    },
+    "home.calendar_blurb": {
+      "en": "Keep every class, event and deadline in a single shared calendar.",
+      "text": "همه کلاس‌ها، رویدادها و مهلت‌ها را در یک تقویم مشترک نگه دارید."
+    },
+    "home.wallet": {
+      "en": "Wallet",
+      "text": "کیف پول"
+    },
+    "home.wallet_blurb": {
+      "en": "Pay fees and manage balances securely.",
+      "text": "شهریه را پرداخت کنید و موجودی را با امنیت مدیریت کنید."
+    },
+    "home.messages": {
+      "en": "Messages",
+      "text": "پیام‌ها"
+    },
+    "home.messages_blurb": {
+      "en": "Stay in touch with teachers and schools.",
+      "text": "با معلمان و مدرسه‌ها در ارتباط بمانید."
+    },
+    "home.for_teachers": {
+      "en": "For teachers",
+      "text": "برای معلمان"
+    },
+    "home.teach_online": {
+      "en": "Teach online",
+      "text": "آنلاین تدریس کنید"
+    },
+    "home.teach_blurb": {
+      "en": "Reach new students, manage your classes and get paid securely.",
+      "text": "به دانش‌آموزان جدید برسید، کلاس‌های خود را مدیریت کنید و با امنیت دستمزد بگیرید."
+    },
+    "home.become_teacher": {
+      "en": "Become a teacher",
+      "text": "معلم شوید"
+    },
+    "home.parent_app_title": {
+      "en": "The Madrasti parent app",
+      "text": "برنامه اولیای مدرستی"
+    },
+    "home.download_app": {
+      "en": "Download the app",
+      "text": "دریافت برنامه"
+    },
+    "home.download_blurb": {
+      "en": "Follow progress, message teachers and manage payments from your phone.",
+      "text": "پیشرفت را دنبال کنید، به معلمان پیام دهید و پرداخت‌ها را از گوشی خود مدیریت کنید."
+    },
+    "home.get_it_on": {
+      "en": "Get it on",
+      "text": "دریافت از"
+    },
+    "home.download_on": {
+      "en": "Download on the",
+      "text": "دریافت از"
+    },
+    "home.loved_by_families": {
+      "en": "Loved by families",
+      "text": "محبوب خانواده‌ها"
+    },
+    "search.school": {
+      "en": "School",
+      "text": "مدرسه"
+    },
+    "search.tutor": {
+      "en": "Tutor",
+      "text": "مدرس خصوصی"
+    },
+    "search.online_class": {
+      "en": "Online class",
+      "text": "کلاس آنلاین"
+    },
+    "search.book": {
+      "en": "Book",
+      "text": "رزرو"
+    },
+    "search.book_now": {
+      "en": "Book now",
+      "text": "هم‌اکنون رزرو کنید"
+    },
+    "search.gift": {
+      "en": "Gift",
+      "text": "هدیه"
+    },
+    "search.search_schools": {
+      "en": "Search schools",
+      "text": "جستجوی مدرسه"
+    },
+    "search.find_tutors": {
+      "en": "Find tutors",
+      "text": "یافتن مدرس خصوصی"
+    },
+    "search.find_classes": {
+      "en": "Find classes",
+      "text": "یافتن کلاس"
+    },
+    "search.search_marketplace": {
+      "en": "Search the marketplace",
+      "text": "جستجو در بازارچه"
+    },
+    "search.location": {
+      "en": "Location",
+      "text": "مکان"
+    },
+    "search.city_postcode": {
+      "en": "City or postcode",
+      "text": "شهر یا کد پستی"
+    },
+    "search.distance": {
+      "en": "Distance",
+      "text": "فاصله"
+    },
+    "search.subject": {
+      "en": "Subject",
+      "text": "درس"
+    },
+    "search.age": {
+      "en": "Age",
+      "text": "سن"
+    },
+    "search.language": {
+      "en": "Language",
+      "text": "زبان"
+    },
+    "search.student_age": {
+      "en": "Student age",
+      "text": "سن دانش‌آموز"
+    },
+    "search.level": {
+      "en": "Level",
+      "text": "سطح"
+    },
+    "search.availability": {
+      "en": "Availability",
+      "text": "زمان‌های در دسترس"
+    },
+    "search.format": {
+      "en": "Format",
+      "text": "قالب"
+    },
+    "search.day": {
+      "en": "Day",
+      "text": "روز"
+    },
+    "search.keyword": {
+      "en": "Keyword",
+      "text": "کلیدواژه"
+    },
+    "search.book_title": {
+      "en": "Book title",
+      "text": "عنوان کتاب"
+    },
+    "search.category": {
+      "en": "Category",
+      "text": "دسته‌بندی"
+    },
+    "search.product": {
+      "en": "Product",
+      "text": "محصول"
+    },
+    "discovery.schools_title": {
+      "en": "Find a school",
+      "text": "یافتن مدرسه"
+    },
+    "discovery.schools_blurb": {
+      "en": "Browse verified schools and compare fees, subjects and reviews.",
+      "text": "مدرسه‌های تأییدشده را مرور کنید و شهریه، درس‌ها و نظرها را مقایسه کنید."
+    },
+    "discovery.tutors_title": {
+      "en": "Find a tutor",
+      "text": "یافتن مدرس خصوصی"
+    },
+    "discovery.tutors_blurb": {
+      "en": "Browse verified tutors for lessons in person or online.",
+      "text": "مدرس‌های تأییدشده را برای درس‌های حضوری یا آنلاین مرور کنید."
+    },
+    "discovery.classes_title": {
+      "en": "Online classes",
+      "text": "کلاس‌های آنلاین"
+    },
+    "discovery.classes_blurb": {
+      "en": "Join live classes taught by qualified teachers.",
+      "text": "به کلاس‌های زنده معلمان واجد صلاحیت بپیوندید."
+    },
+    "discovery.marketplace_title": {
+      "en": "Marketplace",
+      "text": "بازارچه"
+    },
+    "discovery.marketplace_blurb": {
+      "en": "Discover books, courses and learning materials.",
+      "text": "کتاب، دوره و مواد آموزشی را کشف کنید."
+    },
+    "discovery.no_results": {
+      "en": "No results found",
+      "text": "نتیجه‌ای یافت نشد"
+    },
+    "discovery.filters": {
+      "en": "Filters",
+      "text": "فیلترها"
+    },
+    "discovery.clear_filters": {
+      "en": "Clear filters",
+      "text": "پاک کردن فیلترها"
+    },
+    "discovery.reviews": {
+      "en": "Reviews",
+      "text": "نظرها"
+    },
+    "discovery.subjects": {
+      "en": "Subjects",
+      "text": "درس‌ها"
+    },
+    "discovery.about": {
+      "en": "About",
+      "text": "درباره"
+    },
+    "discovery.contact_school": {
+      "en": "Contact school",
+      "text": "تماس با مدرسه"
+    },
+    "discovery.enrol": {
+      "en": "Enrol",
+      "text": "ثبت‌نام"
+    },
+    "discovery.claim_listing": {
+      "en": "Claim this listing",
+      "text": "ادعای مالکیت این آگهی"
+    },
+    "discovery.buy": {
+      "en": "Buy",
+      "text": "خرید"
+    },
+    "discovery.listings": {
+      "en": "Listings",
+      "text": "آگهی‌ها"
+    },
+    "auth.sign_in": {
+      "en": "Sign in",
+      "text": "ورود"
+    },
+    "auth.register": {
+      "en": "Register",
+      "text": "ثبت‌نام"
+    },
+    "auth.email": {
+      "en": "Email",
+      "text": "ایمیل"
+    },
+    "auth.password": {
+      "en": "Password",
+      "text": "گذرواژه"
+    },
+    "auth.full_name": {
+      "en": "Full name",
+      "text": "نام کامل"
+    },
+    "auth.forgot_password": {
+      "en": "Forgot your password?",
+      "text": "گذرواژه را فراموش کرده‌اید؟"
+    },
+    "auth.create_account": {
+      "en": "Create account",
+      "text": "ایجاد حساب"
+    },
+    "auth.have_account": {
+      "en": "Already have an account?",
+      "text": "قبلاً حساب دارید؟"
+    },
+    "auth.no_account": {
+      "en": "Don't have an account?",
+      "text": "حساب ندارید؟"
+    },
+    "auth.accept_terms": {
+      "en": "I accept the Terms of Use and Privacy Policy",
+      "text": "شرایط استفاده و سیاست حریم خصوصی را می‌پذیرم"
+    },
+    "auth.enter_name": {
+      "en": "Please enter your name",
+      "text": "لطفاً نام خود را وارد کنید"
+    },
+    "auth.enter_email": {
+      "en": "Please enter your email address",
+      "text": "لطفاً نشانی ایمیل خود را وارد کنید"
+    },
+    "auth.enter_password": {
+      "en": "Please enter your password",
+      "text": "لطفاً گذرواژه خود را وارد کنید"
+    },
+    "auth.please_accept_terms": {
+      "en": "Please accept the terms to continue",
+      "text": "برای ادامه لطفاً شرایط را بپذیرید"
+    },
+    "auth.meta_title": {
+      "en": "Sign in or create an account",
+      "text": "ورود یا ایجاد حساب"
+    },
+    "auth.meta_description": {
+      "en": "Sign in or create your account to manage your family's learning.",
+      "text": "برای مدیریت یادگیری خانواده خود وارد شوید یا حساب بسازید."
+    },
+    "register.school_title": {
+      "en": "Register your school",
+      "text": "ثبت مدرسه شما"
+    },
+    "register.tutor_title": {
+      "en": "Register as a tutor",
+      "text": "ثبت‌نام به‌عنوان مدرس خصوصی"
+    },
+    "register.continue": {
+      "en": "Continue",
+      "text": "ادامه"
+    },
+    "register.back": {
+      "en": "Back",
+      "text": "بازگشت"
+    },
+    "register.skip": {
+      "en": "Skip",
+      "text": "رد کردن"
+    },
+    "register.complete_fields": {
+      "en": "Please complete all required fields",
+      "text": "لطفاً همه فیلدهای الزامی را تکمیل کنید"
+    },
+    "legal.hub_title": {
+      "en": "Legal and trust",
+      "text": "مسائل حقوقی و اعتماد"
+    },
+    "legal.hub_blurb": {
+      "en": "Our policies explain how we protect families, schools and tutors.",
+      "text": "سیاست‌های ما توضیح می‌دهند که چگونه از خانواده‌ها، مدرسه‌ها و مدرس‌های خصوصی محافظت می‌کنیم."
+    },
+    "legal.on_this_page": {
+      "en": "On this page",
+      "text": "در این صفحه"
+    },
+    "legal.related": {
+      "en": "Related policies",
+      "text": "سیاست‌های مرتبط"
+    },
+    "legal.all_links": {
+      "en": "All legal links",
+      "text": "همه پیوندهای حقوقی"
+    },
+    "legal.document": {
+      "en": "Document",
+      "text": "سند"
+    },
+    "legal.effective": {
+      "en": "Effective date",
+      "text": "تاریخ اجرا"
+    },
+    "legal.last_updated": {
+      "en": "Last updated",
+      "text": "آخرین به‌روزرسانی"
+    },
+    "legal.terms": {
+      "en": "Terms of Use",
+      "text": "شرایط استفاده"
+    },
+    "legal.privacy": {
+      "en": "Privacy Policy",
+      "text": "سیاست حریم خصوصی"
+    },
+    "legal.cookies": {
+      "en": "Cookie Policy",
+      "text": "سیاست کوکی‌ها"
+    },
+    "legal.refunds": {
+      "en": "Refund Policy",
+      "text": "سیاست بازپرداخت"
+    },
+    "legal.safeguarding": {
+      "en": "Safeguarding Policy",
+      "text": "سیاست حفاظت از کودکان"
+    },
+    "legal.verification": {
+      "en": "Verification Policy",
+      "text": "سیاست احراز هویت"
+    },
+    "legal.complaints": {
+      "en": "Complaints Policy",
+      "text": "سیاست شکایات"
+    },
+    "legal.learning_confidence": {
+      "en": "Learning Confidence",
+      "text": "اعتماد به یادگیری"
+    },
+    "legal.read_policies": {
+      "en": "Read our policies",
+      "text": "سیاست‌های ما را بخوانید"
+    },
+    "contact.title": {
+      "en": "Contact us",
+      "text": "تماس با ما"
+    },
+    "contact.blurb": {
+      "en": "Have a question? Send us a message and we will reply soon.",
+      "text": "سؤالی دارید؟ برای ما پیام بفرستید تا به‌زودی پاسخ دهیم."
+    },
+    "contact.send": {
+      "en": "Send message",
+      "text": "ارسال پیام"
+    },
+    "contact.name": {
+      "en": "Your name",
+      "text": "نام شما"
+    },
+    "contact.message": {
+      "en": "Your message",
+      "text": "پیام شما"
+    },
+    "contact.success": {
+      "en": "Thank you. Your message has been sent.",
+      "text": "متشکریم. پیام شما ارسال شد."
+    },
+    "report.title": {
+      "en": "Report a concern",
+      "text": "گزارش یک نگرانی"
+    },
+    "report.blurb": {
+      "en": "Tell us about any safety or content concern and our team will review it.",
+      "text": "هر نگرانی درباره ایمنی یا محتوا را به ما بگویید تا تیم ما آن را بررسی کند."
+    },
+    "report.submit": {
+      "en": "Submit report",
+      "text": "ارسال گزارش"
+    },
+    "faq.title": {
+      "en": "Frequently asked questions",
+      "text": "پرسش‌های متداول"
+    },
+    "faq.meta_title": {
+      "en": "FAQ | Madrasti",
+      "text": "پرسش‌های متداول | مدرستی"
+    },
+    "faq.meta_description": {
+      "en": "Answers to common questions about schools, tutors, classes, safeguarding and cookies.",
+      "text": "پاسخ پرسش‌های رایج درباره مدرسه‌ها، مدرس‌های خصوصی، کلاس‌ها، حفاظت از کودکان و کوکی‌ها."
+    },
+    "faq.blurb": {
+      "en": "Quick answers to the questions families ask most.",
+      "text": "پاسخ‌های سریع به پرسش‌هایی که خانواده‌ها بیشتر می‌پرسند."
+    },
+    "faq.q1": {
+      "en": "What is Madrasti?",
+      "text": "مدرستی چیست؟"
+    },
+    "faq.a1": {
+      "en": "Madrasti is a platform where families find schools, tutors, classes and learning resources.",
+      "text": "مدرستی پلتفرمی است که خانواده‌ها در آن مدرسه، مدرس خصوصی، کلاس و منابع آموزشی پیدا می‌کنند."
+    },
+    "faq.q2": {
+      "en": "Is Madrasti free for parents?",
+      "text": "آیا مدرستی برای والدین رایگان است؟"
+    },
+    "faq.a2": {
+      "en": "Browsing is free. School fees and tutor bookings follow each provider's own prices.",
+      "text": "مرور رایگان است. شهریه مدرسه‌ها و رزرو مدرس‌های خصوصی طبق قیمت هر ارائه‌دهنده است."
+    },
+    "faq.q3": {
+      "en": "Which languages is the website available in?",
+      "text": "وب‌سایت به چه زبان‌هایی در دسترس است؟"
+    },
+    "faq.a3": {
+      "en": "The public website supports 24 languages. The learning portals are available in Arabic and English.",
+      "text": "وب‌سایت عمومی از ۲۴ زبان پشتیبانی می‌کند. درگاه‌های یادگیری به زبان‌های عربی و انگلیسی در دسترس هستند."
+    },
+    "faq.q4": {
+      "en": "How do I register a school?",
+      "text": "چگونه یک مدرسه را ثبت کنم؟"
+    },
+    "faq.a4": {
+      "en": "Use the For Schools registration page and complete the verification steps.",
+      "text": "از صفحه ثبت‌نام «برای مدرسه‌ها» استفاده کنید و مراحل احراز هویت را کامل کنید."
+    },
+    "faq.q5": {
+      "en": "How do tutors join?",
+      "text": "مدرس‌های خصوصی چگونه به ما می‌پیوندند؟"
+    },
+    "faq.a5": {
+      "en": "Register as a tutor and complete the verification process.",
+      "text": "به‌عنوان مدرس خصوصی ثبت‌نام کنید و فرایند احراز هویت را کامل کنید."
+    },
+    "faq.q6": {
+      "en": "What is self-study?",
+      "text": "خودآموزی چیست؟"
+    },
+    "faq.a6": {
+      "en": "Self-study offers Arabic and Quran learning plans that families can follow at home.",
+      "text": "خودآموزی برنامه‌های یادگیری عربی و قرآن را ارائه می‌دهد که خانواده‌ها می‌توانند در خانه دنبال کنند."
+    },
+    "faq.q7": {
+      "en": "How is safeguarding handled?",
+      "text": "حفاظت از کودکان چگونه انجام می‌شود؟"
+    },
+    "faq.a7": {
+      "en": "Please read our Safeguarding Policy. You can report a concern at any time.",
+      "text": "لطفاً سیاست حفاظت از کودکان ما را بخوانید. می‌توانید هر زمان یک نگرانی را گزارش کنید."
+    },
+    "faq.q8": {
+      "en": "How do cookies work?",
+      "text": "کوکی‌ها چگونه کار می‌کنند؟"
+    },
+    "faq.a8": {
+      "en": "Please read our Cookie Policy. You can manage your preferences in the cookie settings.",
+      "text": "لطفاً سیاست کوکی‌های ما را بخوانید. می‌توانید ترجیحات خود را در تنظیمات کوکی مدیریت کنید."
+    },
+    "pricing.title": {
+      "en": "Simple, transparent pricing",
+      "text": "تعرفه‌های ساده و شفاف"
+    },
+    "pricing.meta_title": {
+      "en": "Pricing | Madrasti",
+      "text": "تعرفه‌ها | مدرستی"
+    },
+    "pricing.meta_description": {
+      "en": "Compare plans for schools, tutors and self-study learners.",
+      "text": "طرح‌ها را برای مدرسه‌ها، مدرس‌های خصوصی و خودآموزان مقایسه کنید."
+    },
+    "pricing.blurb": {
+      "en": "Choose the plan that fits your school, your teaching or your family.",
+      "text": "طرحی را انتخاب کنید که با مدرسه، تدریس یا خانواده شما سازگار است."
+    },
+    "pricing.schools": {
+      "en": "Schools",
+      "text": "مدرسه‌ها"
+    },
+    "pricing.schools_blurb": {
+      "en": "Tools to manage admissions, classes, fees and communication.",
+      "text": "ابزارهایی برای مدیریت پذیرش، کلاس‌ها، شهریه و ارتباطات."
+    },
+    "pricing.tutors": {
+      "en": "Tutors",
+      "text": "مدرس‌های خصوصی"
+    },
+    "pricing.tutors_blurb": {
+      "en": "Reach new students and manage your lessons and payments.",
+      "text": "به دانش‌آموزان جدید برسید و درس‌ها و پرداخت‌های خود را مدیریت کنید."
+    },
+    "pricing.self_study": {
+      "en": "Self-study",
+      "text": "خودآموزی"
+    },
+    "pricing.self_study_blurb": {
+      "en": "Arabic and Quran learning plans for families at home.",
+      "text": "برنامه‌های یادگیری عربی و قرآن برای خانواده‌ها در خانه."
+    },
+    "pricing.starter": {
+      "en": "Starter",
+      "text": "پایه"
+    },
+    "pricing.growth": {
+      "en": "Growth",
+      "text": "رشد"
+    },
+    "pricing.scale": {
+      "en": "Scale",
+      "text": "گسترش"
+    },
+    "pricing.contact_sales": {
+      "en": "Contact sales",
+      "text": "تماس با فروش"
+    },
+    "pricing.per_month": {
+      "en": "per month",
+      "text": "در ماه"
+    },
+    "pricing.get_started": {
+      "en": "Get started",
+      "text": "شروع کنید"
+    },
+    "pricing.included": {
+      "en": "What's included",
+      "text": "شامل چه مواردی است"
+    },
+    "cookie.banner_title": {
+      "en": "We value your privacy",
+      "text": "به حریم خصوصی شما اهمیت می‌دهیم"
+    },
+    "cookie.banner_body": {
+      "en": "We use cookies to make the site work and, with your consent, to understand how it is used.",
+      "text": "ما از کوکی‌ها برای کارکرد سایت و، با رضایت شما، برای درک نحوه استفاده از آن بهره می‌گیریم."
+    },
+    "cookie.accept_all": {
+      "en": "Accept all",
+      "text": "پذیرش همه"
+    },
+    "cookie.reject_optional": {
+      "en": "Reject optional",
+      "text": "رد موارد اختیاری"
+    },
+    "cookie.settings": {
+      "en": "Cookie settings",
+      "text": "تنظیمات کوکی"
+    },
+    "cookie.settings_title": {
+      "en": "Cookie preferences",
+      "text": "ترجیحات کوکی"
+    },
+    "cookie.settings_body": {
+      "en": "Choose which cookies you allow. Necessary cookies are always on.",
+      "text": "انتخاب کنید کدام کوکی‌ها مجاز باشند. کوکی‌های ضروری همیشه فعال هستند."
+    },
+    "cookie.necessary": {
+      "en": "Necessary",
+      "text": "ضروری"
+    },
+    "cookie.necessary_blurb": {
+      "en": "Required for the site to work, for example to keep you signed in.",
+      "text": "برای کارکرد سایت لازم است، مثلاً برای حفظ ورود شما."
+    },
+    "cookie.analytics": {
+      "en": "Analytics",
+      "text": "تحلیلی"
+    },
+    "cookie.analytics_blurb": {
+      "en": "Help us understand how the site is used so we can improve it.",
+      "text": "به ما کمک می‌کنند بفهمیم سایت چگونه استفاده می‌شود تا آن را بهبود دهیم."
+    },
+    "cookie.save": {
+      "en": "Save preferences",
+      "text": "ذخیره ترجیحات"
+    },
+    "cookie.close": {
+      "en": "Close",
+      "text": "بستن"
+    },
+    "lang.choose": {
+      "en": "Choose your language",
+      "text": "زبان خود را انتخاب کنید"
+    },
+    "lang.search": {
+      "en": "Search languages",
+      "text": "جستجوی زبان‌ها"
+    },
+    "lang.no_match": {
+      "en": "No matching language",
+      "text": "زبان مطابقی یافت نشد"
+    },
+    "lang.current": {
+      "en": "Current language",
+      "text": "زبان فعلی"
+    },
+    "common.save": {
+      "en": "Save",
+      "text": "ذخیره"
+    },
+    "common.cancel": {
+      "en": "Cancel",
+      "text": "انصراف"
+    },
+    "common.close": {
+      "en": "Close",
+      "text": "بستن"
+    },
+    "common.loading": {
+      "en": "Loading…",
+      "text": "در حال بارگذاری…"
+    },
+    "common.error": {
+      "en": "Something went wrong",
+      "text": "مشکلی پیش آمد"
+    },
+    "common.back": {
+      "en": "Back",
+      "text": "بازگشت"
+    },
+    "common.next": {
+      "en": "Next",
+      "text": "بعدی"
+    },
+    "common.submit": {
+      "en": "Submit",
+      "text": "ارسال"
+    },
+    "common.yes": {
+      "en": "Yes",
+      "text": "بله"
+    },
+    "common.no": {
+      "en": "No",
+      "text": "خیر"
+    },
+    "common.learn_more": {
+      "en": "Learn more",
+      "text": "بیشتر بدانید"
+    },
+    "common.view_all": {
+      "en": "View all",
+      "text": "مشاهده همه"
+    },
+    "seo.site_name": {
+      "en": "Madrasti",
+      "text": "مدرستی"
+    },
+    "seo.default_og_description": {
+      "en": "Find trusted schools, tutors, online classes and learning resources for your family.",
+      "text": "مدرسه‌ها، مدرس‌های خصوصی، کلاس‌های آنلاین و منابع آموزشی معتبر را برای خانواده خود پیدا کنید."
+    }
+  }
+}

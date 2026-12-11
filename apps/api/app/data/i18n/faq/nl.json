@@ -1,0 +1,45 @@
+{
+  "locale": "nl",
+  "items": [
+    {
+      "id": "what-is",
+      "question": "Wat is Madrasti?",
+      "answer": "Madrasti is een platform waar gezinnen scholen, docenten, lessen en leermiddelen vinden."
+    },
+    {
+      "id": "free-for-parents",
+      "question": "Is Madrasti gratis voor ouders?",
+      "answer": "Bladeren is gratis. Schoolgeld en boekingen bij docenten volgen de prijzen van elke aanbieder."
+    },
+    {
+      "id": "languages",
+      "question": "In welke talen is de website beschikbaar?",
+      "answer": "De openbare website ondersteunt 24 talen. De leerportalen zijn beschikbaar in het Arabisch en Engels."
+    },
+    {
+      "id": "register-school",
+      "question": "Hoe registreer ik een school?",
+      "answer": "Gebruik de registratiepagina Voor scholen en doorloop de verificatiestappen."
+    },
+    {
+      "id": "tutors-join",
+      "question": "Hoe kunnen docenten zich aansluiten?",
+      "answer": "Registreer je als docent en doorloop het verificatieproces."
+    },
+    {
+      "id": "self-study",
+      "question": "Wat is zelfstudie?",
+      "answer": "Zelfstudie biedt leerplannen voor Arabisch en Koran die gezinnen thuis kunnen volgen."
+    },
+    {
+      "id": "safeguarding",
+      "question": "Hoe wordt kinderbescherming geregeld?",
+      "answer": "Lees ons Beleid voor kinderbescherming. Je kunt op elk moment een zorg melden."
+    },
+    {
+      "id": "cookies",
+      "question": "Hoe werken cookies?",
+      "answer": "Lees ons Cookiebeleid. Je kunt je voorkeuren beheren in de cookie-instellingen."
+    }
+  ]
+}

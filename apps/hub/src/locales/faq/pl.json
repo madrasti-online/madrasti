@@ -1,0 +1,45 @@
+{
+  "locale": "pl",
+  "items": [
+    {
+      "id": "what-is",
+      "question": "Czym jest Madrasti?",
+      "answer": "Madrasti to platforma, na której rodziny znajdują szkoły, korepetytorów, zajęcia i materiały edukacyjne."
+    },
+    {
+      "id": "free-for-parents",
+      "question": "Czy Madrasti jest bezpłatna dla rodziców?",
+      "answer": "Przeglądanie jest bezpłatne. Czesne i rezerwacje u korepetytorów zależą od cen każdego usługodawcy."
+    },
+    {
+      "id": "languages",
+      "question": "W jakich językach dostępna jest strona?",
+      "answer": "Publiczna strona obsługuje 24 języki. Portale edukacyjne są dostępne po arabsku i angielsku."
+    },
+    {
+      "id": "register-school",
+      "question": "Jak zarejestrować szkołę?",
+      "answer": "Skorzystaj ze strony rejestracji Dla szkół i przejdź kroki weryfikacji."
+    },
+    {
+      "id": "tutors-join",
+      "question": "Jak dołączają korepetytorzy?",
+      "answer": "Zarejestruj się jako korepetytor i przejdź proces weryfikacji."
+    },
+    {
+      "id": "self-study",
+      "question": "Czym jest nauka własna?",
+      "answer": "Nauka własna oferuje plany nauki arabskiego i Koranu, które rodziny mogą realizować w domu."
+    },
+    {
+      "id": "safeguarding",
+      "question": "Jak zapewniana jest ochrona dzieci?",
+      "answer": "Przeczytaj naszą Politykę ochrony dzieci. Możesz zgłosić problem w dowolnym momencie."
+    },
+    {
+      "id": "cookies",
+      "question": "Jak działają pliki cookie?",
+      "answer": "Przeczytaj naszą Politykę plików cookie. Swoimi preferencjami możesz zarządzać w ustawieniach plików cookie."
+    }
+  ]
+}

@@ -20,6 +20,7 @@ export default defineConfig({
         // Crawler-facing SEO files in local/dev — same paths on production should hit API or be mirrored by nginx
         "/robots.txt": { target: "http://127.0.0.1:8000", changeOrigin: true },
         "/sitemap.xml": { target: "http://127.0.0.1:8000", changeOrigin: true },
+        "/sitemaps": { target: "http://127.0.0.1:8000", changeOrigin: true },
       },
     },
   },

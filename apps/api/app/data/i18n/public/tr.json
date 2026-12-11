@@ -1,0 +1,1099 @@
+{
+  "locale": "tr",
+  "dir": "ltr",
+  "updated_at": "2026-05-11T00:00:00Z",
+  "strings": {
+    "nav.home": {
+      "en": "Home",
+      "text": "Ana sayfa"
+    },
+    "nav.schools": {
+      "en": "Schools",
+      "text": "Okullar"
+    },
+    "nav.classes": {
+      "en": "Classes",
+      "text": "Dersler"
+    },
+    "nav.tutors": {
+      "en": "Tutors",
+      "text": "Özel öğretmenler"
+    },
+    "nav.marketplace": {
+      "en": "Marketplace",
+      "text": "Pazar yeri"
+    },
+    "nav.for_schools": {
+      "en": "For schools",
+      "text": "Okullar için"
+    },
+    "nav.for_teachers": {
+      "en": "For teachers",
+      "text": "Öğretmenler için"
+    },
+    "nav.sign_in": {
+      "en": "Sign in",
+      "text": "Giriş yap"
+    },
+    "nav.register": {
+      "en": "Register",
+      "text": "Kayıt ol"
+    },
+    "nav.menu": {
+      "en": "Menu",
+      "text": "Menü"
+    },
+    "nav.pricing": {
+      "en": "Pricing",
+      "text": "Fiyatlar"
+    },
+    "nav.faq": {
+      "en": "FAQ",
+      "text": "SSS"
+    },
+    "nav.language": {
+      "en": "Language",
+      "text": "Dil"
+    },
+    "brand.tagline": {
+      "en": "Learning made simple for every family",
+      "text": "Her aile için kolay öğrenme"
+    },
+    "brand.blurb": {
+      "en": "Find trusted schools, tutors, online classes and learning resources, all in one place.",
+      "text": "Güvenilir okulları, özel öğretmenleri, çevrim içi dersleri ve öğrenme kaynaklarını tek bir yerde bulun."
+    },
+    "footer.explore": {
+      "en": "Explore",
+      "text": "Keşfet"
+    },
+    "footer.partners": {
+      "en": "Partners",
+      "text": "Ortaklar"
+    },
+    "footer.help": {
+      "en": "Help",
+      "text": "Yardım"
+    },
+    "footer.find_school": {
+      "en": "Find a school",
+      "text": "Okul bul"
+    },
+    "footer.find_tutor": {
+      "en": "Find a tutor",
+      "text": "Özel öğretmen bul"
+    },
+    "footer.online_classes": {
+      "en": "Online classes",
+      "text": "Çevrim içi dersler"
+    },
+    "footer.marketplace": {
+      "en": "Marketplace",
+      "text": "Pazar yeri"
+    },
+    "footer.register_school": {
+      "en": "Register your school",
+      "text": "Okulunu kaydet"
+    },
+    "footer.become_tutor": {
+      "en": "Become a tutor",
+      "text": "Özel öğretmen ol"
+    },
+    "footer.legal_trust": {
+      "en": "Legal & trust",
+      "text": "Hukuki bilgiler ve güven"
+    },
+    "footer.contact": {
+      "en": "Contact us",
+      "text": "Bize ulaşın"
+    },
+    "footer.report": {
+      "en": "Report a concern",
+      "text": "Bir sorun bildir"
+    },
+    "footer.privacy": {
+      "en": "Privacy Policy",
+      "text": "Gizlilik Politikası"
+    },
+    "footer.terms": {
+      "en": "Terms of Use",
+      "text": "Kullanım Koşulları"
+    },
+    "footer.cookies": {
+      "en": "Cookie Policy",
+      "text": "Çerez Politikası"
+    },
+    "footer.is_operated_by": {
+      "en": "Madrasti is operated by",
+      "text": "Madrasti şu kuruluş tarafından işletilmektedir:"
+    },
+    "footer.registered_in": {
+      "en": "Registered in",
+      "text": "Kayıtlı olduğu yer:"
+    },
+    "footer.company_no": {
+      "en": "Company no.",
+      "text": "Şirket no."
+    },
+    "footer.faq": {
+      "en": "FAQ",
+      "text": "SSS"
+    },
+    "footer.pricing": {
+      "en": "Pricing",
+      "text": "Fiyatlar"
+    },
+    "footer.cookie_settings": {
+      "en": "Cookie settings",
+      "text": "Çerez ayarları"
+    },
+    "home.meta_title": {
+      "en": "Madrasti: Find schools, tutors and online classes",
+      "text": "Madrasti: okul, özel öğretmen ve çevrim içi ders bulun"
+    },
+    "home.meta_description": {
+      "en": "Discover trusted weekend schools, tutors, online classes and learning resources for your family.",
+      "text": "Aileniz için güvenilir hafta sonu okullarını, özel öğretmenleri, çevrim içi dersleri ve öğrenme kaynaklarını keşfedin."
+    },
+    "home.hero_title": {
+      "en": "Learn Arabic and Islamic studies",
+      "text": "Arapça ve İslami bilimleri öğrenin"
+    },
+    "home.hero_sub_little": {
+      "en": "Little learners",
+      "text": "Küçük öğrenciler"
+    },
+    "home.hero_sub_limitless": {
+      "en": "Limitless futures",
+      "text": "Sınırsız gelecekler"
+    },
+    "home.hero_blurb": {
+      "en": "Find the right school, tutor or class for your child, and follow their progress with confidence.",
+      "text": "Çocuğunuz için doğru okulu, öğretmeni veya dersi bulun ve ilerlemesini güvenle takip edin."
+    },
+    "home.hero_cta": {
+      "en": "Find a school",
+      "text": "Okul bul"
+    },
+    "home.parent_app": {
+      "en": "Parent app",
+      "text": "Veli uygulaması"
+    },
+    "home.assessment_cta": {
+      "en": "Take a free assessment",
+      "text": "Ücretsiz değerlendirme yap"
+    },
+    "home.self_study": {
+      "en": "Self-study",
+      "text": "Kendi kendine öğrenme"
+    },
+    "home.self_study_blurb": {
+      "en": "Arabic and Quran self-study plans your family can follow at home.",
+      "text": "Ailenizin evde izleyebileceği Arapça ve Kur'an kendi kendine öğrenme planları."
+    },
+    "home.quran_arabic": {
+      "en": "Quran & Arabic",
+      "text": "Kur'an ve Arapça"
+    },
+    "home.schools_tutors": {
+      "en": "Schools & tutors",
+      "text": "Okullar ve özel öğretmenler"
+    },
+    "home.section_tagline": {
+      "en": "Everything your family needs to learn",
+      "text": "Ailenizin öğrenmek için ihtiyaç duyduğu her şey"
+    },
+    "home.next_chapter": {
+      "en": "Start your child's next chapter",
+      "text": "Çocuğunuzun bir sonraki bölümüne başlayın"
+    },
+    "home.explore_options": {
+      "en": "Explore your options",
+      "text": "Seçeneklerinizi keşfedin"
+    },
+    "home.browse_category": {
+      "en": "Browse by category",
+      "text": "Kategoriye göre göz atın"
+    },
+    "home.what_learn": {
+      "en": "What would you like to learn?",
+      "text": "Ne öğrenmek istersiniz?"
+    },
+    "home.schools_near": {
+      "en": "Schools near you",
+      "text": "Yakınınızdaki okullar"
+    },
+    "home.loading": {
+      "en": "Loading…",
+      "text": "Yükleniyor…"
+    },
+    "home.weekend_schools": {
+      "en": "Weekend schools",
+      "text": "Hafta sonu okulları"
+    },
+    "home.distances_note": {
+      "en": "Distances are approximate",
+      "text": "Mesafeler yaklaşıktır"
+    },
+    "home.view_all_schools": {
+      "en": "View all schools",
+      "text": "Tüm okulları göster"
+    },
+    "home.sponsored": {
+      "en": "Sponsored",
+      "text": "Sponsorlu"
+    },
+    "home.registration_open": {
+      "en": "Registration open",
+      "text": "Kayıtlar açık"
+    },
+    "home.registration_closed": {
+      "en": "Registration closed",
+      "text": "Kayıtlar kapalı"
+    },
+    "home.compare": {
+      "en": "Compare",
+      "text": "Karşılaştır"
+    },
+    "home.view_school": {
+      "en": "View school",
+      "text": "Okulu görüntüle"
+    },
+    "home.find_by_interest": {
+      "en": "Find by interest",
+      "text": "İlgi alanına göre bul"
+    },
+    "home.know_want": {
+      "en": "Know what you want?",
+      "text": "Ne istediğinizi biliyor musunuz?"
+    },
+    "home.start_needs": {
+      "en": "Start with what your child needs",
+      "text": "Çocuğunuzun ihtiyaçlarından başlayın"
+    },
+    "home.explore_schools": {
+      "en": "Explore schools",
+      "text": "Okulları keşfet"
+    },
+    "home.online_classes": {
+      "en": "Online classes",
+      "text": "Çevrim içi dersler"
+    },
+    "home.learn_online": {
+      "en": "Learn online from anywhere",
+      "text": "Dünyanın her yerinden çevrim içi öğrenin"
+    },
+    "home.view_all_classes": {
+      "en": "View all classes",
+      "text": "Tüm dersleri göster"
+    },
+    "home.view_class": {
+      "en": "View class",
+      "text": "Dersi görüntüle"
+    },
+    "home.find_tutor": {
+      "en": "Find a tutor",
+      "text": "Özel öğretmen bul"
+    },
+    "home.tutor_blurb": {
+      "en": "Connect with verified tutors for one-to-one or small-group lessons.",
+      "text": "Birebir veya küçük grup dersleri için doğrulanmış özel öğretmenlerle bağlantı kurun."
+    },
+    "home.online_only": {
+      "en": "Online only",
+      "text": "Yalnızca çevrim içi"
+    },
+    "home.view_profile": {
+      "en": "View profile",
+      "text": "Profili görüntüle"
+    },
+    "home.compare_schools": {
+      "en": "Compare schools",
+      "text": "Okulları karşılaştır"
+    },
+    "home.compare_up_to": {
+      "en": "Compare up to three schools side by side",
+      "text": "En fazla üç okulu yan yana karşılaştırın"
+    },
+    "home.compare_tick": {
+      "en": "Tick the schools you want to compare",
+      "text": "Karşılaştırmak istediğiniz okulları işaretleyin"
+    },
+    "home.marketplace": {
+      "en": "Marketplace",
+      "text": "Pazar yeri"
+    },
+    "home.marketplace_blurb": {
+      "en": "Books, courses and learning materials from trusted sellers.",
+      "text": "Güvenilir satıcılardan kitaplar, kurslar ve öğrenme materyalleri."
+    },
+    "home.vendor_note": {
+      "en": "Products are sold by independent sellers",
+      "text": "Ürünler bağımsız satıcılar tarafından satılır"
+    },
+    "home.explore_marketplace": {
+      "en": "Explore the marketplace",
+      "text": "Pazar yerini keşfet"
+    },
+    "home.by": {
+      "en": "by",
+      "text": "satıcı:"
+    },
+    "home.view_product": {
+      "en": "View product",
+      "text": "Ürünü görüntüle"
+    },
+    "home.reviews_trust": {
+      "en": "Reviews you can trust",
+      "text": "Güvenebileceğiniz yorumlar"
+    },
+    "home.what_parents": {
+      "en": "What parents say",
+      "text": "Veliler ne diyor"
+    },
+    "home.verified_parent": {
+      "en": "Verified parent",
+      "text": "Doğrulanmış veli"
+    },
+    "home.verified_student": {
+      "en": "Verified student",
+      "text": "Doğrulanmış öğrenci"
+    },
+    "home.for_schools": {
+      "en": "For schools",
+      "text": "Okullar için"
+    },
+    "home.run_school": {
+      "en": "Run your school with ease",
+      "text": "Okulunuzu kolayca yönetin"
+    },
+    "home.run_school_blurb": {
+      "en": "Manage admissions, attendance, fees and communication in one simple platform.",
+      "text": "Kayıt, devamsızlık, ücretler ve iletişimi tek bir basit platformda yönetin."
+    },
+    "home.additional_modules": {
+      "en": "Additional modules",
+      "text": "Ek modüller"
+    },
+    "home.register_school": {
+      "en": "Register your school",
+      "text": "Okulunu kaydet"
+    },
+    "home.learn_more": {
+      "en": "Learn more",
+      "text": "Daha fazla bilgi"
+    },
+    "home.students_families": {
+      "en": "Students & families",
+      "text": "Öğrenciler ve aileler"
+    },
+    "home.all_in_one": {
+      "en": "All in one place",
+      "text": "Hepsi tek bir yerde"
+    },
+    "home.calendar": {
+      "en": "Calendar",
+      "text": "Takvim"
+    },
+    "home.calendar_blurb": {
+      "en": "Keep every class, event and deadline in a single shared calendar.",
+      "text": "Tüm dersleri, etkinlikleri ve son tarihleri tek bir ortak takvimde tutun."
+    },
+    "home.wallet": {
+      "en": "Wallet",
+      "text": "Cüzdan"
+    },
+    "home.wallet_blurb": {
+      "en": "Pay fees and manage balances securely.",
+      "text": "Ücretleri ödeyin ve bakiyeleri güvenle yönetin."
+    },
+    "home.messages": {
+      "en": "Messages",
+      "text": "Mesajlar"
+    },
+    "home.messages_blurb": {
+      "en": "Stay in touch with teachers and schools.",
+      "text": "Öğretmenler ve okullarla iletişimde kalın."
+    },
+    "home.for_teachers": {
+      "en": "For teachers",
+      "text": "Öğretmenler için"
+    },
+    "home.teach_online": {
+      "en": "Teach online",
+      "text": "Çevrim içi ders ver"
+    },
+    "home.teach_blurb": {
+      "en": "Reach new students, manage your classes and get paid securely.",
+      "text": "Yeni öğrencilere ulaşın, derslerinizi yönetin ve ödemenizi güvenle alın."
+    },
+    "home.become_teacher": {
+      "en": "Become a teacher",
+      "text": "Öğretmen ol"
+    },
+    "home.parent_app_title": {
+      "en": "The Madrasti parent app",
+      "text": "Madrasti veli uygulaması"
+    },
+    "home.download_app": {
+      "en": "Download the app",
+      "text": "Uygulamayı indir"
+    },
+    "home.download_blurb": {
+      "en": "Follow progress, message teachers and manage payments from your phone.",
+      "text": "İlerlemeyi takip edin, öğretmenlere yazın ve ödemeleri telefonunuzdan yönetin."
+    },
+    "home.get_it_on": {
+      "en": "Get it on",
+      "text": "Şuradan edinin:"
+    },
+    "home.download_on": {
+      "en": "Download on the",
+      "text": "Şuradan indirin:"
+    },
+    "home.loved_by_families": {
+      "en": "Loved by families",
+      "text": "Ailelerin gözdesi"
+    },
+    "search.school": {
+      "en": "School",
+      "text": "Okul"
+    },
+    "search.tutor": {
+      "en": "Tutor",
+      "text": "Özel öğretmen"
+    },
+    "search.online_class": {
+      "en": "Online class",
+      "text": "Çevrim içi ders"
+    },
+    "search.book": {
+      "en": "Book",
+      "text": "Rezervasyon yap"
+    },
+    "search.book_now": {
+      "en": "Book now",
+      "text": "Hemen rezervasyon yap"
+    },
+    "search.gift": {
+      "en": "Gift",
+      "text": "Hediye"
+    },
+    "search.search_schools": {
+      "en": "Search schools",
+      "text": "Okul ara"
+    },
+    "search.find_tutors": {
+      "en": "Find tutors",
+      "text": "Özel öğretmen bul"
+    },
+    "search.find_classes": {
+      "en": "Find classes",
+      "text": "Ders bul"
+    },
+    "search.search_marketplace": {
+      "en": "Search the marketplace",
+      "text": "Pazar yerinde ara"
+    },
+    "search.location": {
+      "en": "Location",
+      "text": "Konum"
+    },
+    "search.city_postcode": {
+      "en": "City or postcode",
+      "text": "Şehir veya posta kodu"
+    },
+    "search.distance": {
+      "en": "Distance",
+      "text": "Mesafe"
+    },
+    "search.subject": {
+      "en": "Subject",
+      "text": "Konu"
+    },
+    "search.age": {
+      "en": "Age",
+      "text": "Yaş"
+    },
+    "search.language": {
+      "en": "Language",
+      "text": "Dil"
+    },
+    "search.student_age": {
+      "en": "Student age",
+      "text": "Öğrenci yaşı"
+    },
+    "search.level": {
+      "en": "Level",
+      "text": "Seviye"
+    },
+    "search.availability": {
+      "en": "Availability",
+      "text": "Müsaitlik"
+    },
+    "search.format": {
+      "en": "Format",
+      "text": "Biçim"
+    },
+    "search.day": {
+      "en": "Day",
+      "text": "Gün"
+    },
+    "search.keyword": {
+      "en": "Keyword",
+      "text": "Anahtar kelime"
+    },
+    "search.book_title": {
+      "en": "Book title",
+      "text": "Kitap adı"
+    },
+    "search.category": {
+      "en": "Category",
+      "text": "Kategori"
+    },
+    "search.product": {
+      "en": "Product",
+      "text": "Ürün"
+    },
+    "discovery.schools_title": {
+      "en": "Find a school",
+      "text": "Okul bul"
+    },
+    "discovery.schools_blurb": {
+      "en": "Browse verified schools and compare fees, subjects and reviews.",
+      "text": "Doğrulanmış okullara göz atın; ücretleri, dersleri ve yorumları karşılaştırın."
+    },
+    "discovery.tutors_title": {
+      "en": "Find a tutor",
+      "text": "Özel öğretmen bul"
+    },
+    "discovery.tutors_blurb": {
+      "en": "Browse verified tutors for lessons in person or online.",
+      "text": "Yüz yüze veya çevrim içi dersler için doğrulanmış özel öğretmenlere göz atın."
+    },
+    "discovery.classes_title": {
+      "en": "Online classes",
+      "text": "Çevrim içi dersler"
+    },
+    "discovery.classes_blurb": {
+      "en": "Join live classes taught by qualified teachers.",
+      "text": "Nitelikli öğretmenlerin verdiği canlı derslere katılın."
+    },
+    "discovery.marketplace_title": {
+      "en": "Marketplace",
+      "text": "Pazar yeri"
+    },
+    "discovery.marketplace_blurb": {
+      "en": "Discover books, courses and learning materials.",
+      "text": "Kitapları, kursları ve öğrenme materyallerini keşfedin."
+    },
+    "discovery.no_results": {
+      "en": "No results found",
+      "text": "Sonuç bulunamadı"
+    },
+    "discovery.filters": {
+      "en": "Filters",
+      "text": "Filtreler"
+    },
+    "discovery.clear_filters": {
+      "en": "Clear filters",
+      "text": "Filtreleri temizle"
+    },
+    "discovery.reviews": {
+      "en": "Reviews",
+      "text": "Yorumlar"
+    },
+    "discovery.subjects": {
+      "en": "Subjects",
+      "text": "Dersler"
+    },
+    "discovery.about": {
+      "en": "About",
+      "text": "Hakkında"
+    },
+    "discovery.contact_school": {
+      "en": "Contact school",
+      "text": "Okulla iletişime geç"
+    },
+    "discovery.enrol": {
+      "en": "Enrol",
+      "text": "Kaydol"
+    },
+    "discovery.claim_listing": {
+      "en": "Claim this listing",
+      "text": "Bu ilanı sahiplen"
+    },
+    "discovery.buy": {
+      "en": "Buy",
+      "text": "Satın al"
+    },
+    "discovery.listings": {
+      "en": "Listings",
+      "text": "İlanlar"
+    },
+    "auth.sign_in": {
+      "en": "Sign in",
+      "text": "Giriş yap"
+    },
+    "auth.register": {
+      "en": "Register",
+      "text": "Kayıt ol"
+    },
+    "auth.email": {
+      "en": "Email",
+      "text": "E-posta"
+    },
+    "auth.password": {
+      "en": "Password",
+      "text": "Şifre"
+    },
+    "auth.full_name": {
+      "en": "Full name",
+      "text": "Ad soyad"
+    },
+    "auth.forgot_password": {
+      "en": "Forgot your password?",
+      "text": "Şifrenizi mi unuttunuz?"
+    },
+    "auth.create_account": {
+      "en": "Create account",
+      "text": "Hesap oluştur"
+    },
+    "auth.have_account": {
+      "en": "Already have an account?",
+      "text": "Zaten hesabınız var mı?"
+    },
+    "auth.no_account": {
+      "en": "Don't have an account?",
+      "text": "Hesabınız yok mu?"
+    },
+    "auth.accept_terms": {
+      "en": "I accept the Terms of Use and Privacy Policy",
+      "text": "Kullanım Koşulları'nı ve Gizlilik Politikası'nı kabul ediyorum"
+    },
+    "auth.enter_name": {
+      "en": "Please enter your name",
+      "text": "Lütfen adınızı girin"
+    },
+    "auth.enter_email": {
+      "en": "Please enter your email address",
+      "text": "Lütfen e-posta adresinizi girin"
+    },
+    "auth.enter_password": {
+      "en": "Please enter your password",
+      "text": "Lütfen şifrenizi girin"
+    },
+    "auth.please_accept_terms": {
+      "en": "Please accept the terms to continue",
+      "text": "Devam etmek için lütfen koşulları kabul edin"
+    },
+    "auth.meta_title": {
+      "en": "Sign in or create an account",
+      "text": "Giriş yapın veya hesap oluşturun"
+    },
+    "auth.meta_description": {
+      "en": "Sign in or create your account to manage your family's learning.",
+      "text": "Ailenizin öğrenimini yönetmek için giriş yapın veya hesabınızı oluşturun."
+    },
+    "register.school_title": {
+      "en": "Register your school",
+      "text": "Okulunu kaydet"
+    },
+    "register.tutor_title": {
+      "en": "Register as a tutor",
+      "text": "Özel öğretmen olarak kaydol"
+    },
+    "register.continue": {
+      "en": "Continue",
+      "text": "Devam"
+    },
+    "register.back": {
+      "en": "Back",
+      "text": "Geri"
+    },
+    "register.skip": {
+      "en": "Skip",
+      "text": "Atla"
+    },
+    "register.complete_fields": {
+      "en": "Please complete all required fields",
+      "text": "Lütfen tüm zorunlu alanları doldurun"
+    },
+    "legal.hub_title": {
+      "en": "Legal and trust",
+      "text": "Hukuki bilgiler ve güven"
+    },
+    "legal.hub_blurb": {
+      "en": "Our policies explain how we protect families, schools and tutors.",
+      "text": "Politikalarımız aileleri, okulları ve özel öğretmenleri nasıl koruduğumuzu açıklar."
+    },
+    "legal.on_this_page": {
+      "en": "On this page",
+      "text": "Bu sayfada"
+    },
+    "legal.related": {
+      "en": "Related policies",
+      "text": "İlgili politikalar"
+    },
+    "legal.all_links": {
+      "en": "All legal links",
+      "text": "Tüm hukuki bağlantılar"
+    },
+    "legal.document": {
+      "en": "Document",
+      "text": "Belge"
+    },
+    "legal.effective": {
+      "en": "Effective date",
+      "text": "Yürürlük tarihi"
+    },
+    "legal.last_updated": {
+      "en": "Last updated",
+      "text": "Son güncelleme"
+    },
+    "legal.terms": {
+      "en": "Terms of Use",
+      "text": "Kullanım Koşulları"
+    },
+    "legal.privacy": {
+      "en": "Privacy Policy",
+      "text": "Gizlilik Politikası"
+    },
+    "legal.cookies": {
+      "en": "Cookie Policy",
+      "text": "Çerez Politikası"
+    },
+    "legal.refunds": {
+      "en": "Refund Policy",
+      "text": "İade Politikası"
+    },
+    "legal.safeguarding": {
+      "en": "Safeguarding Policy",
+      "text": "Çocukları Koruma Politikası"
+    },
+    "legal.verification": {
+      "en": "Verification Policy",
+      "text": "Doğrulama Politikası"
+    },
+    "legal.complaints": {
+      "en": "Complaints Policy",
+      "text": "Şikayet Politikası"
+    },
+    "legal.learning_confidence": {
+      "en": "Learning Confidence",
+      "text": "Öğrenme güveni"
+    },
+    "legal.read_policies": {
+      "en": "Read our policies",
+      "text": "Politikalarımızı okuyun"
+    },
+    "contact.title": {
+      "en": "Contact us",
+      "text": "Bize ulaşın"
+    },
+    "contact.blurb": {
+      "en": "Have a question? Send us a message and we will reply soon.",
+      "text": "Sorunuz mu var? Bize mesaj gönderin, kısa sürede yanıtlayalım."
+    },
+    "contact.send": {
+      "en": "Send message",
+      "text": "Mesaj gönder"
+    },
+    "contact.name": {
+      "en": "Your name",
+      "text": "Adınız"
+    },
+    "contact.message": {
+      "en": "Your message",
+      "text": "Mesajınız"
+    },
+    "contact.success": {
+      "en": "Thank you. Your message has been sent.",
+      "text": "Teşekkürler. Mesajınız gönderildi."
+    },
+    "report.title": {
+      "en": "Report a concern",
+      "text": "Bir sorun bildir"
+    },
+    "report.blurb": {
+      "en": "Tell us about any safety or content concern and our team will review it.",
+      "text": "Güvenlik veya içerikle ilgili endişelerinizi bize iletin, ekibimiz inceleyecektir."
+    },
+    "report.submit": {
+      "en": "Submit report",
+      "text": "Bildirimi gönder"
+    },
+    "faq.title": {
+      "en": "Frequently asked questions",
+      "text": "Sıkça sorulan sorular"
+    },
+    "faq.meta_title": {
+      "en": "FAQ | Madrasti",
+      "text": "SSS | Madrasti"
+    },
+    "faq.meta_description": {
+      "en": "Answers to common questions about schools, tutors, classes, safeguarding and cookies.",
+      "text": "Okullar, özel öğretmenler, dersler, çocukları koruma ve çerezler hakkında sık sorulan soruların yanıtları."
+    },
+    "faq.blurb": {
+      "en": "Quick answers to the questions families ask most.",
+      "text": "Ailelerin en sık sorduğu soruların kısa yanıtları."
+    },
+    "faq.q1": {
+      "en": "What is Madrasti?",
+      "text": "Madrasti nedir?"
+    },
+    "faq.a1": {
+      "en": "Madrasti is a platform where families find schools, tutors, classes and learning resources.",
+      "text": "Madrasti, ailelerin okul, özel öğretmen, ders ve öğrenme kaynağı bulduğu bir platformdur."
+    },
+    "faq.q2": {
+      "en": "Is Madrasti free for parents?",
+      "text": "Madrasti veliler için ücretsiz mi?"
+    },
+    "faq.a2": {
+      "en": "Browsing is free. School fees and tutor bookings follow each provider's own prices.",
+      "text": "Göz atmak ücretsizdir. Okul ücretleri ve özel öğretmen rezervasyonları her sağlayıcının kendi fiyatlarına tabidir."
+    },
+    "faq.q3": {
+      "en": "Which languages is the website available in?",
+      "text": "Web sitesi hangi dillerde mevcut?"
+    },
+    "faq.a3": {
+      "en": "The public website supports 24 languages. The learning portals are available in Arabic and English.",
+      "text": "Herkese açık web sitesi 24 dili destekler. Öğrenme portalları Arapça ve İngilizce olarak sunulur."
+    },
+    "faq.q4": {
+      "en": "How do I register a school?",
+      "text": "Bir okulu nasıl kaydederim?"
+    },
+    "faq.a4": {
+      "en": "Use the For Schools registration page and complete the verification steps.",
+      "text": "Okullar İçin kayıt sayfasını kullanın ve doğrulama adımlarını tamamlayın."
+    },
+    "faq.q5": {
+      "en": "How do tutors join?",
+      "text": "Özel öğretmenler nasıl katılır?"
+    },
+    "faq.a5": {
+      "en": "Register as a tutor and complete the verification process.",
+      "text": "Özel öğretmen olarak kaydolun ve doğrulama sürecini tamamlayın."
+    },
+    "faq.q6": {
+      "en": "What is self-study?",
+      "text": "Kendi kendine öğrenme nedir?"
+    },
+    "faq.a6": {
+      "en": "Self-study offers Arabic and Quran learning plans that families can follow at home.",
+      "text": "Kendi kendine öğrenme, ailelerin evde izleyebileceği Arapça ve Kur'an öğrenme planları sunar."
+    },
+    "faq.q7": {
+      "en": "How is safeguarding handled?",
+      "text": "Çocukların korunması nasıl ele alınıyor?"
+    },
+    "faq.a7": {
+      "en": "Please read our Safeguarding Policy. You can report a concern at any time.",
+      "text": "Lütfen Çocukları Koruma Politikamızı okuyun. Bir endişenizi istediğiniz zaman bildirebilirsiniz."
+    },
+    "faq.q8": {
+      "en": "How do cookies work?",
+      "text": "Çerezler nasıl çalışır?"
+    },
+    "faq.a8": {
+      "en": "Please read our Cookie Policy. You can manage your preferences in the cookie settings.",
+      "text": "Lütfen Çerez Politikamızı okuyun. Tercihlerinizi çerez ayarlarından yönetebilirsiniz."
+    },
+    "pricing.title": {
+      "en": "Simple, transparent pricing",
+      "text": "Basit ve şeffaf fiyatlandırma"
+    },
+    "pricing.meta_title": {
+      "en": "Pricing | Madrasti",
+      "text": "Fiyatlar | Madrasti"
+    },
+    "pricing.meta_description": {
+      "en": "Compare plans for schools, tutors and self-study learners.",
+      "text": "Okullar, özel öğretmenler ve kendi kendine öğrenenler için planları karşılaştırın."
+    },
+    "pricing.blurb": {
+      "en": "Choose the plan that fits your school, your teaching or your family.",
+      "text": "Okulunuza, öğretmenliğinize veya ailenize uygun planı seçin."
+    },
+    "pricing.schools": {
+      "en": "Schools",
+      "text": "Okullar"
+    },
+    "pricing.schools_blurb": {
+      "en": "Tools to manage admissions, classes, fees and communication.",
+      "text": "Kayıt, ders, ücret ve iletişimi yönetmek için araçlar."
+    },
+    "pricing.tutors": {
+      "en": "Tutors",
+      "text": "Özel öğretmenler"
+    },
+    "pricing.tutors_blurb": {
+      "en": "Reach new students and manage your lessons and payments.",
+      "text": "Yeni öğrencilere ulaşın; derslerinizi ve ödemelerinizi yönetin."
+    },
+    "pricing.self_study": {
+      "en": "Self-study",
+      "text": "Kendi kendine öğrenme"
+    },
+    "pricing.self_study_blurb": {
+      "en": "Arabic and Quran learning plans for families at home.",
+      "text": "Evdeki aileler için Arapça ve Kur'an öğrenme planları."
+    },
+    "pricing.starter": {
+      "en": "Starter",
+      "text": "Başlangıç"
+    },
+    "pricing.growth": {
+      "en": "Growth",
+      "text": "Büyüme"
+    },
+    "pricing.scale": {
+      "en": "Scale",
+      "text": "Ölçek"
+    },
+    "pricing.contact_sales": {
+      "en": "Contact sales",
+      "text": "Satışla iletişime geç"
+    },
+    "pricing.per_month": {
+      "en": "per month",
+      "text": "aylık"
+    },
+    "pricing.get_started": {
+      "en": "Get started",
+      "text": "Başla"
+    },
+    "pricing.included": {
+      "en": "What's included",
+      "text": "Neler dahil"
+    },
+    "cookie.banner_title": {
+      "en": "We value your privacy",
+      "text": "Gizliliğinize önem veriyoruz"
+    },
+    "cookie.banner_body": {
+      "en": "We use cookies to make the site work and, with your consent, to understand how it is used.",
+      "text": "Sitenin çalışması için ve onayınızla nasıl kullanıldığını anlamak için çerezler kullanıyoruz."
+    },
+    "cookie.accept_all": {
+      "en": "Accept all",
+      "text": "Tümünü kabul et"
+    },
+    "cookie.reject_optional": {
+      "en": "Reject optional",
+      "text": "İsteğe bağlıları reddet"
+    },
+    "cookie.settings": {
+      "en": "Cookie settings",
+      "text": "Çerez ayarları"
+    },
+    "cookie.settings_title": {
+      "en": "Cookie preferences",
+      "text": "Çerez tercihleri"
+    },
+    "cookie.settings_body": {
+      "en": "Choose which cookies you allow. Necessary cookies are always on.",
+      "text": "Hangi çerezlere izin vereceğinizi seçin. Gerekli çerezler her zaman açıktır."
+    },
+    "cookie.necessary": {
+      "en": "Necessary",
+      "text": "Gerekli"
+    },
+    "cookie.necessary_blurb": {
+      "en": "Required for the site to work, for example to keep you signed in.",
+      "text": "Sitenin çalışması için gereklidir; örneğin oturumunuzun açık kalması için."
+    },
+    "cookie.analytics": {
+      "en": "Analytics",
+      "text": "Analiz"
+    },
+    "cookie.analytics_blurb": {
+      "en": "Help us understand how the site is used so we can improve it.",
+      "text": "Siteyi geliştirebilmemiz için nasıl kullanıldığını anlamamıza yardımcı olur."
+    },
+    "cookie.save": {
+      "en": "Save preferences",
+      "text": "Tercihleri kaydet"
+    },
+    "cookie.close": {
+      "en": "Close",
+      "text": "Kapat"
+    },
+    "lang.choose": {
+      "en": "Choose your language",
+      "text": "Dilinizi seçin"
+    },
+    "lang.search": {
+      "en": "Search languages",
+      "text": "Dil ara"
+    },
+    "lang.no_match": {
+      "en": "No matching language",
+      "text": "Eşleşen dil yok"
+    },
+    "lang.current": {
+      "en": "Current language",
+      "text": "Geçerli dil"
+    },
+    "common.save": {
+      "en": "Save",
+      "text": "Kaydet"
+    },
+    "common.cancel": {
+      "en": "Cancel",
+      "text": "İptal"
+    },
+    "common.close": {
+      "en": "Close",
+      "text": "Kapat"
+    },
+    "common.loading": {
+      "en": "Loading…",
+      "text": "Yükleniyor…"
+    },
+    "common.error": {
+      "en": "Something went wrong",
+      "text": "Bir şeyler ters gitti"
+    },
+    "common.back": {
+      "en": "Back",
+      "text": "Geri"
+    },
+    "common.next": {
+      "en": "Next",
+      "text": "İleri"
+    },
+    "common.submit": {
+      "en": "Submit",
+      "text": "Gönder"
+    },
+    "common.yes": {
+      "en": "Yes",
+      "text": "Evet"
+    },
+    "common.no": {
+      "en": "No",
+      "text": "Hayır"
+    },
+    "common.learn_more": {
+      "en": "Learn more",
+      "text": "Daha fazla bilgi"
+    },
+    "common.view_all": {
+      "en": "View all",
+      "text": "Tümünü göster"
+    },
+    "seo.site_name": {
+      "en": "Madrasti",
+      "text": "Madrasti"
+    },
+    "seo.default_og_description": {
+      "en": "Find trusted schools, tutors, online classes and learning resources for your family.",
+      "text": "Aileniz için güvenilir okulları, özel öğretmenleri, çevrim içi dersleri ve öğrenme kaynaklarını bulun."
+    }
+  }
+}

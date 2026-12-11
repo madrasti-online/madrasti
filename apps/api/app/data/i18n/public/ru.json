@@ -1,0 +1,1099 @@
+{
+  "locale": "ru",
+  "dir": "ltr",
+  "updated_at": "2026-05-11T00:00:00Z",
+  "strings": {
+    "nav.home": {
+      "en": "Home",
+      "text": "Главная"
+    },
+    "nav.schools": {
+      "en": "Schools",
+      "text": "Школы"
+    },
+    "nav.classes": {
+      "en": "Classes",
+      "text": "Занятия"
+    },
+    "nav.tutors": {
+      "en": "Tutors",
+      "text": "Репетиторы"
+    },
+    "nav.marketplace": {
+      "en": "Marketplace",
+      "text": "Маркетплейс"
+    },
+    "nav.for_schools": {
+      "en": "For schools",
+      "text": "Для школ"
+    },
+    "nav.for_teachers": {
+      "en": "For teachers",
+      "text": "Для учителей"
+    },
+    "nav.sign_in": {
+      "en": "Sign in",
+      "text": "Войти"
+    },
+    "nav.register": {
+      "en": "Register",
+      "text": "Регистрация"
+    },
+    "nav.menu": {
+      "en": "Menu",
+      "text": "Меню"
+    },
+    "nav.pricing": {
+      "en": "Pricing",
+      "text": "Цены"
+    },
+    "nav.faq": {
+      "en": "FAQ",
+      "text": "Частые вопросы"
+    },
+    "nav.language": {
+      "en": "Language",
+      "text": "Язык"
+    },
+    "brand.tagline": {
+      "en": "Learning made simple for every family",
+      "text": "Простое обучение для каждой семьи"
+    },
+    "brand.blurb": {
+      "en": "Find trusted schools, tutors, online classes and learning resources, all in one place.",
+      "text": "Находите надёжные школы, репетиторов, онлайн-занятия и учебные материалы в одном месте."
+    },
+    "footer.explore": {
+      "en": "Explore",
+      "text": "Обзор"
+    },
+    "footer.partners": {
+      "en": "Partners",
+      "text": "Партнёры"
+    },
+    "footer.help": {
+      "en": "Help",
+      "text": "Помощь"
+    },
+    "footer.find_school": {
+      "en": "Find a school",
+      "text": "Найти школу"
+    },
+    "footer.find_tutor": {
+      "en": "Find a tutor",
+      "text": "Найти репетитора"
+    },
+    "footer.online_classes": {
+      "en": "Online classes",
+      "text": "Онлайн-занятия"
+    },
+    "footer.marketplace": {
+      "en": "Marketplace",
+      "text": "Маркетплейс"
+    },
+    "footer.register_school": {
+      "en": "Register your school",
+      "text": "Зарегистрировать школу"
+    },
+    "footer.become_tutor": {
+      "en": "Become a tutor",
+      "text": "Стать репетитором"
+    },
+    "footer.legal_trust": {
+      "en": "Legal & trust",
+      "text": "Правовая информация и доверие"
+    },
+    "footer.contact": {
+      "en": "Contact us",
+      "text": "Связаться с нами"
+    },
+    "footer.report": {
+      "en": "Report a concern",
+      "text": "Сообщить о проблеме"
+    },
+    "footer.privacy": {
+      "en": "Privacy Policy",
+      "text": "Политика конфиденциальности"
+    },
+    "footer.terms": {
+      "en": "Terms of Use",
+      "text": "Условия использования"
+    },
+    "footer.cookies": {
+      "en": "Cookie Policy",
+      "text": "Политика использования файлов cookie"
+    },
+    "footer.is_operated_by": {
+      "en": "Madrasti is operated by",
+      "text": "Madrasti управляется компанией"
+    },
+    "footer.registered_in": {
+      "en": "Registered in",
+      "text": "Зарегистрирована в"
+    },
+    "footer.company_no": {
+      "en": "Company no.",
+      "text": "Регистрационный номер"
+    },
+    "footer.faq": {
+      "en": "FAQ",
+      "text": "Частые вопросы"
+    },
+    "footer.pricing": {
+      "en": "Pricing",
+      "text": "Цены"
+    },
+    "footer.cookie_settings": {
+      "en": "Cookie settings",
+      "text": "Настройки cookie"
+    },
+    "home.meta_title": {
+      "en": "Madrasti: Find schools, tutors and online classes",
+      "text": "Madrasti: найдите школы, репетиторов и онлайн-занятия"
+    },
+    "home.meta_description": {
+      "en": "Discover trusted weekend schools, tutors, online classes and learning resources for your family.",
+      "text": "Откройте для своей семьи надёжные школы выходного дня, репетиторов, онлайн-занятия и учебные материалы."
+    },
+    "home.hero_title": {
+      "en": "Learn Arabic and Islamic studies",
+      "text": "Изучайте арабский язык и исламские науки"
+    },
+    "home.hero_sub_little": {
+      "en": "Little learners",
+      "text": "Маленькие ученики"
+    },
+    "home.hero_sub_limitless": {
+      "en": "Limitless futures",
+      "text": "Безграничное будущее"
+    },
+    "home.hero_blurb": {
+      "en": "Find the right school, tutor or class for your child, and follow their progress with confidence.",
+      "text": "Найдите подходящую школу, репетитора или занятие для вашего ребёнка и уверенно следите за его успехами."
+    },
+    "home.hero_cta": {
+      "en": "Find a school",
+      "text": "Найти школу"
+    },
+    "home.parent_app": {
+      "en": "Parent app",
+      "text": "Приложение для родителей"
+    },
+    "home.assessment_cta": {
+      "en": "Take a free assessment",
+      "text": "Пройти бесплатную оценку"
+    },
+    "home.self_study": {
+      "en": "Self-study",
+      "text": "Самообучение"
+    },
+    "home.self_study_blurb": {
+      "en": "Arabic and Quran self-study plans your family can follow at home.",
+      "text": "Планы самостоятельного изучения арабского языка и Корана, по которым ваша семья может заниматься дома."
+    },
+    "home.quran_arabic": {
+      "en": "Quran & Arabic",
+      "text": "Коран и арабский язык"
+    },
+    "home.schools_tutors": {
+      "en": "Schools & tutors",
+      "text": "Школы и репетиторы"
+    },
+    "home.section_tagline": {
+      "en": "Everything your family needs to learn",
+      "text": "Всё, что нужно вашей семье для обучения"
+    },
+    "home.next_chapter": {
+      "en": "Start your child's next chapter",
+      "text": "Начните новую главу в жизни вашего ребёнка"
+    },
+    "home.explore_options": {
+      "en": "Explore your options",
+      "text": "Изучите варианты"
+    },
+    "home.browse_category": {
+      "en": "Browse by category",
+      "text": "Просмотр по категориям"
+    },
+    "home.what_learn": {
+      "en": "What would you like to learn?",
+      "text": "Чему вы хотите научиться?"
+    },
+    "home.schools_near": {
+      "en": "Schools near you",
+      "text": "Школы рядом с вами"
+    },
+    "home.loading": {
+      "en": "Loading…",
+      "text": "Загрузка…"
+    },
+    "home.weekend_schools": {
+      "en": "Weekend schools",
+      "text": "Школы выходного дня"
+    },
+    "home.distances_note": {
+      "en": "Distances are approximate",
+      "text": "Расстояния приблизительные"
+    },
+    "home.view_all_schools": {
+      "en": "View all schools",
+      "text": "Все школы"
+    },
+    "home.sponsored": {
+      "en": "Sponsored",
+      "text": "Реклама"
+    },
+    "home.registration_open": {
+      "en": "Registration open",
+      "text": "Набор открыт"
+    },
+    "home.registration_closed": {
+      "en": "Registration closed",
+      "text": "Набор закрыт"
+    },
+    "home.compare": {
+      "en": "Compare",
+      "text": "Сравнить"
+    },
+    "home.view_school": {
+      "en": "View school",
+      "text": "Посмотреть школу"
+    },
+    "home.find_by_interest": {
+      "en": "Find by interest",
+      "text": "Поиск по интересам"
+    },
+    "home.know_want": {
+      "en": "Know what you want?",
+      "text": "Знаете, что вам нужно?"
+    },
+    "home.start_needs": {
+      "en": "Start with what your child needs",
+      "text": "Начните с потребностей вашего ребёнка"
+    },
+    "home.explore_schools": {
+      "en": "Explore schools",
+      "text": "Изучить школы"
+    },
+    "home.online_classes": {
+      "en": "Online classes",
+      "text": "Онлайн-занятия"
+    },
+    "home.learn_online": {
+      "en": "Learn online from anywhere",
+      "text": "Учитесь онлайн из любой точки мира"
+    },
+    "home.view_all_classes": {
+      "en": "View all classes",
+      "text": "Все занятия"
+    },
+    "home.view_class": {
+      "en": "View class",
+      "text": "Посмотреть занятие"
+    },
+    "home.find_tutor": {
+      "en": "Find a tutor",
+      "text": "Найти репетитора"
+    },
+    "home.tutor_blurb": {
+      "en": "Connect with verified tutors for one-to-one or small-group lessons.",
+      "text": "Свяжитесь с проверенными репетиторами для индивидуальных занятий или занятий в малых группах."
+    },
+    "home.online_only": {
+      "en": "Online only",
+      "text": "Только онлайн"
+    },
+    "home.view_profile": {
+      "en": "View profile",
+      "text": "Посмотреть профиль"
+    },
+    "home.compare_schools": {
+      "en": "Compare schools",
+      "text": "Сравнить школы"
+    },
+    "home.compare_up_to": {
+      "en": "Compare up to three schools side by side",
+      "text": "Сравнивайте до трёх школ одновременно"
+    },
+    "home.compare_tick": {
+      "en": "Tick the schools you want to compare",
+      "text": "Отметьте школы, которые хотите сравнить"
+    },
+    "home.marketplace": {
+      "en": "Marketplace",
+      "text": "Маркетплейс"
+    },
+    "home.marketplace_blurb": {
+      "en": "Books, courses and learning materials from trusted sellers.",
+      "text": "Книги, курсы и учебные материалы от надёжных продавцов."
+    },
+    "home.vendor_note": {
+      "en": "Products are sold by independent sellers",
+      "text": "Товары продают независимые продавцы"
+    },
+    "home.explore_marketplace": {
+      "en": "Explore the marketplace",
+      "text": "Открыть маркетплейс"
+    },
+    "home.by": {
+      "en": "by",
+      "text": "от"
+    },
+    "home.view_product": {
+      "en": "View product",
+      "text": "Посмотреть товар"
+    },
+    "home.reviews_trust": {
+      "en": "Reviews you can trust",
+      "text": "Отзывы, которым можно доверять"
+    },
+    "home.what_parents": {
+      "en": "What parents say",
+      "text": "Что говорят родители"
+    },
+    "home.verified_parent": {
+      "en": "Verified parent",
+      "text": "Проверенный родитель"
+    },
+    "home.verified_student": {
+      "en": "Verified student",
+      "text": "Проверенный ученик"
+    },
+    "home.for_schools": {
+      "en": "For schools",
+      "text": "Для школ"
+    },
+    "home.run_school": {
+      "en": "Run your school with ease",
+      "text": "Управляйте школой легко"
+    },
+    "home.run_school_blurb": {
+      "en": "Manage admissions, attendance, fees and communication in one simple platform.",
+      "text": "Управляйте приёмом, посещаемостью, оплатой и общением на одной простой платформе."
+    },
+    "home.additional_modules": {
+      "en": "Additional modules",
+      "text": "Дополнительные модули"
+    },
+    "home.register_school": {
+      "en": "Register your school",
+      "text": "Зарегистрировать школу"
+    },
+    "home.learn_more": {
+      "en": "Learn more",
+      "text": "Узнать больше"
+    },
+    "home.students_families": {
+      "en": "Students & families",
+      "text": "Ученики и семьи"
+    },
+    "home.all_in_one": {
+      "en": "All in one place",
+      "text": "Всё в одном месте"
+    },
+    "home.calendar": {
+      "en": "Calendar",
+      "text": "Календарь"
+    },
+    "home.calendar_blurb": {
+      "en": "Keep every class, event and deadline in a single shared calendar.",
+      "text": "Собирайте все занятия, события и сроки в одном общем календаре."
+    },
+    "home.wallet": {
+      "en": "Wallet",
+      "text": "Кошелёк"
+    },
+    "home.wallet_blurb": {
+      "en": "Pay fees and manage balances securely.",
+      "text": "Оплачивайте счета и управляйте балансом безопасно."
+    },
+    "home.messages": {
+      "en": "Messages",
+      "text": "Сообщения"
+    },
+    "home.messages_blurb": {
+      "en": "Stay in touch with teachers and schools.",
+      "text": "Оставайтесь на связи с учителями и школами."
+    },
+    "home.for_teachers": {
+      "en": "For teachers",
+      "text": "Для учителей"
+    },
+    "home.teach_online": {
+      "en": "Teach online",
+      "text": "Преподавайте онлайн"
+    },
+    "home.teach_blurb": {
+      "en": "Reach new students, manage your classes and get paid securely.",
+      "text": "Находите новых учеников, управляйте занятиями и получайте оплату безопасно."
+    },
+    "home.become_teacher": {
+      "en": "Become a teacher",
+      "text": "Стать учителем"
+    },
+    "home.parent_app_title": {
+      "en": "The Madrasti parent app",
+      "text": "Приложение Madrasti для родителей"
+    },
+    "home.download_app": {
+      "en": "Download the app",
+      "text": "Скачать приложение"
+    },
+    "home.download_blurb": {
+      "en": "Follow progress, message teachers and manage payments from your phone.",
+      "text": "Следите за успехами, пишите учителям и управляйте платежами с телефона."
+    },
+    "home.get_it_on": {
+      "en": "Get it on",
+      "text": "Доступно в"
+    },
+    "home.download_on": {
+      "en": "Download on the",
+      "text": "Загрузите в"
+    },
+    "home.loved_by_families": {
+      "en": "Loved by families",
+      "text": "Любимо семьями"
+    },
+    "search.school": {
+      "en": "School",
+      "text": "Школа"
+    },
+    "search.tutor": {
+      "en": "Tutor",
+      "text": "Репетитор"
+    },
+    "search.online_class": {
+      "en": "Online class",
+      "text": "Онлайн-занятие"
+    },
+    "search.book": {
+      "en": "Book",
+      "text": "Записаться"
+    },
+    "search.book_now": {
+      "en": "Book now",
+      "text": "Записаться сейчас"
+    },
+    "search.gift": {
+      "en": "Gift",
+      "text": "Подарок"
+    },
+    "search.search_schools": {
+      "en": "Search schools",
+      "text": "Поиск школ"
+    },
+    "search.find_tutors": {
+      "en": "Find tutors",
+      "text": "Найти репетиторов"
+    },
+    "search.find_classes": {
+      "en": "Find classes",
+      "text": "Найти занятия"
+    },
+    "search.search_marketplace": {
+      "en": "Search the marketplace",
+      "text": "Поиск по маркетплейсу"
+    },
+    "search.location": {
+      "en": "Location",
+      "text": "Местоположение"
+    },
+    "search.city_postcode": {
+      "en": "City or postcode",
+      "text": "Город или почтовый индекс"
+    },
+    "search.distance": {
+      "en": "Distance",
+      "text": "Расстояние"
+    },
+    "search.subject": {
+      "en": "Subject",
+      "text": "Предмет"
+    },
+    "search.age": {
+      "en": "Age",
+      "text": "Возраст"
+    },
+    "search.language": {
+      "en": "Language",
+      "text": "Язык"
+    },
+    "search.student_age": {
+      "en": "Student age",
+      "text": "Возраст ученика"
+    },
+    "search.level": {
+      "en": "Level",
+      "text": "Уровень"
+    },
+    "search.availability": {
+      "en": "Availability",
+      "text": "Доступность"
+    },
+    "search.format": {
+      "en": "Format",
+      "text": "Формат"
+    },
+    "search.day": {
+      "en": "Day",
+      "text": "День"
+    },
+    "search.keyword": {
+      "en": "Keyword",
+      "text": "Ключевое слово"
+    },
+    "search.book_title": {
+      "en": "Book title",
+      "text": "Название книги"
+    },
+    "search.category": {
+      "en": "Category",
+      "text": "Категория"
+    },
+    "search.product": {
+      "en": "Product",
+      "text": "Товар"
+    },
+    "discovery.schools_title": {
+      "en": "Find a school",
+      "text": "Найти школу"
+    },
+    "discovery.schools_blurb": {
+      "en": "Browse verified schools and compare fees, subjects and reviews.",
+      "text": "Просматривайте проверенные школы и сравнивайте стоимость, предметы и отзывы."
+    },
+    "discovery.tutors_title": {
+      "en": "Find a tutor",
+      "text": "Найти репетитора"
+    },
+    "discovery.tutors_blurb": {
+      "en": "Browse verified tutors for lessons in person or online.",
+      "text": "Просматривайте проверенных репетиторов для очных или онлайн-занятий."
+    },
+    "discovery.classes_title": {
+      "en": "Online classes",
+      "text": "Онлайн-занятия"
+    },
+    "discovery.classes_blurb": {
+      "en": "Join live classes taught by qualified teachers.",
+      "text": "Присоединяйтесь к занятиям в прямом эфире с квалифицированными учителями."
+    },
+    "discovery.marketplace_title": {
+      "en": "Marketplace",
+      "text": "Маркетплейс"
+    },
+    "discovery.marketplace_blurb": {
+      "en": "Discover books, courses and learning materials.",
+      "text": "Открывайте книги, курсы и учебные материалы."
+    },
+    "discovery.no_results": {
+      "en": "No results found",
+      "text": "Ничего не найдено"
+    },
+    "discovery.filters": {
+      "en": "Filters",
+      "text": "Фильтры"
+    },
+    "discovery.clear_filters": {
+      "en": "Clear filters",
+      "text": "Сбросить фильтры"
+    },
+    "discovery.reviews": {
+      "en": "Reviews",
+      "text": "Отзывы"
+    },
+    "discovery.subjects": {
+      "en": "Subjects",
+      "text": "Предметы"
+    },
+    "discovery.about": {
+      "en": "About",
+      "text": "О школе"
+    },
+    "discovery.contact_school": {
+      "en": "Contact school",
+      "text": "Связаться со школой"
+    },
+    "discovery.enrol": {
+      "en": "Enrol",
+      "text": "Записаться"
+    },
+    "discovery.claim_listing": {
+      "en": "Claim this listing",
+      "text": "Заявить права на эту страницу"
+    },
+    "discovery.buy": {
+      "en": "Buy",
+      "text": "Купить"
+    },
+    "discovery.listings": {
+      "en": "Listings",
+      "text": "Объявления"
+    },
+    "auth.sign_in": {
+      "en": "Sign in",
+      "text": "Войти"
+    },
+    "auth.register": {
+      "en": "Register",
+      "text": "Регистрация"
+    },
+    "auth.email": {
+      "en": "Email",
+      "text": "Электронная почта"
+    },
+    "auth.password": {
+      "en": "Password",
+      "text": "Пароль"
+    },
+    "auth.full_name": {
+      "en": "Full name",
+      "text": "Полное имя"
+    },
+    "auth.forgot_password": {
+      "en": "Forgot your password?",
+      "text": "Забыли пароль?"
+    },
+    "auth.create_account": {
+      "en": "Create account",
+      "text": "Создать аккаунт"
+    },
+    "auth.have_account": {
+      "en": "Already have an account?",
+      "text": "Уже есть аккаунт?"
+    },
+    "auth.no_account": {
+      "en": "Don't have an account?",
+      "text": "Нет аккаунта?"
+    },
+    "auth.accept_terms": {
+      "en": "I accept the Terms of Use and Privacy Policy",
+      "text": "Я принимаю Условия использования и Политику конфиденциальности"
+    },
+    "auth.enter_name": {
+      "en": "Please enter your name",
+      "text": "Введите ваше имя"
+    },
+    "auth.enter_email": {
+      "en": "Please enter your email address",
+      "text": "Введите адрес электронной почты"
+    },
+    "auth.enter_password": {
+      "en": "Please enter your password",
+      "text": "Введите пароль"
+    },
+    "auth.please_accept_terms": {
+      "en": "Please accept the terms to continue",
+      "text": "Примите условия, чтобы продолжить"
+    },
+    "auth.meta_title": {
+      "en": "Sign in or create an account",
+      "text": "Вход или создание аккаунта"
+    },
+    "auth.meta_description": {
+      "en": "Sign in or create your account to manage your family's learning.",
+      "text": "Войдите или создайте аккаунт, чтобы управлять обучением вашей семьи."
+    },
+    "register.school_title": {
+      "en": "Register your school",
+      "text": "Зарегистрировать школу"
+    },
+    "register.tutor_title": {
+      "en": "Register as a tutor",
+      "text": "Зарегистрироваться как репетитор"
+    },
+    "register.continue": {
+      "en": "Continue",
+      "text": "Продолжить"
+    },
+    "register.back": {
+      "en": "Back",
+      "text": "Назад"
+    },
+    "register.skip": {
+      "en": "Skip",
+      "text": "Пропустить"
+    },
+    "register.complete_fields": {
+      "en": "Please complete all required fields",
+      "text": "Заполните все обязательные поля"
+    },
+    "legal.hub_title": {
+      "en": "Legal and trust",
+      "text": "Правовая информация и доверие"
+    },
+    "legal.hub_blurb": {
+      "en": "Our policies explain how we protect families, schools and tutors.",
+      "text": "Наши политики объясняют, как мы защищаем семьи, школы и репетиторов."
+    },
+    "legal.on_this_page": {
+      "en": "On this page",
+      "text": "На этой странице"
+    },
+    "legal.related": {
+      "en": "Related policies",
+      "text": "Связанные политики"
+    },
+    "legal.all_links": {
+      "en": "All legal links",
+      "text": "Все правовые ссылки"
+    },
+    "legal.document": {
+      "en": "Document",
+      "text": "Документ"
+    },
+    "legal.effective": {
+      "en": "Effective date",
+      "text": "Дата вступления в силу"
+    },
+    "legal.last_updated": {
+      "en": "Last updated",
+      "text": "Последнее обновление"
+    },
+    "legal.terms": {
+      "en": "Terms of Use",
+      "text": "Условия использования"
+    },
+    "legal.privacy": {
+      "en": "Privacy Policy",
+      "text": "Политика конфиденциальности"
+    },
+    "legal.cookies": {
+      "en": "Cookie Policy",
+      "text": "Политика использования файлов cookie"
+    },
+    "legal.refunds": {
+      "en": "Refund Policy",
+      "text": "Политика возврата средств"
+    },
+    "legal.safeguarding": {
+      "en": "Safeguarding Policy",
+      "text": "Политика защиты детей"
+    },
+    "legal.verification": {
+      "en": "Verification Policy",
+      "text": "Политика проверки"
+    },
+    "legal.complaints": {
+      "en": "Complaints Policy",
+      "text": "Политика рассмотрения жалоб"
+    },
+    "legal.learning_confidence": {
+      "en": "Learning Confidence",
+      "text": "Доверие к обучению"
+    },
+    "legal.read_policies": {
+      "en": "Read our policies",
+      "text": "Прочитайте наши политики"
+    },
+    "contact.title": {
+      "en": "Contact us",
+      "text": "Связаться с нами"
+    },
+    "contact.blurb": {
+      "en": "Have a question? Send us a message and we will reply soon.",
+      "text": "Есть вопрос? Отправьте нам сообщение, и мы скоро ответим."
+    },
+    "contact.send": {
+      "en": "Send message",
+      "text": "Отправить сообщение"
+    },
+    "contact.name": {
+      "en": "Your name",
+      "text": "Ваше имя"
+    },
+    "contact.message": {
+      "en": "Your message",
+      "text": "Ваше сообщение"
+    },
+    "contact.success": {
+      "en": "Thank you. Your message has been sent.",
+      "text": "Спасибо. Ваше сообщение отправлено."
+    },
+    "report.title": {
+      "en": "Report a concern",
+      "text": "Сообщить о проблеме"
+    },
+    "report.blurb": {
+      "en": "Tell us about any safety or content concern and our team will review it.",
+      "text": "Расскажите нам о проблеме с безопасностью или содержанием, и наша команда её рассмотрит."
+    },
+    "report.submit": {
+      "en": "Submit report",
+      "text": "Отправить сообщение о проблеме"
+    },
+    "faq.title": {
+      "en": "Frequently asked questions",
+      "text": "Частые вопросы"
+    },
+    "faq.meta_title": {
+      "en": "FAQ | Madrasti",
+      "text": "Частые вопросы | Madrasti"
+    },
+    "faq.meta_description": {
+      "en": "Answers to common questions about schools, tutors, classes, safeguarding and cookies.",
+      "text": "Ответы на частые вопросы о школах, репетиторах, занятиях, защите детей и файлах cookie."
+    },
+    "faq.blurb": {
+      "en": "Quick answers to the questions families ask most.",
+      "text": "Быстрые ответы на вопросы, которые семьи задают чаще всего."
+    },
+    "faq.q1": {
+      "en": "What is Madrasti?",
+      "text": "Что такое Madrasti?"
+    },
+    "faq.a1": {
+      "en": "Madrasti is a platform where families find schools, tutors, classes and learning resources.",
+      "text": "Madrasti — это платформа, где семьи находят школы, репетиторов, занятия и учебные материалы."
+    },
+    "faq.q2": {
+      "en": "Is Madrasti free for parents?",
+      "text": "Бесплатно ли Madrasti для родителей?"
+    },
+    "faq.a2": {
+      "en": "Browsing is free. School fees and tutor bookings follow each provider's own prices.",
+      "text": "Просмотр бесплатный. Оплата школ и бронирование репетиторов зависят от цен каждого поставщика."
+    },
+    "faq.q3": {
+      "en": "Which languages is the website available in?",
+      "text": "На каких языках доступен сайт?"
+    },
+    "faq.a3": {
+      "en": "The public website supports 24 languages. The learning portals are available in Arabic and English.",
+      "text": "Публичный сайт поддерживает 24 языка. Учебные порталы доступны на арабском и английском языках."
+    },
+    "faq.q4": {
+      "en": "How do I register a school?",
+      "text": "Как зарегистрировать школу?"
+    },
+    "faq.a4": {
+      "en": "Use the For Schools registration page and complete the verification steps.",
+      "text": "Используйте страницу регистрации «Для школ» и пройдите этапы проверки."
+    },
+    "faq.q5": {
+      "en": "How do tutors join?",
+      "text": "Как репетиторы присоединяются к платформе?"
+    },
+    "faq.a5": {
+      "en": "Register as a tutor and complete the verification process.",
+      "text": "Зарегистрируйтесь как репетитор и пройдите процесс проверки."
+    },
+    "faq.q6": {
+      "en": "What is self-study?",
+      "text": "Что такое самообучение?"
+    },
+    "faq.a6": {
+      "en": "Self-study offers Arabic and Quran learning plans that families can follow at home.",
+      "text": "Самообучение предлагает планы изучения арабского языка и Корана, по которым семьи могут заниматься дома."
+    },
+    "faq.q7": {
+      "en": "How is safeguarding handled?",
+      "text": "Как обеспечивается защита детей?"
+    },
+    "faq.a7": {
+      "en": "Please read our Safeguarding Policy. You can report a concern at any time.",
+      "text": "Прочитайте нашу Политику защиты детей. Вы можете сообщить о проблеме в любое время."
+    },
+    "faq.q8": {
+      "en": "How do cookies work?",
+      "text": "Как работают файлы cookie?"
+    },
+    "faq.a8": {
+      "en": "Please read our Cookie Policy. You can manage your preferences in the cookie settings.",
+      "text": "Прочитайте нашу Политику использования файлов cookie. Вы можете управлять настройками в параметрах cookie."
+    },
+    "pricing.title": {
+      "en": "Simple, transparent pricing",
+      "text": "Простые и прозрачные цены"
+    },
+    "pricing.meta_title": {
+      "en": "Pricing | Madrasti",
+      "text": "Цены | Madrasti"
+    },
+    "pricing.meta_description": {
+      "en": "Compare plans for schools, tutors and self-study learners.",
+      "text": "Сравните тарифы для школ, репетиторов и тех, кто учится самостоятельно."
+    },
+    "pricing.blurb": {
+      "en": "Choose the plan that fits your school, your teaching or your family.",
+      "text": "Выберите тариф, подходящий вашей школе, преподаванию или семье."
+    },
+    "pricing.schools": {
+      "en": "Schools",
+      "text": "Школы"
+    },
+    "pricing.schools_blurb": {
+      "en": "Tools to manage admissions, classes, fees and communication.",
+      "text": "Инструменты для управления приёмом, занятиями, оплатой и общением."
+    },
+    "pricing.tutors": {
+      "en": "Tutors",
+      "text": "Репетиторы"
+    },
+    "pricing.tutors_blurb": {
+      "en": "Reach new students and manage your lessons and payments.",
+      "text": "Находите новых учеников и управляйте уроками и платежами."
+    },
+    "pricing.self_study": {
+      "en": "Self-study",
+      "text": "Самообучение"
+    },
+    "pricing.self_study_blurb": {
+      "en": "Arabic and Quran learning plans for families at home.",
+      "text": "Планы изучения арабского языка и Корана для семей дома."
+    },
+    "pricing.starter": {
+      "en": "Starter",
+      "text": "Стартовый"
+    },
+    "pricing.growth": {
+      "en": "Growth",
+      "text": "Рост"
+    },
+    "pricing.scale": {
+      "en": "Scale",
+      "text": "Масштаб"
+    },
+    "pricing.contact_sales": {
+      "en": "Contact sales",
+      "text": "Связаться с отделом продаж"
+    },
+    "pricing.per_month": {
+      "en": "per month",
+      "text": "в месяц"
+    },
+    "pricing.get_started": {
+      "en": "Get started",
+      "text": "Начать"
+    },
+    "pricing.included": {
+      "en": "What's included",
+      "text": "Что включено"
+    },
+    "cookie.banner_title": {
+      "en": "We value your privacy",
+      "text": "Мы ценим вашу конфиденциальность"
+    },
+    "cookie.banner_body": {
+      "en": "We use cookies to make the site work and, with your consent, to understand how it is used.",
+      "text": "Мы используем файлы cookie, чтобы сайт работал, а с вашего согласия — чтобы понимать, как он используется."
+    },
+    "cookie.accept_all": {
+      "en": "Accept all",
+      "text": "Принять все"
+    },
+    "cookie.reject_optional": {
+      "en": "Reject optional",
+      "text": "Отклонить необязательные"
+    },
+    "cookie.settings": {
+      "en": "Cookie settings",
+      "text": "Настройки cookie"
+    },
+    "cookie.settings_title": {
+      "en": "Cookie preferences",
+      "text": "Предпочтения cookie"
+    },
+    "cookie.settings_body": {
+      "en": "Choose which cookies you allow. Necessary cookies are always on.",
+      "text": "Выберите, какие файлы cookie вы разрешаете. Необходимые файлы cookie всегда включены."
+    },
+    "cookie.necessary": {
+      "en": "Necessary",
+      "text": "Необходимые"
+    },
+    "cookie.necessary_blurb": {
+      "en": "Required for the site to work, for example to keep you signed in.",
+      "text": "Нужны для работы сайта, например, чтобы вы оставались в системе."
+    },
+    "cookie.analytics": {
+      "en": "Analytics",
+      "text": "Аналитические"
+    },
+    "cookie.analytics_blurb": {
+      "en": "Help us understand how the site is used so we can improve it.",
+      "text": "Помогают нам понять, как используется сайт, чтобы мы могли его улучшать."
+    },
+    "cookie.save": {
+      "en": "Save preferences",
+      "text": "Сохранить настройки"
+    },
+    "cookie.close": {
+      "en": "Close",
+      "text": "Закрыть"
+    },
+    "lang.choose": {
+      "en": "Choose your language",
+      "text": "Выберите язык"
+    },
+    "lang.search": {
+      "en": "Search languages",
+      "text": "Поиск языков"
+    },
+    "lang.no_match": {
+      "en": "No matching language",
+      "text": "Подходящий язык не найден"
+    },
+    "lang.current": {
+      "en": "Current language",
+      "text": "Текущий язык"
+    },
+    "common.save": {
+      "en": "Save",
+      "text": "Сохранить"
+    },
+    "common.cancel": {
+      "en": "Cancel",
+      "text": "Отмена"
+    },
+    "common.close": {
+      "en": "Close",
+      "text": "Закрыть"
+    },
+    "common.loading": {
+      "en": "Loading…",
+      "text": "Загрузка…"
+    },
+    "common.error": {
+      "en": "Something went wrong",
+      "text": "Что-то пошло не так"
+    },
+    "common.back": {
+      "en": "Back",
+      "text": "Назад"
+    },
+    "common.next": {
+      "en": "Next",
+      "text": "Далее"
+    },
+    "common.submit": {
+      "en": "Submit",
+      "text": "Отправить"
+    },
+    "common.yes": {
+      "en": "Yes",
+      "text": "Да"
+    },
+    "common.no": {
+      "en": "No",
+      "text": "Нет"
+    },
+    "common.learn_more": {
+      "en": "Learn more",
+      "text": "Узнать больше"
+    },
+    "common.view_all": {
+      "en": "View all",
+      "text": "Показать все"
+    },
+    "seo.site_name": {
+      "en": "Madrasti",
+      "text": "Madrasti"
+    },
+    "seo.default_og_description": {
+      "en": "Find trusted schools, tutors, online classes and learning resources for your family.",
+      "text": "Находите надёжные школы, репетиторов, онлайн-занятия и учебные материалы для вашей семьи."
+    }
+  }
+}

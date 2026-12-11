@@ -1,14 +1,19 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { SchoolsIndexPage } from "./schools.index";
+import { isPublicLocale, type PublicLocale } from "@/lib/public-locales";
+import { publicHead } from "@/lib/public-seo";
 
-/** SEO entry: /en/schools and /ar/schools set language then open schools. */
 export const Route = createFileRoute("/$locale/schools/")({
-  beforeLoad: ({ params }) => {
-    const locale = params.locale;
-    if (locale === "en" || locale === "ar") {
-      if (typeof localStorage !== "undefined") {
-        localStorage.setItem("madrasti-lang", locale);
-      }
-    }
-    throw redirect({ to: "/schools" });
+  head: ({ params }) => {
+    const locale = params.locale as string;
+    if (!isPublicLocale(locale)) return {};
+    const path = "/schools";
+    return publicHead({
+      locale: locale as PublicLocale,
+      path,
+      titleKey: "discovery.schools_title",
+      descriptionKey: "discovery.schools_blurb",
+    });
   },
+  component: SchoolsIndexPage,
 });

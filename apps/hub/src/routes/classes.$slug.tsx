@@ -1,4 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { redirectLegacyPublic } from "@/lib/legacy-public-redirect";
+
 import { toast } from "sonner";
 import { BadgeCheck, CalendarDays, CheckCircle2, Clock, Globe, Layers, Users } from "lucide-react";
 import { findClass, findTutor } from "@/data/catalog";
@@ -6,26 +8,7 @@ import { PageShell } from "@/components/site/SiteHeader";
 import { Chip, Initials, NotFoundBlock, Panel, ReviewList, Stars } from "@/components/site/bits";
 
 export const Route = createFileRoute("/classes/$slug")({
-  loader: ({ params }) => {
-    const item = findClass(params.slug);
-    if (!item) throw notFound();
-    return { item, tutor: findTutor(item.tutorSlug)! };
-  },
-  head: ({ loaderData }) => ({
-    meta: loaderData
-      ? [
-          { title: `${loaderData.item.title} — Madrasti` },
-          { name: "description", content: loaderData.item.description },
-          { property: "og:title", content: `${loaderData.item.title} — Madrasti` },
-          { property: "og:description", content: loaderData.item.description },
-          { property: "og:type", content: "website" },
-          { name: "twitter:card", content: "summary_large_image" },
-        ]
-      : [{ title: "Class not found — Madrasti" }, { name: "robots", content: "noindex" }],
-  }),
-  component: ClassPage,
-  notFoundComponent: () => <PageShell><NotFoundBlock what="Class" /></PageShell>,
-  errorComponent: () => <PageShell><NotFoundBlock what="Class" /></PageShell>,
+  beforeLoad: async () => redirectLegacyPublic("/classes/$slug"),
 });
 
 function ClassPage() {
@@ -78,3 +61,5 @@ function ClassPage() {
     </PageShell>
   );
 }
+
+export { ClassPage as ClassesSlugPage };

@@ -1,6 +1,17 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { isPublicLocale, type PublicLocale } from "@/lib/public-locales";
+import { translatePublic } from "@/lib/public-i18n";
 
 export type Lang = "en" | "ar";
+
+/** When set (public `/$locale` tree), `t()` / `opt()` use the 24-lang public catalogs. */
+let publicLocaleOverride: PublicLocale | null = null;
+export function setPublicLocaleOverride(locale: PublicLocale | null) {
+  publicLocaleOverride = locale;
+}
+export function getPublicLocaleOverride(): PublicLocale | null {
+  return publicLocaleOverride;
+}
 
 /* English string -> Arabic translation. Keys are the exact English copy used in the UI. */
 const ar: Record<string, string> = {
@@ -539,6 +550,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // Public locale layout owns html lang/dir when active.
+    if (publicLocaleOverride) return;
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   }, [lang]);
@@ -548,8 +561,14 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     window.localStorage.setItem(STORAGE_KEY, l);
   };
 
-  const t = (key: string) => (lang === "ar" ? ar[key] ?? key : key);
-  const opt = (value: string) => (lang === "ar" ? optAr[value] ?? ar[value] ?? value : value);
+  const t = (key: string) => {
+    if (publicLocaleOverride) return translatePublic(publicLocaleOverride, key);
+    return lang === "ar" ? ar[key] ?? key : key;
+  };
+  const opt = (value: string) => {
+    if (publicLocaleOverride) return translatePublic(publicLocaleOverride, value);
+    return lang === "ar" ? optAr[value] ?? ar[value] ?? value : value;
+  };
 
   return <LanguageContext.Provider value={{ lang, setLang, t, opt }}>{children}</LanguageContext.Provider>;
 }

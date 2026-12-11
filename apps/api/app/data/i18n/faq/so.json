@@ -1,0 +1,45 @@
+{
+  "locale": "so",
+  "items": [
+    {
+      "id": "what-is",
+      "question": "Waa maxay Madrasti?",
+      "answer": "Madrasti waa madal ay qoysasku ka helaan dugsiyo, macallimiin gaar ah, fasallo iyo agabka waxbarasho."
+    },
+    {
+      "id": "free-for-parents",
+      "question": "Madrasti ma bilaash u tahay waalidka?",
+      "answer": "Daalacashadu waa bilaash. Khidmadaha dugsiyada iyo ballamaha macallimiinta waxay raacaan qiimaha bixiye kasta."
+    },
+    {
+      "id": "languages",
+      "question": "Luqadaha noocee ah ayuu bogga ku yaalaa?",
+      "answer": "Bogga dadweynaha wuxuu taageeraa 24 luqadood. Albaabada waxbarashada waxay ku jiraan Carabi iyo Ingiriisi."
+    },
+    {
+      "id": "register-school",
+      "question": "Sidee u diiwaangelinayaa dugsi?",
+      "answer": "Isticmaal bogga diiwaangelinta Dugsiyada u gaar ah oo dhammaystir tillaabooyinka xaqiijinta."
+    },
+    {
+      "id": "tutors-join",
+      "question": "Sidee ku biiraan macallimiintu?",
+      "answer": "Isdiiwaangeli macallin gaar ah ahaan oo dhammaystir habka xaqiijinta."
+    },
+    {
+      "id": "self-study",
+      "question": "Waa maxay is-barasho?",
+      "answer": "Is-barashadu waxay bixisaa qorshayaal barasho oo Carabi iyo Quraan ah oo qoysasku guriga ka raaci karaan."
+    },
+    {
+      "id": "safeguarding",
+      "question": "Sidee loo maamulaa ilaalinta carruurta?",
+      "answer": "Fadlan akhri Siyaasadda ilaalinta carruurta. Waad soo sheegi kartaa walaac wakhti kasta."
+    },
+    {
+      "id": "cookies",
+      "question": "Sidee u shaqeeyaan cookies-ku?",
+      "answer": "Fadlan akhri Siyaasadda cookies-ka. Waxaad ka maamuli kartaa doorbidyadaada dejinta cookies-ka."
+    }
+  ]
+}

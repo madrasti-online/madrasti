@@ -1,4 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { redirectLegacyPublic } from "@/lib/legacy-public-redirect";
+
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Award, BadgeCheck, Clock, Languages, Users } from "lucide-react";
@@ -30,47 +32,7 @@ type Offering = {
 };
 
 export const Route = createFileRoute("/tutors/$slug")({
-  loader: async ({ params }) => {
-    try {
-      const res = await fetch(`${API_BASE}/modules/directory/tutors/${params.slug}`);
-      if (res.ok) {
-        const api = (await res.json()) as ApiTutor;
-        return { source: "api" as const, api, catalog: null };
-      }
-    } catch {
-      /* fall through */
-    }
-    const tutor = findTutor(params.slug);
-    if (!tutor) throw notFound();
-    return { source: "catalog" as const, api: null, catalog: tutor };
-  },
-  head: ({ loaderData }) => {
-    const name = loaderData?.api?.display_name || loaderData?.catalog?.name || "Tutor";
-    const bio = loaderData?.api?.bio || loaderData?.catalog?.bio || "";
-    return {
-      meta: loaderData
-        ? [
-            { title: `${name} — Madrasti tutor` },
-            { name: "description", content: bio },
-            { property: "og:title", content: `${name} — Madrasti tutor` },
-            { property: "og:description", content: bio },
-            { property: "og:type", content: "profile" },
-            { name: "twitter:card", content: "summary" },
-          ]
-        : [{ title: "Tutor not found — Madrasti" }, { name: "robots", content: "noindex" }],
-    };
-  },
-  component: TutorPage,
-  notFoundComponent: () => (
-    <PageShell>
-      <NotFoundBlock what="Tutor" />
-    </PageShell>
-  ),
-  errorComponent: () => (
-    <PageShell>
-      <NotFoundBlock what="Tutor" />
-    </PageShell>
-  ),
+  beforeLoad: async () => redirectLegacyPublic("/tutors/$slug"),
 });
 
 function TutorPage() {
@@ -319,3 +281,5 @@ function TutorPage() {
     </PageShell>
   );
 }
+
+export { TutorPage as TutorsSlugPage };

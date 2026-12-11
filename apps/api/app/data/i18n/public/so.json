@@ -1,0 +1,1099 @@
+{
+  "locale": "so",
+  "dir": "ltr",
+  "updated_at": "2026-05-11T00:00:00Z",
+  "strings": {
+    "nav.home": {
+      "en": "Home",
+      "text": "Hoyga"
+    },
+    "nav.schools": {
+      "en": "Schools",
+      "text": "Dugsiyada"
+    },
+    "nav.classes": {
+      "en": "Classes",
+      "text": "Fasallada"
+    },
+    "nav.tutors": {
+      "en": "Tutors",
+      "text": "Macallimiinta gaarka ah"
+    },
+    "nav.marketplace": {
+      "en": "Marketplace",
+      "text": "Suuqa"
+    },
+    "nav.for_schools": {
+      "en": "For schools",
+      "text": "Dugsiyada u gaar ah"
+    },
+    "nav.for_teachers": {
+      "en": "For teachers",
+      "text": "Macallimiinta u gaar ah"
+    },
+    "nav.sign_in": {
+      "en": "Sign in",
+      "text": "Gal"
+    },
+    "nav.register": {
+      "en": "Register",
+      "text": "Isdiiwaangeli"
+    },
+    "nav.menu": {
+      "en": "Menu",
+      "text": "Liiska"
+    },
+    "nav.pricing": {
+      "en": "Pricing",
+      "text": "Qiimaha"
+    },
+    "nav.faq": {
+      "en": "FAQ",
+      "text": "Su'aalaha caadiga ah"
+    },
+    "nav.language": {
+      "en": "Language",
+      "text": "Luqadda"
+    },
+    "brand.tagline": {
+      "en": "Learning made simple for every family",
+      "text": "Barashada oo fudud qoys kasta"
+    },
+    "brand.blurb": {
+      "en": "Find trusted schools, tutors, online classes and learning resources, all in one place.",
+      "text": "Hel dugsiyo, macallimiin gaar ah, fasallo khadka ah iyo agabka waxbarasho ee la aamini karo meel qura."
+    },
+    "footer.explore": {
+      "en": "Explore",
+      "text": "Sahami"
+    },
+    "footer.partners": {
+      "en": "Partners",
+      "text": "Lamaanayaal"
+    },
+    "footer.help": {
+      "en": "Help",
+      "text": "Caawimaad"
+    },
+    "footer.find_school": {
+      "en": "Find a school",
+      "text": "Raadi dugsi"
+    },
+    "footer.find_tutor": {
+      "en": "Find a tutor",
+      "text": "Raadi macallin gaar ah"
+    },
+    "footer.online_classes": {
+      "en": "Online classes",
+      "text": "Fasallo khadka ah"
+    },
+    "footer.marketplace": {
+      "en": "Marketplace",
+      "text": "Suuqa"
+    },
+    "footer.register_school": {
+      "en": "Register your school",
+      "text": "Diiwaangeli dugsigaaga"
+    },
+    "footer.become_tutor": {
+      "en": "Become a tutor",
+      "text": "Noqo macallin gaar ah"
+    },
+    "footer.legal_trust": {
+      "en": "Legal & trust",
+      "text": "Sharci iyo kalsooni"
+    },
+    "footer.contact": {
+      "en": "Contact us",
+      "text": "Nala soo xiriir"
+    },
+    "footer.report": {
+      "en": "Report a concern",
+      "text": "Soo sheeg walaac"
+    },
+    "footer.privacy": {
+      "en": "Privacy Policy",
+      "text": "Siyaasadda asturnaanta"
+    },
+    "footer.terms": {
+      "en": "Terms of Use",
+      "text": "Shuruudaha isticmaalka"
+    },
+    "footer.cookies": {
+      "en": "Cookie Policy",
+      "text": "Siyaasadda cookies-ka"
+    },
+    "footer.is_operated_by": {
+      "en": "Madrasti is operated by",
+      "text": "Madrasti waxaa maamula"
+    },
+    "footer.registered_in": {
+      "en": "Registered in",
+      "text": "Laga diiwaangeliyay"
+    },
+    "footer.company_no": {
+      "en": "Company no.",
+      "text": "Lambarka shirkadda"
+    },
+    "footer.faq": {
+      "en": "FAQ",
+      "text": "Su'aalaha caadiga ah"
+    },
+    "footer.pricing": {
+      "en": "Pricing",
+      "text": "Qiimaha"
+    },
+    "footer.cookie_settings": {
+      "en": "Cookie settings",
+      "text": "Dejinta cookies-ka"
+    },
+    "home.meta_title": {
+      "en": "Madrasti: Find schools, tutors and online classes",
+      "text": "Madrasti: hel dugsiyo, macallimiin gaar ah iyo fasallo khadka ah"
+    },
+    "home.meta_description": {
+      "en": "Discover trusted weekend schools, tutors, online classes and learning resources for your family.",
+      "text": "Ka hel dugsiyo toddobaadka dhammaadkiisa, macallimiin gaar ah, fasallo khadka ah iyo agabka waxbarasho ee la aamini karo qoyskaaga."
+    },
+    "home.hero_title": {
+      "en": "Learn Arabic and Islamic studies",
+      "text": "Baro Carabiga iyo cilmiga Islaamka"
+    },
+    "home.hero_sub_little": {
+      "en": "Little learners",
+      "text": "Ardayda yaryar"
+    },
+    "home.hero_sub_limitless": {
+      "en": "Limitless futures",
+      "text": "Mustaqbal xad la'aan ah"
+    },
+    "home.hero_blurb": {
+      "en": "Find the right school, tutor or class for your child, and follow their progress with confidence.",
+      "text": "Hel dugsiga, macallinka ama fasalka ku haboon ilmahaaga, oo kalsooni ku raac horumarkiisa."
+    },
+    "home.hero_cta": {
+      "en": "Find a school",
+      "text": "Raadi dugsi"
+    },
+    "home.parent_app": {
+      "en": "Parent app",
+      "text": "Appka waalidka"
+    },
+    "home.assessment_cta": {
+      "en": "Take a free assessment",
+      "text": "Samee qiimeyn bilaash ah"
+    },
+    "home.self_study": {
+      "en": "Self-study",
+      "text": "Is-barasho"
+    },
+    "home.self_study_blurb": {
+      "en": "Arabic and Quran self-study plans your family can follow at home.",
+      "text": "Qorshayaal is-barasho oo Carabi iyo Quraan ah oo qoyskaagu guriga ka raaci karo."
+    },
+    "home.quran_arabic": {
+      "en": "Quran & Arabic",
+      "text": "Quraanka iyo Carabiga"
+    },
+    "home.schools_tutors": {
+      "en": "Schools & tutors",
+      "text": "Dugsiyo iyo macallimiin gaar ah"
+    },
+    "home.section_tagline": {
+      "en": "Everything your family needs to learn",
+      "text": "Wax kasta oo qoyskaagu u baahan yahay barashada"
+    },
+    "home.next_chapter": {
+      "en": "Start your child's next chapter",
+      "text": "Bilow cutubka xiga ee ilmahaaga"
+    },
+    "home.explore_options": {
+      "en": "Explore your options",
+      "text": "Sahami doorashooyinkaaga"
+    },
+    "home.browse_category": {
+      "en": "Browse by category",
+      "text": "Ku raadi qaybta"
+    },
+    "home.what_learn": {
+      "en": "What would you like to learn?",
+      "text": "Maxaad jeceshahay inaad barato?"
+    },
+    "home.schools_near": {
+      "en": "Schools near you",
+      "text": "Dugsiyo kuu dhow"
+    },
+    "home.loading": {
+      "en": "Loading…",
+      "text": "Waa la rarayaa…"
+    },
+    "home.weekend_schools": {
+      "en": "Weekend schools",
+      "text": "Dugsiyada dhammaadka toddobaadka"
+    },
+    "home.distances_note": {
+      "en": "Distances are approximate",
+      "text": "Masaafooyinku waa qiyaas"
+    },
+    "home.view_all_schools": {
+      "en": "View all schools",
+      "text": "Arag dhammaan dugsiyada"
+    },
+    "home.sponsored": {
+      "en": "Sponsored",
+      "text": "La maalgeliyay"
+    },
+    "home.registration_open": {
+      "en": "Registration open",
+      "text": "Diiwaangelintu waa furan tahay"
+    },
+    "home.registration_closed": {
+      "en": "Registration closed",
+      "text": "Diiwaangelintu waa xiran tahay"
+    },
+    "home.compare": {
+      "en": "Compare",
+      "text": "Is dhig"
+    },
+    "home.view_school": {
+      "en": "View school",
+      "text": "Arag dugsiga"
+    },
+    "home.find_by_interest": {
+      "en": "Find by interest",
+      "text": "Ku hel xiisaha"
+    },
+    "home.know_want": {
+      "en": "Know what you want?",
+      "text": "Ma taqaanaa waxaad rabto?"
+    },
+    "home.start_needs": {
+      "en": "Start with what your child needs",
+      "text": "Ka bilow waxa ilmahaagu u baahan yahay"
+    },
+    "home.explore_schools": {
+      "en": "Explore schools",
+      "text": "Sahami dugsiyada"
+    },
+    "home.online_classes": {
+      "en": "Online classes",
+      "text": "Fasallo khadka ah"
+    },
+    "home.learn_online": {
+      "en": "Learn online from anywhere",
+      "text": "Ka baro khadka meel kasta"
+    },
+    "home.view_all_classes": {
+      "en": "View all classes",
+      "text": "Arag dhammaan fasallada"
+    },
+    "home.view_class": {
+      "en": "View class",
+      "text": "Arag fasalka"
+    },
+    "home.find_tutor": {
+      "en": "Find a tutor",
+      "text": "Raadi macallin gaar ah"
+    },
+    "home.tutor_blurb": {
+      "en": "Connect with verified tutors for one-to-one or small-group lessons.",
+      "text": "La xiriir macallimiin la xaqiijiyay oo bixiya casharo shaqsi ama kooxo yaryar."
+    },
+    "home.online_only": {
+      "en": "Online only",
+      "text": "Khadka kaliya"
+    },
+    "home.view_profile": {
+      "en": "View profile",
+      "text": "Arag astaanta"
+    },
+    "home.compare_schools": {
+      "en": "Compare schools",
+      "text": "Is dhig dugsiyada"
+    },
+    "home.compare_up_to": {
+      "en": "Compare up to three schools side by side",
+      "text": "Is dhig ilaa saddex dugsi dhinac ka dhinac"
+    },
+    "home.compare_tick": {
+      "en": "Tick the schools you want to compare",
+      "text": "Calaamadee dugsiyada aad rabto inaad is dhigto"
+    },
+    "home.marketplace": {
+      "en": "Marketplace",
+      "text": "Suuqa"
+    },
+    "home.marketplace_blurb": {
+      "en": "Books, courses and learning materials from trusted sellers.",
+      "text": "Buugaag, koorsooyin iyo agabka waxbarasho ee ka yimaada iibiyeyaal la aamini karo."
+    },
+    "home.vendor_note": {
+      "en": "Products are sold by independent sellers",
+      "text": "Alaabta waxaa iibiya iibiyeyaal madax-bannaan"
+    },
+    "home.explore_marketplace": {
+      "en": "Explore the marketplace",
+      "text": "Sahami suuqa"
+    },
+    "home.by": {
+      "en": "by",
+      "text": "Ka yimid"
+    },
+    "home.view_product": {
+      "en": "View product",
+      "text": "Arag alaabta"
+    },
+    "home.reviews_trust": {
+      "en": "Reviews you can trust",
+      "text": "Dib-u-eegisyo aad ku kalsoonaan karto"
+    },
+    "home.what_parents": {
+      "en": "What parents say",
+      "text": "Maxay waalidku leeyihiin"
+    },
+    "home.verified_parent": {
+      "en": "Verified parent",
+      "text": "Waalid la xaqiijiyay"
+    },
+    "home.verified_student": {
+      "en": "Verified student",
+      "text": "Arday la xaqiijiyay"
+    },
+    "home.for_schools": {
+      "en": "For schools",
+      "text": "Dugsiyada u gaar ah"
+    },
+    "home.run_school": {
+      "en": "Run your school with ease",
+      "text": "Si fudud u maamul dugsigaaga"
+    },
+    "home.run_school_blurb": {
+      "en": "Manage admissions, attendance, fees and communication in one simple platform.",
+      "text": "Ku maamul aqbalaadda, imaanshaha, khidmadaha iyo xiriirka hal madal oo fudud."
+    },
+    "home.additional_modules": {
+      "en": "Additional modules",
+      "text": "Qaybo dheeraad ah"
+    },
+    "home.register_school": {
+      "en": "Register your school",
+      "text": "Diiwaangeli dugsigaaga"
+    },
+    "home.learn_more": {
+      "en": "Learn more",
+      "text": "Wax dheeraad ah baro"
+    },
+    "home.students_families": {
+      "en": "Students & families",
+      "text": "Arday iyo qoysas"
+    },
+    "home.all_in_one": {
+      "en": "All in one place",
+      "text": "Wax walba hal meel"
+    },
+    "home.calendar": {
+      "en": "Calendar",
+      "text": "Jadwalka"
+    },
+    "home.calendar_blurb": {
+      "en": "Keep every class, event and deadline in a single shared calendar.",
+      "text": "Ku hay dhammaan fasallada, dhacdooyinka iyo wakhtiyada kama dambaysta ah hal jadwal wadaag ah."
+    },
+    "home.wallet": {
+      "en": "Wallet",
+      "text": "Jeebka"
+    },
+    "home.wallet_blurb": {
+      "en": "Pay fees and manage balances securely.",
+      "text": "Ku bixi khidmadaha oo si ammaan ah u maamul haraagaaga."
+    },
+    "home.messages": {
+      "en": "Messages",
+      "text": "Fariimaha"
+    },
+    "home.messages_blurb": {
+      "en": "Stay in touch with teachers and schools.",
+      "text": "La joog xiriirka macallimiinta iyo dugsiyada."
+    },
+    "home.for_teachers": {
+      "en": "For teachers",
+      "text": "Macallimiinta u gaar ah"
+    },
+    "home.teach_online": {
+      "en": "Teach online",
+      "text": "Ku dhig khadka"
+    },
+    "home.teach_blurb": {
+      "en": "Reach new students, manage your classes and get paid securely.",
+      "text": "Gaadh arday cusub, maamul fasalladaada oo si ammaan ah u hel lacagtaada."
+    },
+    "home.become_teacher": {
+      "en": "Become a teacher",
+      "text": "Noqo macallin"
+    },
+    "home.parent_app_title": {
+      "en": "The Madrasti parent app",
+      "text": "Appka waalidka ee Madrasti"
+    },
+    "home.download_app": {
+      "en": "Download the app",
+      "text": "Soo dejiso appka"
+    },
+    "home.download_blurb": {
+      "en": "Follow progress, message teachers and manage payments from your phone.",
+      "text": "Raac horumarka, fariin u dir macallimiinta oo ka maamul lacag bixinta taleefankaaga."
+    },
+    "home.get_it_on": {
+      "en": "Get it on",
+      "text": "Ka hel"
+    },
+    "home.download_on": {
+      "en": "Download on the",
+      "text": "Ka soo deji"
+    },
+    "home.loved_by_families": {
+      "en": "Loved by families",
+      "text": "Qoysaska ayaa jecel"
+    },
+    "search.school": {
+      "en": "School",
+      "text": "Dugsi"
+    },
+    "search.tutor": {
+      "en": "Tutor",
+      "text": "Macallin gaar ah"
+    },
+    "search.online_class": {
+      "en": "Online class",
+      "text": "Fasal khad ah"
+    },
+    "search.book": {
+      "en": "Book",
+      "text": "Dhig"
+    },
+    "search.book_now": {
+      "en": "Book now",
+      "text": "Hadda dhig"
+    },
+    "search.gift": {
+      "en": "Gift",
+      "text": "Hadiyad"
+    },
+    "search.search_schools": {
+      "en": "Search schools",
+      "text": "Raadi dugsiyo"
+    },
+    "search.find_tutors": {
+      "en": "Find tutors",
+      "text": "Raadi macallimiin gaar ah"
+    },
+    "search.find_classes": {
+      "en": "Find classes",
+      "text": "Raadi fasallo"
+    },
+    "search.search_marketplace": {
+      "en": "Search the marketplace",
+      "text": "Ka raadi suuqa"
+    },
+    "search.location": {
+      "en": "Location",
+      "text": "Goobta"
+    },
+    "search.city_postcode": {
+      "en": "City or postcode",
+      "text": "Magaalada ama koodhka boostada"
+    },
+    "search.distance": {
+      "en": "Distance",
+      "text": "Masaafada"
+    },
+    "search.subject": {
+      "en": "Subject",
+      "text": "Maaddada"
+    },
+    "search.age": {
+      "en": "Age",
+      "text": "Da'da"
+    },
+    "search.language": {
+      "en": "Language",
+      "text": "Luqadda"
+    },
+    "search.student_age": {
+      "en": "Student age",
+      "text": "Da'da ardayga"
+    },
+    "search.level": {
+      "en": "Level",
+      "text": "Heerka"
+    },
+    "search.availability": {
+      "en": "Availability",
+      "text": "Helitaanka"
+    },
+    "search.format": {
+      "en": "Format",
+      "text": "Qaabka"
+    },
+    "search.day": {
+      "en": "Day",
+      "text": "Maalinta"
+    },
+    "search.keyword": {
+      "en": "Keyword",
+      "text": "Erayga muhiimka ah"
+    },
+    "search.book_title": {
+      "en": "Book title",
+      "text": "Cinwaanka buugga"
+    },
+    "search.category": {
+      "en": "Category",
+      "text": "Qaybta"
+    },
+    "search.product": {
+      "en": "Product",
+      "text": "Alaabta"
+    },
+    "discovery.schools_title": {
+      "en": "Find a school",
+      "text": "Raadi dugsi"
+    },
+    "discovery.schools_blurb": {
+      "en": "Browse verified schools and compare fees, subjects and reviews.",
+      "text": "Baadh dugsiyada la xaqiijiyay oo is dhig khidmadaha, maaddooyinka iyo dib-u-eegisyada."
+    },
+    "discovery.tutors_title": {
+      "en": "Find a tutor",
+      "text": "Raadi macallin gaar ah"
+    },
+    "discovery.tutors_blurb": {
+      "en": "Browse verified tutors for lessons in person or online.",
+      "text": "Baadh macallimiin gaar ah oo la xaqiijiyay oo bixiya casharo goob-joog ah ama khadka ah."
+    },
+    "discovery.classes_title": {
+      "en": "Online classes",
+      "text": "Fasallo khadka ah"
+    },
+    "discovery.classes_blurb": {
+      "en": "Join live classes taught by qualified teachers.",
+      "text": "Ku biir fasallo toos ah oo bixiya macallimiin ku habboon."
+    },
+    "discovery.marketplace_title": {
+      "en": "Marketplace",
+      "text": "Suuqa"
+    },
+    "discovery.marketplace_blurb": {
+      "en": "Discover books, courses and learning materials.",
+      "text": "Ka hel buugaag, koorsooyin iyo agabka waxbarasho."
+    },
+    "discovery.no_results": {
+      "en": "No results found",
+      "text": "Natiijo lama helin"
+    },
+    "discovery.filters": {
+      "en": "Filters",
+      "text": "Shaandheeyayaal"
+    },
+    "discovery.clear_filters": {
+      "en": "Clear filters",
+      "text": "Nadiifi shaandheeyayaasha"
+    },
+    "discovery.reviews": {
+      "en": "Reviews",
+      "text": "Dib-u-eegisyada"
+    },
+    "discovery.subjects": {
+      "en": "Subjects",
+      "text": "Maaddooyinka"
+    },
+    "discovery.about": {
+      "en": "About",
+      "text": "Ku saabsan"
+    },
+    "discovery.contact_school": {
+      "en": "Contact school",
+      "text": "La xiriir dugsiga"
+    },
+    "discovery.enrol": {
+      "en": "Enrol",
+      "text": "Is qor"
+    },
+    "discovery.claim_listing": {
+      "en": "Claim this listing",
+      "text": "Sheeg liiskan"
+    },
+    "discovery.buy": {
+      "en": "Buy",
+      "text": "Iibso"
+    },
+    "discovery.listings": {
+      "en": "Listings",
+      "text": "Liisaska"
+    },
+    "auth.sign_in": {
+      "en": "Sign in",
+      "text": "Gal"
+    },
+    "auth.register": {
+      "en": "Register",
+      "text": "Isdiiwaangeli"
+    },
+    "auth.email": {
+      "en": "Email",
+      "text": "Iimaylka"
+    },
+    "auth.password": {
+      "en": "Password",
+      "text": "Furaha sirta ah"
+    },
+    "auth.full_name": {
+      "en": "Full name",
+      "text": "Magaca oo dhan"
+    },
+    "auth.forgot_password": {
+      "en": "Forgot your password?",
+      "text": "Ma illowday furahaaga sirta ah?"
+    },
+    "auth.create_account": {
+      "en": "Create account",
+      "text": "Samee akoon"
+    },
+    "auth.have_account": {
+      "en": "Already have an account?",
+      "text": "Hore akoon ma u leedahay?"
+    },
+    "auth.no_account": {
+      "en": "Don't have an account?",
+      "text": "Akoon ma lihid?"
+    },
+    "auth.accept_terms": {
+      "en": "I accept the Terms of Use and Privacy Policy",
+      "text": "Waxaan aqbalayaa Shuruudaha isticmaalka iyo Siyaasadda asturnaanta"
+    },
+    "auth.enter_name": {
+      "en": "Please enter your name",
+      "text": "Fadlan geli magacaaga"
+    },
+    "auth.enter_email": {
+      "en": "Please enter your email address",
+      "text": "Fadlan geli cinwaanka iimaylkaaga"
+    },
+    "auth.enter_password": {
+      "en": "Please enter your password",
+      "text": "Fadlan geli furahaaga sirta ah"
+    },
+    "auth.please_accept_terms": {
+      "en": "Please accept the terms to continue",
+      "text": "Fadlan aqbal shuruudaha si aad u sii wadato"
+    },
+    "auth.meta_title": {
+      "en": "Sign in or create an account",
+      "text": "Gal ama samee akoon"
+    },
+    "auth.meta_description": {
+      "en": "Sign in or create your account to manage your family's learning.",
+      "text": "Gal ama samee akoonkaaga si aad u maamusho barashada qoyskaaga."
+    },
+    "register.school_title": {
+      "en": "Register your school",
+      "text": "Diiwaangeli dugsigaaga"
+    },
+    "register.tutor_title": {
+      "en": "Register as a tutor",
+      "text": "Isdiiwaangeli macallin gaar ah ahaan"
+    },
+    "register.continue": {
+      "en": "Continue",
+      "text": "Sii wad"
+    },
+    "register.back": {
+      "en": "Back",
+      "text": "Dib u noqo"
+    },
+    "register.skip": {
+      "en": "Skip",
+      "text": "Ka booday"
+    },
+    "register.complete_fields": {
+      "en": "Please complete all required fields",
+      "text": "Fadlan buuxi dhammaan goobaha loo baahan yahay"
+    },
+    "legal.hub_title": {
+      "en": "Legal and trust",
+      "text": "Sharci iyo kalsooni"
+    },
+    "legal.hub_blurb": {
+      "en": "Our policies explain how we protect families, schools and tutors.",
+      "text": "Siyaasadahayagu waxay sharxaan sida aan u ilaalinno qoysaska, dugsiyada iyo macallimiinta gaarka ah."
+    },
+    "legal.on_this_page": {
+      "en": "On this page",
+      "text": "Bogga kan"
+    },
+    "legal.related": {
+      "en": "Related policies",
+      "text": "Siyaasado la xiriira"
+    },
+    "legal.all_links": {
+      "en": "All legal links",
+      "text": "Dhammaan xiriiriyeyaasha sharciga"
+    },
+    "legal.document": {
+      "en": "Document",
+      "text": "Dukumeenti"
+    },
+    "legal.effective": {
+      "en": "Effective date",
+      "text": "Taariikhda dhaqan-galka"
+    },
+    "legal.last_updated": {
+      "en": "Last updated",
+      "text": "Markii ugu dambaysay la cusboonaysiiyay"
+    },
+    "legal.terms": {
+      "en": "Terms of Use",
+      "text": "Shuruudaha isticmaalka"
+    },
+    "legal.privacy": {
+      "en": "Privacy Policy",
+      "text": "Siyaasadda asturnaanta"
+    },
+    "legal.cookies": {
+      "en": "Cookie Policy",
+      "text": "Siyaasadda cookies-ka"
+    },
+    "legal.refunds": {
+      "en": "Refund Policy",
+      "text": "Siyaasadda lacag-celinta"
+    },
+    "legal.safeguarding": {
+      "en": "Safeguarding Policy",
+      "text": "Siyaasadda ilaalinta carruurta"
+    },
+    "legal.verification": {
+      "en": "Verification Policy",
+      "text": "Siyaasadda xaqiijinta"
+    },
+    "legal.complaints": {
+      "en": "Complaints Policy",
+      "text": "Siyaasadda cabashada"
+    },
+    "legal.learning_confidence": {
+      "en": "Learning Confidence",
+      "text": "Kalsoonida barashada"
+    },
+    "legal.read_policies": {
+      "en": "Read our policies",
+      "text": "Akhri siyaasadahayaga"
+    },
+    "contact.title": {
+      "en": "Contact us",
+      "text": "Nala soo xiriir"
+    },
+    "contact.blurb": {
+      "en": "Have a question? Send us a message and we will reply soon.",
+      "text": "Su'aal ma qabtaa? Fariin noo soo dir, dhawaan ayaan ku jawaabi doonnaa."
+    },
+    "contact.send": {
+      "en": "Send message",
+      "text": "Dir fariinta"
+    },
+    "contact.name": {
+      "en": "Your name",
+      "text": "Magacaaga"
+    },
+    "contact.message": {
+      "en": "Your message",
+      "text": "Fariintaada"
+    },
+    "contact.success": {
+      "en": "Thank you. Your message has been sent.",
+      "text": "Mahadsanid. Fariintaada waa la diray."
+    },
+    "report.title": {
+      "en": "Report a concern",
+      "text": "Soo sheeg walaac"
+    },
+    "report.blurb": {
+      "en": "Tell us about any safety or content concern and our team will review it.",
+      "text": "Noo sheeg walaac kasta oo ammaan ama nuxur ku saabsan, kooxdayaduna way eegi doontaa."
+    },
+    "report.submit": {
+      "en": "Submit report",
+      "text": "Gudbi warbixinta"
+    },
+    "faq.title": {
+      "en": "Frequently asked questions",
+      "text": "Su'aalaha inta badan la weydiiyo"
+    },
+    "faq.meta_title": {
+      "en": "FAQ | Madrasti",
+      "text": "Su'aalaha caadiga ah | Madrasti"
+    },
+    "faq.meta_description": {
+      "en": "Answers to common questions about schools, tutors, classes, safeguarding and cookies.",
+      "text": "Jawaabaha su'aalaha caadiga ah ee ku saabsan dugsiyada, macallimiinta gaarka ah, fasallada, ilaalinta carruurta iyo cookies-ka."
+    },
+    "faq.blurb": {
+      "en": "Quick answers to the questions families ask most.",
+      "text": "Jawaabo degdeg ah oo ku saabsan su'aalaha qoysasku ugu badan weydiiyaan."
+    },
+    "faq.q1": {
+      "en": "What is Madrasti?",
+      "text": "Waa maxay Madrasti?"
+    },
+    "faq.a1": {
+      "en": "Madrasti is a platform where families find schools, tutors, classes and learning resources.",
+      "text": "Madrasti waa madal ay qoysasku ka helaan dugsiyo, macallimiin gaar ah, fasallo iyo agabka waxbarasho."
+    },
+    "faq.q2": {
+      "en": "Is Madrasti free for parents?",
+      "text": "Madrasti ma bilaash u tahay waalidka?"
+    },
+    "faq.a2": {
+      "en": "Browsing is free. School fees and tutor bookings follow each provider's own prices.",
+      "text": "Daalacashadu waa bilaash. Khidmadaha dugsiyada iyo ballamaha macallimiinta waxay raacaan qiimaha bixiye kasta."
+    },
+    "faq.q3": {
+      "en": "Which languages is the website available in?",
+      "text": "Luqadaha noocee ah ayuu bogga ku yaalaa?"
+    },
+    "faq.a3": {
+      "en": "The public website supports 24 languages. The learning portals are available in Arabic and English.",
+      "text": "Bogga dadweynaha wuxuu taageeraa 24 luqadood. Albaabada waxbarashada waxay ku jiraan Carabi iyo Ingiriisi."
+    },
+    "faq.q4": {
+      "en": "How do I register a school?",
+      "text": "Sidee u diiwaangelinayaa dugsi?"
+    },
+    "faq.a4": {
+      "en": "Use the For Schools registration page and complete the verification steps.",
+      "text": "Isticmaal bogga diiwaangelinta Dugsiyada u gaar ah oo dhammaystir tillaabooyinka xaqiijinta."
+    },
+    "faq.q5": {
+      "en": "How do tutors join?",
+      "text": "Sidee ku biiraan macallimiintu?"
+    },
+    "faq.a5": {
+      "en": "Register as a tutor and complete the verification process.",
+      "text": "Isdiiwaangeli macallin gaar ah ahaan oo dhammaystir habka xaqiijinta."
+    },
+    "faq.q6": {
+      "en": "What is self-study?",
+      "text": "Waa maxay is-barasho?"
+    },
+    "faq.a6": {
+      "en": "Self-study offers Arabic and Quran learning plans that families can follow at home.",
+      "text": "Is-barashadu waxay bixisaa qorshayaal barasho oo Carabi iyo Quraan ah oo qoysasku guriga ka raaci karaan."
+    },
+    "faq.q7": {
+      "en": "How is safeguarding handled?",
+      "text": "Sidee loo maamulaa ilaalinta carruurta?"
+    },
+    "faq.a7": {
+      "en": "Please read our Safeguarding Policy. You can report a concern at any time.",
+      "text": "Fadlan akhri Siyaasadda ilaalinta carruurta. Waad soo sheegi kartaa walaac wakhti kasta."
+    },
+    "faq.q8": {
+      "en": "How do cookies work?",
+      "text": "Sidee u shaqeeyaan cookies-ku?"
+    },
+    "faq.a8": {
+      "en": "Please read our Cookie Policy. You can manage your preferences in the cookie settings.",
+      "text": "Fadlan akhri Siyaasadda cookies-ka. Waxaad ka maamuli kartaa doorbidyadaada dejinta cookies-ka."
+    },
+    "pricing.title": {
+      "en": "Simple, transparent pricing",
+      "text": "Qiimo fudud oo muuqaal leh"
+    },
+    "pricing.meta_title": {
+      "en": "Pricing | Madrasti",
+      "text": "Qiimaha | Madrasti"
+    },
+    "pricing.meta_description": {
+      "en": "Compare plans for schools, tutors and self-study learners.",
+      "text": "Is dhig qorshayaasha dugsiyada, macallimiinta gaarka ah iyo ardayda is-baranaya."
+    },
+    "pricing.blurb": {
+      "en": "Choose the plan that fits your school, your teaching or your family.",
+      "text": "Dooro qorshaha ku habboon dugsigaaga, wax-barista ama qoyskaaga."
+    },
+    "pricing.schools": {
+      "en": "Schools",
+      "text": "Dugsiyada"
+    },
+    "pricing.schools_blurb": {
+      "en": "Tools to manage admissions, classes, fees and communication.",
+      "text": "Qalab lagu maamulo aqbalaadda, fasallada, khidmadaha iyo xiriirka."
+    },
+    "pricing.tutors": {
+      "en": "Tutors",
+      "text": "Macallimiinta gaarka ah"
+    },
+    "pricing.tutors_blurb": {
+      "en": "Reach new students and manage your lessons and payments.",
+      "text": "Gaadh arday cusub oo maamul casharradaada iyo lacag bixinta."
+    },
+    "pricing.self_study": {
+      "en": "Self-study",
+      "text": "Is-barasho"
+    },
+    "pricing.self_study_blurb": {
+      "en": "Arabic and Quran learning plans for families at home.",
+      "text": "Qorshayaal barasho oo Carabi iyo Quraan ah oo qoysaska guriga ku jira."
+    },
+    "pricing.starter": {
+      "en": "Starter",
+      "text": "Bilow"
+    },
+    "pricing.growth": {
+      "en": "Growth",
+      "text": "Kobaca"
+    },
+    "pricing.scale": {
+      "en": "Scale",
+      "text": "Balaadhin"
+    },
+    "pricing.contact_sales": {
+      "en": "Contact sales",
+      "text": "La xiriir iibka"
+    },
+    "pricing.per_month": {
+      "en": "per month",
+      "text": "bishii"
+    },
+    "pricing.get_started": {
+      "en": "Get started",
+      "text": "Bilow"
+    },
+    "pricing.included": {
+      "en": "What's included",
+      "text": "Waxa ku jira"
+    },
+    "cookie.banner_title": {
+      "en": "We value your privacy",
+      "text": "Waxaan qiimeynaa asturnaantaada"
+    },
+    "cookie.banner_body": {
+      "en": "We use cookies to make the site work and, with your consent, to understand how it is used.",
+      "text": "Waxaan isticmaalnaa cookies si bogga u shaqeeyo, oo ogolaanshahaaga markaan haysano, si aan u fahanno sida loo isticmaalo."
+    },
+    "cookie.accept_all": {
+      "en": "Accept all",
+      "text": "Aqbal dhammaan"
+    },
+    "cookie.reject_optional": {
+      "en": "Reject optional",
+      "text": "Diid kuwa ikhtiyaarka ah"
+    },
+    "cookie.settings": {
+      "en": "Cookie settings",
+      "text": "Dejinta cookies-ka"
+    },
+    "cookie.settings_title": {
+      "en": "Cookie preferences",
+      "text": "Doorbidyada cookies-ka"
+    },
+    "cookie.settings_body": {
+      "en": "Choose which cookies you allow. Necessary cookies are always on.",
+      "text": "Dooro cookies-ka aad ogolaanayso. Cookies-ka lagama maarmaanka ah had iyo jeer waa shidan yihiin."
+    },
+    "cookie.necessary": {
+      "en": "Necessary",
+      "text": "Lagama maarmaan"
+    },
+    "cookie.necessary_blurb": {
+      "en": "Required for the site to work, for example to keep you signed in.",
+      "text": "Looga baahan yahay in bogga u shaqeeyo, tusaale ahaan si aad u sii gashato."
+    },
+    "cookie.analytics": {
+      "en": "Analytics",
+      "text": "Falanqayn"
+    },
+    "cookie.analytics_blurb": {
+      "en": "Help us understand how the site is used so we can improve it.",
+      "text": "Waxay naga caawisaa inaan fahanno sida bogga loo isticmaalo si aan u hagaajinno."
+    },
+    "cookie.save": {
+      "en": "Save preferences",
+      "text": "Kaydi doorbidyada"
+    },
+    "cookie.close": {
+      "en": "Close",
+      "text": "Xidh"
+    },
+    "lang.choose": {
+      "en": "Choose your language",
+      "text": "Dooro luqaddaada"
+    },
+    "lang.search": {
+      "en": "Search languages",
+      "text": "Raadi luqado"
+    },
+    "lang.no_match": {
+      "en": "No matching language",
+      "text": "Luqad ku habboon lama helin"
+    },
+    "lang.current": {
+      "en": "Current language",
+      "text": "Luqadda hadda"
+    },
+    "common.save": {
+      "en": "Save",
+      "text": "Kaydi"
+    },
+    "common.cancel": {
+      "en": "Cancel",
+      "text": "Jooji"
+    },
+    "common.close": {
+      "en": "Close",
+      "text": "Xidh"
+    },
+    "common.loading": {
+      "en": "Loading…",
+      "text": "Waa la rarayaa…"
+    },
+    "common.error": {
+      "en": "Something went wrong",
+      "text": "Wax khalad ah ayaa dhacay"
+    },
+    "common.back": {
+      "en": "Back",
+      "text": "Dib u noqo"
+    },
+    "common.next": {
+      "en": "Next",
+      "text": "Xiga"
+    },
+    "common.submit": {
+      "en": "Submit",
+      "text": "Gudbi"
+    },
+    "common.yes": {
+      "en": "Yes",
+      "text": "Haa"
+    },
+    "common.no": {
+      "en": "No",
+      "text": "Maya"
+    },
+    "common.learn_more": {
+      "en": "Learn more",
+      "text": "Wax dheeraad ah baro"
+    },
+    "common.view_all": {
+      "en": "View all",
+      "text": "Arag dhammaan"
+    },
+    "seo.site_name": {
+      "en": "Madrasti",
+      "text": "Madrasti"
+    },
+    "seo.default_og_description": {
+      "en": "Find trusted schools, tutors, online classes and learning resources for your family.",
+      "text": "Hel dugsiyo, macallimiin gaar ah, fasallo khadka ah iyo agabka waxbarasho ee la aamini karo qoyskaaga."
+    }
+  }
+}

@@ -1,30 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { redirectLegacyPublic } from "@/lib/legacy-public-redirect";
+
 import { useQuery } from "@tanstack/react-query";
 import { MapPin, BadgeCheck } from "lucide-react";
 import { schools as catalogSchools } from "@/data/catalog";
 import { PageShell } from "@/components/site/SiteHeader";
 import { Chip } from "@/components/site/bits";
 import { fetchSchools } from "@/lib/api";
-import { useLang } from "@/lib/i18n";
+import { getPublicLocaleOverride, useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/schools/")({
-  head: () => ({
-    meta: [
-      { title: "Schools — Madrasti" },
-      { name: "description", content: "Browse weekend, Quran and community schools near you." },
-      { property: "og:title", content: "Schools — Madrasti" },
-      { property: "og:description", content: "Browse weekend, Quran and community schools near you." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "hreflang:en", content: "/en/schools" },
-      { name: "hreflang:ar", content: "/ar/schools" },
-    ],
-    links: [
-      { rel: "alternate", hrefLang: "en", href: "/en/schools" },
-      { rel: "alternate", hrefLang: "ar", href: "/ar/schools" },
-    ],
-  }),
-  component: SchoolsPage,
+  beforeLoad: async () => redirectLegacyPublic("/schools"),
 });
 
 function SchoolsPage() {
@@ -52,7 +38,7 @@ function SchoolsPage() {
     apiList.length > 0
       ? apiList.map((s) => ({
           id: s.id,
-          name: lang === "ar" && s.name_ar ? s.name_ar : s.name,
+          name: ((getPublicLocaleOverride() ?? lang) === "ar" && s.name_ar ? s.name_ar : s.name),
           slug: s.slug,
           city: s.city,
           country_code: s.country_code,
@@ -125,3 +111,5 @@ function SchoolsPage() {
     </PageShell>
   );
 }
+
+export { SchoolsPage as SchoolsIndexPage };

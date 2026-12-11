@@ -1,0 +1,1099 @@
+{
+  "locale": "bn",
+  "dir": "ltr",
+  "updated_at": "2026-05-11T00:00:00Z",
+  "strings": {
+    "nav.home": {
+      "en": "Home",
+      "text": "হোম"
+    },
+    "nav.schools": {
+      "en": "Schools",
+      "text": "স্কুল"
+    },
+    "nav.classes": {
+      "en": "Classes",
+      "text": "ক্লাস"
+    },
+    "nav.tutors": {
+      "en": "Tutors",
+      "text": "টিউটর"
+    },
+    "nav.marketplace": {
+      "en": "Marketplace",
+      "text": "মার্কেটপ্লেস"
+    },
+    "nav.for_schools": {
+      "en": "For schools",
+      "text": "স্কুলের জন্য"
+    },
+    "nav.for_teachers": {
+      "en": "For teachers",
+      "text": "শিক্ষকদের জন্য"
+    },
+    "nav.sign_in": {
+      "en": "Sign in",
+      "text": "সাইন ইন"
+    },
+    "nav.register": {
+      "en": "Register",
+      "text": "নিবন্ধন করুন"
+    },
+    "nav.menu": {
+      "en": "Menu",
+      "text": "মেনু"
+    },
+    "nav.pricing": {
+      "en": "Pricing",
+      "text": "মূল্য"
+    },
+    "nav.faq": {
+      "en": "FAQ",
+      "text": "সাধারণ জিজ্ঞাসা"
+    },
+    "nav.language": {
+      "en": "Language",
+      "text": "ভাষা"
+    },
+    "brand.tagline": {
+      "en": "Learning made simple for every family",
+      "text": "প্রতিটি পরিবারের জন্য সহজ শেখা"
+    },
+    "brand.blurb": {
+      "en": "Find trusted schools, tutors, online classes and learning resources, all in one place.",
+      "text": "নির্ভরযোগ্য স্কুল, টিউটর, অনলাইন ক্লাস ও শেখার উপকরণ এক জায়গায় খুঁজে নিন।"
+    },
+    "footer.explore": {
+      "en": "Explore",
+      "text": "ঘুরে দেখুন"
+    },
+    "footer.partners": {
+      "en": "Partners",
+      "text": "অংশীদার"
+    },
+    "footer.help": {
+      "en": "Help",
+      "text": "সহায়তা"
+    },
+    "footer.find_school": {
+      "en": "Find a school",
+      "text": "স্কুল খুঁজুন"
+    },
+    "footer.find_tutor": {
+      "en": "Find a tutor",
+      "text": "টিউটর খুঁজুন"
+    },
+    "footer.online_classes": {
+      "en": "Online classes",
+      "text": "অনলাইন ক্লাস"
+    },
+    "footer.marketplace": {
+      "en": "Marketplace",
+      "text": "মার্কেটপ্লেস"
+    },
+    "footer.register_school": {
+      "en": "Register your school",
+      "text": "আপনার স্কুল নিবন্ধন করুন"
+    },
+    "footer.become_tutor": {
+      "en": "Become a tutor",
+      "text": "টিউটর হন"
+    },
+    "footer.legal_trust": {
+      "en": "Legal & trust",
+      "text": "আইনি তথ্য ও আস্থা"
+    },
+    "footer.contact": {
+      "en": "Contact us",
+      "text": "আমাদের সঙ্গে যোগাযোগ করুন"
+    },
+    "footer.report": {
+      "en": "Report a concern",
+      "text": "উদ্বেগ জানান"
+    },
+    "footer.privacy": {
+      "en": "Privacy Policy",
+      "text": "গোপনীয়তা নীতি"
+    },
+    "footer.terms": {
+      "en": "Terms of Use",
+      "text": "ব্যবহারের শর্তাবলি"
+    },
+    "footer.cookies": {
+      "en": "Cookie Policy",
+      "text": "কুকি নীতি"
+    },
+    "footer.is_operated_by": {
+      "en": "Madrasti is operated by",
+      "text": "মাদরাসতি পরিচালনা করে"
+    },
+    "footer.registered_in": {
+      "en": "Registered in",
+      "text": "নিবন্ধিত দেশ"
+    },
+    "footer.company_no": {
+      "en": "Company no.",
+      "text": "কোম্পানি নম্বর"
+    },
+    "footer.faq": {
+      "en": "FAQ",
+      "text": "সাধারণ জিজ্ঞাসা"
+    },
+    "footer.pricing": {
+      "en": "Pricing",
+      "text": "মূল্য"
+    },
+    "footer.cookie_settings": {
+      "en": "Cookie settings",
+      "text": "কুকি সেটিংস"
+    },
+    "home.meta_title": {
+      "en": "Madrasti: Find schools, tutors and online classes",
+      "text": "মাদরাসতি: স্কুল, টিউটর ও অনলাইন ক্লাস খুঁজুন"
+    },
+    "home.meta_description": {
+      "en": "Discover trusted weekend schools, tutors, online classes and learning resources for your family.",
+      "text": "আপনার পরিবারের জন্য নির্ভরযোগ্য সাপ্তাহিক ছুটির স্কুল, টিউটর, অনলাইন ক্লাস ও শেখার উপকরণ আবিষ্কার করুন।"
+    },
+    "home.hero_title": {
+      "en": "Learn Arabic and Islamic studies",
+      "text": "আরবি ও ইসলামি শিক্ষা শিখুন"
+    },
+    "home.hero_sub_little": {
+      "en": "Little learners",
+      "text": "ছোট শিক্ষার্থীরা"
+    },
+    "home.hero_sub_limitless": {
+      "en": "Limitless futures",
+      "text": "সীমাহীন ভবিষ্যৎ"
+    },
+    "home.hero_blurb": {
+      "en": "Find the right school, tutor or class for your child, and follow their progress with confidence.",
+      "text": "আপনার সন্তানের জন্য সঠিক স্কুল, টিউটর বা ক্লাস খুঁজুন এবং আস্থার সঙ্গে তার অগ্রগতি অনুসরণ করুন।"
+    },
+    "home.hero_cta": {
+      "en": "Find a school",
+      "text": "স্কুল খুঁজুন"
+    },
+    "home.parent_app": {
+      "en": "Parent app",
+      "text": "অভিভাবক অ্যাপ"
+    },
+    "home.assessment_cta": {
+      "en": "Take a free assessment",
+      "text": "বিনামূল্যে মূল্যায়ন করুন"
+    },
+    "home.self_study": {
+      "en": "Self-study",
+      "text": "স্ব-অধ্যয়ন"
+    },
+    "home.self_study_blurb": {
+      "en": "Arabic and Quran self-study plans your family can follow at home.",
+      "text": "আরবি ও কুরআনের স্ব-অধ্যয়ন পরিকল্পনা, যা আপনার পরিবার ঘরে বসে অনুসরণ করতে পারে।"
+    },
+    "home.quran_arabic": {
+      "en": "Quran & Arabic",
+      "text": "কুরআন ও আরবি"
+    },
+    "home.schools_tutors": {
+      "en": "Schools & tutors",
+      "text": "স্কুল ও টিউটর"
+    },
+    "home.section_tagline": {
+      "en": "Everything your family needs to learn",
+      "text": "শেখার জন্য আপনার পরিবারের যা কিছু প্রয়োজন"
+    },
+    "home.next_chapter": {
+      "en": "Start your child's next chapter",
+      "text": "আপনার সন্তানের পরবর্তী অধ্যায় শুরু করুন"
+    },
+    "home.explore_options": {
+      "en": "Explore your options",
+      "text": "আপনার বিকল্পগুলো ঘুরে দেখুন"
+    },
+    "home.browse_category": {
+      "en": "Browse by category",
+      "text": "বিভাগ অনুযায়ী দেখুন"
+    },
+    "home.what_learn": {
+      "en": "What would you like to learn?",
+      "text": "আপনি কী শিখতে চান?"
+    },
+    "home.schools_near": {
+      "en": "Schools near you",
+      "text": "আপনার কাছাকাছি স্কুল"
+    },
+    "home.loading": {
+      "en": "Loading…",
+      "text": "লোড হচ্ছে…"
+    },
+    "home.weekend_schools": {
+      "en": "Weekend schools",
+      "text": "সাপ্তাহিক ছুটির স্কুল"
+    },
+    "home.distances_note": {
+      "en": "Distances are approximate",
+      "text": "দূরত্ব আনুমানিক"
+    },
+    "home.view_all_schools": {
+      "en": "View all schools",
+      "text": "সব স্কুল দেখুন"
+    },
+    "home.sponsored": {
+      "en": "Sponsored",
+      "text": "স্পনসরড"
+    },
+    "home.registration_open": {
+      "en": "Registration open",
+      "text": "নিবন্ধন চালু"
+    },
+    "home.registration_closed": {
+      "en": "Registration closed",
+      "text": "নিবন্ধন বন্ধ"
+    },
+    "home.compare": {
+      "en": "Compare",
+      "text": "তুলনা করুন"
+    },
+    "home.view_school": {
+      "en": "View school",
+      "text": "স্কুল দেখুন"
+    },
+    "home.find_by_interest": {
+      "en": "Find by interest",
+      "text": "আগ্রহ অনুযায়ী খুঁজুন"
+    },
+    "home.know_want": {
+      "en": "Know what you want?",
+      "text": "আপনি কী চান তা কি জানেন?"
+    },
+    "home.start_needs": {
+      "en": "Start with what your child needs",
+      "text": "আপনার সন্তানের প্রয়োজন দিয়ে শুরু করুন"
+    },
+    "home.explore_schools": {
+      "en": "Explore schools",
+      "text": "স্কুল ঘুরে দেখুন"
+    },
+    "home.online_classes": {
+      "en": "Online classes",
+      "text": "অনলাইন ক্লাস"
+    },
+    "home.learn_online": {
+      "en": "Learn online from anywhere",
+      "text": "যেকোনো জায়গা থেকে অনলাইনে শিখুন"
+    },
+    "home.view_all_classes": {
+      "en": "View all classes",
+      "text": "সব ক্লাস দেখুন"
+    },
+    "home.view_class": {
+      "en": "View class",
+      "text": "ক্লাস দেখুন"
+    },
+    "home.find_tutor": {
+      "en": "Find a tutor",
+      "text": "টিউটর খুঁজুন"
+    },
+    "home.tutor_blurb": {
+      "en": "Connect with verified tutors for one-to-one or small-group lessons.",
+      "text": "এক-এক বা ছোট দলের পাঠের জন্য যাচাইকৃত টিউটরদের সঙ্গে যুক্ত হন।"
+    },
+    "home.online_only": {
+      "en": "Online only",
+      "text": "শুধু অনলাইন"
+    },
+    "home.view_profile": {
+      "en": "View profile",
+      "text": "প্রোফাইল দেখুন"
+    },
+    "home.compare_schools": {
+      "en": "Compare schools",
+      "text": "স্কুল তুলনা করুন"
+    },
+    "home.compare_up_to": {
+      "en": "Compare up to three schools side by side",
+      "text": "একসঙ্গে তিনটি পর্যন্ত স্কুল পাশাপাশি তুলনা করুন"
+    },
+    "home.compare_tick": {
+      "en": "Tick the schools you want to compare",
+      "text": "যেসব স্কুল তুলনা করতে চান সেগুলো টিক দিন"
+    },
+    "home.marketplace": {
+      "en": "Marketplace",
+      "text": "মার্কেটপ্লেস"
+    },
+    "home.marketplace_blurb": {
+      "en": "Books, courses and learning materials from trusted sellers.",
+      "text": "নির্ভরযোগ্য বিক্রেতাদের কাছ থেকে বই, কোর্স ও শেখার উপকরণ।"
+    },
+    "home.vendor_note": {
+      "en": "Products are sold by independent sellers",
+      "text": "পণ্যগুলো স্বতন্ত্র বিক্রেতারা বিক্রি করেন"
+    },
+    "home.explore_marketplace": {
+      "en": "Explore the marketplace",
+      "text": "মার্কেটপ্লেস ঘুরে দেখুন"
+    },
+    "home.by": {
+      "en": "by",
+      "text": "বিক্রেতা:"
+    },
+    "home.view_product": {
+      "en": "View product",
+      "text": "পণ্য দেখুন"
+    },
+    "home.reviews_trust": {
+      "en": "Reviews you can trust",
+      "text": "যে রিভিউতে আস্থা রাখা যায়"
+    },
+    "home.what_parents": {
+      "en": "What parents say",
+      "text": "অভিভাবকেরা কী বলেন"
+    },
+    "home.verified_parent": {
+      "en": "Verified parent",
+      "text": "যাচাইকৃত অভিভাবক"
+    },
+    "home.verified_student": {
+      "en": "Verified student",
+      "text": "যাচাইকৃত শিক্ষার্থী"
+    },
+    "home.for_schools": {
+      "en": "For schools",
+      "text": "স্কুলের জন্য"
+    },
+    "home.run_school": {
+      "en": "Run your school with ease",
+      "text": "সহজেই আপনার স্কুল পরিচালনা করুন"
+    },
+    "home.run_school_blurb": {
+      "en": "Manage admissions, attendance, fees and communication in one simple platform.",
+      "text": "ভর্তি, উপস্থিতি, ফি ও যোগাযোগ এক সহজ প্ল্যাটফর্মে পরিচালনা করুন।"
+    },
+    "home.additional_modules": {
+      "en": "Additional modules",
+      "text": "অতিরিক্ত মডিউল"
+    },
+    "home.register_school": {
+      "en": "Register your school",
+      "text": "আপনার স্কুল নিবন্ধন করুন"
+    },
+    "home.learn_more": {
+      "en": "Learn more",
+      "text": "আরও জানুন"
+    },
+    "home.students_families": {
+      "en": "Students & families",
+      "text": "শিক্ষার্থী ও পরিবার"
+    },
+    "home.all_in_one": {
+      "en": "All in one place",
+      "text": "সবকিছু এক জায়গায়"
+    },
+    "home.calendar": {
+      "en": "Calendar",
+      "text": "ক্যালেন্ডার"
+    },
+    "home.calendar_blurb": {
+      "en": "Keep every class, event and deadline in a single shared calendar.",
+      "text": "সব ক্লাস, অনুষ্ঠান ও সময়সীমা একটি শেয়ার করা ক্যালেন্ডারে রাখুন।"
+    },
+    "home.wallet": {
+      "en": "Wallet",
+      "text": "ওয়ালেট"
+    },
+    "home.wallet_blurb": {
+      "en": "Pay fees and manage balances securely.",
+      "text": "নিরাপদে ফি পরিশোধ করুন ও ব্যালেন্স পরিচালনা করুন।"
+    },
+    "home.messages": {
+      "en": "Messages",
+      "text": "বার্তা"
+    },
+    "home.messages_blurb": {
+      "en": "Stay in touch with teachers and schools.",
+      "text": "শিক্ষক ও স্কুলের সঙ্গে যোগাযোগ রাখুন।"
+    },
+    "home.for_teachers": {
+      "en": "For teachers",
+      "text": "শিক্ষকদের জন্য"
+    },
+    "home.teach_online": {
+      "en": "Teach online",
+      "text": "অনলাইনে পড়ান"
+    },
+    "home.teach_blurb": {
+      "en": "Reach new students, manage your classes and get paid securely.",
+      "text": "নতুন শিক্ষার্থীদের কাছে পৌঁছান, আপনার ক্লাস পরিচালনা করুন এবং নিরাপদে পারিশ্রমিক পান।"
+    },
+    "home.become_teacher": {
+      "en": "Become a teacher",
+      "text": "শিক্ষক হন"
+    },
+    "home.parent_app_title": {
+      "en": "The Madrasti parent app",
+      "text": "মাদরাসতি অভিভাবক অ্যাপ"
+    },
+    "home.download_app": {
+      "en": "Download the app",
+      "text": "অ্যাপ ডাউনলোড করুন"
+    },
+    "home.download_blurb": {
+      "en": "Follow progress, message teachers and manage payments from your phone.",
+      "text": "অগ্রগতি অনুসরণ করুন, শিক্ষকদের বার্তা পাঠান এবং ফোন থেকেই পেমেন্ট পরিচালনা করুন।"
+    },
+    "home.get_it_on": {
+      "en": "Get it on",
+      "text": "এখান থেকে নিন"
+    },
+    "home.download_on": {
+      "en": "Download on the",
+      "text": "এখান থেকে ডাউনলোড করুন"
+    },
+    "home.loved_by_families": {
+      "en": "Loved by families",
+      "text": "পরিবারের প্রিয়"
+    },
+    "search.school": {
+      "en": "School",
+      "text": "স্কুল"
+    },
+    "search.tutor": {
+      "en": "Tutor",
+      "text": "টিউটর"
+    },
+    "search.online_class": {
+      "en": "Online class",
+      "text": "অনলাইন ক্লাস"
+    },
+    "search.book": {
+      "en": "Book",
+      "text": "বুক করুন"
+    },
+    "search.book_now": {
+      "en": "Book now",
+      "text": "এখনই বুক করুন"
+    },
+    "search.gift": {
+      "en": "Gift",
+      "text": "উপহার"
+    },
+    "search.search_schools": {
+      "en": "Search schools",
+      "text": "স্কুল খুঁজুন"
+    },
+    "search.find_tutors": {
+      "en": "Find tutors",
+      "text": "টিউটর খুঁজুন"
+    },
+    "search.find_classes": {
+      "en": "Find classes",
+      "text": "ক্লাস খুঁজুন"
+    },
+    "search.search_marketplace": {
+      "en": "Search the marketplace",
+      "text": "মার্কেটপ্লেসে খুঁজুন"
+    },
+    "search.location": {
+      "en": "Location",
+      "text": "অবস্থান"
+    },
+    "search.city_postcode": {
+      "en": "City or postcode",
+      "text": "শহর বা পোস্টকোড"
+    },
+    "search.distance": {
+      "en": "Distance",
+      "text": "দূরত্ব"
+    },
+    "search.subject": {
+      "en": "Subject",
+      "text": "বিষয়"
+    },
+    "search.age": {
+      "en": "Age",
+      "text": "বয়স"
+    },
+    "search.language": {
+      "en": "Language",
+      "text": "ভাষা"
+    },
+    "search.student_age": {
+      "en": "Student age",
+      "text": "শিক্ষার্থীর বয়স"
+    },
+    "search.level": {
+      "en": "Level",
+      "text": "স্তর"
+    },
+    "search.availability": {
+      "en": "Availability",
+      "text": "প্রাপ্যতা"
+    },
+    "search.format": {
+      "en": "Format",
+      "text": "ধরন"
+    },
+    "search.day": {
+      "en": "Day",
+      "text": "দিন"
+    },
+    "search.keyword": {
+      "en": "Keyword",
+      "text": "কীওয়ার্ড"
+    },
+    "search.book_title": {
+      "en": "Book title",
+      "text": "বইয়ের নাম"
+    },
+    "search.category": {
+      "en": "Category",
+      "text": "বিভাগ"
+    },
+    "search.product": {
+      "en": "Product",
+      "text": "পণ্য"
+    },
+    "discovery.schools_title": {
+      "en": "Find a school",
+      "text": "স্কুল খুঁজুন"
+    },
+    "discovery.schools_blurb": {
+      "en": "Browse verified schools and compare fees, subjects and reviews.",
+      "text": "যাচাইকৃত স্কুল ঘেঁটে দেখুন এবং ফি, বিষয় ও রিভিউ তুলনা করুন।"
+    },
+    "discovery.tutors_title": {
+      "en": "Find a tutor",
+      "text": "টিউটর খুঁজুন"
+    },
+    "discovery.tutors_blurb": {
+      "en": "Browse verified tutors for lessons in person or online.",
+      "text": "সামনাসামনি বা অনলাইন পাঠের জন্য যাচাইকৃত টিউটর দেখুন।"
+    },
+    "discovery.classes_title": {
+      "en": "Online classes",
+      "text": "অনলাইন ক্লাস"
+    },
+    "discovery.classes_blurb": {
+      "en": "Join live classes taught by qualified teachers.",
+      "text": "যোগ্য শিক্ষকদের সরাসরি ক্লাসে যোগ দিন।"
+    },
+    "discovery.marketplace_title": {
+      "en": "Marketplace",
+      "text": "মার্কেটপ্লেস"
+    },
+    "discovery.marketplace_blurb": {
+      "en": "Discover books, courses and learning materials.",
+      "text": "বই, কোর্স ও শেখার উপকরণ আবিষ্কার করুন।"
+    },
+    "discovery.no_results": {
+      "en": "No results found",
+      "text": "কোনো ফলাফল পাওয়া যায়নি"
+    },
+    "discovery.filters": {
+      "en": "Filters",
+      "text": "ফিল্টার"
+    },
+    "discovery.clear_filters": {
+      "en": "Clear filters",
+      "text": "ফিল্টার মুছুন"
+    },
+    "discovery.reviews": {
+      "en": "Reviews",
+      "text": "রিভিউ"
+    },
+    "discovery.subjects": {
+      "en": "Subjects",
+      "text": "বিষয়সমূহ"
+    },
+    "discovery.about": {
+      "en": "About",
+      "text": "পরিচিতি"
+    },
+    "discovery.contact_school": {
+      "en": "Contact school",
+      "text": "স্কুলের সঙ্গে যোগাযোগ করুন"
+    },
+    "discovery.enrol": {
+      "en": "Enrol",
+      "text": "ভর্তি হন"
+    },
+    "discovery.claim_listing": {
+      "en": "Claim this listing",
+      "text": "এই তালিকার দাবি করুন"
+    },
+    "discovery.buy": {
+      "en": "Buy",
+      "text": "কিনুন"
+    },
+    "discovery.listings": {
+      "en": "Listings",
+      "text": "তালিকা"
+    },
+    "auth.sign_in": {
+      "en": "Sign in",
+      "text": "সাইন ইন"
+    },
+    "auth.register": {
+      "en": "Register",
+      "text": "নিবন্ধন করুন"
+    },
+    "auth.email": {
+      "en": "Email",
+      "text": "ইমেইল"
+    },
+    "auth.password": {
+      "en": "Password",
+      "text": "পাসওয়ার্ড"
+    },
+    "auth.full_name": {
+      "en": "Full name",
+      "text": "পুরো নাম"
+    },
+    "auth.forgot_password": {
+      "en": "Forgot your password?",
+      "text": "পাসওয়ার্ড ভুলে গেছেন?"
+    },
+    "auth.create_account": {
+      "en": "Create account",
+      "text": "অ্যাকাউন্ট তৈরি করুন"
+    },
+    "auth.have_account": {
+      "en": "Already have an account?",
+      "text": "ইতিমধ্যে অ্যাকাউন্ট আছে?"
+    },
+    "auth.no_account": {
+      "en": "Don't have an account?",
+      "text": "অ্যাকাউন্ট নেই?"
+    },
+    "auth.accept_terms": {
+      "en": "I accept the Terms of Use and Privacy Policy",
+      "text": "আমি ব্যবহারের শর্তাবলি ও গোপনীয়তা নীতি মেনে নিচ্ছি"
+    },
+    "auth.enter_name": {
+      "en": "Please enter your name",
+      "text": "অনুগ্রহ করে আপনার নাম লিখুন"
+    },
+    "auth.enter_email": {
+      "en": "Please enter your email address",
+      "text": "অনুগ্রহ করে আপনার ইমেইল ঠিকানা লিখুন"
+    },
+    "auth.enter_password": {
+      "en": "Please enter your password",
+      "text": "অনুগ্রহ করে আপনার পাসওয়ার্ড লিখুন"
+    },
+    "auth.please_accept_terms": {
+      "en": "Please accept the terms to continue",
+      "text": "চালিয়ে যেতে অনুগ্রহ করে শর্তাবলি মেনে নিন"
+    },
+    "auth.meta_title": {
+      "en": "Sign in or create an account",
+      "text": "সাইন ইন করুন বা অ্যাকাউন্ট তৈরি করুন"
+    },
+    "auth.meta_description": {
+      "en": "Sign in or create your account to manage your family's learning.",
+      "text": "আপনার পরিবারের শেখা পরিচালনা করতে সাইন ইন করুন বা অ্যাকাউন্ট তৈরি করুন।"
+    },
+    "register.school_title": {
+      "en": "Register your school",
+      "text": "আপনার স্কুল নিবন্ধন করুন"
+    },
+    "register.tutor_title": {
+      "en": "Register as a tutor",
+      "text": "টিউটর হিসেবে নিবন্ধন করুন"
+    },
+    "register.continue": {
+      "en": "Continue",
+      "text": "চালিয়ে যান"
+    },
+    "register.back": {
+      "en": "Back",
+      "text": "ফিরে যান"
+    },
+    "register.skip": {
+      "en": "Skip",
+      "text": "এড়িয়ে যান"
+    },
+    "register.complete_fields": {
+      "en": "Please complete all required fields",
+      "text": "অনুগ্রহ করে সব আবশ্যক ঘর পূরণ করুন"
+    },
+    "legal.hub_title": {
+      "en": "Legal and trust",
+      "text": "আইনি তথ্য ও আস্থা"
+    },
+    "legal.hub_blurb": {
+      "en": "Our policies explain how we protect families, schools and tutors.",
+      "text": "আমাদের নীতিগুলো ব্যাখ্যা করে আমরা কীভাবে পরিবার, স্কুল ও টিউটরদের সুরক্ষা দিই।"
+    },
+    "legal.on_this_page": {
+      "en": "On this page",
+      "text": "এই পৃষ্ঠায়"
+    },
+    "legal.related": {
+      "en": "Related policies",
+      "text": "সংশ্লিষ্ট নীতি"
+    },
+    "legal.all_links": {
+      "en": "All legal links",
+      "text": "সব আইনি লিংক"
+    },
+    "legal.document": {
+      "en": "Document",
+      "text": "নথি"
+    },
+    "legal.effective": {
+      "en": "Effective date",
+      "text": "কার্যকর হওয়ার তারিখ"
+    },
+    "legal.last_updated": {
+      "en": "Last updated",
+      "text": "সর্বশেষ হালনাগাদ"
+    },
+    "legal.terms": {
+      "en": "Terms of Use",
+      "text": "ব্যবহারের শর্তাবলি"
+    },
+    "legal.privacy": {
+      "en": "Privacy Policy",
+      "text": "গোপনীয়তা নীতি"
+    },
+    "legal.cookies": {
+      "en": "Cookie Policy",
+      "text": "কুকি নীতি"
+    },
+    "legal.refunds": {
+      "en": "Refund Policy",
+      "text": "অর্থ ফেরত নীতি"
+    },
+    "legal.safeguarding": {
+      "en": "Safeguarding Policy",
+      "text": "শিশু সুরক্ষা নীতি"
+    },
+    "legal.verification": {
+      "en": "Verification Policy",
+      "text": "যাচাই নীতি"
+    },
+    "legal.complaints": {
+      "en": "Complaints Policy",
+      "text": "অভিযোগ নীতি"
+    },
+    "legal.learning_confidence": {
+      "en": "Learning Confidence",
+      "text": "শেখার প্রতি আস্থা"
+    },
+    "legal.read_policies": {
+      "en": "Read our policies",
+      "text": "আমাদের নীতিগুলো পড়ুন"
+    },
+    "contact.title": {
+      "en": "Contact us",
+      "text": "আমাদের সঙ্গে যোগাযোগ করুন"
+    },
+    "contact.blurb": {
+      "en": "Have a question? Send us a message and we will reply soon.",
+      "text": "কোনো প্রশ্ন আছে? আমাদের বার্তা পাঠান, আমরা শীঘ্রই উত্তর দেব।"
+    },
+    "contact.send": {
+      "en": "Send message",
+      "text": "বার্তা পাঠান"
+    },
+    "contact.name": {
+      "en": "Your name",
+      "text": "আপনার নাম"
+    },
+    "contact.message": {
+      "en": "Your message",
+      "text": "আপনার বার্তা"
+    },
+    "contact.success": {
+      "en": "Thank you. Your message has been sent.",
+      "text": "ধন্যবাদ। আপনার বার্তা পাঠানো হয়েছে।"
+    },
+    "report.title": {
+      "en": "Report a concern",
+      "text": "উদ্বেগ জানান"
+    },
+    "report.blurb": {
+      "en": "Tell us about any safety or content concern and our team will review it.",
+      "text": "নিরাপত্তা বা বিষয়বস্তু নিয়ে যেকোনো উদ্বেগের কথা জানান, আমাদের দল তা পর্যালোচনা করবে।"
+    },
+    "report.submit": {
+      "en": "Submit report",
+      "text": "প্রতিবেদন জমা দিন"
+    },
+    "faq.title": {
+      "en": "Frequently asked questions",
+      "text": "প্রায়ই জিজ্ঞাসিত প্রশ্ন"
+    },
+    "faq.meta_title": {
+      "en": "FAQ | Madrasti",
+      "text": "সাধারণ জিজ্ঞাসা | মাদরাসতি"
+    },
+    "faq.meta_description": {
+      "en": "Answers to common questions about schools, tutors, classes, safeguarding and cookies.",
+      "text": "স্কুল, টিউটর, ক্লাস, শিশু সুরক্ষা ও কুকি নিয়ে সাধারণ প্রশ্নের উত্তর।"
+    },
+    "faq.blurb": {
+      "en": "Quick answers to the questions families ask most.",
+      "text": "পরিবারগুলো সবচেয়ে বেশি যেসব প্রশ্ন করে তার দ্রুত উত্তর।"
+    },
+    "faq.q1": {
+      "en": "What is Madrasti?",
+      "text": "মাদরাসতি কী?"
+    },
+    "faq.a1": {
+      "en": "Madrasti is a platform where families find schools, tutors, classes and learning resources.",
+      "text": "মাদরাসতি এমন একটি প্ল্যাটফর্ম যেখানে পরিবারগুলো স্কুল, টিউটর, ক্লাস ও শেখার উপকরণ খুঁজে পায়।"
+    },
+    "faq.q2": {
+      "en": "Is Madrasti free for parents?",
+      "text": "অভিভাবকদের জন্য মাদরাসতি কি বিনামূল্যে?"
+    },
+    "faq.a2": {
+      "en": "Browsing is free. School fees and tutor bookings follow each provider's own prices.",
+      "text": "ব্রাউজ করা বিনামূল্যে। স্কুলের ফি ও টিউটর বুকিং প্রতিটি সেবাদাতার নিজস্ব মূল্য অনুযায়ী হয়।"
+    },
+    "faq.q3": {
+      "en": "Which languages is the website available in?",
+      "text": "ওয়েবসাইটটি কোন কোন ভাষায় পাওয়া যায়?"
+    },
+    "faq.a3": {
+      "en": "The public website supports 24 languages. The learning portals are available in Arabic and English.",
+      "text": "পাবলিক ওয়েবসাইট ২৪টি ভাষা সমর্থন করে। শেখার পোর্টালগুলো আরবি ও ইংরেজিতে পাওয়া যায়।"
+    },
+    "faq.q4": {
+      "en": "How do I register a school?",
+      "text": "আমি কীভাবে একটি স্কুল নিবন্ধন করব?"
+    },
+    "faq.a4": {
+      "en": "Use the For Schools registration page and complete the verification steps.",
+      "text": "“স্কুলের জন্য” নিবন্ধন পৃষ্ঠা ব্যবহার করুন এবং যাচাইকরণের ধাপগুলো সম্পন্ন করুন।"
+    },
+    "faq.q5": {
+      "en": "How do tutors join?",
+      "text": "টিউটররা কীভাবে যোগ দেন?"
+    },
+    "faq.a5": {
+      "en": "Register as a tutor and complete the verification process.",
+      "text": "টিউটর হিসেবে নিবন্ধন করুন এবং যাচাইকরণ প্রক্রিয়া সম্পন্ন করুন।"
+    },
+    "faq.q6": {
+      "en": "What is self-study?",
+      "text": "স্ব-অধ্যয়ন কী?"
+    },
+    "faq.a6": {
+      "en": "Self-study offers Arabic and Quran learning plans that families can follow at home.",
+      "text": "স্ব-অধ্যয়ন আরবি ও কুরআন শেখার পরিকল্পনা দেয়, যা পরিবারগুলো ঘরে বসে অনুসরণ করতে পারে।"
+    },
+    "faq.q7": {
+      "en": "How is safeguarding handled?",
+      "text": "শিশু সুরক্ষা কীভাবে নিশ্চিত করা হয়?"
+    },
+    "faq.a7": {
+      "en": "Please read our Safeguarding Policy. You can report a concern at any time.",
+      "text": "অনুগ্রহ করে আমাদের শিশু সুরক্ষা নীতি পড়ুন। আপনি যেকোনো সময় উদ্বেগ জানাতে পারেন।"
+    },
+    "faq.q8": {
+      "en": "How do cookies work?",
+      "text": "কুকি কীভাবে কাজ করে?"
+    },
+    "faq.a8": {
+      "en": "Please read our Cookie Policy. You can manage your preferences in the cookie settings.",
+      "text": "অনুগ্রহ করে আমাদের কুকি নীতি পড়ুন। কুকি সেটিংসে আপনি আপনার পছন্দ পরিচালনা করতে পারেন।"
+    },
+    "pricing.title": {
+      "en": "Simple, transparent pricing",
+      "text": "সহজ ও স্বচ্ছ মূল্য"
+    },
+    "pricing.meta_title": {
+      "en": "Pricing | Madrasti",
+      "text": "মূল্য | মাদরাসতি"
+    },
+    "pricing.meta_description": {
+      "en": "Compare plans for schools, tutors and self-study learners.",
+      "text": "স্কুল, টিউটর ও স্ব-অধ্যয়নকারীদের জন্য প্ল্যানগুলো তুলনা করুন।"
+    },
+    "pricing.blurb": {
+      "en": "Choose the plan that fits your school, your teaching or your family.",
+      "text": "আপনার স্কুল, পাঠদান বা পরিবারের উপযোগী প্ল্যান বেছে নিন।"
+    },
+    "pricing.schools": {
+      "en": "Schools",
+      "text": "স্কুল"
+    },
+    "pricing.schools_blurb": {
+      "en": "Tools to manage admissions, classes, fees and communication.",
+      "text": "ভর্তি, ক্লাস, ফি ও যোগাযোগ পরিচালনার সরঞ্জাম।"
+    },
+    "pricing.tutors": {
+      "en": "Tutors",
+      "text": "টিউটর"
+    },
+    "pricing.tutors_blurb": {
+      "en": "Reach new students and manage your lessons and payments.",
+      "text": "নতুন শিক্ষার্থীদের কাছে পৌঁছান এবং আপনার পাঠ ও পেমেন্ট পরিচালনা করুন।"
+    },
+    "pricing.self_study": {
+      "en": "Self-study",
+      "text": "স্ব-অধ্যয়ন"
+    },
+    "pricing.self_study_blurb": {
+      "en": "Arabic and Quran learning plans for families at home.",
+      "text": "ঘরে থাকা পরিবারগুলোর জন্য আরবি ও কুরআন শেখার পরিকল্পনা।"
+    },
+    "pricing.starter": {
+      "en": "Starter",
+      "text": "স্টার্টার"
+    },
+    "pricing.growth": {
+      "en": "Growth",
+      "text": "গ্রোথ"
+    },
+    "pricing.scale": {
+      "en": "Scale",
+      "text": "স্কেল"
+    },
+    "pricing.contact_sales": {
+      "en": "Contact sales",
+      "text": "বিক্রয় দলের সঙ্গে যোগাযোগ করুন"
+    },
+    "pricing.per_month": {
+      "en": "per month",
+      "text": "প্রতি মাসে"
+    },
+    "pricing.get_started": {
+      "en": "Get started",
+      "text": "শুরু করুন"
+    },
+    "pricing.included": {
+      "en": "What's included",
+      "text": "যা অন্তর্ভুক্ত"
+    },
+    "cookie.banner_title": {
+      "en": "We value your privacy",
+      "text": "আমরা আপনার গোপনীয়তাকে মূল্য দিই"
+    },
+    "cookie.banner_body": {
+      "en": "We use cookies to make the site work and, with your consent, to understand how it is used.",
+      "text": "সাইট সচল রাখতে এবং আপনার সম্মতিতে এটি কীভাবে ব্যবহৃত হয় তা বুঝতে আমরা কুকি ব্যবহার করি।"
+    },
+    "cookie.accept_all": {
+      "en": "Accept all",
+      "text": "সব গ্রহণ করুন"
+    },
+    "cookie.reject_optional": {
+      "en": "Reject optional",
+      "text": "ঐচ্ছিক প্রত্যাখ্যান করুন"
+    },
+    "cookie.settings": {
+      "en": "Cookie settings",
+      "text": "কুকি সেটিংস"
+    },
+    "cookie.settings_title": {
+      "en": "Cookie preferences",
+      "text": "কুকি পছন্দ"
+    },
+    "cookie.settings_body": {
+      "en": "Choose which cookies you allow. Necessary cookies are always on.",
+      "text": "কোন কুকি অনুমোদন করবেন তা বেছে নিন। প্রয়োজনীয় কুকি সবসময় চালু থাকে।"
+    },
+    "cookie.necessary": {
+      "en": "Necessary",
+      "text": "প্রয়োজনীয়"
+    },
+    "cookie.necessary_blurb": {
+      "en": "Required for the site to work, for example to keep you signed in.",
+      "text": "সাইট সচল রাখতে প্রয়োজন, যেমন আপনাকে সাইন ইন অবস্থায় রাখতে।"
+    },
+    "cookie.analytics": {
+      "en": "Analytics",
+      "text": "বিশ্লেষণমূলক"
+    },
+    "cookie.analytics_blurb": {
+      "en": "Help us understand how the site is used so we can improve it.",
+      "text": "সাইট কীভাবে ব্যবহৃত হয় তা বুঝতে সাহায্য করে, যাতে আমরা এটি উন্নত করতে পারি।"
+    },
+    "cookie.save": {
+      "en": "Save preferences",
+      "text": "পছন্দ সংরক্ষণ করুন"
+    },
+    "cookie.close": {
+      "en": "Close",
+      "text": "বন্ধ করুন"
+    },
+    "lang.choose": {
+      "en": "Choose your language",
+      "text": "আপনার ভাষা বেছে নিন"
+    },
+    "lang.search": {
+      "en": "Search languages",
+      "text": "ভাষা খুঁজুন"
+    },
+    "lang.no_match": {
+      "en": "No matching language",
+      "text": "কোনো মিলে যাওয়া ভাষা নেই"
+    },
+    "lang.current": {
+      "en": "Current language",
+      "text": "বর্তমান ভাষা"
+    },
+    "common.save": {
+      "en": "Save",
+      "text": "সংরক্ষণ করুন"
+    },
+    "common.cancel": {
+      "en": "Cancel",
+      "text": "বাতিল করুন"
+    },
+    "common.close": {
+      "en": "Close",
+      "text": "বন্ধ করুন"
+    },
+    "common.loading": {
+      "en": "Loading…",
+      "text": "লোড হচ্ছে…"
+    },
+    "common.error": {
+      "en": "Something went wrong",
+      "text": "কিছু একটা ভুল হয়েছে"
+    },
+    "common.back": {
+      "en": "Back",
+      "text": "ফিরে যান"
+    },
+    "common.next": {
+      "en": "Next",
+      "text": "পরবর্তী"
+    },
+    "common.submit": {
+      "en": "Submit",
+      "text": "জমা দিন"
+    },
+    "common.yes": {
+      "en": "Yes",
+      "text": "হ্যাঁ"
+    },
+    "common.no": {
+      "en": "No",
+      "text": "না"
+    },
+    "common.learn_more": {
+      "en": "Learn more",
+      "text": "আরও জানুন"
+    },
+    "common.view_all": {
+      "en": "View all",
+      "text": "সব দেখুন"
+    },
+    "seo.site_name": {
+      "en": "Madrasti",
+      "text": "মাদরাসতি"
+    },
+    "seo.default_og_description": {
+      "en": "Find trusted schools, tutors, online classes and learning resources for your family.",
+      "text": "আপনার পরিবারের জন্য নির্ভরযোগ্য স্কুল, টিউটর, অনলাইন ক্লাস ও শেখার উপকরণ খুঁজুন।"
+    }
+  }
+}

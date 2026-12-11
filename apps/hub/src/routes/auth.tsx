@@ -23,17 +23,11 @@ export const Route = createFileRoute("/auth")({
     claim: typeof s["claim"] === "string" ? s["claim"] : undefined,
     ref: typeof s["ref"] === "string" ? s["ref"] : undefined,
   }),
-  head: () => ({
-    meta: [
-      { title: "Sign in or register — Madrasti" },
-      { name: "description", content: "Sign in to Madrasti or create a free account as a parent, student, tutor or school." },
-      { property: "og:title", content: "Sign in or register — Madrasti" },
-      { property: "og:description", content: "Sign in to Madrasti or create a free account." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
-  component: AuthPage,
+  beforeLoad: async ({ location }) => {
+    const { redirectLegacyPublic } = await import("@/lib/legacy-public-redirect");
+    const q = location.searchStr || "";
+    await redirectLegacyPublic(`/auth${q}`);
+  },
 });
 
 const roles = ["Parent", "Student", "Tutor", "School"] as const;
@@ -63,7 +57,7 @@ async function claimAssessmentIfPresent(claim?: string, ref?: string) {
   }
 }
 
-function AuthPage() {
+export function AuthPage() {
   const search = Route.useSearch();
   const [mode, setMode] = useState<Mode>(search.mode ?? "signin");
   const [show, setShow] = useState(false);

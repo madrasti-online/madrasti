@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { redirectLegacyPublic } from "@/lib/legacy-public-redirect";
+
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { products as catalogProducts } from "@/data/catalog";
@@ -8,20 +10,10 @@ import { API_BASE, checkoutProduct, fetchProducts, type ApiProduct } from "@/lib
 type PayMethod = { id: string; label: string; configured: boolean };
 
 export const Route = createFileRoute("/marketplace")({
-  head: () => ({
-    meta: [
-      { title: "Marketplace — Madrasti" },
-      { name: "description", content: "Books, games, gifts and school supplies from trusted vendors." },
-      { property: "og:title", content: "Marketplace — Madrasti" },
-      { property: "og:description", content: "Books, games, gifts and school supplies from trusted vendors." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
-  component: MarketplacePage,
+  beforeLoad: async () => redirectLegacyPublic("/marketplace"),
 });
 
-function MarketplacePage() {
+export function MarketplacePage() {
   const [apiProducts, setApiProducts] = useState<ApiProduct[] | null>(null);
   const [methods, setMethods] = useState<PayMethod[]>([]);
   const [provider, setProvider] = useState<"stripe" | "paypal" | "simulate" | "bank_wire">("stripe");

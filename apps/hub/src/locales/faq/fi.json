@@ -1,0 +1,45 @@
+{
+  "locale": "fi",
+  "items": [
+    {
+      "id": "what-is",
+      "question": "Mikä Madrasti on?",
+      "answer": "Madrasti on alusta, jolla perheet löytävät kouluja, opettajia, kursseja ja oppimateriaaleja."
+    },
+    {
+      "id": "free-for-parents",
+      "question": "Onko Madrasti vanhemmille ilmainen?",
+      "answer": "Selaaminen on ilmaista. Koulumaksut ja opettajavaraukset noudattavat kunkin palveluntarjoajan hintoja."
+    },
+    {
+      "id": "languages",
+      "question": "Millä kielillä verkkosivusto on saatavilla?",
+      "answer": "Julkinen verkkosivusto tukee 24 kieltä. Oppimisportaalit ovat saatavilla arabiaksi ja englanniksi."
+    },
+    {
+      "id": "register-school",
+      "question": "Miten rekisteröin koulun?",
+      "answer": "Käytä Kouluille-rekisteröintisivua ja suorita vahvistusvaiheet."
+    },
+    {
+      "id": "tutors-join",
+      "question": "Miten opettajat voivat liittyä?",
+      "answer": "Rekisteröidy opettajaksi ja suorita vahvistusprosessi."
+    },
+    {
+      "id": "self-study",
+      "question": "Mitä itseopiskelu on?",
+      "answer": "Itseopiskelu tarjoaa arabian ja Koraanin oppimissuunnitelmia, joita perheet voivat seurata kotona."
+    },
+    {
+      "id": "safeguarding",
+      "question": "Miten lastensuojelu hoidetaan?",
+      "answer": "Lue lastensuojelukäytäntömme. Voit ilmoittaa huolenaiheesta milloin tahansa."
+    },
+    {
+      "id": "cookies",
+      "question": "Miten evästeet toimivat?",
+      "answer": "Lue evästekäytäntömme. Voit hallita asetuksiasi evästeasetuksissa."
+    }
+  ]
+}

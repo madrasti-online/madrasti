@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { redirectLegacyPublic } from "@/lib/legacy-public-redirect";
+
 import { useEffect, useState } from "react";
 import { PageShell } from "@/components/site/SiteHeader";
 import { COMPANY } from "@/lib/legal-docs";
@@ -6,20 +8,10 @@ import { fetchLegalBundle, type LegalCompany } from "@/lib/legal-api";
 import { useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/report")({
-  head: () => ({
-    meta: [
-      { title: "Report a Concern — Madrasti" },
-      {
-        name: "description",
-        content: "Report a child safety or safeguarding concern about Madrasti.online.",
-      },
-      { name: "robots", content: "index,follow" },
-    ],
-  }),
-  component: ReportPage,
+  beforeLoad: async () => redirectLegacyPublic("/report"),
 });
 
-function ReportPage() {
+export function ReportPage() {
   const { t } = useLang();
   const [company, setCompany] = useState<LegalCompany>(COMPANY);
   useEffect(() => {
