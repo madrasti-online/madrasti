@@ -82,6 +82,36 @@ def test_ensure_canonical_pages_mirrors():
     assert_true("pages_content_pages_mismatch" in codes, codes)
 
 
+def test_audio_timing_punctuation_does_not_block_approval():
+    """Alignment may attach ':' or '.' to a word. That must not block approval."""
+    lesson = {
+        "status": "draft",
+        "version_status": "draft",
+        "current_version": 1,
+        "school_distributed": False,
+        "activities": [],
+        "content": {
+            "pages": [
+                {
+                    "id": "p1",
+                    "text": "هَذِهِ الْحُرُوفُ: ا.",
+                    "audio": "/clips/p1.mp3",
+                    "word_timings": [
+                        {"text": "هَذِهِ", "start": 0.0, "end": 0.3},
+                        {"text": "الْحُرُوفُ:", "start": 0.3, "end": 1.0},
+                        {"text": "ا.", "start": 1.0, "end": 1.4},
+                    ],
+                }
+            ],
+            "flow": [{"kind": "page", "page_id": "p1"}],
+        },
+    }
+    rep = ci.validate_referential_integrity(lesson)
+    codes = [i.get("code") for i in rep.get("issues") or []]
+    assert_true("audio_timing_script_mismatch" not in codes, codes)
+    assert_true(rep["ok"], rep)
+
+
 def test_reject_flow_missing_page():
     bad = {
         "status": "draft",
@@ -340,6 +370,7 @@ def main():
     tests = [
         ("canonical_arabic_preserves", test_canonical_arabic_preserves_diacritics_and_newlines),
         ("ensure_canonical_pages", test_ensure_canonical_pages_mirrors),
+        ("audio_timing_punctuation_does_not_block", test_audio_timing_punctuation_does_not_block_approval),
         ("reject_flow_missing_page", test_reject_flow_missing_page),
         ("reject_definition_mash_story", test_reject_comma_split_style_corruption_markers),
         ("reject_missing_correct_answer", test_reject_missing_correct_answer_without_answer_index),
