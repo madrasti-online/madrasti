@@ -30,7 +30,7 @@ export function hreflangLinks(path = "/"): { rel: "alternate"; hrefLang: string;
   return links;
 }
 
-const DEFAULT_OG_IMAGE = `${SITE}/og-default.png`;
+const DEFAULT_OG_IMAGE = `${SITE}/madrasti-logo.png`;
 
 export function jsonLdScript(data: Record<string, unknown> | Record<string, unknown>[]) {
   return {
