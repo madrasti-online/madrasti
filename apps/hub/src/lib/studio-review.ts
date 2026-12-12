@@ -154,19 +154,10 @@ export async function queueApproval(
   field: "educational_approved" | "linguistic_approved",
   value: boolean,
 ) {
-  const result = await studyFetch<LessonRow>(
+  return studyFetch<LessonRow>(
     `/lessons/${id}/approvals?expected_queue=${queue}&${field}=${value}`,
     { method: "PATCH", body: "{}" },
   );
-  // Preserve the serving Studio's second human approval promotion. It can only APPROVE.
-  if (
-    queue === "review" &&
-    result.linguistic_approved &&
-    result.educational_approved &&
-    (result.status === "draft" || result.status === "review")
-  )
-    return queueStatus(id, "approved", queue);
-  return result;
 }
 
 export const queueMediaApproval = (id: number, queue: StudioQueue, value: boolean) =>
