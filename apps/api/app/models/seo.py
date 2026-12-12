@@ -41,7 +41,7 @@ class SeoIndexNowSubmission(Base):
     __tablename__ = "seo_indexnow_submissions"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    trigger: Mapped[str] = mapped_column(String(64), default="manual")  # manual | publish | update | delete
+    event: Mapped[str] = mapped_column(String(64), default="manual")  # manual | publish | update | delete
     url_count: Mapped[int] = mapped_column(Integer, default=0)
     ok: Mapped[bool] = mapped_column(Boolean, default=False)
     detail: Mapped[str | None] = mapped_column(String(500), nullable=True)

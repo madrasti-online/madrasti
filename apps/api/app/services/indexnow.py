@@ -76,7 +76,7 @@ async def submit_urls(
     sample = clean[:50]
     db.add(
         SeoIndexNowSubmission(
-            trigger=trigger,
+            event=trigger,
             url_count=len(clean),
             ok=ok_any,
             detail=detail,

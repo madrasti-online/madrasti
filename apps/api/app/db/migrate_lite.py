@@ -829,7 +829,7 @@ async def ensure_seo_columns(conn: AsyncConnection) -> None:
             """
             CREATE TABLE IF NOT EXISTS seo_indexnow_submissions (
               id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-              trigger VARCHAR(64) NOT NULL DEFAULT 'manual',
+              event VARCHAR(64) NOT NULL DEFAULT 'manual',
               url_count INT NOT NULL DEFAULT 0,
               ok TINYINT(1) NOT NULL DEFAULT 0,
               detail VARCHAR(500) NULL,
@@ -840,6 +840,14 @@ async def ensure_seo_columns(conn: AsyncConnection) -> None:
             """
         )
     )
+    idx_cols = await _existing_columns(conn, "seo_indexnow_submissions")
+    if "trigger" in idx_cols and "event" not in idx_cols:
+        await conn.execute(
+            text(
+                "ALTER TABLE seo_indexnow_submissions CHANGE `trigger` event VARCHAR(64) NOT NULL DEFAULT 'manual'"
+            )
+        )
+
     await conn.execute(
         text(
             """

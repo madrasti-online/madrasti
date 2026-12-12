@@ -468,7 +468,7 @@ export function AdminSeo() {
                     {history.map((row) => (
                       <tr key={String(row.id)} className="border-b border-border/50">
                         <td className="py-1 pr-2">{String(row.created_at || "")}</td>
-                        <td className="py-1 pr-2">{String(row.trigger || "")}</td>
+                        <td className="py-1 pr-2">{String(row.event || "")}</td>
                         <td className="py-1 pr-2">{String(row.url_count || 0)}</td>
                         <td className="py-1">{row.ok ? "ok" : "failed"}</td>
                       </tr>

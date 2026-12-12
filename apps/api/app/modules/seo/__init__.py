@@ -402,7 +402,7 @@ def register(router: APIRouter) -> None:
                     "at": last_indexnow.created_at.isoformat() if last_indexnow and last_indexnow.created_at else None,
                     "ok": last_indexnow.ok if last_indexnow else None,
                     "url_count": last_indexnow.url_count if last_indexnow else 0,
-                    "trigger": last_indexnow.trigger if last_indexnow else None,
+                    "event": last_indexnow.event if last_indexnow else None,
                 }
                 if last_indexnow
                 else None
@@ -445,7 +445,7 @@ def register(router: APIRouter) -> None:
             "items": [
                 {
                     "id": r.id,
-                    "trigger": r.trigger,
+                    "event": r.event,
                     "url_count": r.url_count,
                     "ok": r.ok,
                     "detail": r.detail,
