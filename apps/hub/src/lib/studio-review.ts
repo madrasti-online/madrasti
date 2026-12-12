@@ -3,6 +3,7 @@ import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { studyApi, studyFetch } from "@/lib/study-api";
 
 export type StudioQueue = "review" | "approved";
+export type StudioList = StudioQueue | "holding";
 export interface LessonRow extends Record<string, unknown> {
   id: number;
   title: string;
@@ -39,6 +40,17 @@ export function inQueue(queue: StudioQueue, status: unknown) {
     : status !== "approved" && status !== "published";
 }
 
+/** Audio review is status "review" only. Drafts, archived, and other leftovers sit in the holding bin. */
+export function inList(list: StudioList, status: unknown) {
+  if (list === "holding") return inQueue("review", status) && status !== "review";
+  if (list === "review") return status === "review";
+  return status === "approved";
+}
+
+export function serverQueue(list: StudioList): StudioQueue {
+  return list === "approved" ? "approved" : "review";
+}
+
 export function statusLabel(status: unknown) {
   const labels: Record<string, string> = {
     draft: "مسودة",
@@ -58,45 +70,56 @@ export function useStudioCounts() {
     queryKey: [...rootKey, user.id, "counts"],
     queryFn: async () => {
       const counts = await studyApi.navCounts();
-      return { ...counts, review: counts.lessons_total - counts.approved - counts.published };
+      const review = counts.lessons_total - counts.approved - counts.published;
+      const audio = counts.audio_review ?? 0;
+      return {
+        ...counts,
+        review,
+        audio_review: audio,
+        holding: counts.holding ?? Math.max(0, review - audio),
+      };
     },
   });
 }
 
 // /lessons is capped; /library/inventory omits non-library lessons. The admin index is
 // complete, scoped in SQL, lightweight and in immutable descending ID order.
-export async function fetchQueue(queue: StudioQueue): Promise<LessonRow[]> {
-  const rows = await studyFetch<LessonRow[]>(`/studio/lesson-queue?queue=${queue}`);
-  return rows.filter((l) => inQueue(queue, l.status)).sort((a, b) => Number(b.id) - Number(a.id));
+export async function fetchQueue(list: StudioList): Promise<LessonRow[]> {
+  const rows = await studyFetch<LessonRow[]>(
+    `/studio/lesson-queue?queue=${serverQueue(list)}`,
+  );
+  return rows.filter((l) => inList(list, l.status)).sort((a, b) => Number(b.id) - Number(a.id));
 }
 
-export function useStudioQueue(queue: StudioQueue) {
+export function useStudioQueue(list: StudioList) {
   const user = useStudioUser();
   return useQuery({
-    queryKey: [...rootKey, user.id, "queue", queue],
-    queryFn: () => fetchQueue(queue),
+    queryKey: [...rootKey, user.id, "queue", list],
+    queryFn: () => fetchQueue(list),
   });
 }
 
-export const listHref = (queue: StudioQueue) =>
-  `/study/creation/${queue === "review" ? "review" : "publishing"}`;
+export function listHref(list: StudioList) {
+  if (list === "holding") return "/study/creation/experimental";
+  return `/study/creation/${list === "review" ? "review" : "publishing"}`;
+}
 export function studioQueueExit(search: URLSearchParams) {
   const queue = search.get("queue")?.toLowerCase();
-  if (queue === "approved" || queue === "review") return listHref(queue);
+  if (queue === "approved" || queue === "review" || queue === "holding") return listHref(queue);
   if (queue === "published") return "/study/creation/published";
   return search.has("queue") || search.get("from")?.toLowerCase() === "publishing"
     ? "/study/creation"
     : null;
 }
-export const previewHref = (queue: StudioQueue, id: number) =>
-  `/study/lesson/${id}?preview=1&from=publishing&queue=${queue}`;
+export const previewHref = (list: StudioList, id: number) =>
+  `/study/lesson/${id}?preview=1&from=publishing&queue=${list}`;
 
 // Stable strictly descending IDs make the current lesson its own cursor, even if another
 // reviewer moves/deletes it. Old tabs and stale sessionStorage never choose a queue or target.
-export async function nextHref(queue: StudioQueue, beforeId = Infinity) {
-  const rows = await fetchQueue(queue);
+export async function nextHref(list: StudioList, beforeId = Infinity) {
+  const rows = await fetchQueue(list);
   const next = rows.find((row) => Number(row.id) < beforeId);
-  return next ? previewHref(queue, Number(next.id)) : listHref(queue);
+  return next ? previewHref(list, Number(next.id)) : listHref(list);
 }
 
 export async function currentMember(queue: StudioQueue, id: number) {

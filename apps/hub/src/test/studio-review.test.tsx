@@ -143,10 +143,11 @@ describe("Studio review queues", () => {
       "madrasti.publishQueue",
       JSON.stringify({ queue: "review", ids: [100, 96] }),
     );
-    expect(await nextHref("review")).toBe(previewHref("review", 99));
+    expect(await nextHref("holding")).toBe(previewHref("holding", 99));
     rows.find((l) => l.id === 99)!.status = "published";
-    expect(await nextHref("review", 99)).toBe(previewHref("review", 97));
-    expect(await nextHref("review", 97)).toBe("/study/creation/review");
+    expect(await nextHref("holding", 99)).toBe(previewHref("holding", 97));
+    expect(await nextHref("holding", 97)).toBe("/study/creation/experimental");
+    expect(await nextHref("review")).toBe("/study/creation/review");
     expect(await nextHref("approved", 98)).toBe("/study/creation/publishing");
     failQueue = true;
     await expect(nextHref("approved")).rejects.toThrow();
@@ -154,7 +155,12 @@ describe("Studio review queues", () => {
   it("shows a lesson beyond both /lessons limits, with its real status and scoped link", async () => {
     rows = Array.from({ length: 1014 }, (_, i) => row(i + 1, i < 2 ? "archived" : "draft"));
     rows.push(row(2000, "approved"), row(3000, "published"));
-    const list = mount(<StudioPublishing mode="review" />);
+    const audio = mount(<StudioPublishing mode="review" />);
+    expect(await screen.findByRole("heading", { name: "قيد المراجعة (صوت)" })).toBeVisible();
+    expect(await screen.findByText("لا دروس مطابقة.")).toBeVisible();
+    audio.unmount();
+    const list = mount(<StudioPublishing mode="holding" />);
+    expect(await screen.findByRole("heading", { name: "تجريبي و مؤرشف" })).toBeVisible();
     expect(await screen.findByText("1014")).toBeVisible();
     expect(screen.getAllByRole("article")).toHaveLength(12);
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "#1" } });
@@ -162,14 +168,14 @@ describe("Studio review queues", () => {
     expect(within(card).getByText("مؤرشف")).toBeVisible();
     expect(within(card).getByRole("link", { name: "معاينة" })).toHaveAttribute(
       "href",
-      previewHref("review", 1),
+      previewHref("holding", 1),
     );
     list.unmount();
-    mount(preview(1, "review"));
+    mount(preview(1, "holding"));
     expect(await screen.findByText("محتوى الطالب")).toBeVisible();
     expect(screen.getByText(/1014 \/ 1014/)).toBeVisible();
     fireEvent.click(screen.getByText("تخطّي للتالي"));
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/study/creation/review"));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/study/creation/experimental"));
   });
   it("shows dashboard counts from the full totals, including unknown and archived statuses", async () => {
     rows.push(row(95, "awaiting_fix"));
@@ -190,7 +196,7 @@ describe("Studio review queues", () => {
     expect(screen.queryByText("محتوى الطالب")).not.toBeInTheDocument();
     expect(screen.queryByText("نشر والانتقال للتالي")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("تخطّي للتالي"));
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith(previewHref("review", 99)));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/study/creation/review"));
     expect(writes).toEqual([]);
   });
   it("does not infer a fallback queue from invalid links or follow a conflicting return URL", async () => {
@@ -204,11 +210,11 @@ describe("Studio review queues", () => {
     expect(navigate).not.toHaveBeenCalled();
   });
   it("only approves from Review and then skips a concurrently moved candidate", async () => {
-    mount(preview(99, "review"));
+    mount(preview(99, "holding"));
     const approve = await screen.findByText("اعتماد والانتقال للتالي");
     rows.find((l) => l.id === 97)!.status = "approved";
     fireEvent.click(approve);
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/study/creation/review"));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/study/creation/experimental"));
     expect(writes).toEqual([
       {
         path: "/lessons/99/status",

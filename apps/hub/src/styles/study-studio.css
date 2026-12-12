@@ -238,6 +238,7 @@
 .publish-queue{padding:16px}
 .publish-queue-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
 .publish-queue.tone-review{border-color:#fdba74;background:linear-gradient(180deg,#fff7ed 0%,#fff 48%)}
+.publish-queue.tone-holding{border-color:#cbd5e1;background:linear-gradient(180deg,#f8fafc 0%,#fff 48%)}
 .publish-queue.tone-approved{border-color:#c4b5fd;background:linear-gradient(180deg,#f5f3ff 0%,#fff 48%)}
 .publish-queue.tone-published{border-color:#6ee7b7;background:linear-gradient(180deg,#ecfdf5 0%,#fff 48%)}
 .publish-grid{margin-top:8px}

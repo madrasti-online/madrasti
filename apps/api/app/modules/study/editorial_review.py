@@ -35,8 +35,17 @@ async def studio_lesson_counts(db: AsyncSession) -> dict[str, int]:
     counts = dict((await db.execute(select(status, func.count()).group_by(status))).all())
     total = sum(counts.values())
     approved, published = counts.get(b"approved", 0), counts.get(b"published", 0)
-    return {"lessons_total": total, "approved": approved, "published": published,
-            "review": total - approved - published, "draft": counts.get(b"draft", 0)}
+    review = total - approved - published
+    audio_review = counts.get(b"review", 0)
+    return {
+        "lessons_total": total,
+        "approved": approved,
+        "published": published,
+        "review": review,
+        "draft": counts.get(b"draft", 0),
+        "audio_review": audio_review,
+        "holding": review - audio_review,
+    }
 
 
 async def locked_lesson(db: AsyncSession, lesson_id: int, expected_queue: Queue | None = None) -> StudyLesson | None:

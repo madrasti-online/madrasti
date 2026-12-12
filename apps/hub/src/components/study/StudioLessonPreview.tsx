@@ -4,18 +4,19 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import {
   getStudioLesson,
-  inQueue,
+  inList,
   lessonKey,
   listHref,
   nextHref,
   queueStatus,
   refreshStudio,
+  serverQueue,
   statusLabel,
   useStudioCounts,
   useStudioQueue,
   useStudioUser,
   type LessonRow,
-  type StudioQueue,
+  type StudioList,
 } from "@/lib/studio-review";
 import { LessonReviewComments } from "./LessonReviewComments";
 import { StudioQueueActions } from "./StudioQueueActions";
@@ -47,7 +48,13 @@ export function StudioLessonPreview({
   });
   const explicit = search.get("from")?.toLowerCase() === "publishing" || search.has("queue");
   const requested = search.get("queue")?.toLowerCase();
-  if (explicit && requested !== "review" && requested !== "approved" && requested !== "published")
+  if (
+    explicit &&
+    requested !== "review" &&
+    requested !== "approved" &&
+    requested !== "published" &&
+    requested !== "holding"
+  )
     return (
       <p dir="rtl" role="alert">
         قائمة الدروس غير معروفة. <a href="/study/creation">العودة إلى الاستوديو</a>
@@ -59,7 +66,7 @@ export function StudioLessonPreview({
         تعذّر فتح معاينة الاستوديو.{" "}
         <a
           href={
-            explicit && (requested === "approved" || requested === "review")
+            explicit && (requested === "approved" || requested === "review" || requested === "holding")
               ? listHref(requested)
               : "/study/creation/lessons"
           }
@@ -73,7 +80,7 @@ export function StudioLessonPreview({
   return (
     <Scoped
       key={`${id}:${explicit ? requested : "general"}`}
-      initialQueue={explicit ? (requested as StudioQueue | "published") : null}
+      initialQueue={explicit ? (requested as StudioList | "published") : null}
       lesson={detail.data}
       userId={user.id}
       admin={user.role === "admin"}
@@ -90,21 +97,23 @@ function Scoped({
   admin,
   children,
 }: {
-  initialQueue: StudioQueue | "published" | null;
+  initialQueue: StudioList | "published" | null;
   lesson: LessonRow;
   userId: string;
   admin: boolean;
   children: ReactNode;
 }) {
   // Infer the queue only once for a general Studio preview. Never infer one for a queue link.
-  const [queue] = useState(
+  const [queue] = useState<StudioList | "published">(
     () =>
       initialQueue ??
       (lesson.status === "published"
         ? "published"
         : lesson.status === "approved"
           ? "approved"
-          : "review"),
+          : lesson.status === "review"
+            ? "review"
+            : "holding"),
   );
   const [busy, setBusy] = useState(false);
   const client = useQueryClient();
@@ -147,7 +156,8 @@ function Scoped({
     );
   return (
     <QueuePreview
-      {...{ queue, lesson, userId, admin }}
+      list={queue}
+      {...{ lesson, userId, admin }}
       exit={initialQueue ? listHref(queue) : "/study/creation/lessons"}
     >
       {children}
@@ -156,14 +166,14 @@ function Scoped({
 }
 
 function QueuePreview({
-  queue,
+  list: scope,
   lesson,
   userId,
   admin,
   exit,
   children,
 }: {
-  queue: StudioQueue;
+  list: StudioList;
   lesson: LessonRow;
   userId: string;
   admin: boolean;
@@ -172,18 +182,19 @@ function QueuePreview({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const list = useStudioQueue(queue);
+  const queue = serverQueue(scope);
+  const list = useStudioQueue(scope);
   const id = Number(lesson.id);
   const member =
     list.isSuccess &&
     list.isFetchedAfterMount &&
-    inQueue(queue, lesson.status) &&
+    inList(scope, lesson.status) &&
     list.data.some((l) => Number(l.id) === id);
   async function advance() {
     setBusy(true);
     setError("");
     try {
-      window.location.assign(await nextHref(queue, id));
+      window.location.assign(await nextHref(scope, id));
     } catch (e) {
       setError(e instanceof Error ? e.message : "تعذّر تحميل الدرس التالي");
     } finally {

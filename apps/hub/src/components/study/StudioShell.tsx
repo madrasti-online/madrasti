@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Send,
   CircleCheck,
+  Archive,
   ClipboardCheck,
   School,
   SlidersHorizontal,
@@ -91,7 +92,8 @@ const navigation: NavGroup[] = [
     items: [
       { to: "/study/creation/audio-review", label: "مراجعة واعتماد الأصوات", icon: ShieldCheck },
       { to: "/study/creation/quality", label: "الجودة والمراجعة", icon: ShieldCheck, countKey: "quality_open" },
-      { to: "/study/creation/review", label: "قيد المراجعة", icon: ClipboardCheck, countKey: "review" },
+      { to: "/study/creation/experimental", label: "تجريبي و مؤرشف", icon: Archive, countKey: "holding" },
+      { to: "/study/creation/review", label: "قيد المراجعة (صوت)", icon: ClipboardCheck, countKey: "audio_review" },
       { to: "/study/creation/publishing", label: "معتمد — جاهز للنشر", icon: Send, countKey: "approved" },
       { to: "/study/creation/published", label: "المنشور", icon: CircleCheck, countKey: "published" },
       { to: "/study/creation/schools", label: "المدارس والتوزيع", icon: School },

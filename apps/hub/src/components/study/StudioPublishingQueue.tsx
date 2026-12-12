@@ -6,29 +6,37 @@ import { GuideButton, GuideDrawer } from "@/components/dash/GuideDrawer";
 import { categoryTitleStyle, lessonCoverUrl } from "@/lib/category-covers";
 import {
   getStudioLesson,
-  inQueue,
+  inList,
   lessonKey,
   listHref,
   nextHref,
   previewHref,
+  serverQueue,
   statusLabel,
   useStudioQueue,
   useStudioUser,
   type LessonRow,
-  type StudioQueue,
+  type StudioList,
 } from "@/lib/studio-review";
 import { LessonReviewComments } from "./LessonReviewComments";
 import { StudioQueueActions } from "./StudioQueueActions";
 
 const pageSize = 12;
 
-export function StudioPublishing({ mode = "approved" }: { mode?: StudioQueue } = {}) {
-  return <Queue key={mode} queue={mode} />;
+export function StudioPublishing({ mode = "approved" }: { mode?: StudioList } = {}) {
+  return <Queue key={mode} list={mode} />;
 }
 
-function Queue({ queue }: { queue: StudioQueue }) {
+function listTitle(list: StudioList) {
+  if (list === "holding") return "تجريبي و مؤرشف";
+  if (list === "review") return "قيد المراجعة (صوت)";
+  return "معتمد — جاهز للنشر";
+}
+
+function Queue({ list }: { list: StudioList }) {
   const user = useStudioUser();
-  const list = useStudioQueue(queue);
+  const queue = useStudioQueue(list);
+  const server = serverQueue(list);
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
   const [guide, setGuide] = useState(false);
@@ -36,7 +44,7 @@ function Queue({ queue }: { queue: StudioQueue }) {
   const [commentBusy, setCommentBusy] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
-  const rows = list.data ?? [];
+  const rows = queue.data ?? [];
   const needle = search.trim().toLowerCase();
   const filtered = rows.filter((l) =>
     /^#?\d+$/.test(needle)
@@ -45,7 +53,7 @@ function Queue({ queue }: { queue: StudioQueue }) {
   );
   const last = Math.max(0, Math.ceil(filtered.length / pageSize) - 1);
   const index = Math.min(page, last);
-  const title = queue === "review" ? "قيد المراجعة" : "معتمد — جاهز للنشر";
+  const title = listTitle(list);
   const comment =
     user.role === "admin"
       ? (row: LessonRow) => {
@@ -57,8 +65,8 @@ function Queue({ queue }: { queue: StudioQueue }) {
     setStarting(true);
     setError("");
     try {
-      const href = await nextHref(queue);
-      if (href === listHref(queue)) await list.refetch();
+      const href = await nextHref(list);
+      if (href === listHref(list)) await queue.refetch();
       else window.location.assign(href);
     } catch (e) {
       setError(e instanceof Error ? e.message : "تعذّر فتح القائمة");
@@ -80,10 +88,10 @@ function Queue({ queue }: { queue: StudioQueue }) {
           </Button>
         </div>
       </header>
-      <section className={`publish-queue panel tone-${queue}`} dir="rtl">
+      <section className={`publish-queue panel tone-${list}`} dir="rtl">
         <div className="publish-queue-head flex-wrap gap-2">
           <h2 className="font-bold">
-            {title} <span className="library-bulkbar-count">{list.data ? rows.length : "—"}</span>
+            {title} <span className="library-bulkbar-count">{queue.data ? rows.length : "—"}</span>
           </h2>
           <div className="flex flex-wrap items-center gap-2">
             <input
@@ -116,23 +124,23 @@ function Queue({ queue }: { queue: StudioQueue }) {
               </select>
             )}
             <Button size="sm" disabled={starting || !rows.length} onClick={() => void start()}>
-              {queue === "review" ? "ابدأ المعاينة والاعتماد" : "ابدأ المعاينة والنشر"}
+              {list === "approved" ? "ابدأ المعاينة والنشر" : list === "holding" ? "ابدأ المعاينة" : "ابدأ المعاينة والاعتماد"}
             </Button>
           </div>
         </div>
         {error && <p role="alert">{error}</p>}
-        {list.isError ? (
-          <Button variant="outline" onClick={() => void list.refetch()}>
+        {queue.isError ? (
+          <Button variant="outline" onClick={() => void queue.refetch()}>
             تعذّر تحميل القائمة · إعادة المحاولة
           </Button>
-        ) : list.isPending ? (
+        ) : queue.isPending ? (
           <p>جارٍ تحميل القائمة…</p>
         ) : !filtered.length ? (
           <p>لا دروس مطابقة.</p>
         ) : (
           <div className="library-grid publish-grid">
             {filtered.slice(index * pageSize, (index + 1) * pageSize).map((row) => (
-              <Card key={String(row.id)} {...{ userId: user.id, queue, row, comment }} />
+              <Card key={String(row.id)} {...{ userId: user.id, list, row, comment }} />
             ))}
           </div>
         )}
@@ -177,7 +185,7 @@ function Queue({ queue }: { queue: StudioQueue }) {
               userId={user.id}
               lessonId={Number(target.id)}
               title={String(target.title)}
-              queue={queue}
+              queue={server}
               member={rows.some((r) => Number(r.id) === Number(target.id))}
               onBusy={setCommentBusy}
               onReturned={() => {
@@ -190,8 +198,11 @@ function Queue({ queue }: { queue: StudioQueue }) {
       </Dialog>
       <GuideDrawer open={guide} onOpenChange={setGuide} title={title}>
         <p>
-          تضم قائمة المراجعة جميع الدروس غير المعتمدة وغير المنشورة. تعرض كل بطاقة حالة الدرس
-          الفعلية.
+          {list === "holding"
+            ? "هذه الخانة للدروس التجريبية والمسودات والمؤرشفة. مراجعة الصوت لا تعرضها."
+            : list === "review"
+              ? "هذه القائمة للدروس التي حالتها «قيد المراجعة» وجاهزة لمراجعة الصوت والاعتماد."
+              : "هذه القائمة للدروس المعتمدة والجاهزة للنشر."}
         </p>
         <p>
           اكتب الأهداف التعليمية قبل الاعتماد. حفظ التعليق وحده لا يغيّر حالة الدرس؛ لإعادته اختر
@@ -205,12 +216,12 @@ function Queue({ queue }: { queue: StudioQueue }) {
 
 function Card({
   userId,
-  queue,
+  list,
   row,
   comment,
 }: {
   userId: string;
-  queue: StudioQueue;
+  list: StudioList;
   row: LessonRow;
   comment: ((lesson: LessonRow) => void) | undefined;
 }) {
@@ -252,12 +263,14 @@ function Card({
             تعذّر تحميل التفاصيل · إعادة المحاولة
           </Button>
         ) : (
-          detail.data && <StudioQueueActions {...{ userId, queue, lesson }} />
+          detail.data && (
+            <StudioQueueActions {...{ userId, queue: serverQueue(list), lesson }} />
+          )
         )}
         <div className="book-footer">
-          {inQueue(queue, st) && (
+          {inList(list, st) && (
             <Button variant="outline" size="sm" asChild>
-              <a href={previewHref(queue, id)}>معاينة</a>
+              <a href={previewHref(list, id)}>معاينة</a>
             </Button>
           )}
         </div>

@@ -39,6 +39,8 @@ export const studyApi = {
       mad_ar: number;
       draft: number;
       review: number;
+      audio_review?: number;
+      holding?: number;
       approved: number;
       published: number;
       queue: number;
