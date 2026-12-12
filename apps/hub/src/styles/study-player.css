@@ -1523,9 +1523,11 @@
   line-height: 1;
 }
 .vt-obj-pop {
-  right: 0;
-  left: auto;
-  min-width: min(300px, 78vw);
+  /* Tools sit on the left of the RTL header. Open into the page, not off the card. */
+  left: 0;
+  right: auto;
+  min-width: min(280px, 78vw);
+  max-width: min(420px, 72vw);
 }
 
 .vt-figure {
@@ -2098,6 +2100,11 @@
     left: auto;
     right: 0;
     width: min(92vw, 300px);
+  }
+  .vt-obj-pop {
+    left: 0;
+    right: auto;
+    width: min(92vw, 340px);
   }
   .vt-token-text {
     font-size: 1.15em;
@@ -2849,7 +2856,8 @@
   border: 1px solid var(--lt-border);
   border-radius: 14px;
   box-shadow: var(--lt-shadow);
-  overflow: hidden;
+  /* The objective panel hangs off the header. Hidden overflow sliced that sentence. */
+  overflow: visible;
   padding: 0;
   margin: 8px 0 12px;
 }
@@ -2967,9 +2975,11 @@
   transform: translateY(-2px);
 }
 .lt-mc-answer-card.is-syllable .lt-mc-label {
-  font-size: 28px;
+  font-size: 32px;
   font-weight: 500;
-  line-height: 1.2;
+  line-height: 2.2;
+  padding-block: 6px;
+  overflow: visible;
 }
 .lt-mc-answer-list {
   display: flex;
