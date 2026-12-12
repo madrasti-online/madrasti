@@ -3,7 +3,7 @@ import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { studyApi, studyFetch } from "@/lib/study-api";
 
 export type StudioQueue = "review" | "approved";
-export type StudioList = StudioQueue | "holding";
+export type StudioList = StudioQueue | "holding" | "silent";
 export interface LessonRow extends Record<string, unknown> {
   id: number;
   title: string;
@@ -40,11 +40,20 @@ export function inQueue(queue: StudioQueue, status: unknown) {
     : status !== "approved" && status !== "published";
 }
 
-/** Audio review is status "review" only. Drafts, archived, and other leftovers sit in the holding bin. */
-export function inList(list: StudioList, status: unknown) {
-  if (list === "holding") return inQueue("review", status) && status !== "review";
+const AUDIO_CATEGORIES = new Set(["الاستماع والمحادثة"]);
+
+export function isAudioCategory(category: unknown) {
+  return AUDIO_CATEGORIES.has(String(category || ""));
+}
+
+/** Audio review is status "review". Non-audio drafts sit in the silent review menu. Archived and listening leftovers stay in the holding bin. */
+export function inList(list: StudioList, status: unknown, category?: unknown) {
+  if (list === "approved") return status === "approved";
   if (list === "review") return status === "review";
-  return status === "approved";
+  const parked = inQueue("review", status) && status !== "review";
+  if (!parked) return false;
+  if (list === "holding") return status === "archived" || isAudioCategory(category);
+  return status !== "archived" && !isAudioCategory(category);
 }
 
 export function serverQueue(list: StudioList): StudioQueue {
@@ -72,11 +81,13 @@ export function useStudioCounts() {
       const counts = await studyApi.navCounts();
       const review = counts.lessons_total - counts.approved - counts.published;
       const audio = counts.audio_review ?? 0;
+      const silent = counts.silent_review ?? 0;
       return {
         ...counts,
         review,
         audio_review: audio,
-        holding: counts.holding ?? Math.max(0, review - audio),
+        silent_review: silent,
+        holding: counts.holding ?? Math.max(0, review - audio - silent),
       };
     },
   });
@@ -88,7 +99,7 @@ export async function fetchQueue(list: StudioList): Promise<LessonRow[]> {
   const rows = await studyFetch<LessonRow[]>(
     `/studio/lesson-queue?queue=${serverQueue(list)}`,
   );
-  return rows.filter((l) => inList(list, l.status)).sort((a, b) => Number(b.id) - Number(a.id));
+  return rows.filter((l) => inList(list, l.status, l.category)).sort((a, b) => Number(b.id) - Number(a.id));
 }
 
 export function useStudioQueue(list: StudioList) {
@@ -101,11 +112,13 @@ export function useStudioQueue(list: StudioList) {
 
 export function listHref(list: StudioList) {
   if (list === "holding") return "/study/creation/experimental";
+  if (list === "silent") return "/study/creation/review-silent";
   return `/study/creation/${list === "review" ? "review" : "publishing"}`;
 }
 export function studioQueueExit(search: URLSearchParams) {
   const queue = search.get("queue")?.toLowerCase();
-  if (queue === "approved" || queue === "review" || queue === "holding") return listHref(queue);
+  if (queue === "approved" || queue === "review" || queue === "holding" || queue === "silent")
+    return listHref(queue);
   if (queue === "published") return "/study/creation/published";
   return search.has("queue") || search.get("from")?.toLowerCase() === "publishing"
     ? "/study/creation"

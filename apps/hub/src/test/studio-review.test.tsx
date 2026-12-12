@@ -143,9 +143,9 @@ describe("Studio review queues", () => {
       "madrasti.publishQueue",
       JSON.stringify({ queue: "review", ids: [100, 96] }),
     );
-    expect(await nextHref("holding")).toBe(previewHref("holding", 99));
+    expect(await nextHref("silent")).toBe(previewHref("silent", 99));
     rows.find((l) => l.id === 99)!.status = "published";
-    expect(await nextHref("holding", 99)).toBe(previewHref("holding", 97));
+    expect(await nextHref("holding")).toBe(previewHref("holding", 97));
     expect(await nextHref("holding", 97)).toBe("/study/creation/experimental");
     expect(await nextHref("review")).toBe("/study/creation/review");
     expect(await nextHref("approved", 98)).toBe("/study/creation/publishing");
@@ -153,7 +153,10 @@ describe("Studio review queues", () => {
     await expect(nextHref("approved")).rejects.toThrow();
   });
   it("shows a lesson beyond both /lessons limits, with its real status and scoped link", async () => {
-    rows = Array.from({ length: 1014 }, (_, i) => row(i + 1, i < 2 ? "archived" : "draft"));
+    rows = Array.from({ length: 1014 }, (_, i) => ({
+      ...row(i + 1, i < 2 ? "archived" : "draft"),
+      category: "الاستماع والمحادثة",
+    }));
     rows.push(row(2000, "approved"), row(3000, "published"));
     const audio = mount(<StudioPublishing mode="review" />);
     expect(await screen.findByRole("heading", { name: "قيد المراجعة (صوت)" })).toBeVisible();
@@ -176,6 +179,16 @@ describe("Studio review queues", () => {
     expect(screen.getByText(/1014 \/ 1014/)).toBeVisible();
     fireEvent.click(screen.getByText("تخطّي للتالي"));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/study/creation/experimental"));
+  });
+  it("lists a non-audio draft in review without audio", async () => {
+    rows.push({ ...row(94, "draft"), category: "الحروف والكتابة" });
+    rows.find((l) => l.id === 99)!.category = "الاستماع والمحادثة";
+    const view = mount(<StudioPublishing mode="silent" />);
+    expect(await screen.findByRole("heading", { name: "قيد المراجعة (بدون صوت)" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "درس 94" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "درس 99" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "درس 97" })).not.toBeInTheDocument();
+    view.unmount();
   });
   it("shows dashboard counts from the full totals, including unknown and archived statuses", async () => {
     rows.push(row(95, "awaiting_fix"));
@@ -210,11 +223,11 @@ describe("Studio review queues", () => {
     expect(navigate).not.toHaveBeenCalled();
   });
   it("only approves from Review and then skips a concurrently moved candidate", async () => {
-    mount(preview(99, "holding"));
+    mount(preview(99, "silent"));
     const approve = await screen.findByText("اعتماد والانتقال للتالي");
     rows.find((l) => l.id === 97)!.status = "approved";
     fireEvent.click(approve);
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/study/creation/experimental"));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/study/creation/review-silent"));
     expect(writes).toEqual([
       {
         path: "/lessons/99/status",

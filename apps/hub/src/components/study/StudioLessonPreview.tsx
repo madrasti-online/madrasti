@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import {
   getStudioLesson,
   inList,
+  isAudioCategory,
   lessonKey,
   listHref,
   nextHref,
@@ -53,7 +54,8 @@ export function StudioLessonPreview({
     requested !== "review" &&
     requested !== "approved" &&
     requested !== "published" &&
-    requested !== "holding"
+    requested !== "holding" &&
+    requested !== "silent"
   )
     return (
       <p dir="rtl" role="alert">
@@ -66,7 +68,8 @@ export function StudioLessonPreview({
         تعذّر فتح معاينة الاستوديو.{" "}
         <a
           href={
-            explicit && (requested === "approved" || requested === "review" || requested === "holding")
+            explicit &&
+            (requested === "approved" || requested === "review" || requested === "holding" || requested === "silent")
               ? listHref(requested)
               : "/study/creation/lessons"
           }
@@ -113,7 +116,9 @@ function Scoped({
           ? "approved"
           : lesson.status === "review"
             ? "review"
-            : "holding"),
+            : lesson.status === "archived" || isAudioCategory(lesson.category)
+              ? "holding"
+              : "silent"),
   );
   const [busy, setBusy] = useState(false);
   const client = useQueryClient();
@@ -188,7 +193,7 @@ function QueuePreview({
   const member =
     list.isSuccess &&
     list.isFetchedAfterMount &&
-    inList(scope, lesson.status) &&
+    inList(scope, lesson.status, lesson.category) &&
     list.data.some((l) => Number(l.id) === id);
   async function advance() {
     setBusy(true);

@@ -149,7 +149,8 @@ class StudioReviewTest(unittest.IsolatedAsyncioTestCase):
             db.add_all([lesson(i, "draft") for i in range(10, 1011)])
         counts = (await self.get("/studio/nav-counts")).json()
         self.assertEqual(counts, {"lessons_total": 1008, "mad_ar": 1, "approved": 1, "published": 1,
-                                  "review": 1006, "draft": 1002, "audio_review": 1, "holding": 1005,
+                                  "review": 1006, "draft": 1002, "audio_review": 1, "silent_review": 1004,
+                                  "holding": 1,
                                   "queue": 2, "quality_open": 1})
         monitor = (await self.get("/admin/monitoring")).json()
         self.assertEqual((monitor["lessons_total"], monitor["lessons_awaiting_approval"], monitor["lessons_published"]),

@@ -70,6 +70,7 @@ const map: Record<string, () => JSX.Element> = {
   quality: StudioQuality,
   publishing: () => <StudioPublishing mode="approved" />,
   review: () => <StudioPublishing mode="review" />,
+  "review-silent": () => <StudioPublishing mode="silent" />,
   experimental: () => <StudioPublishing mode="holding" />,
   published: StudioPublishedCatalog,
   schools: StudioSchools,

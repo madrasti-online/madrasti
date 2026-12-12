@@ -40,6 +40,7 @@ export const studyApi = {
       draft: number;
       review: number;
       audio_review?: number;
+      silent_review?: number;
       holding?: number;
       approved: number;
       published: number;

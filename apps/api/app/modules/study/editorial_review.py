@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, StringConstraints
-from sqlalchemy import JSON, LargeBinary, case, cast, func, literal, select, type_coerce
+from sqlalchemy import JSON, LargeBinary, and_, case, cast, func, literal, not_, select, type_coerce
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
@@ -37,6 +37,22 @@ async def studio_lesson_counts(db: AsyncSession) -> dict[str, int]:
     approved, published = counts.get(b"approved", 0), counts.get(b"published", 0)
     review = total - approved - published
     audio_review = counts.get(b"review", 0)
+    category = cast(StudyLesson.category, LargeBinary)
+    listening = category == cast(literal("الاستماع والمحادثة"), LargeBinary)
+    parked = and_(
+        status != cast(literal("approved"), LargeBinary),
+        status != cast(literal("published"), LargeBinary),
+        status != cast(literal("review"), LargeBinary),
+        status != cast(literal("archived"), LargeBinary),
+    )
+    silent_review = int(
+        (
+            await db.execute(
+                select(func.count()).select_from(StudyLesson).where(parked, not_(listening))
+            )
+        ).scalar()
+        or 0
+    )
     return {
         "lessons_total": total,
         "approved": approved,
@@ -44,7 +60,8 @@ async def studio_lesson_counts(db: AsyncSession) -> dict[str, int]:
         "review": review,
         "draft": counts.get(b"draft", 0),
         "audio_review": audio_review,
-        "holding": review - audio_review,
+        "silent_review": silent_review,
+        "holding": review - audio_review - silent_review,
     }
 
 

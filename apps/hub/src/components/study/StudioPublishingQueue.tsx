@@ -29,6 +29,7 @@ export function StudioPublishing({ mode = "approved" }: { mode?: StudioList } = 
 
 function listTitle(list: StudioList) {
   if (list === "holding") return "تجريبي و مؤرشف";
+  if (list === "silent") return "قيد المراجعة (بدون صوت)";
   if (list === "review") return "قيد المراجعة (صوت)";
   return "معتمد — جاهز للنشر";
 }
@@ -199,10 +200,12 @@ function Queue({ list }: { list: StudioList }) {
       <GuideDrawer open={guide} onOpenChange={setGuide} title={title}>
         <p>
           {list === "holding"
-            ? "هذه الخانة للدروس التجريبية والمسودات والمؤرشفة. مراجعة الصوت لا تعرضها."
-            : list === "review"
-              ? "هذه القائمة للدروس التي حالتها «قيد المراجعة» وجاهزة لمراجعة الصوت والاعتماد."
-              : "هذه القائمة للدروس المعتمدة والجاهزة للنشر."}
+            ? "هذه الخانة للدروس التجريبية والمؤرشفة ودروس الاستماع التي لم تدخل مراجعة الصوت بعد."
+            : list === "silent"
+              ? "هذه القائمة للدروس التي تُراجع من غير مسار الصوت. دروس الاستماع تبقى في قيد المراجعة (صوت) أو في الخانة التجريبية."
+              : list === "review"
+                ? "هذه القائمة للدروس التي حالتها «قيد المراجعة» وجاهزة لمراجعة الصوت والاعتماد."
+                : "هذه القائمة للدروس المعتمدة والجاهزة للنشر."}
         </p>
         <p>
           اكتب الأهداف التعليمية قبل الاعتماد. حفظ التعليق وحده لا يغيّر حالة الدرس؛ لإعادته اختر
@@ -268,7 +271,7 @@ function Card({
           )
         )}
         <div className="book-footer">
-          {inList(list, st) && (
+          {inList(list, st, lesson.category) && (
             <Button variant="outline" size="sm" asChild>
               <a href={previewHref(list, id)}>معاينة</a>
             </Button>
