@@ -538,7 +538,7 @@ export function HomePage() {
 
   return (
     <PageShell>
-    <div className="overflow-x-hidden">
+    <div className="home-page overflow-x-hidden">
       {/* HERO */}
       <HomeHero />
 
