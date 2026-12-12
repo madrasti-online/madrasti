@@ -116,7 +116,7 @@ function Scoped({
           ? "approved"
           : lesson.status === "review"
             ? "review"
-            : lesson.status === "archived" || isAudioCategory(lesson.category)
+            : lesson.status === "archived" || isAudioCategory(lesson.category) || Number(lesson.id) === 335
               ? "holding"
               : "silent"),
   );
@@ -193,7 +193,7 @@ function QueuePreview({
   const member =
     list.isSuccess &&
     list.isFetchedAfterMount &&
-    inList(scope, lesson.status, lesson.category) &&
+    inList(scope, lesson.status, lesson.category, lesson.id) &&
     list.data.some((l) => Number(l.id) === id);
   async function advance() {
     setBusy(true);

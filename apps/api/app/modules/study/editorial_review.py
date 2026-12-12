@@ -48,7 +48,9 @@ async def studio_lesson_counts(db: AsyncSession) -> dict[str, int]:
     silent_review = int(
         (
             await db.execute(
-                select(func.count()).select_from(StudyLesson).where(parked, not_(listening))
+                select(func.count()).select_from(StudyLesson).where(
+                    parked, not_(listening), StudyLesson.id != 335
+                )
             )
         ).scalar()
         or 0

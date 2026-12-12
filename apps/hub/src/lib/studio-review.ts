@@ -41,19 +41,21 @@ export function inQueue(queue: StudioQueue, status: unknown) {
 }
 
 const AUDIO_CATEGORIES = new Set(["الاستماع والمحادثة"]);
+const HOLDING_LESSON_IDS = new Set([335]);
 
 export function isAudioCategory(category: unknown) {
   return AUDIO_CATEGORIES.has(String(category || ""));
 }
 
 /** Audio review is status "review". Non-audio drafts sit in the silent review menu. Archived and listening leftovers stay in the holding bin. */
-export function inList(list: StudioList, status: unknown, category?: unknown) {
+export function inList(list: StudioList, status: unknown, category?: unknown, id?: unknown) {
   if (list === "approved") return status === "approved";
   if (list === "review") return status === "review";
   const parked = inQueue("review", status) && status !== "review";
   if (!parked) return false;
-  if (list === "holding") return status === "archived" || isAudioCategory(category);
-  return status !== "archived" && !isAudioCategory(category);
+  const forcedHolding = HOLDING_LESSON_IDS.has(Number(id));
+  if (list === "holding") return status === "archived" || isAudioCategory(category) || forcedHolding;
+  return status !== "archived" && !isAudioCategory(category) && !forcedHolding;
 }
 
 export function serverQueue(list: StudioList): StudioQueue {
@@ -99,7 +101,7 @@ export async function fetchQueue(list: StudioList): Promise<LessonRow[]> {
   const rows = await studyFetch<LessonRow[]>(
     `/studio/lesson-queue?queue=${serverQueue(list)}`,
   );
-  return rows.filter((l) => inList(list, l.status, l.category)).sort((a, b) => Number(b.id) - Number(a.id));
+  return rows.filter((l) => inList(list, l.status, l.category, l.id)).sort((a, b) => Number(b.id) - Number(a.id));
 }
 
 export function useStudioQueue(list: StudioList) {

@@ -271,7 +271,7 @@ function Card({
           )
         )}
         <div className="book-footer">
-          {inList(list, st, lesson.category) && (
+          {inList(list, st, lesson.category, lesson.id) && (
             <Button variant="outline" size="sm" asChild>
               <a href={previewHref(list, id)}>معاينة</a>
             </Button>
