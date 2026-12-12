@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, String, Text, func
+from sqlalchemy import Boolean, DateTime, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -22,6 +22,63 @@ class SeoSettings(Base):
     bing_verification: Mapped[str | None] = mapped_column(String(255), nullable=True)
     indexnow_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
     robots_txt: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # JSON: {"enabled":["en","ar",...],"default":"en","x_default":"en","priority":[...]}
+    locales_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Default social / OG image absolute or site-relative URL
+    default_og_image: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Integration credentials (secrets masked on GET). JSON object.
+    integrations_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Sync schedule preferences JSON
+    schedule_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class SeoIndexNowSubmission(Base):
+    """History of IndexNow submissions (Bing / Yandex / IndexNow hub)."""
+
+    __tablename__ = "seo_indexnow_submissions"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    trigger: Mapped[str] = mapped_column(String(64), default="manual")  # manual | publish | update | delete
+    url_count: Mapped[int] = mapped_column(Integer, default=0)
+    ok: Mapped[bool] = mapped_column(Boolean, default=False)
+    detail: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    urls_json: Mapped[str | None] = mapped_column(Text, nullable=True)  # sample / truncated list
+    results_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SeoApiUsage(Base):
+    """Per-call usage / cost tracking for GSC, Bing, DataForSEO, DeepSeek SEO assists."""
+
+    __tablename__ = "seo_api_usage"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    provider: Mapped[str] = mapped_column(String(64), index=True)  # gsc | bing | dataforseo | deepseek | indexnow
+    action: Mapped[str] = mapped_column(String(128), default="call")
+    ok: Mapped[bool] = mapped_column(Boolean, default=True)
+    units: Mapped[int] = mapped_column(Integer, default=1)
+    cost_micros: Mapped[int] = mapped_column(Integer, default=0)  # USD micros when known
+    detail: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+
+class SeoUrlStatus(Base):
+    """Per-URL indexing status from inspections / submissions (evidence-based only)."""
+
+    __tablename__ = "seo_url_status"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    url: Mapped[str] = mapped_column(String(1000), index=True)
+    locale: Mapped[str | None] = mapped_column(String(8), nullable=True, index=True)
+    status: Mapped[str] = mapped_column(
+        String(32), default="unknown"
+    )  # discovered | sitemap_submitted | indexnow_submitted | crawled | indexed | not_indexed | excluded | unknown | api_error
+    source: Mapped[str] = mapped_column(String(64), default="internal")  # gsc | bing | indexnow | sitemap | internal
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    evidence_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )

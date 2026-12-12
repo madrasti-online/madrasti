@@ -932,6 +932,16 @@ def register(router: APIRouter) -> None:
 
         await db.commit()
         await db.refresh(app)
+        try:
+            from app.services.seo_notify import notify_public_paths
+
+            await notify_public_paths(
+                db,
+                [f"/tutors/{tutor.slug}", "/tutors"],
+                trigger="publish",
+            )
+        except Exception:  # noqa: BLE001
+            pass
         from app.services.password_reset import SETUP_MINUTES, reset_url
 
         setup_url = reset_url(tutor_user, SETUP_MINUTES) if temp_password else None

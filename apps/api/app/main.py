@@ -119,22 +119,28 @@ async def robots_txt(db: AsyncSession = Depends(get_db)) -> str:
 
 
 @app.get("/sitemap.xml")
-async def sitemap_xml() -> Response:
+async def sitemap_xml(db: AsyncSession = Depends(get_db)) -> Response:
     from app.modules.seo import _sitemap_index_xml
 
-    return Response(content=_sitemap_index_xml(), media_type="application/xml")
+    return Response(content=await _sitemap_index_xml(db), media_type="application/xml")
 
 
 @app.get("/sitemaps/{locale}.xml")
 async def sitemap_locale(locale: str, db: AsyncSession = Depends(get_db)) -> Response:
-    from app.i18n.public_locales import PUBLIC_LOCALE_SET
-    from app.modules.seo import _sitemap_xml, sitemap_url_list
+    from app.modules.seo import _get_or_create, _sitemap_xml, sitemap_url_list
+    from app.services.seo_locales import enabled_locales, parse_locales_json
     from fastapi import HTTPException
 
-    if locale not in PUBLIC_LOCALE_SET:
-        raise HTTPException(status_code=404, detail="Unknown locale")
+    row = await _get_or_create(db)
+    enabled = enabled_locales(row.locales_json)
+    if locale not in enabled:
+        raise HTTPException(status_code=404, detail="Unknown or disabled locale")
+    cfg = parse_locales_json(row.locales_json)
     entries = await sitemap_url_list(db, locale=locale)
-    return Response(content=_sitemap_xml(entries), media_type="application/xml")
+    return Response(
+        content=_sitemap_xml(entries, enabled=enabled, x_default=cfg["x_default"]),
+        media_type="application/xml",
+    )
 
 
 @app.get("/{key}.txt", response_class=PlainTextResponse)

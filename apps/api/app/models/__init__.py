@@ -62,7 +62,15 @@ from app.models.parent_invite import ParentInvite
 from app.models.teacher_invite import TeacherInvite
 from app.models.parent_meeting import ParentMeeting
 from app.models.push_token import DevicePushToken
-from app.models.seo import ClaimRequest, SchoolEnrolRequest, SeoSettings, TutorApplication
+from app.models.seo import (
+    ClaimRequest,
+    SchoolEnrolRequest,
+    SeoApiUsage,
+    SeoIndexNowSubmission,
+    SeoSettings,
+    SeoUrlStatus,
+    TutorApplication,
+)
 from app.models.ops import (
     DirectMessage,
     MarketingCampaign,
@@ -136,6 +144,9 @@ __all__ = [
     "Entitlement",
     "EntitlementStatus",
     "SeoSettings",
+    "SeoIndexNowSubmission",
+    "SeoApiUsage",
+    "SeoUrlStatus",
     "ClaimRequest",
     "SchoolEnrolRequest",
     "TutorApplication",

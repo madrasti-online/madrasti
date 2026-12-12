@@ -806,8 +806,77 @@ async def ensure_invite_columns(conn: AsyncConnection) -> None:
         )
     )
 
+    await ensure_seo_columns(conn)
     await ensure_self_study_tables(conn)
     await ensure_quran_tables(conn)
+
+
+async def ensure_seo_columns(conn: AsyncConnection) -> None:
+    """SEO settings extensions + indexing history tables."""
+    seo_cols = await _existing_columns(conn, "seo_settings")
+    if seo_cols:
+        for col, clause in (
+            ("locales_json", "ADD COLUMN locales_json TEXT NULL"),
+            ("default_og_image", "ADD COLUMN default_og_image VARCHAR(500) NULL"),
+            ("integrations_json", "ADD COLUMN integrations_json TEXT NULL"),
+            ("schedule_json", "ADD COLUMN schedule_json TEXT NULL"),
+        ):
+            if col not in seo_cols:
+                await conn.execute(text(f"ALTER TABLE seo_settings {clause}"))
+
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS seo_indexnow_submissions (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              trigger VARCHAR(64) NOT NULL DEFAULT 'manual',
+              url_count INT NOT NULL DEFAULT 0,
+              ok TINYINT(1) NOT NULL DEFAULT 0,
+              detail VARCHAR(500) NULL,
+              urls_json TEXT NULL,
+              results_json TEXT NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS seo_api_usage (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              provider VARCHAR(64) NOT NULL,
+              action VARCHAR(128) NOT NULL DEFAULT 'call',
+              ok TINYINT(1) NOT NULL DEFAULT 1,
+              units INT NOT NULL DEFAULT 1,
+              cost_micros INT NOT NULL DEFAULT 0,
+              detail VARCHAR(500) NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              INDEX ix_seo_api_usage_provider (provider),
+              INDEX ix_seo_api_usage_created (created_at)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS seo_url_status (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              url VARCHAR(1000) NOT NULL,
+              locale VARCHAR(8) NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'unknown',
+              source VARCHAR(64) NOT NULL DEFAULT 'internal',
+              last_checked_at DATETIME NULL,
+              evidence_json TEXT NULL,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              INDEX ix_seo_url_status_url (url(191)),
+              INDEX ix_seo_url_status_locale (locale),
+              INDEX ix_seo_url_status_status (status)
+            )
+            """
+        )
+    )
 
 
 async def ensure_self_study_tables(conn: AsyncConnection) -> None:

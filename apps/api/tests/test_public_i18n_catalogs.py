@@ -1,6 +1,7 @@
 from app.i18n.catalogs import completeness, load_file_catalog, master_keys, merge_override, validate_upload
 from app.i18n.public_locales import PUBLIC_LOCALES, detect_public_locale, match_public_locale_tag, with_public_locale
-from app.modules.seo import _sitemap_index_xml
+from app.modules.seo import _sitemap_index_xml_for_locales
+from app.services.seo_locales import default_locales_config, parse_locales_json
 
 
 def test_all_locales_complete():
@@ -61,7 +62,16 @@ def test_merge_override():
 
 
 def test_sitemap_index_lists_all_locales():
-    xml = _sitemap_index_xml()
+    xml = _sitemap_index_xml_for_locales(list(PUBLIC_LOCALES))
     assert "sitemapindex" in xml
     for locale in PUBLIC_LOCALES:
         assert f"/sitemaps/{locale}.xml" in xml
+
+
+def test_seo_locales_default_keeps_all_twenty_four():
+    cfg = default_locales_config()
+    assert len(cfg["enabled"]) == 24
+    assert cfg["default"] == "en"
+    assert cfg["x_default"] == "en"
+    narrowed = parse_locales_json('{"enabled":["en","ar","de"],"default":"en","x_default":"en"}')
+    assert narrowed["enabled"] == ["en", "ar", "de"]

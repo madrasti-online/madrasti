@@ -30,17 +30,49 @@ export function hreflangLinks(path = "/"): { rel: "alternate"; hrefLang: string;
   return links;
 }
 
+const DEFAULT_OG_IMAGE = `${SITE}/og-default.png`;
+
+export function jsonLdScript(data: Record<string, unknown> | Record<string, unknown>[]) {
+  return {
+    type: "application/ld+json" as const,
+    children: JSON.stringify(data),
+  };
+}
+
+export function organizationJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "Madrasti",
+    url: SITE,
+    logo: `${SITE}/favicon-v5.png`,
+  };
+}
+
+export function websiteJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "Madrasti",
+    url: SITE,
+    inLanguage: PUBLIC_LOCALES.map((l) => l),
+  };
+}
+
 export function publicHead(opts: {
   locale: PublicLocale;
   path?: string;
   titleKey: string;
   descriptionKey: string;
   noindex?: boolean;
+  ogImage?: string;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }) {
   const path = opts.path ?? "/";
   const title = translatePublic(opts.locale, opts.titleKey);
   const description = translatePublic(opts.locale, opts.descriptionKey);
   const canonical = absolutePublicUrl(opts.locale, path);
+  const ogImage = opts.ogImage || DEFAULT_OG_IMAGE;
   const meta: Record<string, string>[] = [
     { title },
     { name: "description", content: description },
@@ -49,11 +81,19 @@ export function publicHead(opts: {
     { property: "og:type", content: "website" },
     { property: "og:url", content: canonical },
     { property: "og:locale", content: opts.locale },
+    { property: "og:image", content: ogImage },
     { name: "twitter:card", content: "summary_large_image" },
+    { name: "twitter:image", content: ogImage },
   ];
   if (opts.noindex) meta.push({ name: "robots", content: "noindex,nofollow" });
+  const scripts = opts.jsonLd
+    ? [jsonLdScript(opts.jsonLd)]
+    : path === "/"
+      ? [jsonLdScript([organizationJsonLd(), websiteJsonLd()])]
+      : [];
   return {
     meta,
     links: [{ rel: "canonical", href: canonical }, ...hreflangLinks(path)],
+    scripts,
   };
 }
