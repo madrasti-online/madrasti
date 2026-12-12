@@ -21,7 +21,7 @@ export function HomeHero() {
   return (
     <section className="home-hero relative isolate overflow-hidden" aria-labelledby="home-hero-title">
       <img src={classroom} alt={t("Learning. Belonging. Growing.")} width={1920} height={1024} fetchPriority="high" className="home-hero-photo absolute inset-0 h-full w-full object-cover" />
-      <div className="home-hero-content relative mx-auto flex w-full max-w-7xl flex-col justify-center px-6 lg:px-10">
+      <div className="home-hero-content relative mx-auto flex w-full max-w-7xl flex-col justify-start px-6 lg:px-10">
         <div className="home-hero-copy max-w-lg">
           <div className="hero-enter mb-6">
             <img src={logo.url} alt="مدرستي" className="h-16 w-auto object-contain sm:h-20" width={240} height={80} />
