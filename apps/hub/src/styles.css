@@ -213,7 +213,7 @@
   --hero-surface: var(--background);
   --hero-underline: var(--accent);
 }
-.home-hero { margin-top: 68px; background: var(--hero-surface); }
+.home-hero { margin-top: calc(69px - 5rem); background: var(--hero-surface); }
 .home-hero-content { min-height: 570px; padding-top: 40px; padding-bottom: 58px; }
 .home-hero-photo { object-position: center; animation: hero-photo-in 1.7s ease-out both; }
 .hero-brand { font-size: 58px; line-height: 1.05; letter-spacing: 0; }
@@ -236,7 +236,6 @@
   .home-hero-content { min-height: 470px; padding-top: 30px; padding-bottom: 32px; }
 }
 @media (max-width: 639px) {
-  .home-hero { margin-top: 68px; }
   .home-hero-content { min-height: 540px; padding-top: 36px; padding-bottom: 36px; }
   .hero-brand { font-size: 43px; }
   .hero-brand span { font-size: 29px; }
