@@ -71,7 +71,9 @@ class SeoUrlStatus(Base):
     __tablename__ = "seo_url_status"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    url: Mapped[str] = mapped_column(String(1000), index=True)
+    # No full-column index: utf8mb4 VARCHAR(1000) exceeds MariaDB's 3072-byte key limit.
+    # migrate_lite adds a prefix index on url(191).
+    url: Mapped[str] = mapped_column(String(1000))
     locale: Mapped[str | None] = mapped_column(String(8), nullable=True, index=True)
     status: Mapped[str] = mapped_column(
         String(32), default="unknown"

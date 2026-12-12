@@ -877,6 +877,10 @@ async def ensure_seo_columns(conn: AsyncConnection) -> None:
             """
         )
     )
+    try:
+        await conn.execute(text("CREATE INDEX ix_seo_url_status_url ON seo_url_status (url(191))"))
+    except Exception:
+        pass
 
 
 async def ensure_self_study_tables(conn: AsyncConnection) -> None:
