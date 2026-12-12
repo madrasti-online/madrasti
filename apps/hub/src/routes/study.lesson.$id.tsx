@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { ActivityStep } from "@/components/study/games/ActivityGames";
 import { H5pCourseLesson } from "@/components/study/H5pCourseLesson";
 import { isVisualTeachingPage, VisualTeachingPage } from "@/components/study/VisualTeachingPage";
+import { PreviewPageImageEditor } from "@/components/study/PreviewPageImageEditor";
 import { WordHighlightNarration, type WordTiming } from "@/components/study/WordHighlightNarration";
 import { mediaUrl } from "@/lib/api";
 import { lessonCoverUrl } from "@/lib/category-covers";
@@ -231,6 +232,12 @@ function LessonPlayerPage() {
     },
     [completed, lessonId, playIndex, playSteps, scores, version],
   );
+
+  const applyLessonPayload = useCallback((data: Record<string, unknown>) => {
+    setLesson(data);
+    const resolved = ((data.steps as FlowStep[]) || []).filter(Boolean);
+    setSteps(resolved);
+  }, []);
 
   useEffect(() => {
     void studyApi.lessons
@@ -734,7 +741,7 @@ function LessonPlayerPage() {
             key={`${current?.key || playIndex}-${readAgainNonce}`}
             stageRef={stageRef}
           >
-            {current?.kind === "page" ? (
+            {current?.kind === "page" || current?.kind === "cover" ? (
               <section className="kid-stage-page">
                 {(() => {
                   const page = (current.page ||
@@ -748,14 +755,16 @@ function LessonPlayerPage() {
                   const revealListeningScript =
                     playQs.get("preview") === "1" ||
                     (playQs.get("from") || "").toLowerCase() === "studio";
+                  const editingCover = current.kind === "cover";
 
                   // Reading theme before broad visual-teaching (reading pages may carry template_id).
-                  if (pageTheme === "reading") {
+                  if (pageTheme === "reading" || (editingCover && !pageTheme)) {
                     const pageIdx = storyPageSteps.findIndex((s) => s.key === current.key);
                     const rawImg = String(
                       current.image_url ||
                         page.image_url ||
                         page.image ||
+                        (editingCover ? cover || lesson?.cover_url || "" : "") ||
                         images[pageIdx]?.url ||
                         images[0]?.url ||
                         "",
@@ -777,7 +786,7 @@ function LessonPlayerPage() {
                     return (
                       <div className="lt-storybook lt-reading-page">
                         {img ? (
-                          <div className="lt-story-art">
+                          <div className="lt-story-art relative">
                             <img
                               className="kid-page-illust lt-story-illust"
                               src={img}
@@ -785,6 +794,25 @@ function LessonPlayerPage() {
                               onError={(e) => {
                                 e.currentTarget.style.display = "none";
                               }}
+                            />
+                            {revealListeningScript ? (
+                              <div className="absolute bottom-3 end-3 z-10">
+                                <PreviewPageImageEditor
+                                  lessonId={lessonId}
+                                  pageId={String(page.id || current.page_id || "") || null}
+                                  isCover={editingCover}
+                                  onReplaced={applyLessonPayload}
+                                />
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : revealListeningScript ? (
+                          <div className="mb-3 flex justify-end">
+                            <PreviewPageImageEditor
+                              lessonId={lessonId}
+                              pageId={String(page.id || current.page_id || "") || null}
+                              isCover={editingCover}
+                              onReplaced={applyLessonPayload}
                             />
                           </div>
                         ) : null}
@@ -842,7 +870,7 @@ function LessonPlayerPage() {
                         .trim(),
                     };
                     return (
-                      <div className="lt-visual-wrap">
+                      <div className="lt-visual-wrap relative">
                         <VisualTeachingPage
                           page={visual}
                           revealListeningScript={revealListeningScript}
@@ -851,6 +879,16 @@ function LessonPlayerPage() {
                           muted={muted}
                           dockExtras={dockExtras}
                         />
+                        {revealListeningScript ? (
+                          <div className="absolute bottom-3 end-3 z-20">
+                            <PreviewPageImageEditor
+                              lessonId={lessonId}
+                              pageId={String(page.id || current.page_id || "") || null}
+                              isCover={editingCover}
+                              onReplaced={applyLessonPayload}
+                            />
+                          </div>
+                        ) : null}
                         {englishOpen && englishCaption ? (
                           <div className="kid-en-caption lt-inline-translation" dir="ltr" lang="en">
                             {englishCaption.lines.map((line, i) => (
@@ -886,20 +924,41 @@ function LessonPlayerPage() {
                   return (
                     <>
                       {img ? (
-                        <img
-                          className="kid-page-illust"
-                          src={img}
-                          alt={String(page.image_alt || "")}
-                          onError={(e) => {
-                            // Last resort: swap to lesson cover instead of a blank "no image" box
-                            const el = e.currentTarget;
-                            if (cover && el.src !== cover) {
-                              el.src = cover;
-                              return;
-                            }
-                            el.style.display = "none";
-                          }}
-                        />
+                        <div className="relative">
+                          <img
+                            className="kid-page-illust"
+                            src={img}
+                            alt={String(page.image_alt || "")}
+                            onError={(e) => {
+                              // Last resort: swap to lesson cover instead of a blank "no image" box
+                              const el = e.currentTarget;
+                              if (cover && el.src !== cover) {
+                                el.src = cover;
+                                return;
+                              }
+                              el.style.display = "none";
+                            }}
+                          />
+                          {revealListeningScript ? (
+                            <div className="absolute bottom-3 end-3 z-10">
+                              <PreviewPageImageEditor
+                                lessonId={lessonId}
+                                pageId={String(page.id || current.page_id || "") || null}
+                                isCover={editingCover}
+                                onReplaced={applyLessonPayload}
+                              />
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : revealListeningScript ? (
+                        <div className="mb-3 flex justify-end">
+                          <PreviewPageImageEditor
+                            lessonId={lessonId}
+                            pageId={String(page.id || current.page_id || "") || null}
+                            isCover={editingCover}
+                            onReplaced={applyLessonPayload}
+                          />
+                        </div>
                       ) : null}
                       <h2 className="kid-page-heading">{current.title || String(page.title || ui("صفحة", "Page"))}</h2>
                       <WordHighlightNarration

@@ -189,6 +189,7 @@ const admin: PageSpec[] = [
   P("Marketplace", "orders", "Orders", "ShoppingCart"),
   P("Moderation", "safeguarding", "Safeguarding", "Shield"),
   P("Growth", "campaigns", "Campaigns", "Megaphone"),
+  P("Growth", "blog", "Blog", "Newspaper"),
   P("Growth", "seo", "SEO & indexing", "Search"),
   P("System", "teachingCatalog", "Teaching catalog", "BookOpen"),
   P("System", "emailTemplates", "Email templates", "Mails"),

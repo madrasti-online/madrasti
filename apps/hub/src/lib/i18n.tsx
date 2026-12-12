@@ -63,6 +63,7 @@ const ar: Record<string, string> = {
   "Reports & Analytics": "التقارير والتحليلات",
   "Risk & trust": "المخاطر والثقة",
   "SEO & indexing": "تحسين محركات البحث والفهرسة",
+  "Blog": "المدونة",
   "Scheduling & Reviews": "الجدولة والمراجعات",
   "School invites": "دعوات المدارس",
   "Skills Map": "خريطة المهارات",

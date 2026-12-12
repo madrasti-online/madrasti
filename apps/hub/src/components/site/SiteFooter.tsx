@@ -3,7 +3,6 @@ import logo from "@/assets/madrasti-logo.png.asset.json";
 import { COMPANY } from "@/lib/legal-docs";
 import { fetchLegalBundle, type LegalCompany } from "@/lib/legal-api";
 import { useLang } from "@/lib/i18n";
-import { LanguageSelector } from "@/components/site/LanguageSelector";
 import { LocaleLink } from "@/components/site/LocaleLink";
 
 const explore = [
@@ -12,6 +11,7 @@ const explore = [
   { label: "Online Classes", key: "footer.online_classes", path: "/classes" },
   { label: "Marketplace", key: "footer.marketplace", path: "/marketplace" },
   { label: "Pricing", key: "footer.pricing", path: "/pricing" },
+  { label: "Blog", key: "footer.blog", path: "/blog" },
 ];
 
 const partners = [
@@ -113,7 +113,6 @@ export function SiteFooter() {
       <div className="border-t">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 py-6 text-xs text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-3">
-            <LanguageSelector className="rounded-lg" />
             <nav aria-label={labelOf(t, "legal.document", "Legal")} className="flex flex-wrap items-center gap-x-3 gap-y-1">
               {bottomLegal.map((item, i) => (
                 <span key={item.path} className="inline-flex items-center gap-3">

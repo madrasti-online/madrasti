@@ -190,6 +190,16 @@ class LessonFlowIn(BaseModel):
     change_note: str | None = None
 
 
+class PageImagePatch(BaseModel):
+    """Studio preview: replace a page illustration or lesson cover (URL already optimized)."""
+
+    image_url: str = Field(min_length=1)
+    page_id: str | None = None
+    image_alt: str | None = None
+    is_cover: bool = False
+    change_note: str | None = None
+
+
 class DuplicateCheckIn(BaseModel):
     text: str = Field(min_length=1)
     source_type: str | None = None
@@ -820,6 +830,102 @@ def register(router: APIRouter) -> None:
             if act and act.lesson_id == lesson.id:
                 act.sequence = order
                 order += 1
+        await db.commit()
+        return await get_lesson(lesson_id, db, user)  # type: ignore[misc]
+
+    @router.patch("/lessons/{lesson_id}/page-image")
+    async def patch_lesson_page_image(
+        lesson_id: int,
+        body: PageImagePatch,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(require_study_admin),
+    ) -> dict:
+        """Replace page or cover image URL on the current version (content.pages is canonical)."""
+        lesson = await db.get(StudyLesson, lesson_id)
+        if not lesson:
+            raise HTTPException(status_code=404, detail="Lesson not found")
+        ver = (
+            await db.execute(
+                select(StudyLessonVersion).where(
+                    StudyLessonVersion.lesson_id == lesson.id,
+                    StudyLessonVersion.version == lesson.current_version,
+                )
+            )
+        ).scalar_one_or_none()
+        if not ver:
+            raise HTTPException(status_code=404, detail="Lesson version not found")
+        url = str(body.image_url).strip()
+        if not url:
+            raise HTTPException(status_code=400, detail="image_url required")
+        content = parse_content(ver.content_json)
+        pages = [p for p in (content.get("pages") or []) if isinstance(p, dict)]
+        updated = False
+        if body.is_cover or (not body.page_id and not pages):
+            lesson.cover_url = url
+            updated = True
+        target_id = str(body.page_id or "").strip()
+        if target_id:
+            for p in pages:
+                if str(p.get("id")) == target_id:
+                    p["image_url"] = url
+                    p["image"] = url
+                    if body.image_alt is not None:
+                        p["image_alt"] = body.image_alt
+                    updated = True
+                    break
+            if not updated:
+                raise HTTPException(status_code=404, detail="Page not found")
+        elif not body.is_cover and pages:
+            # Default: update the first page when page_id omitted
+            pages[0]["image_url"] = url
+            pages[0]["image"] = url
+            if body.image_alt is not None:
+                pages[0]["image_alt"] = body.image_alt
+            updated = True
+        content["pages"] = pages
+        # Keep content.images in sync for the touched page / cover
+        images = [im for im in (content.get("images") or []) if isinstance(im, dict)]
+        if body.is_cover:
+            found_cover = False
+            for im in images:
+                if str(im.get("role") or "") == "cover":
+                    im["url"] = url
+                    found_cover = True
+            if not found_cover:
+                images.insert(0, {"url": url, "role": "cover"})
+        elif target_id:
+            found = False
+            for im in images:
+                if str(im.get("page_id") or "") == target_id:
+                    im["url"] = url
+                    if body.image_alt is not None:
+                        im["alt"] = body.image_alt
+                    found = True
+            if not found:
+                images.append(
+                    {
+                        "url": url,
+                        "page_id": target_id,
+                        "alt": body.image_alt or "",
+                        "role": "page",
+                    }
+                )
+        content["images"] = images
+        acts = (
+            await db.execute(
+                select(StudyActivity).where(
+                    StudyActivity.lesson_id == lesson.id,
+                    StudyActivity.lesson_version == lesson.current_version,
+                )
+            )
+        ).scalars().all()
+        act_dicts = [
+            {"id": a.id, "title": a.title, "activity_type": a.activity_type, "sequence": a.sequence}
+            for a in acts
+        ]
+        content["flow"] = ensure_flow(content, activities=act_dicts, cover_url=lesson.cover_url)
+        ver.content_json = json.dumps(content, ensure_ascii=False)
+        ver.change_note = body.change_note or "تحديث صورة الصفحة من معاينة الاستوديو"
         await db.commit()
         return await get_lesson(lesson_id, db, user)  # type: ignore[misc]
 

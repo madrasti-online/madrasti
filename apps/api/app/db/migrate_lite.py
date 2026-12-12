@@ -807,6 +807,7 @@ async def ensure_invite_columns(conn: AsyncConnection) -> None:
     )
 
     await ensure_seo_columns(conn)
+    await ensure_blog_tables(conn)
     await ensure_self_study_tables(conn)
     await ensure_quran_tables(conn)
 
@@ -889,6 +890,35 @@ async def ensure_seo_columns(conn: AsyncConnection) -> None:
         await conn.execute(text("CREATE INDEX ix_seo_url_status_url ON seo_url_status (url(191))"))
     except Exception:
         pass
+
+
+async def ensure_blog_tables(conn: AsyncConnection) -> None:
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS blog_posts (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              locale VARCHAR(8) NOT NULL DEFAULT 'en',
+              slug VARCHAR(200) NOT NULL,
+              title VARCHAR(300) NOT NULL,
+              excerpt VARCHAR(500) NULL,
+              body_html TEXT NOT NULL,
+              cover_image_url VARCHAR(500) NULL,
+              seo_title VARCHAR(200) NULL,
+              seo_description VARCHAR(500) NULL,
+              author_name VARCHAR(120) NULL,
+              is_published TINYINT(1) NOT NULL DEFAULT 0,
+              published_at DATETIME NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_blog_posts_locale_slug (locale, slug),
+              INDEX ix_blog_posts_locale (locale),
+              INDEX ix_blog_posts_slug (slug),
+              INDEX ix_blog_posts_published (is_published)
+            )
+            """
+        )
+    )
 
 
 async def ensure_self_study_tables(conn: AsyncConnection) -> None:

@@ -48,6 +48,7 @@ _STATIC_PUBLIC_PATHS = [
     ("/classes", "0.8", "daily"),
     ("/marketplace", "0.7", "daily"),
     ("/pricing", "0.7", "weekly"),
+    ("/blog", "0.8", "daily"),
     ("/faq", "0.6", "weekly"),
     ("/contact", "0.5", "monthly"),
     ("/legal-policies", "0.5", "monthly"),
@@ -216,6 +217,7 @@ async def sitemap_url_list(db: AsyncSession, locale: str | None = None) -> list[
     locales = [locale] if locale else await _enabled_locale_list(db)
     row = await _get_or_create(db)
     cfg = parse_locales_json(row.locales_json)
+    enabled_all = await _enabled_locale_list(db)
     urls: list[dict] = []
     seen: set[str] = set()
     for loc in locales:
@@ -234,9 +236,38 @@ async def sitemap_url_list(db: AsyncSession, locale: str | None = None) -> list[
                     "path": path,
                     "locale": loc,
                     "x_default": cfg["x_default"],
-                    "enabled_locales": locales if locale is None else await _enabled_locale_list(db),
+                    "enabled_locales": enabled_all,
                 }
             )
+    # Blog posts are language-specific — only list under their own locale.
+    try:
+        from app.modules.blog import list_published_paths
+
+        for blog_path, blog_locale, lastmod in await list_published_paths(db):
+            if blog_locale not in enabled_all:
+                continue
+            if locale is not None and blog_locale != locale:
+                continue
+            loc_path = f"/{blog_locale}{blog_path}"
+            full = f"{hub}{loc_path}"
+            if full in seen:
+                continue
+            seen.add(full)
+            urls.append(
+                {
+                    "loc": full,
+                    "changefreq": "weekly",
+                    "priority": "0.7",
+                    "lastmod": lastmod,
+                    "path": blog_path,
+                    "locale": blog_locale,
+                    "x_default": cfg["x_default"],
+                    "enabled_locales": [blog_locale],
+                    "hreflang_self_only": True,
+                }
+            )
+    except Exception:  # noqa: BLE001
+        pass
     return urls
 
 
@@ -257,15 +288,19 @@ def _sitemap_xml(entries: list[dict], enabled: list[str], x_default: str) -> str
         if e.get("priority"):
             parts.append(f"    <priority>{escape(e['priority'])}</priority>")
         path = e.get("path") or "/"
-        for alt in enabled:
+        alts = e.get("enabled_locales") or enabled
+        if e.get("hreflang_self_only"):
+            alts = [e.get("locale") or x_default]
+        for alt in alts:
             alt_path = f"/{alt}" if path == "/" else f"/{alt}{path}"
             parts.append(
                 f'    <xhtml:link rel="alternate" hreflang="{alt}" href="{escape(hub + alt_path)}" />'
             )
-        xd_path = f"/{x_default}" if path == "/" else f"/{x_default}{path}"
-        parts.append(
-            f'    <xhtml:link rel="alternate" hreflang="x-default" href="{escape(hub + xd_path)}" />'
-        )
+        if not e.get("hreflang_self_only"):
+            xd_path = f"/{x_default}" if path == "/" else f"/{x_default}{path}"
+            parts.append(
+                f'    <xhtml:link rel="alternate" hreflang="x-default" href="{escape(hub + xd_path)}" />'
+            )
         parts.append("  </url>")
     parts.append("</urlset>")
     return "\n".join(parts)

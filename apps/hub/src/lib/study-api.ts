@@ -257,6 +257,14 @@ export const studyApi = {
         method: "PUT",
         body: JSON.stringify(body),
       }),
+    patchPageImage: (
+      id: number,
+      body: { image_url: string; page_id?: string; image_alt?: string; is_cover?: boolean; change_note?: string },
+    ) =>
+      studyFetch<Record<string, unknown>>(`/lessons/${id}/page-image`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      }),
     exportJson: (id: number) => studyFetch<Record<string, unknown>>(`/lessons/${id}/export.json`),
   },
   duplicates: {

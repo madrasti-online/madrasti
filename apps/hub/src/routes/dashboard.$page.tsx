@@ -23,6 +23,7 @@ import { ParentUpdates } from "@/components/dash/ParentUpdates";
 import { AdminPlatformSettings } from "@/components/dash/AdminPlatformSettings";
 import { AdminFreeQuran } from "@/components/dash/AdminFreeQuran";
 import { AdminSeo } from "@/components/dash/AdminSeo";
+import { AdminBlog } from "@/components/dash/AdminBlog";
 import { AdminOps } from "@/components/dash/AdminOps";
 import { TutorOps } from "@/components/dash/TutorOps";
 import { TutorHome } from "@/components/dash/TutorHome";
@@ -162,6 +163,7 @@ function PageView() {
     if (page === "publicI18n") return <AdminPublicI18n />;
     if (page === "audit") return <AdminAudit />;
     if (page === "seo") return <AdminSeo />;
+    if (page === "blog") return <AdminBlog />;
     if (page === "schools" || page === "tutors" || page === "users" || page === "orders") {
       return <AdminOps page={page} />;
     }

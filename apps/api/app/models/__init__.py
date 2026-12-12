@@ -62,6 +62,7 @@ from app.models.parent_invite import ParentInvite
 from app.models.teacher_invite import TeacherInvite
 from app.models.parent_meeting import ParentMeeting
 from app.models.push_token import DevicePushToken
+from app.models.blog import BlogPost
 from app.models.seo import (
     ClaimRequest,
     SchoolEnrolRequest,
@@ -147,6 +148,7 @@ __all__ = [
     "SeoIndexNowSubmission",
     "SeoApiUsage",
     "SeoUrlStatus",
+    "BlogPost",
     "ClaimRequest",
     "SchoolEnrolRequest",
     "TutorApplication",

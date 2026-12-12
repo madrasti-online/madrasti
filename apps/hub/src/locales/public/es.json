@@ -1186,6 +1186,42 @@
     "home.assessment_caption": {
       "en": "A short journey to understand level and build a suited plan",
       "text": "Un breve recorrido para entender el nivel y crear un plan adecuado"
+    },
+    "footer.blog": {
+      "en": "Blog",
+      "text": "Blog"
+    },
+    "blog.meta_title": {
+      "en": "Blog | Madrasti",
+      "text": "Blog | Madrasti"
+    },
+    "blog.meta_description": {
+      "en": "Guides and stories for families, weekend schools and tutors on Madrasti.",
+      "text": "Guides and stories for families, weekend schools and tutors on Madrasti."
+    },
+    "blog.title": {
+      "en": "Blog",
+      "text": "Blog"
+    },
+    "blog.blurb": {
+      "en": "Stories, guides and updates for families, schools and tutors.",
+      "text": "Stories, guides and updates for families, schools and tutors."
+    },
+    "blog.empty": {
+      "en": "New articles are coming soon.",
+      "text": "New articles are coming soon."
+    },
+    "blog.read_more": {
+      "en": "Read more",
+      "text": "Read more"
+    },
+    "blog.back": {
+      "en": "Back to blog",
+      "text": "Back to blog"
+    },
+    "blog.published": {
+      "en": "Published",
+      "text": "Published"
     }
   }
 }

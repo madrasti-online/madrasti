@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from app.modules import (  # noqa: F401
     academic,
     announcements,
+    blog,
     classroom,
     directory,
     family_tools,
