@@ -144,22 +144,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
-  let pathname = "/";
-  if (typeof window !== "undefined") {
-    pathname = window.location.pathname;
-  } else {
-    try {
-      // Server SSR: set html lang/dir from the first path segment when it is a public locale.
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { getRequest } = require("@tanstack/react-start/server") as {
-        getRequest: () => { url: string };
-      };
-      pathname = new URL(getRequest().url).pathname;
-    } catch {
-      pathname = "/";
-    }
-  }
-  const { lang, dir } = resolveShellLocale(pathname);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { lang, dir } = resolveShellLocale(pathname || "/");
   return (
     <html lang={lang} dir={dir}>
       <head>
