@@ -262,5 +262,33 @@ async def observe(class_id: int, student_id: int, body: Observation,
     entry = ProgressEntry(organisation_id=ctx.org.id, class_group_id=class_id, student_id=student.id,
                           title=body.title, summary=body.details.strip(), published=body.share, created_by_user_id=user.id)
     db.add(entry)
+    if body.share:
+        from app.models.learning import AppNotification
+
+        title = "Progress update"
+        if student.user_id:
+            db.add(
+                AppNotification(
+                    user_id=student.user_id,
+                    title=title,
+                    body=body.title[:200],
+                    kind="progress",
+                    read=False,
+                )
+            )
+        if student.guardian_email:
+            parent = (
+                await db.execute(select(User).where(User.email == student.guardian_email.lower()))
+            ).scalar_one_or_none()
+            if parent:
+                db.add(
+                    AppNotification(
+                        user_id=parent.id,
+                        title=title,
+                        body=f"{student.full_name} · {body.title}"[:500],
+                        kind="progress",
+                        read=False,
+                    )
+                )
     await db.commit()
     return {"ok": True}

@@ -34,6 +34,7 @@ from app.modules.school_tools.common import (
     parse_time,
     semesters_for_org,
     staff_ctx,
+    try_email,
     users_by_email,
 )
 from app.modules.school_tools.models import GradeAssessment, GradeMark, ReportComment, TimetableSlot
@@ -577,10 +578,26 @@ def register_classes(router: APIRouter) -> None:
     async def report_notify(
         class_id: int, semester_id: int, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
     ) -> dict:
-        """Tell the parents of a class that report cards are ready."""
+        """Publish class/semester marks and tell parents report cards are ready."""
+        from app.modules.school_tools.models import GradeAssessment
+
         ctx = await staff_ctx(db, user)
         c = await _class(db, ctx, class_id)
         sem = await db.get(AcademicSemester, semester_id)
+        # Publish assessments for this class + semester so parents can open them.
+        assessments = (
+            await db.execute(
+                select(GradeAssessment).where(
+                    GradeAssessment.class_group_id == c.id,
+                    GradeAssessment.semester_id == semester_id,
+                )
+            )
+        ).scalars().all()
+        published = 0
+        for a in assessments:
+            if not a.published:
+                a.published = True
+                published += 1
         students = (
             await db.execute(
                 select(StudentProfile)
@@ -590,13 +607,34 @@ def register_classes(router: APIRouter) -> None:
         ).scalars().all()
         accounts = await users_by_email(db, {(s.guardian_email or "").lower() for s in students})
         n = 0
+        emailed = 0
+        label = f"{c.name} · {sem.name if sem else ''}"
         for s in students:
             u = accounts.get((s.guardian_email or "").lower())
             if u:
-                notify(db, u.id, title=f"Report card ready — {s.full_name}", body=f"{c.name} · {sem.name if sem else ''}", kind="report_card")
+                notify(
+                    db,
+                    u.id,
+                    title=f"Report card ready — {s.full_name}",
+                    body=label,
+                    kind="report_card",
+                )
                 n += 1
+                if try_email(
+                    u.email,
+                    f"Report card ready — {s.full_name}",
+                    f"A report card for {s.full_name} is ready on Madrasti ({label}). Sign in to view grades.",
+                ):
+                    emailed += 1
+            elif (s.guardian_email or "").strip():
+                if try_email(
+                    s.guardian_email.strip(),
+                    f"Report card ready — {s.full_name}",
+                    f"A report card for {s.full_name} is ready on Madrasti ({label}). Create or sign in to your parent account to view it.",
+                ):
+                    emailed += 1
         await db.commit()
-        return {"ok": True, "notified": n}
+        return {"ok": True, "notified": n, "emailed": emailed, "published": published}
 
     # ---------- Parent views ----------
     @router.get("/parent/timetable")

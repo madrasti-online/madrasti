@@ -1,5 +1,5 @@
 import { GuideButton, GuideDrawer } from "@/components/dash/GuideDrawer";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAccessToken } from "@/lib/api-auth";
 import { Button } from "@/components/ui/button";
@@ -14,12 +14,16 @@ const SECTIONS = [
   "Skills Map",
   "Curricula",
   "AI Coach",
-  "Plans & Pricing",
-  "Learners",
-  "Placement Test Bank",
-  "Scheduling & Reviews",
   "Settings",
 ] as const;
+
+const PAGE_TO_SECTION: Record<string, (typeof SECTIONS)[number]> = {
+  ssOverview: "Overview",
+  ssSkillsMap: "Skills Map",
+  ssLearningPaths: "Curricula",
+  ssAiCoach: "AI Coach",
+  ssSettings: "Settings",
+};
 
 async function ssFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getAccessToken();
@@ -37,10 +41,17 @@ async function ssFetch<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function SelfStudyAdmin({ page }: { page: string }) {
   const [guideOpen, setGuideOpen] = useState(false);
-  const [section, setSection] = useState<(typeof SECTIONS)[number]>("Overview");
+  const [section, setSection] = useState<(typeof SECTIONS)[number]>(
+    () => PAGE_TO_SECTION[page] || "Overview",
+  );
   const [selectedPending, setSelectedPending] = useState<Record<number, boolean>>({});
   const [pendingOnly, setPendingOnly] = useState(true);
   const qc = useQueryClient();
+
+  useEffect(() => {
+    const next = PAGE_TO_SECTION[page];
+    if (next) setSection(next);
+  }, [page]);
 
   const statusQ = useQuery({
     queryKey: ["ss-admin-status"],
@@ -242,9 +253,12 @@ export function SelfStudyAdmin({ page }: { page: string }) {
         </section>
       ) : null}
 
-      {!["Overview", "Content Inventory", "Skills Map", "Curricula", "AI Coach"].includes(section) ? (
-        <section className="rounded-lg border border-border p-4 text-sm text-muted-foreground">
-          {section} controls remain available via API; use Overview for live module flags.
+      {section === "Settings" ? (
+        <section className="rounded-lg border border-border p-4 text-sm space-y-2">
+          <h2 className="font-semibold">Module flags</h2>
+          <pre className="overflow-auto rounded bg-muted/40 p-3 text-xs">
+            {JSON.stringify(statusQ.data ?? statusQ.error?.message, null, 2)}
+          </pre>
         </section>
       ) : null}
 

@@ -33,7 +33,8 @@ export type TabId =
   | "cashout"
   | "bank"
   | "recordings"
-  | "documents";
+  | "documents"
+  | "school_extras";
 type NavItem = { id: TabId; labelKey: string; icon: IconName };
 
 /** Same tabs, labels and icons as the design (madrasti.js `nav`). */
@@ -58,6 +59,10 @@ const NAV: Record<AppRole, NavItem[]> = {
     { id: "homework", labelKey: "nav.tasks", icon: "file" },
     { id: "progress", labelKey: "nav.progress", icon: "chart" },
     { id: "more", labelKey: "nav.more", icon: "user" },
+  ],
+  staff: [
+    { id: "home", labelKey: "nav.home", icon: "home" },
+    { id: "more", labelKey: "nav.account", icon: "user" },
   ],
 };
 

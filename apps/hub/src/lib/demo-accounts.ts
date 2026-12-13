@@ -4,6 +4,8 @@ export type Role =
   | "student"
   | "tutor"
   | "school"
+  | "school_manager"
+  | "school_accountant"
   | "school_teacher"
   | "school_assistant"
   | "admin";
@@ -21,6 +23,8 @@ export const roleLabel: Record<Role, string> = {
   student: "Student",
   tutor: "Private tutor",
   school: "School admin",
+  school_manager: "School manager",
+  school_accountant: "Accountant",
   school_teacher: "School teacher",
   school_assistant: "Teaching assistant",
   admin: "Super admin",

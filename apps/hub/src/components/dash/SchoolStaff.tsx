@@ -117,6 +117,7 @@ const emptyStaffForm = {
   send_join_qr: true,
   linked_teacher_user_id: "" as string,
   assistant_tasks: ["attendance", "homework_check"] as string[],
+  class_group_id: "" as string,
 };
 
 export function SchoolStaff({ page }: { page: Page }) {
@@ -145,6 +146,7 @@ export function SchoolStaff({ page }: { page: Page }) {
     send_push: true,
   });
   const [parents, setParents] = useState<{ full_name: string; email: string }[]>([]);
+  const [classOptions, setClassOptions] = useState<{ id: number; name: string }[]>([]);
   const [composeOpen, setComposeOpen] = useState(false);
   const logoRef = useRef<HTMLInputElement>(null);
   const coverRef = useRef<HTMLInputElement>(null);
@@ -208,6 +210,13 @@ export function SchoolStaff({ page }: { page: Page }) {
     setRows((await res.json()) as Record<string, unknown>[]);
     const inv = await fetch(`${API_BASE}/modules/academic/teacher-invites`, { headers: headers() });
     if (inv.ok) setInvites((await inv.json()) as Record<string, unknown>[]);
+    const cls = await fetch(`${API_BASE}/modules/academic/classes`, { headers: headers() });
+    if (cls.ok) {
+      const list = (await cls.json()) as { id: number; name: string }[];
+      setClassOptions(list.map((c) => ({ id: c.id, name: c.name })));
+    } else {
+      setClassOptions([]);
+    }
   };
 
   useEffect(() => {
@@ -373,6 +382,10 @@ export function SchoolStaff({ page }: { page: Page }) {
               ? Number(staffForm.linked_teacher_user_id)
               : undefined,
           assistant_tasks: staffForm.role === "assistant" ? staffForm.assistant_tasks : undefined,
+          class_group_id:
+            staffForm.role === "teacher" && staffForm.class_group_id
+              ? Number(staffForm.class_group_id)
+              : undefined,
         }),
       });
       const data = await res.json();
@@ -913,6 +926,23 @@ export function SchoolStaff({ page }: { page: Page }) {
               Title / job
               <input className="mt-1 w-full rounded-md border px-3 py-2" value={staffForm.title} onChange={(e) => setStaffForm({ ...staffForm, title: e.target.value })} />
             </label>
+            {staffForm.role === "teacher" ? (
+              <label className="text-sm md:col-span-2">
+                Assign to class (optional)
+                <select
+                  className="mt-1 w-full rounded-md border px-3 py-2"
+                  value={staffForm.class_group_id}
+                  onChange={(e) => setStaffForm({ ...staffForm, class_group_id: e.target.value })}
+                >
+                  <option value="">No class yet</option>
+                  {classOptions.map((c) => (
+                    <option key={c.id} value={String(c.id)}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             {staffForm.role === "assistant" ? (
               <>
                 <label className="text-sm md:col-span-2">

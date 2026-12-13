@@ -11,6 +11,7 @@ type Child = {
   full_name: string;
   year_label?: string | null;
   school_name: string;
+  class_group_id?: number | null;
   class_name?: string | null;
   teacher_name?: string | null;
   attendance_rate?: string | null;
@@ -34,6 +35,8 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
   const [mintEmail, setMintEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [lastInviteUrl, setLastInviteUrl] = useState<string | null>(null);
+  const [absence, setAbsence] = useState({ student_id: "", class_group_id: "", title: "", reason: "" });
+  const [classOptions, setClassOptions] = useState<{ student_id: number; class_group_id: number; label: string }[]>([]);
 
   const headers = (): HeadersInit => {
     const h: Record<string, string> = {};
@@ -49,8 +52,53 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
     ]);
     if (!cRes.ok) throw new Error(`Children failed (${cRes.status}) — sign in as parent`);
     if (!aRes.ok) throw new Error(`Attendance failed (${aRes.status})`);
-    setChildren((await cRes.json()) as Child[]);
+    const kids = (await cRes.json()) as Child[];
+    setChildren(kids);
     setAttendance((await aRes.json()) as AttRow[]);
+    const opts = kids
+      .filter((kid) => kid.class_group_id)
+      .map((kid) => ({
+        student_id: kid.id,
+        class_group_id: Number(kid.class_group_id),
+        label: `${kid.full_name} · ${kid.class_name || "Class"}`,
+      }));
+    setClassOptions(opts);
+    if (opts[0] && !absence.student_id) {
+      setAbsence((prev) => ({
+        ...prev,
+        student_id: String(opts[0].student_id),
+        class_group_id: String(opts[0].class_group_id),
+      }));
+    }
+  };
+
+  const sendAbsence = async () => {
+    if (!absence.title.trim() || !absence.reason.trim()) {
+      toast.error(tx("Session and reason are required", "الحصة والسبب مطلوبان"));
+      return;
+    }
+    setBusy(true);
+    try {
+      const body: Record<string, unknown> = {
+        session_title: absence.title.trim(),
+        reason: absence.reason.trim(),
+      };
+      if (absence.class_group_id) body.class_group_id = Number(absence.class_group_id);
+      if (absence.student_id) body.student_id = Number(absence.student_id);
+      const res = await fetch(`${API_BASE}/modules/learning/absence-note`, {
+        method: "POST",
+        headers: { ...headers(), "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || `Failed (${res.status})`);
+      toast.success(tx("Absence note sent to the teacher", "أُرسلت ملاحظة الغياب للمعلم"));
+      setAbsence((prev) => ({ ...prev, title: "", reason: "" }));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : tx("Could not send", "تعذّر الإرسال"));
+    } finally {
+      setBusy(false);
+    }
   };
 
   useEffect(() => {
@@ -196,34 +244,82 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
           ) : null}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border bg-card">
-          <table className="w-full min-w-[640px] text-start text-sm">
-            <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2 text-start">{tx("Date", "التاريخ")}</th>
-                <th className="px-3 py-2 text-start">{tx("Child", "الطفل")}</th>
-                <th className="px-3 py-2 text-start">{tx("Session", "الحصة")}</th>
-                <th className="px-3 py-2 text-start">{tx("Status", "الحالة")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {attendance.map((r, i) => (
-                <tr key={`${r.date}-${r.child}-${i}`} className="border-b last:border-0">
-                  <td className="px-3 py-2">{r.date}</td>
-                  <td className="px-3 py-2 font-medium">{r.child}</td>
-                  <td className="px-3 py-2">{r.session}</td>
-                  <td className="px-3 py-2 capitalize">{r.status}</td>
-                </tr>
-              ))}
-              {attendance.length === 0 ? (
+        <div className="space-y-4">
+          <div className="rounded-2xl border bg-card p-4 space-y-3">
+            <h2 className="font-semibold">{tx("Send absence note", "أرسل ملاحظة غياب")}</h2>
+            <p className="text-xs text-muted-foreground">
+              {tx("Teachers see this in Messages.", "يظهر للمعلمين في الرسائل.")}
+            </p>
+            {classOptions.length ? (
+              <label className="block text-sm font-semibold">
+                {tx("Child / class", "الطفل / الصف")}
+                <select
+                  className="mt-1 w-full rounded-md border px-3 py-2 font-normal"
+                  value={`${absence.student_id}:${absence.class_group_id}`}
+                  onChange={(e) => {
+                    const [sid, cid] = e.target.value.split(":");
+                    setAbsence((prev) => ({ ...prev, student_id: sid || "", class_group_id: cid || "" }));
+                  }}
+                >
+                  {classOptions.map((o) => (
+                    <option key={`${o.student_id}-${o.class_group_id}`} value={`${o.student_id}:${o.class_group_id}`}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            <label className="block text-sm font-semibold">
+              {tx("Session / day", "الحصة / اليوم")}
+              <input
+                className="mt-1 w-full rounded-md border px-3 py-2 font-normal"
+                value={absence.title}
+                onChange={(e) => setAbsence((prev) => ({ ...prev, title: e.target.value }))}
+                placeholder={tx("e.g. Tuesday Tajweed", "مثال: تجويد الثلاثاء")}
+              />
+            </label>
+            <label className="block text-sm font-semibold">
+              {tx("Reason", "السبب")}
+              <input
+                className="mt-1 w-full rounded-md border px-3 py-2 font-normal"
+                value={absence.reason}
+                onChange={(e) => setAbsence((prev) => ({ ...prev, reason: e.target.value }))}
+                placeholder={tx("Unwell / family appointment…", "مرض / موعد عائلي…")}
+              />
+            </label>
+            <Button disabled={busy} onClick={() => void sendAbsence()}>
+              <Send className="h-4 w-4" /> {tx("Send to teacher", "أرسل للمعلم")}
+            </Button>
+          </div>
+          <div className="overflow-x-auto rounded-2xl border bg-card">
+            <table className="w-full min-w-[640px] text-start text-sm">
+              <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
-                  <td colSpan={4} className="px-3 py-8 text-center text-muted-foreground">
-                    {tx("No attendance records yet.", "لا سجلات حضور بعد.")}
-                  </td>
+                  <th className="px-3 py-2 text-start">{tx("Date", "التاريخ")}</th>
+                  <th className="px-3 py-2 text-start">{tx("Child", "الطفل")}</th>
+                  <th className="px-3 py-2 text-start">{tx("Session", "الحصة")}</th>
+                  <th className="px-3 py-2 text-start">{tx("Status", "الحالة")}</th>
                 </tr>
-              ) : null}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {attendance.map((r, i) => (
+                  <tr key={`${r.date}-${r.child}-${i}`} className="border-b last:border-0">
+                    <td className="px-3 py-2">{r.date}</td>
+                    <td className="px-3 py-2 font-medium">{r.child}</td>
+                    <td className="px-3 py-2">{r.session}</td>
+                    <td className="px-3 py-2 capitalize">{r.status}</td>
+                  </tr>
+                ))}
+                {attendance.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-3 py-8 text-center text-muted-foreground">
+                      {tx("No attendance records yet.", "لا سجلات حضور بعد.")}
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

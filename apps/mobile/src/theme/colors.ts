@@ -7,10 +7,11 @@ import { darkTokens, heroStops, lightTokens, roleAccent, type DesignTokens } fro
 export const colors: DesignTokens = lightTokens;
 export const dark: DesignTokens = darkTokens;
 
-export type AppRole = "parent" | "teacher" | "student";
-export type HeroRole = AppRole | "tutor";
+export type AppRole = "parent" | "teacher" | "student" | "staff";
+export type HeroRole = "parent" | "teacher" | "student" | "tutor";
 
 export function heroRole(role: AppRole, privateTutor = false): HeroRole {
+  if (role === "staff") return "teacher";
   return privateTutor ? "tutor" : role;
 }
 

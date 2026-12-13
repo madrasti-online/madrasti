@@ -31,12 +31,30 @@ type Offering = {
   status: string;
 };
 
+export type TutorPageData =
+  | { source: "api"; api: ApiTutor; catalog: null }
+  | { source: "catalog"; api: null; catalog: NonNullable<ReturnType<typeof findTutor>> };
+
+export async function loadTutorSlug(slug: string): Promise<TutorPageData> {
+  try {
+    const res = await fetch(`${API_BASE}/modules/directory/tutors/${encodeURIComponent(slug)}`);
+    if (res.ok) {
+      const api = (await res.json()) as ApiTutor;
+      return { source: "api", api, catalog: null };
+    }
+  } catch {
+    /* fall through */
+  }
+  const tutor = findTutor(slug);
+  if (!tutor) throw notFound();
+  return { source: "catalog", api: null, catalog: tutor };
+}
+
 export const Route = createFileRoute("/tutors/$slug")({
-  beforeLoad: async () => redirectLegacyPublic("/tutors/$slug"),
+  beforeLoad: async ({ params }) => redirectLegacyPublic(`/tutors/${params.slug}`),
 });
 
-function TutorPage() {
-  const data = Route.useLoaderData();
+function TutorPage({ data }: { data: TutorPageData }) {
   const { lang } = useLang();
   const [ar, setAr] = useState<{ display_name_ar?: string | null; bio_ar?: string | null; subjects_ar?: string | null } | null>(null);
   const [offerings, setOfferings] = useState<Offering[]>([]);

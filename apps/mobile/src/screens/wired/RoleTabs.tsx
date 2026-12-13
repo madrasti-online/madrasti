@@ -8,7 +8,7 @@ import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
 import { learningApi, type Child, type ClassRow, type Homework, type Invoice, type Message, type ProgressRow } from "../../api/learning";
-import { saveProgressReport } from "../../api/roleDashboard";
+import { saveProgressReport, type AgendaRole } from "../../api/roleDashboard";
 import { useAgenda, RoleCalendar } from "./RoleCalendar";
 import { dayItems, joinBlockReason, learnerCanJoin, shift, upcomingItems } from "./agendaDates";
 import { SchoolClassesPanel } from "./SchoolClassesPanel";
@@ -20,6 +20,7 @@ import type { TeacherKind } from "../../api/auth";
 import type { AppRole } from "../../theme/colors";
 import type { TabId } from "../../components/BottomNav";
 import { DocumentsPanel } from "../../components/DocumentsPanel";
+import { ParentSchoolExtras } from "../../components/ParentSchoolExtras";
 import { PreferencesPanel } from "../../components/PreferencesPanel";
 import { RecordingsPanel } from "../../components/RecordingsPanel";
 import { SelfStudyHomePanel } from "../../components/SelfStudyHomePanel";
@@ -127,7 +128,11 @@ export function RoleTabs(p: RoleTabsProps) {
   const [filterClass,setFilterClass] = useState<number | null>(null);
   const [reportStatus,setReportStatus] = useState("");
   const [studyHome, setStudyHome] = useState<"school" | "self" | null>(null);
-  const role = p.isPrivateTutor ? "tutor" : p.role;
+  const role: AgendaRole = p.isPrivateTutor
+    ? "tutor"
+    : p.role === "parent" || p.role === "student" || p.role === "teacher"
+      ? p.role
+      : "teacher";
   const today = new Date();
   const {agenda,error:agendaError} = useAgenda(role, p.tab === "calendar" ? date : today, p.refreshKey, p.role === "parent" ? p.childId : null);
   const todays = dayItems(agenda,today);
@@ -150,8 +155,8 @@ export function RoleTabs(p: RoleTabsProps) {
       return;
     }
     if (page === "calendar") {openCalendar();return;}
-    if (page === "classes" || page === "recordings" || page === "documents") {
-      p.setTab(page);
+    if (page === "classes" || page === "recordings" || page === "documents" || page === "school_extras") {
+      p.setTab(page as TabId);
       return;
     }
     if (page === "availability") {
@@ -477,6 +482,8 @@ export function RoleTabs(p: RoleTabsProps) {
     body = <View style={{gap:12}}><Button label="Back to More" variant="secondary" onPress={() => p.setTab("more")}/>
       {p.tab==="documents" ? <DocumentsPanel role={p.role} teacherKind={p.teacherKind}/> :
         <RecordingsPanel role={p.role} teacherKind={p.teacherKind} refreshKey={p.refreshKey}/>}</View>;
+  } else if (p.tab === "school_extras" && p.role === "parent") {
+    body = <ParentSchoolExtras refreshKey={p.refreshKey} onBack={() => p.setTab("more")} />;
   } else if (p.tab === "calendar" && !p.isPrivateTutor) {
     body = <RoleCalendar date={date} select={setDate} agenda={agenda} role={role} error={agendaError}
       classId={filterClass} onClear={() => setFilterClass(null)} onRoom={p.onRoom}/>;

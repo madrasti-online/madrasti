@@ -130,6 +130,7 @@ const school_teacher: PageSpec[] = [
   P("Teaching", "timetable", "Timetable", "CalendarDays"),
   P("Teaching", "attendance", "Attendance", "CheckCircle2"),
   P("Teaching", "grades", "Grades & reports", "Trophy"),
+  P("Teaching", "progressNotes", "Progress notes", "ClipboardCheck", { desc: "Publish short updates for parents." }),
   P("Teaching", "live", "Live classes", "Radio"),
   P("Interactive Learning", "ilLibrary", "Learning library", "Library"),
   P("Interactive Learning", "ilBuilder", "Homework builder", "ListPlus"),
@@ -142,6 +143,7 @@ const school_teacher: PageSpec[] = [
   P("Communication", "messages", "Messages", "MessageSquare"),
   P("Safety", "reportSafety", "Report a safety concern", "ShieldAlert"),
   P("Schedule", "availability", "Availability", "Clock"),
+  P("Schedule", "leave", "Leave", "CalendarDays", { desc: "Request time off." }),
   P("More", "account", "My account", "UserCircle"),
 ];
 
@@ -155,25 +157,39 @@ const school_assistant: PageSpec[] = [
   P("More", "account", "My account", "UserCircle"),
 ];
 
+/** Day-to-day school manager — ops without platform modules / HR settings. */
+const school_manager: PageSpec[] = school.filter(
+  (p) =>
+    ![
+      "modules",
+      "theme",
+      "hrSettings",
+      "roles",
+      "ilSubscription",
+      "campaigns",
+    ].includes(p.id),
+);
+
+/** Accountant — fees and money only. */
+const school_accountant: PageSpec[] = [
+  P("Overview", "dashboard", "Dashboard", "LayoutDashboard", { desc: "Fees and payments overview." }),
+  P("Money", "finance", "Fees & invoices", "Wallet"),
+  P("Money", "expenses", "Expenses", "Receipt"),
+  P("Money", "teacherPay", "Teacher payments", "HandCoins"),
+  P("Money", "accounting", "Accounting", "Landmark"),
+  P("Money", "reports", "Reports", "ChartBar"),
+  P("Communication", "messages", "Messages", "MessageSquare"),
+  P("Settings", "account", "My account", "UserCircle"),
+];
+
 const admin: PageSpec[] = [
   P("Overview", "dashboard", "Dashboard", "LayoutDashboard", { desc: "Platform health." }),
   P("Learning", "studyStudio", "Learning Studio", "BookOpen", { desc: "Interactive Learning Studio." }),
   P("Learning", "quranOverview", "Quran", "BookMarked", { desc: "Quran Foundation integration and memorisation." }),
   P("Self Study", "ssOverview", "Overview", "LayoutDashboard", { desc: "Self Study module overview." }),
-  P("Self Study", "ssPlans", "Plans & Pricing", "Gem", { desc: "Annual Self Study products." }),
-  P("Self Study", "ssFamilyDiscounts", "Family Discounts", "Users", { desc: "Configurable family discount rules." }),
-  P("Self Study", "ssLearners", "Learners", "UserCircle", { desc: "Independent learners." }),
-  P("Self Study", "ssSubscriptions", "Subscriptions", "CreditCard", { desc: "Learner-scoped subscriptions." }),
-  P("Self Study", "ssQuestionnaires", "Learner Questionnaires", "ClipboardList", { desc: "Questionnaire configuration." }),
-  P("Self Study", "ssPlacementBank", "Placement Test Bank", "BookOpen", { desc: "Import and coverage." }),
-  P("Self Study", "ssAssessmentRules", "Assessment Rules & Results", "ShieldCheck", { desc: "Scoring and calibration." }),
   P("Self Study", "ssSkillsMap", "Skills Map", "BookOpen", { desc: "Approved lesson–skill mappings." }),
   P("Self Study", "ssLearningPaths", "Learning Paths", "GraduationCap", { desc: "Personal curricula." }),
   P("Self Study", "ssAiCoach", "AI Learning Coach", "Sparkles", { desc: "DeepSeek planner + fallback." }),
-  P("Self Study", "ssScheduling", "Scheduling & Reviews", "Calendar", { desc: "Timetables and reviews." }),
-  P("Self Study", "ssQuran", "Quran Memorisation", "BookMarked", { desc: "Self Study Quran product layer." }),
-  P("Self Study", "ssFreeContent", "Free Content", "Package", { desc: "Free content configuration." }),
-  P("Self Study", "ssReports", "Reports & Analytics", "Radio", { desc: "Funnel and retention." }),
   P("Self Study", "ssSettings", "Settings", "Settings", { desc: "Self Study feature flags." }),
   P("Finance", "cashouts", "Tutor cashouts", "Wallet", { desc: "Wire and mark paid." }),
   P("Finance", "bookingPayments", "Student payments", "CreditCard", { desc: "Who paid / unpaid." }),
@@ -220,6 +236,8 @@ export const dashboards: Record<Role, PageSpec[]> = {
   student,
   tutor,
   school,
+  school_manager,
+  school_accountant,
   school_teacher,
   school_assistant,
   admin,

@@ -134,11 +134,18 @@ export function SchoolLive() {
       const res = await fetch(`${API_BASE}/modules/classroom/sessions/${sessionId}/end`, {
         method: "POST",
         headers: headers(),
+        body: JSON.stringify({ mark_rest_absent: true }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || `${tx("End failed", "تعذّر الإنهاء")} (${res.status})`);
-      toast.success(`${tx("Ended", "تم إنهاء")} ${data.title}`);
+      const absent = Number(data.marked_absent || 0);
+      toast.success(
+        absent
+          ? `${tx("Ended", "تم إنهاء")} ${data.title} · ${absent} ${tx("marked absent", "عُلّموا غائبين")}`
+          : `${tx("Ended", "تم إنهاء")} ${data.title}`,
+      );
       await load();
+      if (selectedId === sessionId) void loadJoins(sessionId);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : tx("End failed", "تعذّر الإنهاء"));
     }

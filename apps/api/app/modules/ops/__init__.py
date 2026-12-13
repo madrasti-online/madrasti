@@ -534,6 +534,7 @@ class StaffCreate(BaseModel):
     send_join_qr: bool = False
     linked_teacher_user_id: int | None = None
     assistant_tasks: list[str] | None = None
+    class_group_id: int | None = None
 
 
 class StaffFreezeBody(BaseModel):
@@ -3273,6 +3274,15 @@ def register(router: APIRouter) -> None:
                 profile.linked_teacher_user_id = payload.linked_teacher_user_id
             tasks = payload.assistant_tasks if payload.assistant_tasks is not None else list(_DEFAULT_ASSISTANT_TASKS)
             profile.assistant_tasks_json = json.dumps(tasks)
+        assigned_class_id = None
+        if payload.class_group_id and payload.role == MembershipRole.teacher:
+            cg = await db.get(ClassGroup, payload.class_group_id)
+            if cg is None or cg.organisation_id != org_id:
+                raise HTTPException(status_code=404, detail="Class not found")
+            cg.teacher_user_id = existing.id
+            if full:
+                cg.teacher_name = full
+            assigned_class_id = cg.id
         join_info = None
         if payload.send_join_qr:
             join_info = await _send_staff_join_qr(
@@ -3292,6 +3302,8 @@ def register(router: APIRouter) -> None:
             "role": payload.role.value,
             "full_name": full,
         }
+        if assigned_class_id is not None:
+            out["class_group_id"] = assigned_class_id
         if join_info:
             out["join"] = join_info
         return out

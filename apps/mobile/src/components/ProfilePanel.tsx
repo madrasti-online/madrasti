@@ -272,7 +272,9 @@ function Editor({
         ? t("role.student")
         : role === "teacher"
           ? t("role.teacher")
-          : t("role.parent");
+          : role === "staff"
+            ? "School staff"
+            : t("role.parent");
 
   if (!draft.ready) return <View><Text>{draft.error || t("common.loading")}</Text>
     {draft.error ? <Button label={t("common.retry")} onPress={() => void draft.reload()} /> : null}</View>;
@@ -335,7 +337,13 @@ function Editor({
             {availableRoles.map((r) => (
               <Pressable key={r} onPress={() => onRoleChange(r)} style={[styles.chip, role === r && styles.chipOn]}>
                 <Text style={[styles.chipText, role === r && styles.chipTextOn]}>
-                  {r === "teacher" ? t("role.teacher") : r === "student" ? t("role.student") : t("role.parent")}
+                  {r === "teacher"
+                    ? t("role.teacher")
+                    : r === "student"
+                      ? t("role.student")
+                      : r === "staff"
+                        ? "School staff"
+                        : t("role.parent")}
                 </Text>
               </Pressable>
             ))}

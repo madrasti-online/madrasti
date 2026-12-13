@@ -1,8 +1,8 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Bell, ExternalLink, Home, LogOut, Menu, School, X } from "lucide-react";
-import { clearDemoUser, roleLabel } from "@/lib/demo-accounts";
-import { getDashboardUser, signOutLocal } from "@/lib/dashboard-session";
+import { clearDemoUser, roleLabel, type Role } from "@/lib/demo-accounts";
+import { getDashboardUser, signOutLocal, switchDashboardRole, type DashboardUser } from "@/lib/dashboard-session";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -35,10 +35,25 @@ export const Route = createFileRoute("/dashboard")({
 });
 
 function DashLayout() {
-  const { user } = Route.useRouteContext();
+  const ctx = Route.useRouteContext();
+  const [user, setUser] = useState<DashboardUser>(ctx.user);
   const params = useParams({ strict: false }) as { page?: string };
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    setUser(ctx.user);
+  }, [ctx.user]);
+
+  const switchRole = (next: Role) => {
+    const updated = switchDashboardRole(user, next);
+    if (!updated) return;
+    setUser(updated);
+    const first = dashboards[next]?.[0]?.id || "dashboard";
+    void navigate({ to: "/dashboard/$page", params: { page: first }, search: {} });
+    // Soft reload route context for page components that read Route.useRouteContext().
+    window.location.assign(`/dashboard/${first}`);
+  };
   const [schoolPreview, setSchoolPreview] = useState<{ slug: string; name: string } | null>(null);
   const [managementOpen, setManagementOpen] = useState<boolean | null>(null);
   const [safeguardingReady, setSafeguardingReady] = useState<boolean | null>(null);
@@ -54,7 +69,12 @@ function DashLayout() {
   const pages =
     user.role === "student" ? filterStudentPages(allPages, menuAccessQ.data, menuAccessQ.isError) : allPages;
   const groups = [...new Set(pages.map((p) => p.group))];
-  const isSchoolRole = user.role === "school" || user.role === "school_teacher" || user.role === "school_assistant";
+  const isSchoolRole =
+    user.role === "school" ||
+    user.role === "school_manager" ||
+    user.role === "school_accountant" ||
+    user.role === "school_teacher" ||
+    user.role === "school_assistant";
   const unreadN = notifications.filter((n) => !n.read).length;
 
   const loadNotifications = async () => {
@@ -98,6 +118,35 @@ function DashLayout() {
     }
     if (user.role === "tutor" && kind.startsWith("tutor_payout")) {
       void navigate({ to: "/dashboard/$page", params: { page: "profit" } });
+      return;
+    }
+    if (kind === "leave_decision" || kind === "leave_request") {
+      void navigate({ to: "/dashboard/$page", params: { page: "leave" } });
+      return;
+    }
+    const pageByKind: Record<string, string> = {
+      homework: user.role === "student" || user.role === "parent" ? "homework" : "ilMonitor",
+      tutor_assignment: "tutorWork",
+      progress: user.role === "school_teacher" ? "progressNotes" : "grades",
+      report_card: "grades",
+      school_message: "messages",
+      message: "messages",
+      live_class_started: "live",
+      class_emergency: "live",
+      class_cancelled: "live",
+      fee_invoice: user.role === "parent" ? "payments" : "finance",
+      meeting_confirm: user.role === "parent" ? "live" : "availability",
+      booking_approved: user.role === "parent" ? "live" : "bookings",
+      safeguarding: user.role === "school" || user.role === "school_manager" ? "safeguarding" : "reportSafety",
+    };
+    const page = pageByKind[kind];
+    if (page && dashboards[user.role]?.some((p) => p.id === page)) {
+      void navigate({ to: "/dashboard/$page", params: { page }, search: {} });
+      return;
+    }
+    // Fallbacks when the preferred page is not on this shell's menu.
+    if (kind === "homework" && user.role === "student") {
+      void navigate({ to: "/study/homework" });
     }
   };
 
@@ -201,6 +250,22 @@ function DashLayout() {
         <BrandLogo onDark className="h-10 w-auto object-contain" />
         <span className="rounded-full bg-glow/20 px-2.5 py-1 text-xs font-bold">{t(roleLabel[user.role])}</span>
       </div>
+      {(user.availableRoles || []).length > 1 ? (
+        <div className="px-4 pb-3">
+          <label className="block text-[11px] font-bold uppercase tracking-wider opacity-60">Switch role</label>
+          <select
+            className="mt-1 w-full rounded-md border border-card/20 bg-card/10 px-2 py-1.5 text-sm"
+            value={user.role}
+            onChange={(e) => switchRole(e.target.value as Role)}
+          >
+            {(user.availableRoles || []).map((r) => (
+              <option key={r} value={r}>
+                {roleLabel[r]}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
       {nav}
       <div className="border-t border-card/10 p-4">
         <div className="flex items-center gap-3">

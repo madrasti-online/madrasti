@@ -49,11 +49,19 @@ function teacherKindFromUser(user: UserOut | null): TeacherKind | null {
 
 export const AuthContext = createContext<AuthState | null>(null);
 
+const STAFF_MEMBERSHIP_ROLES = new Set([
+  "school_admin",
+  "school_manager",
+  "accountant",
+  "assistant",
+]);
+
 function rolesFromUser(user: UserOut | null): AppRole[] {
   if (!user) return ["parent"];
   const set = new Set<AppRole>();
   for (const m of user.memberships || []) {
     if (m.role === "parent" || m.role === "teacher" || m.role === "student") set.add(m.role);
+    if (STAFF_MEMBERSHIP_ROLES.has(m.role)) set.add("staff");
   }
   if (user.tutor_profile) set.add("teacher");
   if (set.size === 0) set.add("parent");
@@ -64,8 +72,24 @@ function rolesFromUser(user: UserOut | null): AppRole[] {
 function pickDefaultRole(user: UserOut): AppRole {
   const available = rolesFromUser(user);
   if (available.includes("teacher")) return "teacher";
+  if (available.includes("staff")) return "staff";
   if (available.includes("student")) return "student";
   return available[0] || "parent";
+}
+
+/** Human label for the first school-staff membership (web-portal screen). */
+export function staffMembershipLabel(user: UserOut | null): string | null {
+  if (!user) return null;
+  const labels: Record<string, string> = {
+    school_admin: "a school admin",
+    school_manager: "a school manager",
+    accountant: "an accountant",
+    assistant: "a teaching assistant",
+  };
+  for (const m of user.memberships || []) {
+    if (labels[m.role]) return labels[m.role];
+  }
+  return "school staff";
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {

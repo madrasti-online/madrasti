@@ -20,7 +20,8 @@ export type ParentMenuPage =
   | "notifications"
   | "preferences"
   | "appearance"
-  | "calendar";
+  | "calendar"
+  | "school_extras";
 
 export type ParentAccountProps = {
   /** "Omar Saleh" */
@@ -47,6 +48,8 @@ const defaultLabels = {
   appearanceSub: "Light, Dark or System",
   calendar: "Calendar",
   calendarSub: "Classes and live lessons",
+  schoolExtras: "Clubs & grades",
+  schoolExtrasSub: "Activities and report cards",
   privacy: "Privacy & security",
   privacySub: "Password, devices and data",
 };
@@ -58,6 +61,7 @@ export function ParentAccount(p: ParentAccountProps) {
     ["camera", L.recordings, L.recordingsSub, "recordings"],
     ["msg", L.messages, L.messagesSub, "messages"],
     ["bell", L.notifications, L.notificationsSub, "notifications"],
+    ["star", L.schoolExtras, L.schoolExtrasSub, "school_extras"],
     ["settings", L.preferences, L.preferencesSub, "preferences"],
     ["settings", L.appearance, L.appearanceSub, "appearance"],
     ["cal", L.calendar, L.calendarSub, "calendar"],

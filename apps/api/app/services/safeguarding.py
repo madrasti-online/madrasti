@@ -231,8 +231,9 @@ async def active_officers(
 
 
 async def school_has_dsl(db: AsyncSession, organisation_id: int) -> bool:
+    """School safeguarding is ready when a linked DSL or deputy can open cases."""
     officers = await active_officers(db, scope="school", organisation_id=organisation_id)
-    return any(o.role == "dsl" and o.user_id for o in officers)
+    return any(o.role in ("dsl", "deputy") and o.user_id for o in officers)
 
 
 async def is_officer(

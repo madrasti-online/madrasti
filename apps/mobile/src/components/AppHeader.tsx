@@ -24,6 +24,7 @@ const roleLabelKey: Record<AppRole, string> = {
   parent: "role.parent",
   teacher: "role.teacher",
   student: "role.student",
+  staff: "role.teacher",
 };
 
 /** Design `.header`: logo · role pill · bell, padding 8/16/12, gap 10. */

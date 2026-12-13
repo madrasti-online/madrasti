@@ -33,6 +33,9 @@ import { ParentSchools } from "@/components/dash/ParentSchools";
 import { ParentActivities } from "@/components/dash/ParentActivities";
 import { SchoolActivities } from "@/components/dash/SchoolActivities";
 import { SchoolHome } from "@/components/dash/SchoolHome";
+import { TeacherSchoolHome } from "@/components/dash/TeacherSchoolHome";
+import { TeacherProgressNotes } from "@/components/dash/TeacherProgressNotes";
+import { AssistantSchoolHome } from "@/components/dash/AssistantSchoolHome";
 import { SchoolLinking } from "@/components/dash/school/SchoolLinking";
 import { SchoolFeesPro } from "@/components/dash/school/SchoolFeesPro";
 import { SchoolInbox } from "@/components/dash/school/SchoolInbox";
@@ -183,8 +186,8 @@ function PageView() {
     }
   }
 
-  if (user.role === "school") {
-    if (page === "dashboard") return <SchoolHome />;
+  if (user.role === "school" || user.role === "school_manager" || user.role === "school_accountant") {
+    if (page === "dashboard") return user.role === "school_accountant" ? <SchoolFeesPro /> : <SchoolHome />;
     if (page === "theme") return <SchoolTheme />;
     if (page === "registration") return <RegistrationDetails role="school" />;
     if (page === "classes" || page === "students" || page === "attendance") return <SchoolOps page={page} />;
@@ -202,7 +205,7 @@ function PageView() {
     if (page === "reports") return <SchoolReports />;
     if (page === "hr") return <SchoolHr />;
     if (page === "teacherPay") return <SchoolTeacherPay />;
-    if (page === "leave") return <SchoolLeave />;
+    if (page === "leave") return <SchoolLeave mode="admin" />;
     if (page === "accounting") return <SchoolAccounting />;
     if (page === "hrSettings") return <SchoolHrSettings />;
     if (page === "live") return <SchoolLive />;
@@ -227,14 +230,16 @@ function PageView() {
   }
 
   if (user.role === "school_teacher") {
-    if (page === "home") return <RoleOverview title="Teacher home" />;
+    if (page === "home") return <TeacherSchoolHome />;
     if (page === "classes" || page === "students" || page === "attendance") return <SchoolOps page={page} />;
     if (page === "live") return <SchoolLive />;
     if (page === "announcements") return <SchoolAnnouncements />;
     if (page === "timetable") return <SchoolTimetable />;
     if (page === "grades") return <SchoolGradebook />;
+    if (page === "progressNotes") return <TeacherProgressNotes />;
     if (page === "messages") return <SchoolInbox />;
     if (page === "availability") return <ParentMeetingsPanel mode="school" />;
+    if (page === "leave") return <SchoolLeave mode="self" />;
     if (page === "account") return <ParentExtras page="account" />;
     if (page === "reportSafety") return <ReportSafetyConcern />;
     if (page === "ilLibrary") return <SchoolInteractiveLearning page="library" />;
@@ -247,11 +252,12 @@ function PageView() {
   }
 
   if (user.role === "school_assistant") {
-    if (page === "home") return <RoleOverview title="Assistant home" subtitle="Tasks from your linked teacher will appear here." />;
+    if (page === "home") return <AssistantSchoolHome />;
     if (page === "students" || page === "attendance") return <SchoolOps page={page} />;
-    if (page === "messages") return <SchoolStaff page="messages" />;
+    if (page === "messages") return <SchoolInbox />;
     if (page === "account") return <ParentExtras page="account" />;
     if (page === "reportSafety") return <ReportSafetyConcern />;
+    if (page === "ilMonitor") return <SchoolInteractiveLearning page="monitor" />;
   }
 
   if (user.role === "tutor") {

@@ -2,7 +2,6 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { redirectLegacyPublic } from "@/lib/legacy-public-redirect";
 
 import { useState } from "react";
-import { toast } from "sonner";
 import {
   CalendarDays,
   Clock,
@@ -24,16 +23,26 @@ import { SchoolEnrolForm } from "@/components/site/SchoolEnrolForm";
 import { SchoolMap } from "@/components/site/SchoolMap";
 import { fetchSchool, type ApiSchool } from "@/lib/api";
 
-type PageData =
+export type SchoolPageData =
   | { source: "catalog"; school: School; api: null }
   | { source: "api"; school: null; api: ApiSchool };
 
+export async function loadSchoolSlug(slug: string): Promise<SchoolPageData> {
+  const catalog = findSchool(slug);
+  if (catalog) return { source: "catalog", school: catalog, api: null };
+  try {
+    const api = await fetchSchool(slug);
+    return { source: "api", school: null, api };
+  } catch {
+    throw notFound();
+  }
+}
+
 export const Route = createFileRoute("/schools/$slug")({
-  beforeLoad: async () => redirectLegacyPublic("/schools/$slug"),
+  beforeLoad: async ({ params }) => redirectLegacyPublic(`/schools/${params.slug}`),
 });
 
-function SchoolPage() {
-  const data = Route.useLoaderData();
+function SchoolPage({ data }: { data: SchoolPageData }) {
   if (data.source === "catalog") return <CatalogSchoolPage s={data.school} />;
   return <ApiSchoolPage s={data.api} />;
 }
@@ -386,19 +395,21 @@ function CatalogSchoolPage({ s }: { s: School }) {
                 {s.languages.join(", ")}
               </div>
             </div>
-            <button
-              onClick={() => toast.success("Interest sent! The school will contact you soon.")}
-              disabled={!s.open}
-              className="mt-5 w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground transition hover:-translate-y-0.5 disabled:opacity-50"
-            >
-              Register interest
-            </button>
-            <button
-              onClick={() => toast("Messaging opens once you sign in.")}
-              className="mt-2 w-full rounded-full border py-3 font-semibold transition hover:border-primary"
-            >
-              Message school
-            </button>
+            <p className="mt-5 rounded-2xl border border-dashed bg-muted/40 p-4 text-sm text-muted-foreground">
+              Sample catalogue listing — interest forms run on live school pages only.{" "}
+              <Link to="/schools" className="font-semibold text-primary">
+                Browse live schools
+              </Link>
+              .
+            </p>
+            {s.email ? (
+              <a
+                href={`mailto:${s.email}`}
+                className="mt-2 block w-full rounded-full border py-3 text-center font-semibold transition hover:border-primary"
+              >
+                Message school
+              </a>
+            ) : null}
           </div>
           <Panel title="Address & contacts">
             <div className="space-y-3 text-sm">

@@ -15,6 +15,8 @@ type JoinInfo = {
 export function SchoolJoinQr() {
   const [info, setInfo] = useState<JoinInfo | null>(null);
   const [busy, setBusy] = useState(false);
+  const [linkPassword, setLinkPassword] = useState("");
+  const [passwordBusy, setPasswordBusy] = useState(false);
 
   const headers = (): HeadersInit => {
     const h: Record<string, string> = {};
@@ -48,6 +50,30 @@ export function SchoolJoinQr() {
       toast.error(e instanceof Error ? e.message : "Rotate failed");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const saveLinkPassword = async () => {
+    const pw = linkPassword.trim();
+    if (pw.length < 4) {
+      toast.error("Use at least 4 characters");
+      return;
+    }
+    setPasswordBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/academic/join-code/link-password`, {
+        method: "POST",
+        headers: { ...headers(), "Content-Type": "application/json" },
+        body: JSON.stringify({ password: pw }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || `Failed (${res.status})`);
+      toast.success("Join link password saved");
+      setLinkPassword("");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Save failed");
+    } finally {
+      setPasswordBusy(false);
     }
   };
 
@@ -100,6 +126,25 @@ export function SchoolJoinQr() {
             >
               <Copy className="h-4 w-4" /> Copy join link
             </Button>
+            <div className="rounded-xl border p-3 space-y-2">
+              <div className="text-xs font-bold uppercase text-muted-foreground">Optional link password</div>
+              <p className="text-xs text-muted-foreground">
+                Parents must enter this PIN when joining with the code or QR (same as the phone app).
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  className="min-w-[160px] flex-1 rounded-md border px-3 py-2 text-sm"
+                  type="password"
+                  value={linkPassword}
+                  onChange={(e) => setLinkPassword(e.target.value)}
+                  placeholder="Min 4 characters"
+                  autoComplete="new-password"
+                />
+                <Button type="button" variant="outline" disabled={passwordBusy} onClick={() => void saveLinkPassword()}>
+                  Save PIN
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
       ) : (

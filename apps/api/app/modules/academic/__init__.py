@@ -3205,6 +3205,7 @@ def register(router: APIRouter) -> None:
                     "status": s.status,
                     "school_name": org.name,
                     "school_id": org.id,
+                    "class_group_id": enroll[1].id if enroll else None,
                     "class_name": enroll[1].name if enroll else None,
                     "teacher_name": enroll[1].teacher_name if enroll else None,
                     "attendance_rate": rate,

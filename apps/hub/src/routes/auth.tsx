@@ -286,16 +286,36 @@ export function AuthPage() {
               {mode === "register" && (
                 <div className="mb-4 grid grid-cols-4 gap-2">
                   {roles.map((r) => (
-                    <button key={r} type="button" onClick={() => setRole(r)} className={`rounded-xl border py-2 text-sm font-semibold transition ${role === r ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:border-primary"}`}>{r}</button>
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => {
+                        setRole(r);
+                        if (r === "School") void navigate({ to: "/register/school" });
+                        if (r === "Tutor") void navigate({ to: "/register/tutor" });
+                      }}
+                      className={`rounded-xl border py-2 text-sm font-semibold transition ${role === r ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:border-primary"}`}
+                    >
+                      {r}
+                    </button>
                   ))}
                 </div>
               )}
-              {mode === "register" && (role === "School" || role === "Tutor") && (
-                <Link to={role === "School" ? "/register/school" : "/register/tutor"} className="mb-4 block rounded-xl bg-secondary p-3 text-sm font-semibold text-secondary-foreground">
-                  Registering as a {role.toLowerCase()}? Start with a short signup →
+              {mode === "register" && role === "Student" ? (
+                <div className="mb-4 rounded-xl border bg-card p-3 text-sm text-muted-foreground">
+                  Student accounts are created from a <b>school or parent invite</b> — not this form. Ask your school for a login link, or ask a parent to mint one from My children.
+                </div>
+              ) : null}
+              {mode === "register" && (role === "School" || role === "Tutor") ? (
+                <Link
+                  to={role === "School" ? "/register/school" : "/register/tutor"}
+                  className="mb-4 block rounded-xl bg-secondary p-3 text-sm font-semibold text-secondary-foreground"
+                >
+                  Continue {role.toLowerCase()} registration →
                 </Link>
-              )}
+              ) : null}
 
+              {mode === "register" && (role === "School" || role === "Tutor" || role === "Student") ? null : (
               <form onSubmit={submit} className="space-y-4" noValidate>
                 {mode === "register" && <Input icon={User} placeholder="Full name" value={form.name} onChange={(v) => set("name", v)} error={err["name"]} />}
                 <Input icon={Mail} type="email" placeholder="Email address" value={form.email} onChange={(v) => set("email", v)} error={err["email"]} />
@@ -325,6 +345,7 @@ export function AuthPage() {
                   {busy ? "Signing in…" : mode === "signin" ? "Sign in" : mode === "register" ? "Create account" : "Send reset link"}
                 </Button>
               </form>
+              )}
               <p className="mt-6 text-center text-sm text-muted-foreground">
                 {mode === "signin" ? <>New to Madrasti? <button onClick={() => setMode("register")} className="font-semibold text-primary">Register</button></> : <>Already have an account? <button onClick={() => setMode("signin")} className="font-semibold text-primary">Sign in</button></>}
               </p>

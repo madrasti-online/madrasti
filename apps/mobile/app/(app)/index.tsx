@@ -28,7 +28,7 @@ import { userMessageFromError } from "../../src/api/client";
 import { roleDashboard } from "../../src/api/roleDashboard";
 import { dateKey } from "../../src/screens/wired/agendaDates";
 import { opsApi, type ParentBooking, type ParentMeeting, type TutorOffering, type TutorProfit } from "../../src/api/ops";
-import { useAuth } from "../../src/auth/AuthContext";
+import { staffMembershipLabel, useAuth } from "../../src/auth/AuthContext";
 import { AppHeader } from "../../src/components/AppHeader";
 import { BottomNav, type TabId } from "../../src/components/BottomNav";
 import { Drawer } from "../../src/components/Drawer";
@@ -38,6 +38,7 @@ import { LiveClassroomPanel } from "../../src/components/LiveClassroomPanel";
 import { ReportConcernPanel } from "../../src/components/ReportConcernPanel";
 import { AvailabilityEditor } from "../../src/components/AvailabilityEditor";
 import { ProfilePanel } from "../../src/components/ProfilePanel";
+import { StaffWebPortal } from "../../src/components/StaffWebPortal";
 import { TutorCalendar } from "../../src/components/TutorCalendar";
 import { TutorClassesPanel } from "../../src/components/TutorClassesPanel";
 import { TutorCreateClassDrawer } from "../../src/components/TutorCreateClassDrawer";
@@ -120,6 +121,9 @@ function AppHomeSession() {
   const load = useCallback(async () => {
     setError("");
     try {
+      if (role === "staff") {
+        return;
+      }
       setAnnouncements(await learningApi.announcementsMine().catch(() => []));
 
       if (role === "parent") {
@@ -249,11 +253,33 @@ function AppHomeSession() {
   const openNotifications = () => { setDrawer("notifications"); void inbox.refresh(); };
   const openNotification = async (n: NotificationRow) => {
     if (inboxBusy || (!n.read && !(await inbox.change({ kind: "read", id: n.id })))) return;
-    const target = n.kind === "school_message" ? "messages" :
-      ["progress", "report_card"].includes(n.kind) && role !== "teacher" ? "progress" :
-      ["homework", "tutor_assignment"].includes(n.kind) ? "homework" :
-      isPrivateTutor && n.kind.startsWith("tutor_payout") ? "progress" : null;
-    if (target) { setDrawer(null); setTab(target); }
+    const kind = String(n.kind || "");
+    const target =
+      kind === "school_message" || kind === "message"
+        ? "messages"
+        : ["progress", "report_card"].includes(kind) && role === "parent"
+          ? "school_extras"
+        : ["progress", "report_card"].includes(kind) && role !== "teacher"
+          ? "progress"
+          : ["homework", "tutor_assignment"].includes(kind)
+            ? "homework"
+            : ["live_class_started", "class_emergency", "class_cancelled"].includes(kind)
+              ? "classroom"
+              : kind === "fee_invoice"
+                ? "payments"
+                : kind === "meeting_confirm" || kind === "booking_approved"
+                  ? role === "parent"
+                    ? "home"
+                    : "calendar"
+                  : kind === "safeguarding" || kind.startsWith("safeguarding")
+                    ? "more"
+                    : isPrivateTutor && kind.startsWith("tutor_payout")
+                      ? "progress"
+                      : null;
+    if (target) {
+      setDrawer(null);
+      setTab(target as TabId);
+    }
   };
 
   const returnedStars = homework.filter((h) => h.my_submission?.status === "returned").length;
@@ -261,6 +287,39 @@ function AppHomeSession() {
   useEffect(() => {
     if (role === "student") kids.setStarCount(returnedStars);
   }, [role, returnedStars, kids.setStarCount]);
+
+  if (role === "staff") {
+    return (
+      <KidsBackdrop>
+        <View style={{ flex: 1, backgroundColor: kids.enabled ? "transparent" : surfaceBg }}>
+          <AppHeader
+            unreadCount={0}
+            teacherKind={null}
+            onOpenNotifications={() => undefined}
+            onOpenProfile={() => setTab("account")}
+          />
+          <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
+            <Screen>
+              {tab === "account" || tab === "more" ? (
+                <ProfilePanel
+                  user={user}
+                  role={role}
+                  availableRoles={availableRoles}
+                  onRoleChange={setRole}
+                  teacherKind={null}
+                  onSaved={() => refreshUser()}
+                  onDeleted={() => void logout()}
+                />
+              ) : (
+                <StaffWebPortal membershipLabel={staffMembershipLabel(user)} />
+              )}
+            </Screen>
+          </ScrollView>
+          <BottomNav role={role} teacherKind={null} active={tab === "account" ? "more" : tab} onChange={(next) => setTab(next === "more" ? "account" : next)} />
+        </View>
+      </KidsBackdrop>
+    );
+  }
 
   return (
     <KidsBackdrop>

@@ -74,6 +74,7 @@ class TutorStartBody(BaseModel):
 class EndSessionBody(BaseModel):
     reason: str | None = Field(default=None, max_length=2000)
     emergency: bool = False
+    mark_rest_absent: bool = False
 
 
 class CancelSessionBody(BaseModel):
@@ -343,13 +344,11 @@ async def _queue_session_started(db: AsyncSession, session: LiveClassSession, *,
     return None
 
 
-async def _mark_live_attendance(db: AsyncSession, session: LiveClassSession, user: User | None) -> None:
-    if not session.class_group_id or user is None:
-        return
-    students = (await db.scalars(active_roster(session.organisation_id, session.class_group_id)
-                                 .where(pupil_or_guardian(user)))).all()
-    if not students:
-        return
+async def _attendance_session_for_live(
+    db: AsyncSession, session: LiveClassSession
+) -> AttendanceSession | None:
+    if not session.class_group_id:
+        return None
     today = date.today()
     att = (
         await db.execute(
@@ -368,6 +367,22 @@ async def _mark_live_attendance(db: AsyncSession, session: LiveClassSession, use
         )
         db.add(att)
         await db.flush()
+    return att
+
+
+async def _mark_live_attendance(db: AsyncSession, session: LiveClassSession, user: User | None) -> None:
+    if not session.class_group_id or user is None:
+        return
+    students = (
+        await db.scalars(
+            active_roster(session.organisation_id, session.class_group_id).where(pupil_or_guardian(user))
+        )
+    ).all()
+    if not students:
+        return
+    att = await _attendance_session_for_live(db, session)
+    if att is None:
+        return
     for student in students:
         existing = (
             await db.execute(
@@ -382,6 +397,62 @@ async def _mark_live_attendance(db: AsyncSession, session: LiveClassSession, use
         elif existing.status == "absent":
             existing.status = "present"
             existing.note = "live join"
+
+
+async def _mark_rest_absent(db: AsyncSession, session: LiveClassSession) -> int:
+    """Mark roster students who never joined as absent for today's live attendance."""
+    if not session.class_group_id or not session.organisation_id:
+        return 0
+    att = await _attendance_session_for_live(db, session)
+    if att is None:
+        return 0
+    roster = (await db.scalars(active_roster(session.organisation_id, session.class_group_id))).all()
+    joined_user_ids = set(
+        (
+            await db.execute(
+                select(LiveClassJoin.user_id).where(
+                    LiveClassJoin.session_id == session.id,
+                    LiveClassJoin.role == "student",
+                    LiveClassJoin.user_id.is_not(None),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    marked = 0
+    for student in roster:
+        # Present if the pupil login joined, or a guardian email matched a joiner (mark already present).
+        if student.user_id and student.user_id in joined_user_ids:
+            continue
+        existing = (
+            await db.execute(
+                select(AttendanceMark).where(
+                    AttendanceMark.session_id == att.id,
+                    AttendanceMark.student_id == student.id,
+                )
+            )
+        ).scalar_one_or_none()
+        if existing is None:
+            db.add(
+                AttendanceMark(
+                    session_id=att.id,
+                    student_id=student.id,
+                    status="absent",
+                    note="live end — did not join",
+                )
+            )
+            marked += 1
+        elif existing.status == "present":
+            continue
+        elif existing.status != "absent":
+            existing.status = "absent"
+            existing.note = "live end — did not join"
+            marked += 1
+        else:
+            # already absent
+            pass
+    return marked
 
 
 def register(router: APIRouter) -> None:
@@ -1110,6 +1181,9 @@ def register(router: APIRouter) -> None:
         session.status = "ended"
         if not was_ended:
             session.ended_at = occurrence.utcnow()
+        marked_absent = 0
+        if body.mark_rest_absent and not was_ended and session.organisation_id and session.class_group_id:
+            marked_absent = await _mark_rest_absent(db, session)
         notified = 0
         deliver = None
         if body.emergency and not was_ended and (session.offering_id or session.class_group_id):
@@ -1149,6 +1223,7 @@ def register(router: APIRouter) -> None:
         out = _session_out(session, org_name)
         out["notified"] = notified
         out["emergency"] = bool(body.emergency)
+        out["marked_absent"] = marked_absent
         return out
 
     @router.post("/sessions/{session_id}/join")

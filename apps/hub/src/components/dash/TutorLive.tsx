@@ -55,6 +55,10 @@ export function TutorLive() {
   const [endOpen, setEndOpen] = useState<SessionRow | null>(null);
   const [endReason, setEndReason] = useState("");
   const [endBusy, setEndBusy] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState<SessionRow | null>(null);
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const [historyRows, setHistoryRows] = useState<{ name: string; status: string }[]>([]);
+  const [historyMeta, setHistoryMeta] = useState<string>("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [savingPw, setSavingPw] = useState(false);
@@ -163,6 +167,36 @@ export function TutorLive() {
       toast.error(e instanceof Error ? e.message : tx("End failed", "تعذّر الإنهاء"));
     } finally {
       setEndBusy(false);
+    }
+  };
+
+  const loadAttendanceHistory = async (row: SessionRow) => {
+    const sid = row.session_id || row.id;
+    setHistoryOpen(row);
+    setHistoryBusy(true);
+    setHistoryRows([]);
+    setHistoryMeta("");
+    try {
+      const res = await fetch(`${API_BASE}/modules/classroom/sessions/${sid}/attendance-history`, {
+        headers: headers(),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const detail =
+          typeof data.detail === "string" ? data.detail : data.detail?.message || `${tx("Load failed", "تعذّر التحميل")} (${res.status})`;
+        throw new Error(detail);
+      }
+      setHistoryRows((data.attendees || []) as { name: string; status: string }[]);
+      setHistoryMeta(
+        data.attendance_known
+          ? tx("Attendance confirmed from room connections", "الحضور مؤكد من اتصالات الغرفة")
+          : tx("Partial — some statuses may still be unknown", "جزئي — بعض الحالات قد تكون غير معروفة بعد"),
+      );
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : tx("Load failed", "تعذّر التحميل"));
+      setHistoryOpen(null);
+    } finally {
+      setHistoryBusy(false);
     }
   };
 
@@ -382,6 +416,9 @@ export function TutorLive() {
                   </div>
                 </div>
                 <div className="flex shrink-0 gap-2">
+                  <Button size="sm" variant="outline" onClick={() => void loadAttendanceHistory(s)}>
+                    {tx("Attendance", "الحضور")}
+                  </Button>
                   <Button size="sm" onClick={() => void openSession(s.session_id || s.id)}>
                     {tx("Open", "فتح")}
                   </Button>
@@ -442,6 +479,30 @@ export function TutorLive() {
           </div>
         </section>
       </div>
+
+      <Sheet open={!!historyOpen} onOpenChange={(o) => !o && setHistoryOpen(null)}>
+        <SheetContent className="flex w-full flex-col gap-3 overflow-y-auto p-5 sm:max-w-md">
+          <SheetHeader className="text-start">
+            <SheetTitle>{tx("Attendance history", "سجل الحضور")}</SheetTitle>
+          </SheetHeader>
+          <p className="text-sm text-muted-foreground">
+            {historyOpen?.title}
+            {historyMeta ? ` · ${historyMeta}` : ""}
+          </p>
+          {historyBusy ? <p className="text-sm text-muted-foreground">{tx("Loading…", "جارٍ التحميل…")}</p> : null}
+          <ul className="space-y-2 text-sm">
+            {historyRows.map((a) => (
+              <li key={`${a.name}-${a.status}`} className="flex justify-between gap-3 rounded-xl border px-3 py-2">
+                <span className="font-medium">{a.name}</span>
+                <span className="text-muted-foreground">{a.status}</span>
+              </li>
+            ))}
+            {!historyBusy && !historyRows.length ? (
+              <li className="text-muted-foreground">{tx("No attendees recorded yet", "لا يوجد حضور مسجّل بعد")}</li>
+            ) : null}
+          </ul>
+        </SheetContent>
+      </Sheet>
 
       <Sheet open={!!endOpen} onOpenChange={(o) => !o && setEndOpen(null)}>
         <SheetContent className="flex w-full flex-col gap-3 overflow-y-auto p-5 sm:max-w-md">

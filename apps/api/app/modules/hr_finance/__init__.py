@@ -16,6 +16,7 @@ from app.core.deps import get_current_user
 from app.core.management_access import hr_finance_status, require_hr_finance
 from app.db.session import get_db
 from app.models import (
+    AppNotification,
     FeeCommission,
     FeeInvoice,
     FrappeSyncLog,
@@ -48,6 +49,43 @@ LEDGER_ROLES = {
     MembershipRole.school_manager,
     MembershipRole.accountant,
 }
+LEAVE_MANAGE_ROLES = {
+    MembershipRole.school_admin,
+    MembershipRole.school_manager,
+}
+
+
+def _can_manage_leave(user: User, org_id: int) -> bool:
+    if user.global_role == GlobalRole.platform_admin:
+        return True
+    return any(
+        m.organisation_id == org_id and m.role in LEAVE_MANAGE_ROLES for m in (user.memberships or [])
+    )
+
+
+async def _notify_leave(
+    db: AsyncSession,
+    *,
+    user_id: int,
+    title: str,
+    body: str,
+    kind: str,
+) -> None:
+    db.add(AppNotification(user_id=user_id, title=title[:200], body=body[:500], kind=kind, read=False))
+
+
+async def _org_admins(db: AsyncSession, org_id: int) -> list[User]:
+    rows = (
+        await db.execute(
+            select(User)
+            .join(Membership, Membership.user_id == User.id)
+            .where(
+                Membership.organisation_id == org_id,
+                Membership.role.in_(list(LEAVE_MANAGE_ROLES)),
+            )
+        )
+    ).scalars().all()
+    return list(rows)
 
 
 async def _org_for_hr(
@@ -643,14 +681,15 @@ def register(router: APIRouter) -> None:
         user: User = Depends(get_current_user),
     ) -> list[dict]:
         org, _ = await _org_for_hr(db, user, organisation_id, allow_export=True)
-        rows = (
-            await db.execute(
-                select(LeaveRequest, User)
-                .join(User, User.id == LeaveRequest.user_id)
-                .where(LeaveRequest.organisation_id == org.id)
-                .order_by(LeaveRequest.id.desc())
-            )
-        ).all()
+        q = (
+            select(LeaveRequest, User)
+            .join(User, User.id == LeaveRequest.user_id)
+            .where(LeaveRequest.organisation_id == org.id)
+            .order_by(LeaveRequest.id.desc())
+        )
+        if not _can_manage_leave(user, org.id):
+            q = q.where(LeaveRequest.user_id == user.id)
+        rows = (await db.execute(q)).all()
         return [
             {
                 "id": r.id,
@@ -676,9 +715,14 @@ def register(router: APIRouter) -> None:
     ) -> dict:
         org, status = await _org_for_hr(db, user, organisation_id)
         _require_write(status)
+        target_user_id = payload.user_id
+        if not _can_manage_leave(user, org.id):
+            if target_user_id != user.id:
+                raise HTTPException(status_code=403, detail="You can only request leave for yourself")
+            target_user_id = user.id
         row = LeaveRequest(
             organisation_id=org.id,
-            user_id=payload.user_id,
+            user_id=target_user_id,
             leave_type=payload.leave_type.strip() or "Annual Leave",
             start_on=payload.start_on,
             end_on=payload.end_on,
@@ -687,6 +731,19 @@ def register(router: APIRouter) -> None:
             status="Pending",
         )
         db.add(row)
+        await db.flush()
+        requester = await db.get(User, target_user_id)
+        name = (requester.full_name if requester else None) or "A staff member"
+        for admin in await _org_admins(db, org.id):
+            if admin.id == target_user_id:
+                continue
+            await _notify_leave(
+                db,
+                user_id=admin.id,
+                title="Leave request",
+                body=f"{name} requested {row.leave_type} ({row.start_on.isoformat()} – {row.end_on.isoformat()}).",
+                kind="leave_request",
+            )
         await db.commit()
         await db.refresh(row)
         return {"id": row.id, "status": row.status}
@@ -700,6 +757,8 @@ def register(router: APIRouter) -> None:
     ) -> dict:
         org, status = await _org_for_hr(db, user, None)
         _require_write(status)
+        if not _can_manage_leave(user, org.id):
+            raise HTTPException(status_code=403, detail="Only school admins or managers can decide leave")
         row = await db.get(LeaveRequest, leave_id)
         if row is None or row.organisation_id != org.id:
             raise HTTPException(status_code=404, detail="Leave request not found")
@@ -748,6 +807,14 @@ def register(router: APIRouter) -> None:
                         ok=False,
                         detail=str(exc),
                     )
+        decision = "approved" if approve else "rejected"
+        await _notify_leave(
+            db,
+            user_id=row.user_id,
+            title=f"Leave {decision}",
+            body=f"Your {row.leave_type} request ({row.start_on.isoformat()} – {row.end_on.isoformat()}) was {decision}.",
+            kind="leave_decision",
+        )
         await db.commit()
         return {"id": row.id, "status": row.status, "frappe_name": row.frappe_name}
 

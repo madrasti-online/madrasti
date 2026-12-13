@@ -42,33 +42,84 @@ export function clearTokens() {
   localStorage.removeItem(REFRESH_KEY);
 }
 
-export function mapApiUserToRole(user: ApiAuthUser): Role {
+const SHELL_KEY = "madrasti.dashboard.shell";
+
+/** All dashboard shells this account can open (for in-session role switch). */
+export function listAvailableRoles(user: ApiAuthUser): Role[] {
+  if (user.global_role === "platform_admin") return ["admin"];
+  const roles = new Set((user.memberships || []).map((m) => m.role));
+  const out: Role[] = [];
+  if (roles.has("school_admin")) out.push("school");
+  if (roles.has("school_manager") && !roles.has("school_admin")) out.push("school_manager");
+  if (roles.has("accountant") && !roles.has("school_admin") && !roles.has("school_manager")) {
+    out.push("school_accountant");
+  }
+  if (roles.has("teacher")) out.push("school_teacher");
+  if (roles.has("assistant") && !roles.has("teacher")) out.push("school_assistant");
+  if (user.tutor_profile && !roles.has("teacher") && !roles.has("assistant")) out.push("tutor");
+  if (roles.has("student")) out.push("student");
+  if (roles.has("parent")) out.push("parent");
+  if (!out.length) out.push("parent");
+  return out;
+}
+
+export function getStoredShell(): Role | null {
+  if (typeof window === "undefined") return null;
+  const raw = localStorage.getItem(SHELL_KEY);
+  if (!raw) return null;
+  return raw as Role;
+}
+
+export function setStoredShell(role: Role | null) {
+  if (typeof window === "undefined") return;
+  if (!role) localStorage.removeItem(SHELL_KEY);
+  else localStorage.setItem(SHELL_KEY, role);
+}
+
+export function mapApiUserToRole(user: ApiAuthUser, preferred?: Role | null): Role {
+  const available = listAvailableRoles(user);
+  if (preferred && available.includes(preferred)) return preferred;
+  const stored = getStoredShell();
+  if (stored && available.includes(stored)) return stored;
+
   if (user.global_role === "platform_admin") return "admin";
   const roles = new Set((user.memberships || []).map((m) => m.role));
-  const hasAdmin = roles.has("school_admin") || roles.has("school_manager") || roles.has("accountant");
+  const hasSchoolAdmin = roles.has("school_admin");
+  const hasManager = roles.has("school_manager");
+  const hasAccountant = roles.has("accountant");
   const hasTeacher = roles.has("teacher");
   const hasAssistant = roles.has("assistant");
   const hasTutor = Boolean(user.tutor_profile);
 
+  const schoolShell = (): Role => {
+    if (hasSchoolAdmin) return "school";
+    if (hasManager) return "school_manager";
+    if (hasAccountant) return "school_accountant";
+    return "school";
+  };
+
   // Prefer explicit API kind. School wins even if a leftover tutor row sets conflict.
-  if (user.teacher_kind === "private" && !hasTeacher && !hasAssistant) return "tutor";
+  if (user.teacher_kind === "private" && !hasTeacher && !hasAssistant && !hasSchoolAdmin && !hasManager && !hasAccountant) {
+    return "tutor";
+  }
   if (user.teacher_kind === "school") {
-    if (hasAdmin) return "school";
+    if (hasSchoolAdmin || hasManager || hasAccountant) return schoolShell();
     if (hasTeacher) return "school_teacher";
     if (hasAssistant) return "school_assistant";
     return "school_teacher";
   }
 
-  // No mix: school admin shell vs school teacher vs assistant vs private tutor.
-  if (hasAdmin) return "school";
+  // Honest shells: admin / manager / accountant / teacher / assistant / tutor.
+  if (hasSchoolAdmin || hasManager || hasAccountant) return schoolShell();
   if (hasTeacher && !hasTutor) return "school_teacher";
   if (hasAssistant && !hasTutor) return "school_assistant";
   if (hasTutor && !hasTeacher && !hasAssistant) return "tutor";
-  // Conflict or ambiguous: fall back to school admin tools only if admin; else parent.
-  if ((hasTeacher || hasAssistant) && hasTutor) return hasAdmin ? "school" : hasTeacher ? "school_teacher" : "school_assistant";
+  if ((hasTeacher || hasAssistant) && hasTutor) {
+    return hasTeacher ? "school_teacher" : "school_assistant";
+  }
   if (roles.has("student")) return "student";
   if (roles.has("parent")) return "parent";
-  return "parent";
+  return available[0] || "parent";
 }
 
 const HIDDEN_ERROR_RE =

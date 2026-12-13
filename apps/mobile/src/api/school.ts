@@ -24,3 +24,37 @@ export function joinSchool(code: string, link_password?: string) {
     body: JSON.stringify({ code, link_password: link_password || null }),
   });
 }
+
+export type ParentInviteLookup = {
+  email: string;
+  parent_name?: string | null;
+  short_code?: string | null;
+  account_exists?: boolean;
+  school?: { id: number; name: string; slug: string } | null;
+};
+
+export function lookupParentInvite(code: string) {
+  const q = new URLSearchParams({ code: code.trim().toUpperCase() });
+  return api<ParentInviteLookup>(`/modules/academic/parent-invites/lookup?${q}`, { auth: false });
+}
+
+export function acceptParentInvite(input: {
+  code: string;
+  full_name: string;
+  password?: string;
+}) {
+  return api<{
+    access_token: string;
+    refresh_token: string;
+    token_type?: string;
+    user: { id: number; email: string; full_name?: string | null };
+  }>("/modules/academic/parent-invites/accept", {
+    method: "POST",
+    auth: false,
+    body: JSON.stringify({
+      code: input.code.trim().toUpperCase(),
+      full_name: input.full_name.trim(),
+      password: input.password || undefined,
+    }),
+  });
+}

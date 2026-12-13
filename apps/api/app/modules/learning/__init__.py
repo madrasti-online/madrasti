@@ -78,6 +78,7 @@ class ProgressBody(BaseModel):
 class AbsenceNoteBody(BaseModel):
     class_group_id: int | None = None
     offering_id: int | None = None
+    student_id: int | None = None
     session_title: str = Field(min_length=1, max_length=200)
     reason: str = Field(min_length=1, max_length=500)
 
@@ -237,7 +238,17 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> list[dict]:
-        org = await _org_for_staff(db, user, organisation_id)
+        from app.modules.school_tools.common import staff_ctx
+
+        class_ids: set[int] | None = None
+        if user.global_role == GlobalRole.platform_admin:
+            org = await _org_for_staff(db, user, organisation_id)
+        else:
+            ctx = await staff_ctx(db, user)
+            org = ctx.org
+            class_ids = ctx.class_ids
+            if class_group_id is not None:
+                ctx.require_class(class_group_id)
         stmt = (
             select(HomeworkAssignment, ClassGroup)
             .join(ClassGroup, ClassGroup.id == HomeworkAssignment.class_group_id)
@@ -247,6 +258,8 @@ def register(router: APIRouter) -> None:
         )
         if class_group_id is not None:
             stmt = stmt.where(HomeworkAssignment.class_group_id == class_group_id)
+        elif class_ids is not None:
+            stmt = stmt.where(HomeworkAssignment.class_group_id.in_(list(class_ids) or [0]))
         rows = (await db.execute(stmt)).all()
         out = []
         for a, cg in rows:
@@ -267,7 +280,14 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org = await _org_for_staff(db, user, organisation_id)
+        from app.modules.school_tools.common import staff_ctx
+
+        if user.global_role == GlobalRole.platform_admin:
+            org = await _org_for_staff(db, user, organisation_id)
+        else:
+            ctx = await staff_ctx(db, user)
+            org = ctx.org
+            ctx.require_class(payload.class_group_id)
         cg = (
             await db.execute(
                 select(ClassGroup).where(
@@ -829,7 +849,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        """Student tells the class teacher or tutor they will be absent. The note lands in Messages."""
+        """Student or parent tells the class teacher / tutor they will be absent. Lands in Messages."""
         from app.models.ops import DirectMessage, TutorBooking, TutorOffering
         from app.models.tutor import TutorProfile
 
@@ -837,12 +857,24 @@ def register(router: APIRouter) -> None:
         title = payload.session_title.strip()
         recipient: User | None = None
         org_id: int | None = None
+        child_name = user.full_name or "Student"
         if payload.class_group_id:
             profile = (
                 await db.execute(select(StudentProfile).where(StudentProfile.user_id == user.id).limit(1))
             ).scalar_one_or_none()
+            if profile is None and payload.student_id:
+                # Parent acting for a linked child.
+                profile = (
+                    await db.execute(
+                        select(StudentProfile).where(
+                            StudentProfile.id == payload.student_id,
+                            func.lower(StudentProfile.guardian_email) == (user.email or "").lower(),
+                        )
+                    )
+                ).scalar_one_or_none()
             if profile is None:
                 raise HTTPException(status_code=403, detail="No student profile")
+            child_name = profile.full_name or child_name
             enrolled = (
                 await db.execute(
                     select(Enrollment.id).where(
@@ -881,7 +913,7 @@ def register(router: APIRouter) -> None:
         if recipient is None or not recipient.email:
             raise HTTPException(status_code=404, detail="This class has no teacher to notify")
         subject = f"Absence · {title}"[:255]
-        body = f"{user.full_name or 'Student'} will be absent from {title}.\n\n{reason}"
+        body = f"{child_name} will be absent from {title}.\n\n{reason}"
         db.add(
             DirectMessage(
                 organisation_id=org_id,
@@ -889,7 +921,7 @@ def register(router: APIRouter) -> None:
                 recipient_email=recipient.email.lower(),
                 subject=subject,
                 body=body,
-                related_child=(user.full_name or "")[:200] or None,
+                related_child=(child_name or "")[:200] or None,
             )
         )
         db.add(
