@@ -45,6 +45,7 @@ from app.models.engagement import (
     EngagementSession,
     EngagementSetting,
     EngagementTicketLink,
+    EngagementUnansweredQuestion,
     EngagementWebhookEvent,
 )
 from app.models.email_template import EmailTemplate
@@ -216,6 +217,7 @@ __all__ = [
     "EngagementMessage",
     "EngagementWebhookEvent",
     "EngagementKbArticle",
+    "EngagementUnansweredQuestion",
     "EngagementLead",
     "EngagementTicketLink",
     "EngagementAiUsage",

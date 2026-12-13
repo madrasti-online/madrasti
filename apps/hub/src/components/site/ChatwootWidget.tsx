@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { API_BASE } from "@/lib/api";
 import { getPublicLocaleOverride } from "@/lib/i18n";
 
-const VOXBULK_ICON = "https://admin.voxbulk.com/favicon.png";
-const VOXBULK_URL = "https://voxbulk.com";
+const CHAT_LAUNCHER = "/brand/madrasti-chat-launcher.png";
 
 declare global {
   interface Window {
@@ -13,7 +12,7 @@ declare global {
   }
 }
 
-/** Public chat launcher powered by VoxBulk. Email is optional in Chatwoot inbox settings. */
+/** Public chat launcher. Uses the full provided icon (no crop). */
 export function ChatwootWidget() {
   const [ready, setReady] = useState(false);
   const [enabled, setEnabled] = useState(false);
@@ -37,12 +36,11 @@ export function ChatwootWidget() {
         const loc = getPublicLocaleOverride() || "en";
         const mapped = (cfg.locale_map || {})[loc] || "en";
         window.chatwootSettings = {
-          // Custom VoxBulk launcher replaces the default Chatwoot bubble.
           hideMessageBubble: true,
           position: "left",
           locale: mapped,
           type: "standard",
-          launcherTitle: "Chat",
+          launcherTitle: "Chat with us",
           showUnreadMessagesDialog: true,
         };
         const s = document.createElement("script");
@@ -66,24 +64,21 @@ export function ChatwootWidget() {
   if (!enabled) return null;
 
   return (
-    <div className="fixed bottom-5 start-5 z-[60] flex flex-col items-start gap-2">
-      <a
-        href={VOXBULK_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="rounded-full bg-card/95 px-2.5 py-1 text-[11px] font-medium text-muted-foreground shadow-sm ring-1 ring-border backdrop-blur hover:text-foreground"
-      >
-        Powered by Voxbulk
-      </a>
-      <button
-        type="button"
-        aria-label="Open chat"
-        disabled={!ready}
-        onClick={() => window.$chatwoot?.toggle()}
-        className="grid h-14 w-14 place-items-center rounded-full bg-[#0f766e] text-white shadow-lg ring-2 ring-white/80 transition hover:scale-105 disabled:opacity-60"
-      >
-        <img src={VOXBULK_ICON} alt="" width={28} height={28} className="h-7 w-7 rounded-md object-contain" />
-      </button>
-    </div>
+    <button
+      type="button"
+      aria-label="تحدث معنا — Chat with us"
+      disabled={!ready}
+      onClick={() => window.$chatwoot?.toggle()}
+      className="fixed bottom-5 start-5 z-[60] inline-flex h-auto w-[126px] items-center justify-center bg-transparent p-0 shadow-none transition hover:scale-[1.03] disabled:opacity-60"
+    >
+      <img
+        src={CHAT_LAUNCHER}
+        alt="تحدث معنا — Chat with us"
+        width={126}
+        height={37}
+        className="h-auto w-full max-w-[126px] object-contain object-center"
+        draggable={false}
+      />
+    </button>
   );
 }

@@ -26,10 +26,15 @@ async def lifespan(_app: FastAPI):
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        from app.db.migrate_lite import ensure_invite_columns, ensure_safeguarding_tables
+        from app.db.migrate_lite import (
+            ensure_engagement_kb_columns,
+            ensure_invite_columns,
+            ensure_safeguarding_tables,
+        )
 
         await ensure_invite_columns(conn)
         await ensure_safeguarding_tables(conn)
+        await ensure_engagement_kb_columns(conn)
 
     from app.db.session import AsyncSessionLocal
     from app.services.templates import ensure_default_templates

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="64" viewBox="0 0 220 64" role="img" aria-label="تحدث معنا — Chat with us">
+  <title>تحدث معنا — Chat with us</title>
+  <!-- Pill shell -->
+  <rect x="1" y="1" width="218" height="62" rx="31" ry="31" fill="#ffffff" stroke="#0d9488" stroke-width="2"/>
+  <!-- Right teal circle -->
+  <circle cx="186" cy="32" r="28" fill="#0d9488"/>
+  <!-- Graduation cap + chat bubble icon (white) -->
+  <g transform="translate(168,14)" fill="none">
+    <!-- Cap top diamond -->
+    <path d="M18 4 L34 10 L18 16 L2 10 Z" fill="#ffffff"/>
+    <!-- Cap band -->
+    <rect x="10" y="15" width="16" height="4" rx="1" fill="#ffffff"/>
+    <!-- Tassel cord -->
+    <path d="M34 10 C38 12, 40 18, 38 22" stroke="#fbbf24" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+    <!-- Tassel tip -->
+    <circle cx="38" cy="23.5" r="2" fill="#fbbf24"/>
+    <!-- Speech bubble -->
+    <path d="M6 24 h24 a6 6 0 0 1 6 6 v8 a6 6 0 0 1 -6 6 h-10 l-6 6 v-6 h-8 a6 6 0 0 1 -6 -6 v-8 a6 6 0 0 1 6 -6 z" fill="#ffffff"/>
+    <!-- Typing dots -->
+    <circle cx="14" cy="36" r="2.1" fill="#0d9488"/>
+    <circle cx="20" cy="36" r="2.1" fill="#0d9488"/>
+    <circle cx="26" cy="36" r="2.1" fill="#0d9488"/>
+  </g>
+  <!-- Bilingual labels -->
+  <text x="100" y="28" text-anchor="middle" font-family="Tahoma, 'Segoe UI', Arial, sans-serif" font-size="16" font-weight="700" fill="#0d9488">تحدث معنا</text>
+  <text x="100" y="46" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="13" font-weight="700" fill="#1e293b">Chat with us</text>
+</svg>

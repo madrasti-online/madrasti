@@ -20,6 +20,15 @@ Deferred (Chatwoot 4.20.1 has no native comment inbox). No Graph API.
 
 `deepseek_chat` multi-turn + tools. Study JSON client unchanged. Admin knowledge articles with local embeddings.
 
+## Phase A (2026-12-13) — Intelligent advisor core
+
+- Advisor system prompt (educational advisor rules) + conversation context tool
+- Richer KB fields (questions, audience, keywords, URLs, draft/published/archived, priority)
+- Unanswered questions queue + create draft article from question
+- Admin Playground (no Chatwoot send)
+- Live tools: school modules, Self Study plans, Quran free-country check, policy links, default tutor commission
+- Same agent for Website / WhatsApp / Messenger / Instagram via Chatwoot
+
 ## Phase 6 — Tools, identity, leads
 
 Allowlisted tools, verification links, lead pipeline.
@@ -44,6 +53,13 @@ Protection tests: `python apps/api/scripts/test_engagement_protection.py`
 - Encrypted settings stored in Madrasti API. Website widget config endpoint is live; channels stay in **approval** mode (no auto-reply).
 - Frappe apps on `hr.madrasti.online`: helpdesk 16.3.0 + telephony dependency. HR site HTTP 200 after worker restart. Staff UI is Madrasti Admin tickets, not the Frappe desk.
 - Public FB/IG comments: not implemented (Chatwoot 4.20.1 has no native comment inbox).
-- Owner still connects WhatsApp, Messenger, Instagram, TikTok in the Madrasti Chatwoot UI (G2/G3). Auto-reply stays off until G5.
+
+## Phase C — channel go-live (2026-12-13)
+
+- Chatwoot inboxes present: Website (8), Messenger (9), Instagram (10). WhatsApp inbox not created yet.
+- Madrasti Agent bot (`id=2`, webhook `https://madrasti.online/api/v1/webhooks/chatwoot`) linked to Website + Messenger + Instagram.
+- Admin `POST /modules/engagement/admin/sync-channels` maps inbox IDs and enables those channels in **approval** mode.
+- Auto-reply stays off until a live send/receive test per channel; then flip `ai_mode` to `auto` in Admin.
+- Owner still needs to add WhatsApp (and TikTok if required) in the Madrasti Chatwoot UI.
 
 Channels are not marked Working until live send/receive evidence exists.

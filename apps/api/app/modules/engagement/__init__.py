@@ -22,8 +22,10 @@ from app.models.engagement import (
     EngagementMessage,
     EngagementSession,
     EngagementTicketLink,
+    EngagementUnansweredQuestion,
     EngagementWebhookEvent,
 )
+from app.modules.engagement import agent as agent_svc
 from app.modules.engagement import identity as ident
 from app.modules.engagement import kb as kb_svc
 from app.modules.engagement import process as process_svc
@@ -66,9 +68,33 @@ class KbIn(BaseModel):
     body: str
     language: str = "en"
     category: str = "general"
+    questions: list[str] | None = None
+    target_audience: str | None = None
+    keywords: str | None = None
+    related_services: str | None = None
+    urls: list[str] | None = None
     source_url: str | None = None
-    enabled: bool = True
-    approved: bool = False
+    source_reference: str | None = None
+    status: str | None = None  # draft | published | archived
+    priority: int | None = None
+    enabled: bool | None = None
+    approved: bool | None = None
+
+
+class PlaygroundIn(BaseModel):
+    message: str
+    language: str | None = None
+    session_id: int | None = None
+
+
+class UnansweredPatchIn(BaseModel):
+    status: str | None = None  # open | dismissed | converted
+    notes: str | None = None
+    title: str | None = None
+    body: str | None = None
+    language: str = "en"
+    category: str = "general"
+    publish: bool = False
 
 
 class LeadIn(BaseModel):
@@ -159,6 +185,79 @@ def register(router: APIRouter) -> None:
         except ChatwootError as exc:
             return {"inboxes": [], "error": str(exc)[:200]}
 
+    @router.post("/admin/sync-channels")
+    async def sync_channels(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> dict:
+        """Map Chatwoot inboxes onto engagement channel flags (approval mode by default).
+
+        Enables website / messenger / instagram / whatsapp when a matching inbox exists.
+        Does not flip ai_mode to auto — that stays owner-gated after a live test.
+        WhatsApp stays disabled until an inbox appears.
+        """
+        _require_admin(user)
+        from app.modules.engagement.webhook import map_channel_type
+
+        priv = await eng_settings.get_private(db)
+        if not priv.get("api_access_token") or not priv.get("account_id"):
+            raise HTTPException(status_code=400, detail="Chatwoot not configured")
+        try:
+            client = ChatwootClient(
+                base_url=priv["base_url"],
+                api_access_token=priv["api_access_token"],
+                account_id=priv["account_id"],
+            )
+            boxes = await client.list_inboxes()
+        except ChatwootError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)[:200]) from exc
+
+        found: dict[str, dict] = {}
+        for box in boxes or []:
+            if not isinstance(box, dict):
+                continue
+            mapped = map_channel_type(str(box.get("channel_type") or ""))
+            if mapped in {"website", "messenger", "instagram", "whatsapp", "tiktok", "email"}:
+                found[mapped] = {
+                    "id": box.get("id"),
+                    "name": box.get("name"),
+                    "channel_type": box.get("channel_type"),
+                    "reauthorization_required": box.get("reauthorization_required"),
+                }
+
+        patch: dict = {}
+        for key in ("website", "messenger", "instagram", "whatsapp", "tiktok", "email"):
+            info = found.get(key)
+            if not info:
+                continue
+            # Keep existing ai_mode; enable channel and store inbox id.
+            existing = (priv.get("channels") or {}).get(key) or {}
+            patch[key] = {
+                "enabled": True,
+                "inbox_id": str(info["id"]),
+                "ai_mode": existing.get("ai_mode") or "approval",
+            }
+
+        # website token / inbox helpers
+        extra: dict = {}
+        if found.get("website"):
+            extra["website_inbox_id"] = str(found["website"]["id"])
+
+        saved = await eng_settings.save(db, {"channels": patch, **extra})
+        db.add(
+            EngagementAuditLog(
+                action="sync_channels",
+                actor=user.email,
+                detail=",".join(sorted(patch.keys()))[:160],
+            )
+        )
+        await db.commit()
+        return {
+            "ok": True,
+            "chatwoot_inboxes": found,
+            "updated_channels": patch,
+            "missing": [k for k in ("whatsapp", "messenger", "instagram", "website") if k not in found],
+            "settings": saved,
+            "note": "Channels stay in approval mode until you switch to auto after a live send/receive test.",
+        }
+
     @router.get("/admin/overview")
     async def overview(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> dict:
         _require_admin(user)
@@ -219,6 +318,8 @@ def register(router: APIRouter) -> None:
                         "channel": s.channel,
                         "control_mode": s.control_mode,
                         "verified": bool(s.identity_user_id),
+                        "labels": [],
+                        "contact": {},
                     }
                     for s in local
                 ],
@@ -232,7 +333,7 @@ def register(router: APIRouter) -> None:
             data = await client.list_conversations(page=page)
         except ChatwootError as exc:
             raise HTTPException(status_code=502, detail=str(exc)[:200]) from exc
-        return {"source": "chatwoot", "data": data}
+        return {"source": "chatwoot", "conversations": _normalize_conversations(data), "raw": data}
 
     @router.get("/admin/conversations/{conversation_id}")
     async def conversation_detail(
@@ -256,6 +357,7 @@ def register(router: APIRouter) -> None:
                 )
             ).scalars().all()
         remote = None
+        messages: list = []
         if priv.get("api_access_token"):
             client = ChatwootClient(
                 base_url=priv["base_url"],
@@ -264,8 +366,16 @@ def register(router: APIRouter) -> None:
             )
             try:
                 remote = await client.get_conversation(conversation_id)
+                if isinstance(remote, dict) and isinstance(remote.get("payload"), dict):
+                    remote = remote["payload"]
+                messages = await client.list_messages(conversation_id)
             except ChatwootError as exc:
                 remote = {"error": str(exc)[:200]}
+        conv = remote if isinstance(remote, dict) else {}
+        contact = _contact_from_conversation(conv)
+        labels = _labels_from_conversation(conv)
+        if contact.get("vip") and "vip" not in [str(x).lower() for x in labels]:
+            labels = ["vip", *labels]
         return {
             "session": None
             if session is None
@@ -276,12 +386,44 @@ def register(router: APIRouter) -> None:
                 "identity_user_id": session.identity_user_id,
                 "verified": bool(session.identity_user_id),
             },
+            "contact": contact,
+            "labels": labels,
+            "channel": (
+                session.channel
+                if session
+                else contact.get("channel") or _channel_from_conversation(conv)
+            ),
             "local_messages": [
                 {"id": m.id, "role": m.role, "body": m.body, "created_at": m.created_at.isoformat() if m.created_at else None}
                 for m in local_msgs
             ],
+            "messages": [_normalize_message(m) for m in messages if isinstance(m, dict)],
             "chatwoot": remote,
         }
+
+    @router.post("/admin/conversations/{conversation_id}/labels")
+    async def set_labels(
+        conversation_id: str,
+        body: dict,
+        user: User = Depends(get_current_user),
+        db: AsyncSession = Depends(get_db),
+    ) -> dict:
+        _require_admin(user)
+        labels = body.get("labels")
+        if not isinstance(labels, list):
+            raise HTTPException(status_code=400, detail="labels must be a list of strings")
+        priv = await eng_settings.get_private(db)
+        if not priv.get("api_access_token"):
+            raise HTTPException(status_code=503, detail="Chatwoot is not configured")
+        client = ChatwootClient(
+            base_url=priv["base_url"],
+            api_access_token=priv["api_access_token"],
+            account_id=priv["account_id"],
+        )
+        try:
+            return {"ok": True, "result": await client.add_labels(conversation_id, [str(x).lower() for x in labels])}
+        except ChatwootError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)[:200]) from exc
 
     @router.post("/admin/conversations/{conversation_id}/reply")
     async def reply(
@@ -393,19 +535,29 @@ def register(router: APIRouter) -> None:
     @router.post("/admin/knowledge")
     async def create_kb(body: KbIn, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> dict:
         _require_admin(user)
+        status = (body.status or ("published" if body.approved else "draft")).strip().lower()
+        if status not in {"draft", "published", "archived"}:
+            raise HTTPException(status_code=400, detail="Invalid status")
         row = EngagementKbArticle(
             slug=kb_svc.slugify(body.title),
             title=body.title,
             body=body.body,
             language=body.language,
             category=body.category,
+            questions_json=json.dumps(body.questions or [], ensure_ascii=False) if body.questions is not None else None,
+            target_audience=body.target_audience,
+            keywords=body.keywords,
+            related_services=body.related_services,
+            urls_json=json.dumps(body.urls or [], ensure_ascii=False) if body.urls is not None else None,
             source_url=body.source_url,
-            enabled=body.enabled,
-            approved=body.approved,
+            source_reference=body.source_reference,
+            status=status,
+            priority=int(body.priority if body.priority is not None else 50),
         )
+        kb_svc.sync_publication_flags(row)
         db.add(row)
         await db.flush()
-        if row.approved:
+        if row.status == "published":
             await kb_svc.upsert_embedding(db, row)
         await db.commit()
         await db.refresh(row)
@@ -419,9 +571,24 @@ def register(router: APIRouter) -> None:
         row = await db.get(EngagementKbArticle, article_id)
         if row is None:
             raise HTTPException(status_code=404, detail="Article not found")
-        for k, v in body.model_dump(exclude_unset=True).items():
-            setattr(row, k, v)
-        if row.approved:
+        data = body.model_dump(exclude_unset=True)
+        if "questions" in data:
+            row.questions_json = json.dumps(data.pop("questions") or [], ensure_ascii=False)
+        if "urls" in data:
+            row.urls_json = json.dumps(data.pop("urls") or [], ensure_ascii=False)
+        if "status" in data and data["status"]:
+            st = str(data["status"]).strip().lower()
+            if st not in {"draft", "published", "archived"}:
+                raise HTTPException(status_code=400, detail="Invalid status")
+            row.status = st
+            data.pop("status")
+        for k, v in data.items():
+            if k in {"enabled", "approved"}:
+                continue
+            if hasattr(row, k):
+                setattr(row, k, v)
+        kb_svc.sync_publication_flags(row)
+        if row.status == "published":
             await kb_svc.upsert_embedding(db, row)
         await db.commit()
         return _kb_out(row)
@@ -431,6 +598,122 @@ def register(router: APIRouter) -> None:
         _require_admin(user)
         q = str(body.get("query") or "")
         return {"hits": await kb_svc.search_articles(db, q, limit=5)}
+
+    @router.post("/admin/playground")
+    async def playground(
+        body: PlaygroundIn, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+    ) -> dict:
+        """Test DeepSeek + KB without posting to Chatwoot channels."""
+        _require_admin(user)
+        priv = await eng_settings.get_private(db)
+        session = None
+        if body.session_id:
+            session = await db.get(EngagementSession, body.session_id)
+            if session is None or session.channel != "playground":
+                raise HTTPException(status_code=404, detail="Playground session not found")
+        if session is None:
+            session = EngagementSession(
+                chatwoot_account_id=str(priv.get("account_id") or "local"),
+                chatwoot_conversation_id=f"playground-{user.id}-{int(datetime.now(timezone.utc).timestamp())}",
+                channel="playground",
+                control_mode="ai",
+                language=(body.language or None),
+                seen_message_ids_json="[]",
+                context_json="{}",
+            )
+            db.add(session)
+            await db.flush()
+        db.add(
+            EngagementMessage(
+                session_id=session.id,
+                role="user",
+                body=body.message[:4000],
+                language=body.language or session.language,
+            )
+        )
+        result = await agent_svc.run_agent(db, session, body.message, channel="playground")
+        await db.commit()
+        return {
+            "session_id": session.id,
+            "reply": result.get("reply"),
+            "skipped": result.get("skipped"),
+            "reason": result.get("reason"),
+            "kb_hits": result.get("kb_hits") or [],
+            "draft": result.get("draft"),
+        }
+
+    @router.get("/admin/unanswered")
+    async def list_unanswered(
+        status: str = Query(default="open"),
+        user: User = Depends(get_current_user),
+        db: AsyncSession = Depends(get_db),
+    ) -> dict:
+        _require_admin(user)
+        stmt = select(EngagementUnansweredQuestion).order_by(EngagementUnansweredQuestion.id.desc()).limit(200)
+        if status and status != "all":
+            stmt = stmt.where(EngagementUnansweredQuestion.status == status)
+        rows = (await db.execute(stmt)).scalars().all()
+        return {
+            "items": [
+                {
+                    "id": r.id,
+                    "question": r.question,
+                    "language": r.language,
+                    "channel": r.channel,
+                    "session_id": r.session_id,
+                    "status": r.status,
+                    "kb_best_score": r.kb_best_score,
+                    "article_id": r.article_id,
+                    "notes": r.notes,
+                    "created_at": r.created_at.isoformat() if r.created_at else None,
+                }
+                for r in rows
+            ]
+        }
+
+    @router.patch("/admin/unanswered/{item_id}")
+    async def patch_unanswered(
+        item_id: int,
+        body: UnansweredPatchIn,
+        user: User = Depends(get_current_user),
+        db: AsyncSession = Depends(get_db),
+    ) -> dict:
+        _require_admin(user)
+        row = await db.get(EngagementUnansweredQuestion, item_id)
+        if row is None:
+            raise HTTPException(status_code=404, detail="Not found")
+        if body.notes is not None:
+            row.notes = body.notes
+        if body.status in {"open", "dismissed", "converted"}:
+            row.status = body.status
+            if body.status != "open":
+                row.resolved_at = datetime.now(timezone.utc)
+        article_out = None
+        if body.publish or (body.title and body.body):
+            title = (body.title or row.question[:120]).strip()
+            article_body = (body.body or row.question).strip()
+            article = EngagementKbArticle(
+                slug=kb_svc.slugify(title) + f"-u{row.id}",
+                title=title,
+                body=article_body,
+                language=body.language,
+                category=body.category,
+                questions_json=json.dumps([row.question], ensure_ascii=False),
+                status="published" if body.publish else "draft",
+                priority=40,
+                source_reference=f"unanswered:{row.id}",
+            )
+            kb_svc.sync_publication_flags(article)
+            db.add(article)
+            await db.flush()
+            if article.status == "published":
+                await kb_svc.upsert_embedding(db, article)
+            row.article_id = article.id
+            row.status = "converted"
+            row.resolved_at = datetime.now(timezone.utc)
+            article_out = _kb_out(article)
+        await db.commit()
+        return {"item": {"id": row.id, "status": row.status, "article_id": row.article_id}, "article": article_out}
 
     @router.get("/admin/tickets")
     async def list_tickets(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> dict:
@@ -637,16 +920,167 @@ def _lead_out(r: EngagementLead) -> dict:
 
 
 def _kb_out(r: EngagementKbArticle) -> dict:
+    questions: list = []
+    urls: list = []
+    try:
+        questions = json.loads(r.questions_json or "[]")
+        if not isinstance(questions, list):
+            questions = []
+    except json.JSONDecodeError:
+        questions = []
+    try:
+        urls = json.loads(r.urls_json or "[]")
+        if not isinstance(urls, list):
+            urls = []
+    except json.JSONDecodeError:
+        urls = []
     return {
         "id": r.id,
         "slug": r.slug,
         "title": r.title,
         "language": r.language,
         "category": r.category,
+        "questions": questions,
+        "target_audience": r.target_audience,
+        "keywords": r.keywords,
+        "related_services": r.related_services,
+        "urls": urls,
         "enabled": r.enabled,
         "approved": r.approved,
+        "status": r.status or ("published" if r.approved and r.enabled else "draft"),
+        "priority": r.priority,
         "source_url": r.source_url,
+        "source_reference": r.source_reference,
         "body": r.body,
+        "updated_at": r.updated_at.isoformat() if r.updated_at else None,
+    }
+
+
+def _payload_list(data: dict | list | None) -> list:
+    if isinstance(data, list):
+        return data
+    if not isinstance(data, dict):
+        return []
+    for key in ("payload", "data"):
+        val = data.get(key)
+        if isinstance(val, list):
+            return val
+        if isinstance(val, dict) and isinstance(val.get("payload"), list):
+            return val["payload"]
+    return []
+
+
+def _labels_from_conversation(conv: dict) -> list[str]:
+    labels = conv.get("labels")
+    if isinstance(labels, list):
+        out = []
+        for item in labels:
+            if isinstance(item, str):
+                out.append(item)
+            elif isinstance(item, dict) and item.get("title"):
+                out.append(str(item["title"]))
+        return out
+    meta = conv.get("meta") if isinstance(conv.get("meta"), dict) else {}
+    raw = meta.get("labels")
+    if isinstance(raw, list):
+        return [str(x) for x in raw]
+    return []
+
+
+def _channel_from_conversation(conv: dict) -> str:
+    meta = conv.get("meta") if isinstance(conv.get("meta"), dict) else {}
+    channel = str(conv.get("channel") or meta.get("channel") or "")
+    low = channel.lower()
+    if "whatsapp" in low:
+        return "whatsapp"
+    if "instagram" in low:
+        return "instagram"
+    if "facebook" in low or "messenger" in low:
+        return "messenger"
+    if "web" in low or "widget" in low:
+        return "website"
+    if "email" in low:
+        return "email"
+    inbox = conv.get("inbox") if isinstance(conv.get("inbox"), dict) else {}
+    name = str(inbox.get("name") or "").lower()
+    for key in ("whatsapp", "instagram", "messenger", "website", "email"):
+        if key in name:
+            return key
+    return channel or "chatwoot"
+
+
+def _contact_from_conversation(conv: dict) -> dict:
+    meta = conv.get("meta") if isinstance(conv.get("meta"), dict) else {}
+    sender = meta.get("sender") if isinstance(meta.get("sender"), dict) else {}
+    if not sender:
+        sender = conv.get("contact") if isinstance(conv.get("contact"), dict) else {}
+    if not sender and isinstance(meta.get("assignee"), dict):
+        # keep empty contact rather than mistaking assignee
+        sender = {}
+    attrs = sender.get("custom_attributes") if isinstance(sender.get("custom_attributes"), dict) else {}
+    vip_raw = attrs.get("vip")
+    vip = vip_raw in (True, "true", "yes", 1, "1") or str(vip_raw).lower() == "true"
+    return {
+        "id": sender.get("id"),
+        "name": sender.get("name") or sender.get("available_name") or "",
+        "email": sender.get("email") or "",
+        "phone": sender.get("phone_number") or "",
+        "identifier": sender.get("identifier") or "",
+        "thumbnail": sender.get("thumbnail") or "",
+        "vip": vip,
+        "role": attrs.get("role") or "",
+        "school_name": attrs.get("school_name") or "",
+        "language": attrs.get("language") or "",
+        "country": attrs.get("country") or sender.get("country") or "",
+        "custom_attributes": attrs,
+        "channel": _channel_from_conversation(conv),
+    }
+
+
+def _normalize_conversations(data: dict | list | None) -> list[dict]:
+    out = []
+    for conv in _payload_list(data):
+        if not isinstance(conv, dict):
+            continue
+        contact = _contact_from_conversation(conv)
+        labels = _labels_from_conversation(conv)
+        if contact.get("vip") and "vip" not in [x.lower() for x in labels]:
+            labels = ["vip", *labels]
+        out.append(
+            {
+                "id": conv.get("id"),
+                "status": conv.get("status"),
+                "inbox_id": conv.get("inbox_id"),
+                "channel": _channel_from_conversation(conv),
+                "labels": labels,
+                "unread": conv.get("unread_count") or 0,
+                "last_activity_at": conv.get("last_activity_at") or conv.get("timestamp"),
+                "preview": (conv.get("last_non_activity_message") or {}).get("content")
+                if isinstance(conv.get("last_non_activity_message"), dict)
+                else "",
+                "contact": contact,
+            }
+        )
+    return out
+
+
+def _normalize_message(m: dict) -> dict:
+    sender = m.get("sender") if isinstance(m.get("sender"), dict) else {}
+    mtype = m.get("message_type")
+    role = "user"
+    if mtype in (1, "1", "outgoing"):
+        role = "agent"
+    elif mtype in (2, "2", "activity"):
+        role = "activity"
+    if sender.get("type") == "contact":
+        role = "user"
+    return {
+        "id": m.get("id"),
+        "role": role,
+        "body": m.get("content") or "",
+        "private": bool(m.get("private")),
+        "created_at": m.get("created_at"),
+        "sender_name": sender.get("name") or "",
     }
 
 

@@ -76,14 +76,42 @@ class EngagementKbArticle(Base):
     language: Mapped[str] = mapped_column(String(8), default="en", index=True)
     category: Mapped[str] = mapped_column(String(64), default="general", index=True)
     body: Mapped[str] = mapped_column(Text)
+    # JSON list of primary + alternate customer questions
+    questions_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    target_audience: Mapped[str | None] = mapped_column(String(160), nullable=True)  # parent|school|tutor|learner|…
+    keywords: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    related_services: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    urls_json: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON list of verified URLs
     source_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    source_reference: Mapped[str | None] = mapped_column(String(500), nullable=True)
     source_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # draft | published | archived (approved+enabled kept for legacy search)
+    status: Mapped[str] = mapped_column(String(16), default="draft", index=True)
+    priority: Mapped[int] = mapped_column(Integer, default=50)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     approved: Mapped[bool] = mapped_column(Boolean, default=False)
     embedding: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     embedding_model: Mapped[str | None] = mapped_column(String(80), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class EngagementUnansweredQuestion(Base):
+    """Customer questions the agent could not answer reliably from KB/tools."""
+
+    __tablename__ = "engagement_unanswered_questions"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    question: Mapped[str] = mapped_column(Text)
+    language: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    channel: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    session_id: Mapped[int | None] = mapped_column(ForeignKey("engagement_sessions.id"), nullable=True, index=True)
+    status: Mapped[str] = mapped_column(String(24), default="open", index=True)  # open | converted | dismissed
+    kb_best_score: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    article_id: Mapped[int | None] = mapped_column(ForeignKey("engagement_kb_articles.id"), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class EngagementLead(Base):

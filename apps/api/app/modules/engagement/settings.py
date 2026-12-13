@@ -140,8 +140,12 @@ async def save(db: AsyncSession, payload: dict[str, Any]) -> dict[str, Any]:
         await _put(db, "agent_bot_secret", encrypt_secret(bot))
     if "channels" in payload and isinstance(payload["channels"], dict):
         current = (await get_private(db))["channels"]
-        merged = {**current, **payload["channels"]}
-        await _put(db, "channels_json", json.dumps(_normalize_channels(merged)))
+        for key, item in payload["channels"].items():
+            if key not in CHANNEL_KEYS or not isinstance(item, dict):
+                continue
+            base = current.get(key) if isinstance(current.get(key), dict) else {}
+            current[key] = {**base, **item}
+        await _put(db, "channels_json", json.dumps(_normalize_channels(current)))
     if "website_inbox_id" in payload and payload["website_inbox_id"] is not None:
         await _put(db, "website_inbox_id", str(payload["website_inbox_id"]))
     if "website_token" in payload and str(payload.get("website_token") or "").strip():

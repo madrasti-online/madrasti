@@ -1820,6 +1820,64 @@ async def ensure_quran_tables(conn: AsyncConnection) -> None:
         pass
 
 
+async def ensure_engagement_kb_columns(conn: AsyncConnection) -> None:
+    """Phase A AI advisor: richer KB fields + unanswered questions queue."""
+    cols = await _existing_columns(conn, "engagement_kb_articles")
+    if cols:
+        alters: list[str] = []
+        if "questions_json" not in cols:
+            alters.append("ADD COLUMN questions_json TEXT NULL")
+        if "target_audience" not in cols:
+            alters.append("ADD COLUMN target_audience VARCHAR(160) NULL")
+        if "keywords" not in cols:
+            alters.append("ADD COLUMN keywords VARCHAR(500) NULL")
+        if "related_services" not in cols:
+            alters.append("ADD COLUMN related_services VARCHAR(500) NULL")
+        if "urls_json" not in cols:
+            alters.append("ADD COLUMN urls_json TEXT NULL")
+        if "source_reference" not in cols:
+            alters.append("ADD COLUMN source_reference VARCHAR(500) NULL")
+        if "status" not in cols:
+            alters.append("ADD COLUMN status VARCHAR(16) NOT NULL DEFAULT 'draft'")
+        if "priority" not in cols:
+            alters.append("ADD COLUMN priority INT NOT NULL DEFAULT 50")
+        for clause in alters:
+            await conn.execute(text(f"ALTER TABLE engagement_kb_articles {clause}"))
+        # Promote legacy approved+enabled rows to published
+        await conn.execute(
+            text(
+                """
+                UPDATE engagement_kb_articles
+                SET status = 'published'
+                WHERE approved = 1 AND enabled = 1 AND (status IS NULL OR status = '' OR status = 'draft')
+                """
+            )
+        )
+
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS engagement_unanswered_questions (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              question TEXT NOT NULL,
+              language VARCHAR(8) NULL,
+              channel VARCHAR(32) NULL,
+              session_id INT NULL,
+              status VARCHAR(24) NOT NULL DEFAULT 'open',
+              kb_best_score VARCHAR(24) NULL,
+              article_id INT NULL,
+              notes TEXT NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              resolved_at DATETIME NULL,
+              INDEX ix_eng_unanswered_status (status),
+              INDEX ix_eng_unanswered_session (session_id),
+              INDEX ix_eng_unanswered_created (created_at)
+            )
+            """
+        )
+    )
+
+
 async def ensure_safeguarding_tables(conn: AsyncConnection) -> None:
     """Extend safeguarding_cases and add officer / note / action / attachment / audit tables."""
     case_cols = await _existing_columns(conn, "safeguarding_cases")
