@@ -20,7 +20,7 @@ type BlogItem = {
   author_name?: string | null;
 };
 
-export const Route = createFileRoute("/$locale/blog")({
+export const Route = createFileRoute("/$locale/blog/")({
   head: ({ params }) => {
     const locale = params.locale as string;
     if (!isPublicLocale(locale)) return {};

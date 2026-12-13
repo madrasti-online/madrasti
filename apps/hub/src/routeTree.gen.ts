@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LocaleRouteImport } from './routes/$locale'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BlogRouteImport } from './routes/blog'
 import { Route as ComplaintsRouteImport } from './routes/complaints'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CookiesRouteImport } from './routes/cookies'
@@ -45,6 +46,7 @@ import { Route as LocaleSafeguardingRouteImport } from './routes/$locale.safegua
 import { Route as LocaleTermsRouteImport } from './routes/$locale.terms'
 import { Route as LocaleVerificationRouteImport } from './routes/$locale.verification'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
+import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as ClassesIndexRouteImport } from './routes/classes.index'
 import { Route as ClassesSlugRouteImport } from './routes/classes.$slug'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
@@ -75,6 +77,8 @@ import { Route as StudyQuranRouteImport } from './routes/study.quran'
 import { Route as TutorInviteTokenRouteImport } from './routes/tutor-invite.$token'
 import { Route as TutorsIndexRouteImport } from './routes/tutors.index'
 import { Route as TutorsSlugRouteImport } from './routes/tutors.$slug'
+import { Route as LocaleBlogIndexRouteImport } from './routes/$locale.blog.index'
+import { Route as LocaleBlogSlugRouteImport } from './routes/$locale.blog.$slug'
 import { Route as LocaleClassesIndexRouteImport } from './routes/$locale.classes.index'
 import { Route as LocaleClassesSlugRouteImport } from './routes/$locale.classes.$slug'
 import { Route as LocaleRegisterSchoolRouteImport } from './routes/$locale.register.school'
@@ -109,6 +113,11 @@ const LocaleRoute = LocaleRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogRoute = BlogRouteImport.update({
+  id: '/blog',
+  path: '/blog',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ComplaintsRoute = ComplaintsRouteImport.update({
@@ -276,6 +285,11 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
   path: '/callback',
   getParentRoute: () => AuthRoute,
 } as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => BlogRoute,
+} as any)
 const ClassesIndexRoute = ClassesIndexRouteImport.update({
   id: '/classes/',
   path: '/classes/',
@@ -426,6 +440,16 @@ const TutorsSlugRoute = TutorsSlugRouteImport.update({
   path: '/tutors/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LocaleBlogIndexRoute = LocaleBlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleBlogSlugRoute = LocaleBlogSlugRouteImport.update({
+  id: '/blog/$slug',
+  path: '/blog/$slug',
+  getParentRoute: () => LocaleRoute,
+} as any)
 const LocaleClassesIndexRoute = LocaleClassesIndexRouteImport.update({
   id: '/classes/',
   path: '/classes/',
@@ -532,6 +556,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$locale': typeof LocaleRouteWithChildren
   '/auth': typeof AuthRouteWithChildren
+  '/blog': typeof BlogRouteWithChildren
   '/complaints': typeof ComplaintsRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
@@ -564,6 +589,7 @@ export interface FileRoutesByFullPath {
   '/$locale/terms': typeof LocaleTermsRoute
   '/$locale/verification': typeof LocaleVerificationRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/classes/$slug': typeof ClassesSlugRoute
   '/dashboard/$page': typeof DashboardPageRoute
   '/fees/pay': typeof FeesPayRoute
@@ -595,6 +621,7 @@ export interface FileRoutesByFullPath {
   '/schools/': typeof SchoolsIndexRoute
   '/study/': typeof StudyIndexRoute
   '/tutors/': typeof TutorsIndexRoute
+  '/$locale/blog/$slug': typeof LocaleBlogSlugRoute
   '/$locale/classes/$slug': typeof LocaleClassesSlugRoute
   '/$locale/register/school': typeof LocaleRegisterSchoolRoute
   '/$locale/register/tutor': typeof LocaleRegisterTutorRoute
@@ -608,6 +635,7 @@ export interface FileRoutesByFullPath {
   '/study/quran/plan': typeof StudyQuranPlanRoute
   '/study/quran/progress': typeof StudyQuranProgressRoute
   '/study/quran/revision': typeof StudyQuranRevisionRoute
+  '/$locale/blog/': typeof LocaleBlogIndexRoute
   '/$locale/classes/': typeof LocaleClassesIndexRoute
   '/$locale/schools/': typeof LocaleSchoolsIndexRoute
   '/$locale/tutors/': typeof LocaleTutorsIndexRoute
@@ -619,6 +647,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRouteWithChildren
+  '/blog': typeof BlogRouteWithChildren
   '/complaints': typeof ComplaintsRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
@@ -648,6 +677,7 @@ export interface FileRoutesByTo {
   '/$locale/terms': typeof LocaleTermsRoute
   '/$locale/verification': typeof LocaleVerificationRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/classes/$slug': typeof ClassesSlugRoute
   '/dashboard/$page': typeof DashboardPageRoute
   '/fees/pay': typeof FeesPayRoute
@@ -677,6 +707,7 @@ export interface FileRoutesByTo {
   '/schools': typeof SchoolsIndexRoute
   '/study': typeof StudyIndexRoute
   '/tutors': typeof TutorsIndexRoute
+  '/$locale/blog/$slug': typeof LocaleBlogSlugRoute
   '/$locale/classes/$slug': typeof LocaleClassesSlugRoute
   '/$locale/register/school': typeof LocaleRegisterSchoolRoute
   '/$locale/register/tutor': typeof LocaleRegisterTutorRoute
@@ -690,6 +721,7 @@ export interface FileRoutesByTo {
   '/study/quran/plan': typeof StudyQuranPlanRoute
   '/study/quran/progress': typeof StudyQuranProgressRoute
   '/study/quran/revision': typeof StudyQuranRevisionRoute
+  '/$locale/blog': typeof LocaleBlogIndexRoute
   '/$locale/classes': typeof LocaleClassesIndexRoute
   '/$locale/schools': typeof LocaleSchoolsIndexRoute
   '/$locale/tutors': typeof LocaleTutorsIndexRoute
@@ -703,6 +735,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$locale': typeof LocaleRouteWithChildren
   '/auth': typeof AuthRouteWithChildren
+  '/blog': typeof BlogRouteWithChildren
   '/complaints': typeof ComplaintsRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
@@ -735,6 +768,7 @@ export interface FileRoutesById {
   '/$locale/terms': typeof LocaleTermsRoute
   '/$locale/verification': typeof LocaleVerificationRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/classes/$slug': typeof ClassesSlugRoute
   '/dashboard/$page': typeof DashboardPageRoute
   '/fees/pay': typeof FeesPayRoute
@@ -766,6 +800,7 @@ export interface FileRoutesById {
   '/schools/': typeof SchoolsIndexRoute
   '/study/': typeof StudyIndexRoute
   '/tutors/': typeof TutorsIndexRoute
+  '/$locale/blog/$slug': typeof LocaleBlogSlugRoute
   '/$locale/classes/$slug': typeof LocaleClassesSlugRoute
   '/$locale/register/school': typeof LocaleRegisterSchoolRoute
   '/$locale/register/tutor': typeof LocaleRegisterTutorRoute
@@ -779,6 +814,7 @@ export interface FileRoutesById {
   '/study/quran/plan': typeof StudyQuranPlanRoute
   '/study/quran/progress': typeof StudyQuranProgressRoute
   '/study/quran/revision': typeof StudyQuranRevisionRoute
+  '/$locale/blog/': typeof LocaleBlogIndexRoute
   '/$locale/classes/': typeof LocaleClassesIndexRoute
   '/$locale/schools/': typeof LocaleSchoolsIndexRoute
   '/$locale/tutors/': typeof LocaleTutorsIndexRoute
@@ -793,6 +829,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$locale'
     | '/auth'
+    | '/blog'
     | '/complaints'
     | '/contact'
     | '/cookies'
@@ -825,6 +862,7 @@ export interface FileRouteTypes {
     | '/$locale/terms'
     | '/$locale/verification'
     | '/auth/callback'
+    | '/blog/$slug'
     | '/classes/$slug'
     | '/dashboard/$page'
     | '/fees/pay'
@@ -856,6 +894,7 @@ export interface FileRouteTypes {
     | '/schools/'
     | '/study/'
     | '/tutors/'
+    | '/$locale/blog/$slug'
     | '/$locale/classes/$slug'
     | '/$locale/register/school'
     | '/$locale/register/tutor'
@@ -869,6 +908,7 @@ export interface FileRouteTypes {
     | '/study/quran/plan'
     | '/study/quran/progress'
     | '/study/quran/revision'
+    | '/$locale/blog/'
     | '/$locale/classes/'
     | '/$locale/schools/'
     | '/$locale/tutors/'
@@ -880,6 +920,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/blog'
     | '/complaints'
     | '/contact'
     | '/cookies'
@@ -909,6 +950,7 @@ export interface FileRouteTypes {
     | '/$locale/terms'
     | '/$locale/verification'
     | '/auth/callback'
+    | '/blog/$slug'
     | '/classes/$slug'
     | '/dashboard/$page'
     | '/fees/pay'
@@ -938,6 +980,7 @@ export interface FileRouteTypes {
     | '/schools'
     | '/study'
     | '/tutors'
+    | '/$locale/blog/$slug'
     | '/$locale/classes/$slug'
     | '/$locale/register/school'
     | '/$locale/register/tutor'
@@ -951,6 +994,7 @@ export interface FileRouteTypes {
     | '/study/quran/plan'
     | '/study/quran/progress'
     | '/study/quran/revision'
+    | '/$locale/blog'
     | '/$locale/classes'
     | '/$locale/schools'
     | '/$locale/tutors'
@@ -963,6 +1007,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$locale'
     | '/auth'
+    | '/blog'
     | '/complaints'
     | '/contact'
     | '/cookies'
@@ -995,6 +1040,7 @@ export interface FileRouteTypes {
     | '/$locale/terms'
     | '/$locale/verification'
     | '/auth/callback'
+    | '/blog/$slug'
     | '/classes/$slug'
     | '/dashboard/$page'
     | '/fees/pay'
@@ -1026,6 +1072,7 @@ export interface FileRouteTypes {
     | '/schools/'
     | '/study/'
     | '/tutors/'
+    | '/$locale/blog/$slug'
     | '/$locale/classes/$slug'
     | '/$locale/register/school'
     | '/$locale/register/tutor'
@@ -1039,6 +1086,7 @@ export interface FileRouteTypes {
     | '/study/quran/plan'
     | '/study/quran/progress'
     | '/study/quran/revision'
+    | '/$locale/blog/'
     | '/$locale/classes/'
     | '/$locale/schools/'
     | '/$locale/tutors/'
@@ -1052,6 +1100,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LocaleRoute: typeof LocaleRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
+  BlogRoute: typeof BlogRouteWithChildren
   ComplaintsRoute: typeof ComplaintsRoute
   ContactRoute: typeof ContactRoute
   CookiesRoute: typeof CookiesRoute
@@ -1108,6 +1157,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog': {
+      id: '/blog'
+      path: '/blog'
+      fullPath: '/blog'
+      preLoaderRoute: typeof BlogRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/complaints': {
@@ -1341,6 +1397,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/blog/$slug': {
+      id: '/blog/$slug'
+      path: '/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
+      parentRoute: typeof BlogRoute
+    }
     '/classes/': {
       id: '/classes/'
       path: '/classes'
@@ -1551,6 +1614,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TutorsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$locale/blog/': {
+      id: '/$locale/blog/'
+      path: '/blog'
+      fullPath: '/$locale/blog/'
+      preLoaderRoute: typeof LocaleBlogIndexRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/blog/$slug': {
+      id: '/$locale/blog/$slug'
+      path: '/blog/$slug'
+      fullPath: '/$locale/blog/$slug'
+      preLoaderRoute: typeof LocaleBlogSlugRouteImport
+      parentRoute: typeof LocaleRoute
+    }
     '/$locale/classes/': {
       id: '/$locale/classes/'
       path: '/classes'
@@ -1710,12 +1787,14 @@ interface LocaleRouteChildren {
   LocaleTermsRoute: typeof LocaleTermsRoute
   LocaleVerificationRoute: typeof LocaleVerificationRoute
   LocaleIndexRoute: typeof LocaleIndexRoute
+  LocaleBlogSlugRoute: typeof LocaleBlogSlugRoute
   LocaleClassesSlugRoute: typeof LocaleClassesSlugRoute
   LocaleRegisterSchoolRoute: typeof LocaleRegisterSchoolRoute
   LocaleRegisterTutorRoute: typeof LocaleRegisterTutorRoute
   LocaleSchoolsSlugRoute: typeof LocaleSchoolsSlugRoute
   LocaleSelfStudyAssessmentRoute: typeof LocaleSelfStudyAssessmentRoute
   LocaleTutorsSlugRoute: typeof LocaleTutorsSlugRoute
+  LocaleBlogIndexRoute: typeof LocaleBlogIndexRoute
   LocaleClassesIndexRoute: typeof LocaleClassesIndexRoute
   LocaleSchoolsIndexRoute: typeof LocaleSchoolsIndexRoute
   LocaleTutorsIndexRoute: typeof LocaleTutorsIndexRoute
@@ -1737,12 +1816,14 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocaleTermsRoute: LocaleTermsRoute,
   LocaleVerificationRoute: LocaleVerificationRoute,
   LocaleIndexRoute: LocaleIndexRoute,
+  LocaleBlogSlugRoute: LocaleBlogSlugRoute,
   LocaleClassesSlugRoute: LocaleClassesSlugRoute,
   LocaleRegisterSchoolRoute: LocaleRegisterSchoolRoute,
   LocaleRegisterTutorRoute: LocaleRegisterTutorRoute,
   LocaleSchoolsSlugRoute: LocaleSchoolsSlugRoute,
   LocaleSelfStudyAssessmentRoute: LocaleSelfStudyAssessmentRoute,
   LocaleTutorsSlugRoute: LocaleTutorsSlugRoute,
+  LocaleBlogIndexRoute: LocaleBlogIndexRoute,
   LocaleClassesIndexRoute: LocaleClassesIndexRoute,
   LocaleSchoolsIndexRoute: LocaleSchoolsIndexRoute,
   LocaleTutorsIndexRoute: LocaleTutorsIndexRoute,
@@ -1760,6 +1841,16 @@ const AuthRouteChildren: AuthRouteChildren = {
 }
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+
+interface BlogRouteChildren {
+  BlogSlugRoute: typeof BlogSlugRoute
+}
+
+const BlogRouteChildren: BlogRouteChildren = {
+  BlogSlugRoute: BlogSlugRoute,
+}
+
+const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
 
 interface DashboardRouteChildren {
   DashboardPageRoute: typeof DashboardPageRoute
@@ -1892,6 +1983,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LocaleRoute: LocaleRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
+  BlogRoute: BlogRouteWithChildren,
   ComplaintsRoute: ComplaintsRoute,
   ContactRoute: ContactRoute,
   CookiesRoute: CookiesRoute,
@@ -1929,3 +2021,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
