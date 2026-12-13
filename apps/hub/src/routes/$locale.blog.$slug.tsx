@@ -17,6 +17,7 @@ type BlogPost = {
   excerpt?: string | null;
   body_html: string;
   cover_image_url?: string | null;
+  cover_image_alt?: string | null;
   seo_title?: string | null;
   seo_description?: string | null;
   published_at?: string | null;
@@ -140,6 +141,7 @@ function BlogPostPage() {
     );
   }
   const cover = mediaUrl(post.cover_image_url);
+  const coverAlt = post.cover_image_alt || post.title;
   const showDraftBanner = preview || post.preview || post.is_published === false;
 
   return (
@@ -153,7 +155,7 @@ function BlogPostPage() {
         <div className="relative overflow-hidden border-b">
           {cover ? (
             <div className="absolute inset-0">
-              <img src={cover} alt="" className="h-full w-full object-cover opacity-25" />
+              <img src={cover} alt="" className="h-full w-full object-cover opacity-25" aria-hidden />
               <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/80 to-background" />
             </div>
           ) : (
@@ -189,7 +191,7 @@ function BlogPostPage() {
           <div className="mx-auto max-w-4xl px-6 pt-8">
             <img
               src={cover}
-              alt=""
+              alt={coverAlt}
               className="aspect-[21/9] w-full rounded-2xl object-cover shadow-lg"
             />
           </div>

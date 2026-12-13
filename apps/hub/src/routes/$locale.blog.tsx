@@ -15,6 +15,7 @@ type BlogItem = {
   title: string;
   excerpt?: string | null;
   cover_image_url?: string | null;
+  cover_image_alt?: string | null;
   published_at?: string | null;
   author_name?: string | null;
 };
@@ -89,7 +90,7 @@ function BlogIndexPage() {
                     {cover ? (
                       <img
                         src={cover}
-                        alt=""
+                        alt={post.cover_image_alt || post.title}
                         className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                       />
                     ) : (

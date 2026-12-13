@@ -41,6 +41,7 @@ def _post_out(row: BlogPost, *, admin: bool = False, preview: bool = False) -> d
         "excerpt": row.excerpt,
         "body_html": row.body_html,
         "cover_image_url": row.cover_image_url,
+        "cover_image_alt": row.cover_image_alt,
         "seo_title": row.seo_title or row.title,
         "seo_description": row.seo_description or row.excerpt,
         "author_name": row.author_name,
@@ -62,6 +63,7 @@ class BlogPostBody(BaseModel):
     excerpt: str | None = None
     body_html: str = ""
     cover_image_url: str | None = None
+    cover_image_alt: str | None = None
     seo_title: str | None = None
     seo_description: str | None = None
     author_name: str | None = None
@@ -75,6 +77,7 @@ class BlogPostUpdate(BaseModel):
     excerpt: str | None = None
     body_html: str | None = None
     cover_image_url: str | None = None
+    cover_image_alt: str | None = None
     seo_title: str | None = None
     seo_description: str | None = None
     author_name: str | None = None
@@ -186,6 +189,7 @@ def register(router: APIRouter) -> None:
             excerpt=(payload.excerpt or "").strip() or None,
             body_html=payload.body_html or "",
             cover_image_url=payload.cover_image_url,
+            cover_image_alt=(payload.cover_image_alt or "").strip() or None,
             seo_title=payload.seo_title,
             seo_description=payload.seo_description,
             author_name=payload.author_name,
@@ -223,9 +227,20 @@ def register(router: APIRouter) -> None:
             row.title = data["title"].strip()
         if "slug" in data and data["slug"]:
             row.slug = _slugify(data["slug"])
-        for key in ("excerpt", "body_html", "cover_image_url", "seo_title", "seo_description", "author_name"):
+        for key in (
+            "excerpt",
+            "body_html",
+            "cover_image_url",
+            "cover_image_alt",
+            "seo_title",
+            "seo_description",
+            "author_name",
+        ):
             if key in data:
-                setattr(row, key, data[key])
+                val = data[key]
+                if key == "cover_image_alt" and isinstance(val, str):
+                    val = val.strip() or None
+                setattr(row, key, val)
         if "is_published" in data:
             row.is_published = bool(data["is_published"])
             if row.is_published and not row.published_at:

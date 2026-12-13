@@ -904,6 +904,7 @@ async def ensure_blog_tables(conn: AsyncConnection) -> None:
               excerpt VARCHAR(500) NULL,
               body_html TEXT NOT NULL,
               cover_image_url VARCHAR(500) NULL,
+              cover_image_alt VARCHAR(300) NULL,
               seo_title VARCHAR(200) NULL,
               seo_description VARCHAR(500) NULL,
               author_name VARCHAR(120) NULL,
@@ -919,6 +920,9 @@ async def ensure_blog_tables(conn: AsyncConnection) -> None:
             """
         )
     )
+    blog_cols = await _existing_columns(conn, "blog_posts")
+    if blog_cols and "cover_image_alt" not in blog_cols:
+        await conn.execute(text("ALTER TABLE blog_posts ADD COLUMN cover_image_alt VARCHAR(300) NULL"))
 
 
 async def ensure_self_study_tables(conn: AsyncConnection) -> None:

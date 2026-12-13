@@ -21,6 +21,7 @@ type BlogPost = {
   excerpt?: string | null;
   body_html: string;
   cover_image_url?: string | null;
+  cover_image_alt?: string | null;
   seo_title?: string | null;
   seo_description?: string | null;
   author_name?: string | null;
@@ -35,6 +36,7 @@ const emptyForm = {
   excerpt: "",
   body_html: "",
   cover_image_url: "",
+  cover_image_alt: "",
   seo_title: "",
   seo_description: "",
   author_name: "Madrasti",
@@ -81,6 +83,7 @@ export function AdminBlog() {
       excerpt: p.excerpt || "",
       body_html: p.body_html || "",
       cover_image_url: p.cover_image_url || "",
+      cover_image_alt: p.cover_image_alt || "",
       seo_title: p.seo_title || "",
       seo_description: p.seo_description || "",
       author_name: p.author_name || "",
@@ -106,6 +109,7 @@ export function AdminBlog() {
           ...form,
           slug: form.slug || undefined,
           cover_image_url: form.cover_image_url || null,
+          cover_image_alt: form.cover_image_alt.trim() || null,
         }),
       });
       const data = await res.json();
@@ -129,6 +133,7 @@ export function AdminBlog() {
           excerpt: saved.excerpt || "",
           body_html: saved.body_html || "",
           cover_image_url: saved.cover_image_url || "",
+          cover_image_alt: saved.cover_image_alt || "",
           seo_title: saved.seo_title || "",
           seo_description: saved.seo_description || "",
           author_name: saved.author_name || "",
@@ -286,7 +291,11 @@ export function AdminBlog() {
                 </div>
               </div>
               {form.cover_image_url ? (
-                <img src={form.cover_image_url} alt="" className="h-32 rounded-lg object-cover" />
+                <img
+                  src={form.cover_image_url}
+                  alt={form.cover_image_alt || ""}
+                  className="h-32 rounded-lg object-cover"
+                />
               ) : null}
               <input
                 className="w-full rounded-md border px-3 py-2 font-mono text-xs"
@@ -294,6 +303,15 @@ export function AdminBlog() {
                 onChange={(e) => setForm({ ...form, cover_image_url: e.target.value })}
                 placeholder="Cover image URL"
               />
+              <label className="block text-sm">
+                <span className="text-muted-foreground">Cover image ALT text</span>
+                <input
+                  className="mt-1 w-full rounded-md border px-3 py-2"
+                  value={form.cover_image_alt}
+                  onChange={(e) => setForm({ ...form, cover_image_alt: e.target.value })}
+                  placeholder="Describe the cover image for accessibility and SEO"
+                />
+              </label>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -372,6 +390,7 @@ export function AdminBlog() {
         <p>Drafts stay private. Use Preview to review them. Turn on Published and Save to make them live on /{"{locale}"}/blog.</p>
         <p>Published posts appear on the public blog and in the sitemap for that language only.</p>
         <p>Body accepts HTML: use p, h2, h3, ul, ol, a, and img tags.</p>
+        <p>Set Cover image ALT text for accessibility and SEO; it appears on the public cover image.</p>
       </GuideDrawer>
     </div>
   );

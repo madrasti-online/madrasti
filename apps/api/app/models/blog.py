@@ -19,6 +19,7 @@ class BlogPost(Base):
     excerpt: Mapped[str | None] = mapped_column(String(500), nullable=True)
     body_html: Mapped[str] = mapped_column(Text, default="")
     cover_image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    cover_image_alt: Mapped[str | None] = mapped_column(String(300), nullable=True)
     seo_title: Mapped[str | None] = mapped_column(String(200), nullable=True)
     seo_description: Mapped[str | None] = mapped_column(String(500), nullable=True)
     author_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
