@@ -186,39 +186,27 @@ function BlogPostPage() {
   const showDraftBanner = preview || post.preview || post.is_published === false;
 
   return (
-    <PageShell immersive>
+    <PageShell>
       <article>
         {showDraftBanner ? (
-          <div className="relative z-20 border-b bg-amber-500/15 px-4 py-2 pt-[calc(5rem+0.5rem)] text-center text-sm font-medium text-amber-950 dark:text-amber-100">
+          <div className="border-b bg-amber-500/15 px-4 py-2 text-center text-sm font-medium text-amber-950 dark:text-amber-100">
             Draft preview — not visible on the public blog until Published is turned on and saved.
           </div>
         ) : null}
 
-        <header
-          className={`relative flex min-h-[100svh] w-full flex-col justify-end overflow-hidden ${showDraftBanner ? "" : ""}`}
-        >
-          {cover ? (
-            <div className="absolute inset-0">
-              <img src={cover} alt={coverAlt} className="h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-background via-background/55 to-background/20" />
-              <div className="absolute inset-0 bg-gradient-to-b from-background/50 via-transparent to-transparent" />
-            </div>
-          ) : (
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/25 via-background to-background" />
-          )}
-
-          <div className="relative z-10 mx-auto w-full max-w-4xl px-6 pb-14 pt-28 md:pb-20 md:pt-32">
+        <header className="border-b bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/10 via-background to-background">
+          <div className="mx-auto w-full max-w-3xl px-6 pb-8 pt-8 md:pb-10 md:pt-10">
             <LocaleLink
               path="/blog"
-              className="inline-flex items-center gap-2 text-sm font-medium text-foreground/80 backdrop-blur-sm hover:text-primary"
+              className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-primary"
             >
               <ArrowLeft className="h-4 w-4" />
               {t("blog.back") !== "blog.back" ? t("blog.back") : "Back to blog"}
             </LocaleLink>
-            <h1 className="mt-6 max-w-3xl font-display text-4xl font-extrabold tracking-tight text-foreground drop-shadow-sm md:text-6xl md:leading-[1.05]">
+            <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-foreground md:text-4xl md:leading-tight">
               {post.title}
             </h1>
-            <div className="mt-5 flex flex-wrap items-center gap-4 text-sm text-foreground/80">
+            <div className="mt-4 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
               {post.published_at ? (
                 <span className="inline-flex items-center gap-1.5">
                   <Calendar className="h-4 w-4" />
@@ -235,8 +223,18 @@ function BlogPostPage() {
           </div>
         </header>
 
+        {cover ? (
+          <div className="mx-auto w-full max-w-3xl px-6 pt-6 md:pt-8">
+            <img
+              src={cover}
+              alt={coverAlt}
+              className="aspect-[2/1] max-h-56 w-full rounded-2xl object-cover shadow-sm md:max-h-64"
+            />
+          </div>
+        ) : null}
+
         <div
-          className="blog-prose mx-auto max-w-3xl px-6 py-12 text-base leading-relaxed text-foreground md:py-16 [&_a]:text-primary [&_a]:underline [&_h2]:mt-10 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:mt-8 [&_h3]:font-display [&_h3]:text-xl [&_h3]:font-bold [&_img]:my-6 [&_img]:w-full [&_img]:rounded-xl [&_li]:my-1 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:ps-6 [&_p]:my-4 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:ps-6"
+          className="blog-prose mx-auto max-w-3xl px-6 py-8 text-base leading-relaxed text-foreground md:py-10 [&_a]:text-primary [&_a]:underline [&_h2]:mt-8 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-bold md:[&_h2]:text-2xl [&_h3]:mt-6 [&_h3]:font-display [&_h3]:text-lg [&_h3]:font-bold [&_img]:my-5 [&_img]:mx-auto [&_img]:max-h-64 [&_img]:w-auto [&_img]:max-w-full [&_img]:rounded-xl [&_li]:my-1 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:ps-6 [&_p]:my-4 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:ps-6"
           dangerouslySetInnerHTML={{ __html: post.body_html || "" }}
         />
       </article>
