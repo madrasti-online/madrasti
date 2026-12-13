@@ -11,7 +11,7 @@ from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.deps import get_current_user
+from app.core.deps import get_current_user, get_current_user_optional
 from app.db.session import get_db
 from app.i18n.public_locales import PUBLIC_LOCALE_SET
 from app.models import BlogPost, GlobalRole, User
@@ -32,7 +32,7 @@ def _require_admin(user: User) -> None:
         raise HTTPException(status_code=403, detail="Platform admin only")
 
 
-def _post_out(row: BlogPost, *, admin: bool = False) -> dict:
+def _post_out(row: BlogPost, *, admin: bool = False, preview: bool = False) -> dict:
     data = {
         "id": row.id,
         "locale": row.locale,
@@ -48,6 +48,7 @@ def _post_out(row: BlogPost, *, admin: bool = False) -> dict:
         "published_at": row.published_at.isoformat() if row.published_at else None,
         "updated_at": row.updated_at.isoformat() if row.updated_at else None,
         "path": f"/blog/{row.slug}",
+        "preview": bool(preview),
     }
     if admin:
         data["created_at"] = row.created_at.isoformat() if row.created_at else None
@@ -127,19 +128,19 @@ def register(router: APIRouter) -> None:
     async def public_detail(
         slug: str,
         locale: str = Query("en"),
+        preview: bool = Query(False),
         db: AsyncSession = Depends(get_db),
+        user: User | None = Depends(get_current_user_optional),
     ) -> dict:
         loc = locale if locale in PUBLIC_LOCALE_SET else "en"
-        row = (
-            await db.execute(
-                select(BlogPost).where(
-                    BlogPost.slug == slug,
-                    BlogPost.locale == loc,
-                    BlogPost.is_published.is_(True),
-                )
-            )
-        ).scalar_one_or_none()
-        if row is None and loc != "en":
+        allow_draft = bool(preview and user is not None and user.global_role == GlobalRole.platform_admin)
+        if preview and not allow_draft:
+            raise HTTPException(status_code=401, detail="Admin login required for draft preview")
+        q = select(BlogPost).where(BlogPost.slug == slug, BlogPost.locale == loc)
+        if not allow_draft:
+            q = q.where(BlogPost.is_published.is_(True))
+        row = (await db.execute(q)).scalar_one_or_none()
+        if row is None and loc != "en" and not allow_draft:
             row = (
                 await db.execute(
                     select(BlogPost).where(
@@ -151,7 +152,7 @@ def register(router: APIRouter) -> None:
             ).scalar_one_or_none()
         if row is None:
             raise HTTPException(status_code=404, detail="Post not found")
-        return _post_out(row)
+        return _post_out(row, preview=allow_draft and not row.is_published)
 
     @router.get("/admin/posts")
     async def admin_list(

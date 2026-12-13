@@ -7,6 +7,7 @@ import { absolutePublicUrl, publicHead } from "@/lib/public-seo";
 import { useLang } from "@/lib/i18n";
 import { usePublicI18n } from "@/lib/public-i18n";
 import { API_BASE, mediaUrl } from "@/lib/api";
+import { getAccessToken } from "@/lib/api-auth";
 import { ArrowLeft, Calendar, User } from "lucide-react";
 
 type BlogPost = {
@@ -20,28 +21,48 @@ type BlogPost = {
   seo_description?: string | null;
   published_at?: string | null;
   author_name?: string | null;
+  is_published?: boolean;
+  preview?: boolean;
 };
 
+function blogFetchHeaders(): HeadersInit {
+  const h: Record<string, string> = {};
+  const token = typeof window !== "undefined" ? getAccessToken() : null;
+  if (token) h.Authorization = `Bearer ${token}`;
+  return h;
+}
+
+function blogPostUrl(slug: string, locale: string, preview: boolean) {
+  const qs = new URLSearchParams({ locale });
+  if (preview) qs.set("preview", "1");
+  return `${API_BASE}/modules/blog/posts/${encodeURIComponent(slug)}?${qs}`;
+}
+
 export const Route = createFileRoute("/$locale/blog/$slug")({
-  loader: async ({ params }) => {
+  validateSearch: (search: Record<string, unknown>) => ({
+    preview: search.preview === "1" || search.preview === 1 || search.preview === true ? "1" : undefined,
+  }),
+  loader: async ({ params, location }) => {
     const locale = params.locale as string;
     const slug = params.slug as string;
-    if (!isPublicLocale(locale)) return { post: null as BlogPost | null };
+    const preview = new URLSearchParams(location.searchStr || "").get("preview") === "1";
+    if (!isPublicLocale(locale)) return { post: null as BlogPost | null, preview };
+    // Draft preview needs the admin bearer token (browser only) — skip SSR fetch for preview.
+    if (preview) return { post: null as BlogPost | null, preview };
     try {
-      const res = await fetch(
-        `${API_BASE}/modules/blog/posts/${encodeURIComponent(slug)}?locale=${encodeURIComponent(locale)}`,
-      );
-      if (!res.ok) return { post: null as BlogPost | null };
-      return { post: (await res.json()) as BlogPost };
+      const res = await fetch(blogPostUrl(slug, locale, false));
+      if (!res.ok) return { post: null as BlogPost | null, preview };
+      return { post: (await res.json()) as BlogPost, preview };
     } catch {
-      return { post: null as BlogPost | null };
+      return { post: null as BlogPost | null, preview };
     }
   },
   head: ({ params, loaderData }) => {
     const locale = params.locale as string;
     if (!isPublicLocale(locale)) return {};
     const post = loaderData?.post;
-    if (!post) {
+    const isPreview = Boolean(loaderData?.preview);
+    if (!post || isPreview) {
       return publicHead({
         locale: locale as PublicLocale,
         path: `/blog/${params.slug}`,
@@ -78,26 +99,39 @@ export const Route = createFileRoute("/$locale/blog/$slug")({
 
 function BlogPostPage() {
   const { slug } = Route.useParams();
+  const search = Route.useSearch();
+  const preview = search.preview === "1";
   const { t } = useLang();
   const { locale } = usePublicI18n();
   const loaderPost = Route.useLoaderData()?.post;
-  const { data } = useQuery({
-    queryKey: ["blog-post", locale, slug],
+  const { data, isError, isLoading } = useQuery({
+    queryKey: ["blog-post", locale, slug, preview ? "preview" : "live"],
     queryFn: async () => {
-      const res = await fetch(
-        `${API_BASE}/modules/blog/posts/${encodeURIComponent(slug)}?locale=${encodeURIComponent(locale)}`,
-      );
+      const res = await fetch(blogPostUrl(slug, locale, preview), { headers: blogFetchHeaders() });
       if (!res.ok) throw new Error("Not found");
       return (await res.json()) as BlogPost;
     },
-    initialData: loaderPost || undefined,
+    initialData: preview ? undefined : loaderPost || undefined,
+    retry: false,
   });
-  const post = data || loaderPost;
-  if (!post) {
+  const post = data || (!preview ? loaderPost : null);
+  if (isLoading && !post) {
+    return (
+      <PageShell>
+        <div className="mx-auto max-w-3xl px-6 py-20 text-center text-muted-foreground">…</div>
+      </PageShell>
+    );
+  }
+  if (!post || isError) {
     return (
       <PageShell>
         <div className="mx-auto max-w-3xl px-6 py-20 text-center">
           <h1 className="font-display text-3xl font-bold">404</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {preview
+              ? "Draft preview needs an admin session on this browser, or the post was not found."
+              : "This article is not published yet."}
+          </p>
           <LocaleLink path="/blog" className="mt-4 inline-flex text-primary underline">
             {t("blog.back") !== "blog.back" ? t("blog.back") : "Back to blog"}
           </LocaleLink>
@@ -106,10 +140,16 @@ function BlogPostPage() {
     );
   }
   const cover = mediaUrl(post.cover_image_url);
+  const showDraftBanner = preview || post.preview || post.is_published === false;
 
   return (
     <PageShell>
       <article>
+        {showDraftBanner ? (
+          <div className="border-b bg-amber-500/15 px-4 py-2 text-center text-sm font-medium text-amber-950 dark:text-amber-100">
+            Draft preview — not visible on the public blog until Published is turned on and saved.
+          </div>
+        ) : null}
         <div className="relative overflow-hidden border-b">
           {cover ? (
             <div className="absolute inset-0">

@@ -5,7 +5,13 @@ import { Switch } from "@/components/ui/switch";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { toast } from "sonner";
-import { ImagePlus, Pencil, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
+import { ExternalLink, Eye, ImagePlus, Pencil, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
+
+function publicBlogUrl(locale: string, slug: string, preview = false) {
+  const base =
+    typeof window !== "undefined" ? `${window.location.origin}/${locale}/blog/${slug}` : `/${locale}/blog/${slug}`;
+  return preview ? `${base}?preview=1` : base;
+}
 
 type BlogPost = {
   id: number;
@@ -104,8 +110,31 @@ export function AdminBlog() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || `Save failed (${res.status})`);
-      toast.success(editId == null ? "Post created" : "Post updated");
-      reset();
+      const saved = data as BlogPost;
+      toast.success(
+        saved.is_published
+          ? editId == null
+            ? "Published live"
+            : "Published changes saved"
+          : editId == null
+            ? "Draft saved — use Preview, or turn on Published to go live"
+            : "Draft updated — not on the public blog yet",
+      );
+      if (saved.slug) {
+        setEditId(saved.id);
+        setForm({
+          locale: saved.locale || form.locale,
+          slug: saved.slug || "",
+          title: saved.title || "",
+          excerpt: saved.excerpt || "",
+          body_html: saved.body_html || "",
+          cover_image_url: saved.cover_image_url || "",
+          seo_title: saved.seo_title || "",
+          seo_description: saved.seo_description || "",
+          author_name: saved.author_name || "",
+          is_published: !!saved.is_published,
+        });
+      }
       await load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Save failed");
@@ -253,7 +282,7 @@ export function AdminBlog() {
                     checked={form.is_published}
                     onCheckedChange={(v) => setForm({ ...form, is_published: v })}
                   />
-                  Published
+                  {form.is_published ? "Published (live)" : "Draft (not live)"}
                 </div>
               </div>
               {form.cover_image_url ? (
@@ -267,9 +296,30 @@ export function AdminBlog() {
               />
             </div>
           </div>
-          <Button disabled={busy} onClick={() => void save()}>
-            <Save className="h-4 w-4" /> {editId == null ? "Create post" : "Save changes"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={busy} onClick={() => void save()}>
+              <Save className="h-4 w-4" /> {editId == null ? "Create post" : "Save changes"}
+            </Button>
+            {form.slug ? (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => window.open(publicBlogUrl(form.locale, form.slug, true), "_blank", "noopener,noreferrer")}
+              >
+                <Eye className="h-4 w-4" /> Preview
+              </Button>
+            ) : null}
+            {form.slug && form.is_published ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => window.open(publicBlogUrl(form.locale, form.slug, false), "_blank", "noopener,noreferrer")}
+              >
+                <ExternalLink className="h-4 w-4" /> Open live
+              </Button>
+            ) : null}
+          </div>
         </div>
 
         <div className="rounded-2xl border bg-card p-4">
@@ -284,10 +334,28 @@ export function AdminBlog() {
                   <div className="mt-1 text-xs text-muted-foreground">
                     {p.locale.toUpperCase()} · {p.is_published ? "Published" : "Draft"} · /{p.locale}/blog/{p.slug}
                   </div>
-                  <div className="mt-2 flex gap-2">
+                  <div className="mt-2 flex flex-wrap gap-2">
                     <Button size="sm" variant="outline" onClick={() => startEdit(p)}>
                       <Pencil className="h-3.5 w-3.5" /> Edit
                     </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => window.open(publicBlogUrl(p.locale, p.slug, true), "_blank", "noopener,noreferrer")}
+                    >
+                      <Eye className="h-3.5 w-3.5" /> Preview
+                    </Button>
+                    {p.is_published ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          window.open(publicBlogUrl(p.locale, p.slug, false), "_blank", "noopener,noreferrer")
+                        }
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" /> Live
+                      </Button>
+                    ) : null}
                     <Button size="sm" variant="outline" onClick={() => void remove(p.id)}>
                       <Trash2 className="h-3.5 w-3.5" /> Delete
                     </Button>
@@ -301,6 +369,7 @@ export function AdminBlog() {
 
       <GuideDrawer open={guideOpen} onOpenChange={setGuideOpen} title="Blog guide">
         <p>Create a separate post for English and for Arabic if you want both languages.</p>
+        <p>Drafts stay private. Use Preview to review them. Turn on Published and Save to make them live on /{"{locale}"}/blog.</p>
         <p>Published posts appear on the public blog and in the sitemap for that language only.</p>
         <p>Body accepts HTML: use p, h2, h3, ul, ol, a, and img tags.</p>
       </GuideDrawer>
