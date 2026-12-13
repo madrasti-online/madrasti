@@ -318,6 +318,10 @@ export function AdminBlog() {
                   placeholder="Describe the cover image for accessibility and SEO"
                 />
               </label>
+              <p className="text-xs text-muted-foreground">
+                Best cover size: <span className="font-medium text-foreground">1200 × 600 px</span> (2:1).
+                Upload JPEG/PNG/WebP — the server converts to WebP. Avoid huge originals above ~2 MB.
+              </p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -397,6 +401,7 @@ export function AdminBlog() {
         <p>Published posts enter the language sitemap, get Article/Open Graph meta + JSON-LD, and are submitted to IndexNow when a key is configured.</p>
         <p>Body accepts HTML: use p, h2, h3, ul, ol, a, and img tags.</p>
         <p>Set Cover image ALT text for accessibility and SEO; it appears on the public cover image.</p>
+        <p>Best cover size is 1200×600 px (2:1). The server converts uploads to WebP for smaller files.</p>
       </GuideDrawer>
     </div>
   );

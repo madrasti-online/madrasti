@@ -39,6 +39,16 @@ function blogPostUrl(slug: string, locale: string, preview: boolean) {
   return `${API_BASE}/modules/blog/posts/${encodeURIComponent(slug)}?${qs}`;
 }
 
+/** Display as day / month / year (e.g. 13 / 12 / 2026). */
+function formatBlogDate(iso: string) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const day = String(d.getDate()).padStart(2, "0");
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const year = d.getFullYear();
+  return `${day} / ${month} / ${year}`;
+}
+
 function articleJsonLd(post: BlogPost, locale: PublicLocale) {
   const url = absolutePublicUrl(locale, `/blog/${post.slug}`);
   const cover = mediaUrl(post.cover_image_url);
@@ -208,9 +218,9 @@ function BlogPostPage() {
             </h1>
             <div className="mt-4 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
               {post.published_at ? (
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-1.5" dir="ltr">
                   <Calendar className="h-4 w-4" />
-                  {new Date(post.published_at).toLocaleDateString(locale)}
+                  {formatBlogDate(post.published_at)}
                 </span>
               ) : null}
               {post.author_name ? (

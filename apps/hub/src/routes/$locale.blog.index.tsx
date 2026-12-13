@@ -20,6 +20,16 @@ type BlogItem = {
   author_name?: string | null;
 };
 
+/** Display as day / month / year (e.g. 13 / 12 / 2026). */
+function formatBlogDate(iso: string) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const day = String(d.getDate()).padStart(2, "0");
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const year = d.getFullYear();
+  return `${day} / ${month} / ${year}`;
+}
+
 export const Route = createFileRoute("/$locale/blog/")({
   head: ({ params }) => {
     const locale = params.locale as string;
@@ -100,9 +110,9 @@ function BlogIndexPage() {
                   </div>
                   <div className="flex flex-1 flex-col p-5">
                     {post.published_at ? (
-                      <div className="mb-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <div className="mb-2 flex items-center gap-1.5 text-xs text-muted-foreground" dir="ltr">
                         <Calendar className="h-3.5 w-3.5" />
-                        {new Date(post.published_at).toLocaleDateString(locale)}
+                        {formatBlogDate(post.published_at)}
                       </div>
                     ) : null}
                     <h2 className="font-display text-xl font-bold tracking-tight group-hover:text-primary">
