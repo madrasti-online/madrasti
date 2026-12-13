@@ -51,16 +51,18 @@ export function SiteFooter() {
   return (
     <footer className="mt-20 border-t bg-card">
       <div className="mx-auto grid max-w-7xl gap-10 px-6 py-14 md:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <LocaleLink path="/" className="inline-block" aria-label="Madrasti.online">
-            <img src={logo.url} alt="Madrasti" className="h-12 w-auto" />
-          </LocaleLink>
-          <p className="mt-4 text-sm font-medium text-foreground" dir="rtl" lang="ar">
-            نتعلّم، ننتمي، ننمو
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground" dir="ltr" lang="en">
-            Learning. Belonging. Growing.
-          </p>
+        <div className="flex flex-col items-start">
+          <div className="inline-flex w-fit flex-col items-center">
+            <LocaleLink path="/" className="inline-block" aria-label="Madrasti.online">
+              <img src={logo.url} alt="Madrasti" className="h-12 w-auto" />
+            </LocaleLink>
+            <p className="mt-3 text-center text-sm font-medium text-foreground" dir="rtl" lang="ar">
+              نتعلّم، ننتمي، ننمو
+            </p>
+            <p className="mt-1 text-center text-sm text-muted-foreground" dir="ltr" lang="en">
+              Learning. Belonging. Growing.
+            </p>
+          </div>
         </div>
 
         <div>
