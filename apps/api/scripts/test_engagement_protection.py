@@ -145,6 +145,18 @@ def test_crypto() -> None:
     ok("mask secret", mask_secret("abcdefghijklmnop").startswith("abcd"))
 
 
+def test_spend_datetime() -> None:
+    from datetime import datetime, timezone
+
+    from app.modules.engagement.agent import _as_utc
+
+    naive = datetime(2026, 12, 13, 12, 0, 0)
+    aware = datetime(2026, 12, 13, 12, 0, 0, tzinfo=timezone.utc)
+    ok("naive becomes aware", _as_utc(naive).tzinfo is not None)
+    ok("aware stays comparable", _as_utc(aware) <= datetime.now(timezone.utc))
+    ok("none stays none", _as_utc(None) is None)
+
+
 def main() -> None:
     test_hmac()
     test_extract()
@@ -153,6 +165,7 @@ def main() -> None:
     test_channels()
     test_tools()
     test_crypto()
+    test_spend_datetime()
     print("engagement protection ok")
 
 

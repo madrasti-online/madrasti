@@ -74,6 +74,15 @@ _QUESTION_RE = re.compile(
 )
 
 
+def _as_utc(dt: datetime | None) -> datetime | None:
+    """MySQL often returns naive datetimes; spend caps must compare in UTC."""
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
 async def _spend_ok(db: AsyncSession, priv: dict) -> tuple[bool, str]:
     if priv.get("emergency_stop"):
         return False, "emergency_stop"
@@ -90,9 +99,10 @@ async def _spend_ok(db: AsyncSession, priv: dict) -> tuple[bool, str]:
             val = Decimal(str(usd or "0"))
         except Exception:
             val = Decimal("0")
-        if created and created >= month_start:
+        created_utc = _as_utc(created)
+        if created_utc and created_utc >= month_start:
             m_total += val
-        if created and created >= day_start:
+        if created_utc and created_utc >= day_start:
             d_total += val
     if d_total >= day:
         return False, "daily_spend_cap"

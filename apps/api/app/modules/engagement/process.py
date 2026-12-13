@@ -115,13 +115,10 @@ async def process_webhook(
         )
     )
 
-    if priv.get("human_takeover_stops_ai") and inbound.get("assignee_id"):
-        session.control_mode = "human"
+    # Chatwoot inbox auto-assignment sets assignee_id on new conversations.
+    # That is NOT a human takeover — only Admin "Take over" (control_mode=human) stops AI.
+    if inbound.get("assignee_id") and session.control_mode != "human":
         session.human_assignee = inbound["assignee_id"]
-        existing.status = "skipped"
-        existing.processed_at = datetime.now(timezone.utc)
-        await db.commit()
-        return {"ok": True, "skipped": "human_assignee"}
     if session.control_mode == "human":
         existing.status = "skipped"
         existing.processed_at = datetime.now(timezone.utc)
