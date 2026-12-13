@@ -75,6 +75,13 @@ class ProgressBody(BaseModel):
     published: bool = True
 
 
+class AbsenceNoteBody(BaseModel):
+    class_group_id: int | None = None
+    offering_id: int | None = None
+    session_title: str = Field(min_length=1, max_length=200)
+    reason: str = Field(min_length=1, max_length=500)
+
+
 class NotificationBody(BaseModel):
     user_id: int
     title: str = Field(min_length=1, max_length=200)
@@ -815,6 +822,87 @@ def register(router: APIRouter) -> None:
         await db.commit()
         await db.refresh(n)
         return _notif_out(n)
+
+    @router.post("/absence-note", status_code=201)
+    async def student_absence_note(
+        payload: AbsenceNoteBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        """Student tells the class teacher or tutor they will be absent. The note lands in Messages."""
+        from app.models.ops import DirectMessage, TutorBooking, TutorOffering
+        from app.models.tutor import TutorProfile
+
+        reason = payload.reason.strip()
+        title = payload.session_title.strip()
+        recipient: User | None = None
+        org_id: int | None = None
+        if payload.class_group_id:
+            profile = (
+                await db.execute(select(StudentProfile).where(StudentProfile.user_id == user.id).limit(1))
+            ).scalar_one_or_none()
+            if profile is None:
+                raise HTTPException(status_code=403, detail="No student profile")
+            enrolled = (
+                await db.execute(
+                    select(Enrollment.id).where(
+                        Enrollment.student_id == profile.id,
+                        Enrollment.class_group_id == payload.class_group_id,
+                    )
+                )
+            ).scalar_one_or_none()
+            if enrolled is None:
+                raise HTTPException(status_code=403, detail="You are not in this class")
+            group = await db.get(ClassGroup, payload.class_group_id)
+            if group is None or group.teacher_user_id is None:
+                raise HTTPException(status_code=404, detail="This class has no teacher to notify")
+            recipient = await db.get(User, group.teacher_user_id)
+            org_id = group.organisation_id
+        elif payload.offering_id:
+            offering = await db.get(TutorOffering, payload.offering_id)
+            if offering is None:
+                raise HTTPException(status_code=404, detail="Class not found")
+            booked = (
+                await db.execute(
+                    select(TutorBooking.id).where(
+                        TutorBooking.offering_id == offering.id,
+                        func.lower(TutorBooking.parent_email) == (user.email or "").lower(),
+                    )
+                )
+            ).scalar_one_or_none()
+            if booked is None:
+                raise HTTPException(status_code=403, detail="You are not booked on this class")
+            tutor = await db.get(TutorProfile, offering.tutor_profile_id)
+            if tutor is None:
+                raise HTTPException(status_code=404, detail="This class has no tutor to notify")
+            recipient = await db.get(User, tutor.user_id)
+        else:
+            raise HTTPException(status_code=400, detail="Choose a class")
+        if recipient is None or not recipient.email:
+            raise HTTPException(status_code=404, detail="This class has no teacher to notify")
+        subject = f"Absence · {title}"[:255]
+        body = f"{user.full_name or 'Student'} will be absent from {title}.\n\n{reason}"
+        db.add(
+            DirectMessage(
+                organisation_id=org_id,
+                sender_user_id=user.id,
+                recipient_email=recipient.email.lower(),
+                subject=subject,
+                body=body,
+                related_child=(user.full_name or "")[:200] or None,
+            )
+        )
+        db.add(
+            AppNotification(
+                user_id=recipient.id,
+                title=subject[:200],
+                body=reason[:180],
+                kind="school_message",
+                read=False,
+            )
+        )
+        await db.commit()
+        return {"ok": True}
 
 
 register_module(

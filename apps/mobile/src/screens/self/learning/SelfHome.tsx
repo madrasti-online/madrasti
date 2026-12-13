@@ -51,6 +51,8 @@ export type SelfHomeProps = {
   /** Current Arabic lesson (`selfCurrentLesson()`), if any. */
   current?: SelfHomeCurrentLesson | null;
   quran: { surah: string; surahAr: string; target: string; recent: string };
+  /** Unfinished Quran session. Shown as well as the Arabic bar when both are unfinished. */
+  quranBar?: { pct: number; line: string } | null;
   /** "Unit 2 · My family" + progress of the Arabic / Quran subject cards. */
   arabicUnit: string;
   arabicPct: number;
@@ -201,7 +203,27 @@ export function SelfHome(p: SelfHomeProps) {
         </SSection>
       ) : null}
 
-      {!arabic && quran ? (
+      {p.quranBar ? (
+        <SSection>
+          <SelfHero onPress={() => p.onStartQuran("new")}>
+            <SEyebrow onHero>{L.continueMemorisation}</SEyebrow>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+              <View style={{ flexShrink: 1 }}>
+                <SH2 style={{ fontSize: 24, lineHeight: 29, color: colors.onBrand }}>{p.quran.surah}</SH2>
+                <Text style={[{ fontSize: 21, lineHeight: 31.5, color: "rgba(255,255,255,0.78)" }, pageDir()]}>{p.quran.surahAr}</Text>
+              </View>
+              <SelfArt kind="school" />
+            </View>
+            <SProgress value={p.quranBar.pct} onHero style={{ marginTop: 18, marginBottom: 12 }} />
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+              <Text style={{ fontSize: 11, color: colors.onBrand, flexShrink: 1 }}>
+                {`${p.quranBar.pct}% · ${p.quranBar.line}`}
+              </Text>
+              <HeroPill icon="play" label={L.continue} />
+            </View>
+          </SelfHero>
+        </SSection>
+      ) : p.quranBar === undefined && !arabic && quran ? (
         <SSection>
           <SelfHero onPress={() => p.onStartQuran("new")}>
             <SEyebrow onHero>{L.continueMemorisation}</SEyebrow>

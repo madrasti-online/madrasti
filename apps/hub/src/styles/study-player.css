@@ -1805,6 +1805,9 @@
   color: #12352f;
 }
 .whn-word {
+  display: inline-block;
+  white-space: nowrap;
+  word-break: keep-all;
   border-radius: 6px;
   padding: 0 1px;
   transition: background 0.12s ease, color 0.12s ease;
@@ -2161,6 +2164,9 @@
   color: #0b2a24;
   text-align: right;
   letter-spacing: 0;
+  word-break: keep-all;
+  overflow-wrap: normal;
+  hyphens: none;
 }
 .kid-stage-page .whn-text,
 .kid-stage-page .vt-read-hero .vt-sentence-plain,
@@ -2730,8 +2736,9 @@
   border: 1px solid var(--lt-border) !important;
   background: var(--lt-stage) !important;
   box-shadow: none !important;
-  overflow-wrap: break-word !important;
-  word-break: normal !important;
+  overflow-wrap: normal !important;
+  word-break: keep-all !important;
+  hyphens: none !important;
   white-space: pre-wrap !important;
   max-width: 100% !important;
   box-sizing: border-box !important;
@@ -3272,7 +3279,9 @@
 }
 .kid-player.lt-headerless .lt-passage .whn-word,
 .kid-player.lt-headerless .lt-passage .whn-word-tap {
-  display: inline !important;
+  display: inline-block !important;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
   font: inherit !important;
   font-weight: 400 !important;
   letter-spacing: 0 !important;

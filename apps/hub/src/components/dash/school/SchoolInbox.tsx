@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Chip, Empty, Field, Loading, PageHero, selectCls, useLoad } from "@/components/dash/school/kit";
+import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { tx, useLang } from "@/lib/i18n";
 import { st } from "@/lib/tutor-tools-api";
@@ -110,6 +111,13 @@ export function SchoolInbox() {
             <Button variant="outline" size="sm" onClick={() => setBroadcasting(true)}>
               <Megaphone className="h-4 w-4" /> {tx("Message a class", "رسالة لصف")}
             </Button>
+            <Link
+              to="/dashboard/$page"
+              params={{ page: "reportSafety" }}
+              className="inline-flex h-8 items-center rounded-md px-3 text-sm font-semibold text-primary hover:underline"
+            >
+              {tx("Report a safety concern", "الإبلاغ عن مخاوف تتعلق بالسلامة")}
+            </Link>
             <Button size="sm" onClick={() => setComposing(true)}>
               <PenSquare className="h-4 w-4" /> {tx("New message", "رسالة جديدة")}
             </Button>

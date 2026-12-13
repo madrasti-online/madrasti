@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { tx, useLang } from "@/lib/i18n";
 import { sendDirectMessage, tt } from "@/lib/tutor-tools-api";
+import { Link } from "@tanstack/react-router";
 
 type Confirmation = { requires: boolean; confirmed: boolean; confirmed_at?: string | null; note?: string | null };
 type Msg = {
@@ -157,6 +158,11 @@ export function MessagesInbox({ audience }: { audience: "tutor" | "parent" }) {
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">{tx("Messages", "الرسائل")}</h1>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">{intro}</p>
+          <p className="mt-2 text-sm">
+            <Link to="/dashboard/$page" params={{ page: "reportSafety" }} className="font-semibold text-primary hover:underline">
+              {tx("Report a safety concern", "الإبلاغ عن مخاوف تتعلق بالسلامة")}
+            </Link>
+          </p>
         </div>
         {audience === "parent" ? (
           <Button

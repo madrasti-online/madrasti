@@ -101,7 +101,10 @@ export function StudentHome(p: StudentHomeProps) {
           {canJoinSession(s) ? (
             <Btn variant="onHero" icon="camera" label={L.join} onPress={() => p.onJoin(s.id)} style={{ marginTop: 12 }} />
           ) : (
-            <Btn variant="onHero" label={L.calendar} onPress={p.onCalendar} style={{ marginTop: 12 }} />
+            <>
+              {s.joinReason ? <HeroMuted>{s.joinReason}</HeroMuted> : null}
+              <Btn variant="onHero" label={L.calendar} onPress={p.onCalendar} style={{ marginTop: 12 }} />
+            </>
           )}
         </Hero>
       ) : <Btn label={L.calendar} onPress={p.onCalendar}/>}

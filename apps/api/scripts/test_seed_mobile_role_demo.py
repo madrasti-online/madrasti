@@ -231,8 +231,7 @@ async def exercise(path, shared):
                     assert report["overall_pct"] == 80 and report["comment"]["text"].startswith("Demo report")
                 download = await client.get(f"modules/learning/mobile/reports/{published['id']}", headers=headers["student"])
                 assert download.status_code == 200 and published["summary"] in download.text
-                case, = await call("teacher", "GET", "modules/ops/safeguarding")
-                assert (case["category"], case["status"], case["severity"]) == ("DEMO EXERCISE ONLY", "Closed", "Low")
+                await call("teacher", "GET", "modules/ops/safeguarding", 403)
                 await call("student", "GET", "modules/ops/safeguarding", 403)
                 await call("tutor", "GET", "modules/ops/safeguarding", 403)
                 await call("teacher", "GET", "modules/ops/tutor/profile", 403)

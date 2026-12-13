@@ -62,6 +62,7 @@ export function LiveClassroomPanel({
   initialClassId,
   organisationId,
   onInitialOpenHandled,
+  onReportSafety,
 }: {
   mode: ClassroomMode;
   initialSessionId?: number | null;
@@ -73,6 +74,7 @@ export function LiveClassroomPanel({
   refreshKey?: number;
   /** When true, skip inner ScrollView (parent already scrolls) */
   embedded?: boolean;
+  onReportSafety?: () => void;
 }) {
   const { colors } = useTheme();
   const { locale } = useI18n();
@@ -326,6 +328,13 @@ export function LiveClassroomPanel({
   const body = (
     <View style={styles.wrap}>
       <Title>Live class</Title>
+      {onReportSafety ? (
+        <Pressable onPress={onReportSafety} accessibilityRole="button">
+          <Text style={[styles.meta, { textDecorationLine: "underline", fontWeight: "700" }]}>
+            Report a safety concern
+          </Text>
+        </Pressable>
+      ) : null}
       {mode !== "student" ? (
         <Card>
           <View style={styles.cardInner}>

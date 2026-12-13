@@ -146,6 +146,13 @@ class ItemProgressIn(BaseModel):
     result: dict[str, Any] | None = None
 
 
+class ReviewStudentIn(BaseModel):
+    student_id: int
+    grade: str | None = Field(default=None, max_length=64)
+    feedback: str | None = None
+    status: Literal["returned", "needs_revision"] = "returned"
+
+
 def register_school_routes(router: APIRouter) -> None:
     @router.get("/school/status")
     async def school_study_status(
@@ -896,6 +903,92 @@ def register_school_routes(router: APIRouter) -> None:
             "completion_percent": int(round((completed / total) * 100)),
             "items": items,
             "students": students_out,
+            "homework_assignment_id": asg.homework_assignment_id,
+        }
+
+    @router.post("/school/homework/{assignment_id}/review-student")
+    async def review_student_homework(
+        assignment_id: int,
+        body: ReviewStudentIn,
+        organisation_id: int | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        """Upsert a HomeworkSubmission mark for a pupil on this interactive assignment."""
+        org, _ = await require_school_study_access(
+            db=db, user=user, organisation_id=organisation_id, allow_export=False
+        )
+        asg = await db.get(StudyAssignment, assignment_id)
+        if not asg or asg.organisation_id != org.id:
+            raise HTTPException(status_code=404, detail="الواجب غير موجود")
+        if not asg.homework_assignment_id:
+            raise HTTPException(status_code=400, detail="This assignment has no linked homework record")
+        hw = await db.get(HomeworkAssignment, asg.homework_assignment_id)
+        if hw is None or hw.organisation_id != org.id:
+            raise HTTPException(status_code=404, detail="Homework assignment not found")
+        sp = (
+            await db.execute(
+                select(StudentProfile).where(
+                    StudentProfile.id == body.student_id,
+                    StudentProfile.organisation_id == org.id,
+                )
+            )
+        ).scalar_one_or_none()
+        if sp is None:
+            raise HTTPException(status_code=404, detail="Student not found")
+        sub = (
+            await db.execute(
+                select(HomeworkSubmission).where(
+                    HomeworkSubmission.assignment_id == hw.id,
+                    HomeworkSubmission.student_id == sp.id,
+                )
+            )
+        ).scalar_one_or_none()
+        if sub is None:
+            sub = HomeworkSubmission(
+                assignment_id=hw.id,
+                student_id=sp.id,
+                comment="Marked from interactive homework monitor",
+                status="submitted",
+            )
+            db.add(sub)
+            await db.flush()
+        sub.grade = body.grade
+        sub.feedback = body.feedback
+        sub.status = body.status
+        sub.reviewed_at = _now()
+        if sp.user_id:
+            db.add(
+                AppNotification(
+                    user_id=sp.user_id,
+                    title="Teacher feedback ready",
+                    body=asg.title,
+                    kind="homework",
+                )
+            )
+        if sp.guardian_email:
+            parent = (
+                await db.execute(select(User).where(User.email == sp.guardian_email.lower()))
+            ).scalar_one_or_none()
+            if parent:
+                db.add(
+                    AppNotification(
+                        user_id=parent.id,
+                        title="Homework feedback",
+                        body=f"{sp.full_name} · {asg.title}",
+                        kind="homework",
+                    )
+                )
+        await db.commit()
+        await db.refresh(sub)
+        return {
+            "ok": True,
+            "submission_id": sub.id,
+            "student_id": sp.id,
+            "grade": sub.grade,
+            "feedback": sub.feedback,
+            "status": sub.status,
+            "reviewed_at": sub.reviewed_at.isoformat() if sub.reviewed_at else None,
         }
 
     @router.post("/school/homework/{assignment_id}/item-progress")

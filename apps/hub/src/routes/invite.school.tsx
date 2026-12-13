@@ -4,6 +4,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { ArrowLeft, Building2, CheckCircle2, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import logo from "@/assets/madrasti-logo.png.asset.json";
 import { API_BASE } from "@/lib/api";
 import { clearTokens, setTokens } from "@/lib/api-auth";
@@ -16,6 +17,7 @@ type InviteInfo = {
   school_name_hint?: string | null;
   contact_name?: string | null;
   status: string;
+  account_exists?: boolean;
   listing?: { id: number; name: string; slug: string; city?: string | null } | null;
 };
 
@@ -49,6 +51,15 @@ function InviteSchoolPage() {
     city: "",
     country_code: "GB",
     currency: "gbp",
+    dsl_full_name: "",
+    dsl_position: "",
+    dsl_email: "",
+    dsl_phone: "",
+    dsl_confirmed: false,
+    deputy_full_name: "",
+    deputy_position: "",
+    deputy_email: "",
+    deputy_phone: "",
   });
   const [err, setErr] = useState<Record<string, string>>({});
 
@@ -106,17 +117,27 @@ function InviteSchoolPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!invite || (!token && !code)) return;
+    const existing = Boolean(invite.account_exists);
     const schema = z
       .object({
         full_name: z.string().trim().min(2, "Enter your name"),
-        password: z.string().min(8, "At least 8 characters"),
-        confirm: z.string(),
+        password: existing ? z.string().optional() : z.string().min(8, "At least 8 characters"),
+        confirm: existing ? z.string().optional() : z.string(),
         school_name: z.string().trim().min(2, "Enter school name"),
         city: z.string().trim().max(120).optional(),
         country_code: z.string().trim().length(2, "Use 2-letter country code"),
         currency: z.string().trim().min(3, "Select currency"),
+        dsl_full_name: z.string().trim().min(2, "Enter the safeguarding lead’s name"),
+        dsl_position: z.string().trim().min(2, "Enter their position"),
+        dsl_email: z.string().trim().email("Enter a valid email"),
+        dsl_phone: z.string().trim().min(6, "Enter a telephone number"),
+        dsl_confirmed: z.literal(true, { errorMap: () => ({ message: "Confirm safeguarding responsibilities" }) }),
+        deputy_full_name: z.string().trim().optional(),
+        deputy_position: z.string().trim().optional(),
+        deputy_email: z.string().trim().optional(),
+        deputy_phone: z.string().trim().optional(),
       })
-      .refine((v) => v.password === v.confirm, { message: "Passwords must match", path: ["confirm"] });
+      .refine((v) => existing || v.password === v.confirm, { message: "Passwords must match", path: ["confirm"] });
     const parsed = schema.safeParse(form);
     if (!parsed.success) {
       setErr(Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message])));
@@ -132,11 +153,20 @@ function InviteSchoolPage() {
           token: token || undefined,
           code: code || invite.short_code || undefined,
           full_name: parsed.data.full_name,
-          password: parsed.data.password,
+          password: existing ? undefined : parsed.data.password,
           school_name: parsed.data.school_name,
           city: parsed.data.city || undefined,
           country_code: parsed.data.country_code.toUpperCase(),
           currency: parsed.data.currency.toLowerCase(),
+          dsl_full_name: parsed.data.dsl_full_name,
+          dsl_position: parsed.data.dsl_position,
+          dsl_email: parsed.data.dsl_email,
+          dsl_phone: parsed.data.dsl_phone,
+          dsl_confirmed: true,
+          deputy_full_name: parsed.data.deputy_full_name || undefined,
+          deputy_position: parsed.data.deputy_position || undefined,
+          deputy_email: parsed.data.deputy_email || undefined,
+          deputy_phone: parsed.data.deputy_phone || undefined,
         }),
       });
       const data = await res.json();
@@ -211,8 +241,12 @@ function InviteSchoolPage() {
                 ["school_name", "School name", "text"],
                 ["city", "City", "text"],
                 ["country_code", "Country code (e.g. GB, DE, FR)", "text"],
-                ["password", "Password", "password"],
-                ["confirm", "Confirm password", "password"],
+                ...(invite.account_exists
+                  ? []
+                  : ([
+                      ["password", "Password", "password"],
+                      ["confirm", "Confirm password", "password"],
+                    ] as const)),
               ] as const
             ).map(([key, label, type]) => (
               <label key={key} className="block space-y-1 text-sm font-medium">
@@ -227,6 +261,11 @@ function InviteSchoolPage() {
                 {err[key] ? <span className="text-destructive">{err[key]}</span> : null}
               </label>
             ))}
+            {invite.account_exists ? (
+              <p className="text-xs text-muted-foreground">
+                An account already uses this email. Accepting links that login as school admin. Sign in later with your existing password.
+              </p>
+            ) : null}
 
             <label className="block space-y-1 text-sm font-medium">
               School currency
@@ -257,6 +296,57 @@ function InviteSchoolPage() {
               {err.currency ? <span className="text-destructive">{err.currency}</span> : null}
             </label>
 
+            <div className="rounded-2xl border bg-secondary/40 p-4 space-y-3">
+              <p className="text-sm font-semibold">Designated Safeguarding Lead (required)</p>
+              <p className="text-xs text-muted-foreground">
+                Every school must appoint a DSL before it is fully active. Safeguarding reporting stays available.
+              </p>
+              {(
+                [
+                  ["dsl_full_name", "DSL full name"],
+                  ["dsl_position", "Position in the school"],
+                  ["dsl_email", "DSL email"],
+                  ["dsl_phone", "DSL telephone"],
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key} className="block space-y-1 text-sm font-medium">
+                  {label}
+                  <input
+                    className="w-full rounded-md border bg-background px-3 py-2"
+                    value={form[key]}
+                    onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+                  />
+                  {err[key] ? <span className="text-destructive">{err[key]}</span> : null}
+                </label>
+              ))}
+              <label className="flex items-center justify-between gap-3 rounded-md border bg-background px-3 py-2 text-sm">
+                <span>I confirm this person is responsible for school safeguarding</span>
+                <Switch
+                  checked={form.dsl_confirmed}
+                  onCheckedChange={(v) => setForm((f) => ({ ...f, dsl_confirmed: v }))}
+                />
+              </label>
+              {err.dsl_confirmed ? <span className="text-sm text-destructive">{err.dsl_confirmed}</span> : null}
+              <p className="pt-2 text-sm font-semibold">Deputy (optional)</p>
+              {(
+                [
+                  ["deputy_full_name", "Deputy name"],
+                  ["deputy_position", "Deputy position"],
+                  ["deputy_email", "Deputy email"],
+                  ["deputy_phone", "Deputy telephone"],
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key} className="block space-y-1 text-sm font-medium">
+                  {label}
+                  <input
+                    className="w-full rounded-md border bg-background px-3 py-2"
+                    value={form[key]}
+                    onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+                  />
+                </label>
+              ))}
+            </div>
+
             {err.form ? (
               <p role="alert" className="text-sm text-destructive">
                 {err.form}
@@ -264,7 +354,15 @@ function InviteSchoolPage() {
             ) : null}
 
             <Button type="submit" disabled={busy} className="h-12 w-full rounded-full font-semibold">
-              {busy ? "Saving…" : isClaim ? "Claim listing & create account" : "Create school account"}
+              {busy
+                ? "Saving…"
+                : invite.account_exists
+                  ? isClaim
+                    ? "Claim listing & link account"
+                    : "Register school & link account"
+                  : isClaim
+                    ? "Claim listing & create account"
+                    : "Create school account"}
             </Button>
             <p className="flex items-center justify-center gap-1 text-center text-xs text-muted-foreground">
               <CheckCircle2 className="h-3.5 w-3.5 text-primary" />

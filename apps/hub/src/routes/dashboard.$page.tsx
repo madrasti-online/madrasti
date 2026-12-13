@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { dashboards } from "@/data/dashboards";
 import { SchoolTheme } from "@/components/dash/SchoolTheme";
@@ -297,7 +297,8 @@ function PageView() {
       );
     }
     if (page === "homework") {
-      return <StudentQuran initialTab="homework" />;
+      // Interactive school homework — not Quran (Quran stays on the Quran tab).
+      return <Navigate to="/study/homework" />;
     }
     if (page === "live") return <ParentLiveClasses />;
     if (page === "account") return <ParentExtras page="account" />;

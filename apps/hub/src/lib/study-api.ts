@@ -743,6 +743,14 @@ export const studyApi = {
     homeworkList: () => studyFetch<Record<string, unknown>[]>("/school/homework"),
     homeworkGet: (id: number) => studyFetch<Record<string, unknown>>(`/school/homework/${id}`),
     monitor: (id: number) => studyFetch<Record<string, unknown>>(`/school/homework/${id}/monitor`),
+    reviewStudent: (
+      id: number,
+      body: { student_id: number; grade?: string; feedback?: string; status: "returned" | "needs_revision" },
+    ) =>
+      studyFetch<Record<string, unknown>>(`/school/homework/${id}/review-student`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
     mine: () => studyFetch<Record<string, unknown>[]>("/school/homework/mine"),
     itemProgress: (assignmentId: number, body: Record<string, unknown>) =>
       studyFetch<Record<string, unknown>>(`/school/homework/${assignmentId}/item-progress`, {

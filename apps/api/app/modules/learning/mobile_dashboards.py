@@ -205,17 +205,62 @@ class Observation(BaseModel):
 @router.post("/roster/{class_id}/{student_id}/observations", status_code=201)
 async def observe(class_id: int, student_id: int, body: Observation,
                   db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
-    ctx = await staff_ctx(db, user)
-    student = await _enrolled_student(db, ctx, class_id, student_id)
     if not body.details.strip() or not body.title.strip():
         raise HTTPException(422, "Enter a title and details")
     if body.kind == "safeguarding":
-        entry = SafeguardingCase(organisation_id=ctx.org.id, student_name=student.full_name, category=body.title,
-                                 ref_code=f"SG-{uuid4().hex[:12]}", summary=body.details.strip(),
-                                 reported_by=user.full_name, severity="Normal", status="Open", created_by_user_id=user.id)
-    else:
-        entry = ProgressEntry(organisation_id=ctx.org.id, class_group_id=class_id, student_id=student.id,
-                              title=body.title, summary=body.details.strip(), published=body.share, created_by_user_id=user.id)
+        from app.services import safeguarding as sg
+
+        try:
+            ctx = await staff_ctx(db, user)
+        except HTTPException:
+            ctx = None
+        student = None
+        org_id = None
+        if ctx:
+            student = await _enrolled_student(db, ctx, class_id, student_id)
+            org_id = ctx.org.id
+        else:
+            from app.models import Membership, MembershipRole
+
+            mem = (
+                await db.execute(
+                    select(Membership).where(
+                        Membership.user_id == user.id,
+                        Membership.role.in_(
+                            [
+                                MembershipRole.teacher,
+                                MembershipRole.school_admin,
+                                MembershipRole.school_manager,
+                                MembershipRole.assistant,
+                            ]
+                        ),
+                    )
+                )
+            ).scalars().first()
+            if not mem:
+                raise HTTPException(403, "School staff only")
+            org_id = mem.organisation_id
+            student = await db.get(StudentProfile, student_id)
+            if not student or student.organisation_id != org_id:
+                raise HTTPException(404, "Student not found")
+        case = await sg.create_report(
+            db,
+            user=user,
+            payload={
+                "category": body.title,
+                "summary": body.details.strip(),
+                "student_id": student.id,
+                "student_name": student.full_name,
+                "organisation_id": org_id,
+                "class_group_id": class_id,
+            },
+            source="mobile_teacher",
+        )
+        return {"ok": True, "ref_code": case.ref_code, "id": case.id}
+    ctx = await staff_ctx(db, user)
+    student = await _enrolled_student(db, ctx, class_id, student_id)
+    entry = ProgressEntry(organisation_id=ctx.org.id, class_group_id=class_id, student_id=student.id,
+                          title=body.title, summary=body.details.strip(), published=body.share, created_by_user_id=user.id)
     db.add(entry)
     await db.commit()
     return {"ok": True}

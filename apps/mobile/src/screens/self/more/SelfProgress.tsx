@@ -22,6 +22,8 @@ export type SelfProgressProps = {
   total: number;
   /** Minutes per weekday, Monday first (7 values). */
   minutes: number[];
+  /** When false, the week chart is replaced with a one-line note. Measured minutes are not invented. */
+  minutesMeasured?: boolean;
   streakDays: number;
   /** Practice skills without Quran revision, in display order. */
   skills: SelfSkill[];
@@ -45,10 +47,12 @@ const defaultLabels = {
   streak: "streak",
   weekly: "Weekly activity",
   minutes: "minutes",
+  minutesUnknown: "Minutes are not measured yet.",
   dayLetters: "MTWTFSS",
   skillPractice: "Skill practice",
   participation: "Participation",
   needsImprovement: "Needs improvement: {skills}",
+  noPractice: "No practice recorded yet.",
   assessmentResults: "Assessment results",
   sample: "Sample",
   placementTest: "Placement test",
@@ -71,7 +75,7 @@ const defaultLabels = {
 export function SelfProgress(p: SelfProgressProps) {
   const L = { ...defaultLabels, ...(p.labels || {}) };
   const { colors } = useTheme();
-  const overall = Math.round((p.done / p.total) * 100);
+  const overall = p.total > 0 ? Math.round((p.done / p.total) * 100) : 0;
   const mins = p.minutes.reduce((a, b) => a + b, 0);
   const max = Math.max(...p.minutes, 1);
   return (
@@ -91,6 +95,9 @@ export function SelfProgress(p: SelfProgressProps) {
         <SCard>
           <SSectionHead title={L.weekly} right={<SMuted>{L.minutes}</SMuted>} />
           {/* .self-chart — 128px, gap 16, margin 20/0/36 (20 collapses with the head's 10) */}
+          {p.minutesMeasured === false ? (
+            <SMuted>{L.minutesUnknown}</SMuted>
+          ) : (
           <View style={{ height: 128, flexDirection: "row", gap: 16, marginTop: 10, marginBottom: 36, alignItems: "flex-end" }}>
             {p.minutes.map((m, i) => (
               <View key={i} style={{ flex: 1, height: "100%", justifyContent: "flex-end" }}>
@@ -109,10 +116,11 @@ export function SelfProgress(p: SelfProgressProps) {
               </View>
             ))}
           </View>
+          )}
         </SCard>
       </Section>
 
-      {p.access.arabic ? (
+      {p.access.arabic && p.skills.length ? (
         <Section>
           <SCard>
             <SSectionHead title={L.skillPractice} right={<Chip tone="blue">{L.participation}</Chip>} />
@@ -125,14 +133,21 @@ export function SelfProgress(p: SelfProgressProps) {
                 </View>
               ))}
             </View>
-            <SMuted>{fmt(L.needsImprovement, { skills: p.weakSkills.join(", ") })}</SMuted>
+            {p.weakSkills.length ? <SMuted>{fmt(L.needsImprovement, { skills: p.weakSkills.join(", ") })}</SMuted> : null}
+          </SCard>
+        </Section>
+      ) : p.access.arabic ? (
+        <Section>
+          <SCard>
+            <SSectionHead title={L.skillPractice} right={<Chip tone="blue">{L.participation}</Chip>} />
+            <SMuted>{L.noPractice}</SMuted>
           </SCard>
         </Section>
       ) : null}
 
       <Section>
         <SCard>
-          <SSectionHead title={L.assessmentResults} right={<Chip tone="blue">{L.sample}</Chip>} />
+          <SSectionHead title={L.assessmentResults} right={L.sample ? <Chip tone="blue">{L.sample}</Chip> : undefined} />
           <SListRow icon="target" title={L.placementTest} subtitle={L.placementSub} right={<Chip>{L.placementLevel}</Chip>} />
           {p.monthlyDone ? (
             <SListRow icon="target" tone="blue" title={L.monthly} subtitle={L.monthlyDone} last />
@@ -164,7 +179,7 @@ export function SelfProgress(p: SelfProgressProps) {
           ))}
         </SBadgeGrid>
       </Section>
-      <SMuted demo>{L.demo}</SMuted>
+      {L.demo ? <SMuted demo>{L.demo}</SMuted> : null}
     </View>
   );
 }

@@ -178,6 +178,11 @@ export const learningApi = {
   deleteNotification: (id: number) => api(`/modules/learning/notifications/${id}`, { method: "DELETE" }),
   invoicesMine: () => api<Invoice[]>("/modules/fees/mine"),
   messages: () => api<Message[]>("/modules/ops/messages"),
+  absenceNote: (body: { class_group_id?: number | null; offering_id?: number | null; session_title: string; reason: string }) =>
+    api<{ ok: boolean }>("/modules/learning/absence-note", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   sendMessage: (body: {
     organisation_id?: number | null;
     recipient_email: string;

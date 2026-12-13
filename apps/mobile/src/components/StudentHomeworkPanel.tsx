@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { userMessageFromError } from "../api/client";
 import { useI18n } from "../i18n";
 import { learningApi, type Homework } from "../api/learning";
+import { studyLessonsApi } from "../api/studyLessons";
 import {
   studySchoolApi,
   type InteractiveHomework,
@@ -27,6 +28,8 @@ export function StudentHomeworkPanel({
 }: {
   homework: Homework[];
   onChanged: () => void | Promise<void>;
+  /** Kept for callers; Quran recording submit lives on the Quran homework screens. */
+  quranSubscribed?: boolean;
 }) {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -60,6 +63,23 @@ export function StudentHomeworkPanel({
     void loadInteractive();
   }, [loadInteractive]);
 
+  const openLessonOrDemo = async (
+    lessonId: number,
+    itemKey?: string,
+    assignmentId?: number,
+  ) => {
+    setBusy(true);
+    setErr("");
+    try {
+      await studyLessonsApi.get(lessonId);
+      setLessonOpen({ lessonId, itemKey, assignmentId });
+    } catch (e) {
+      setErr(userMessageFromError(e, "This lesson is not available yet"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const openClassic = (hw: Homework) => {
     setErr("");
     setComment(hw.my_submission?.comment || "");
@@ -87,7 +107,7 @@ export function StudentHomeworkPanel({
       setDoneKeys(seeded);
       setDetail({ kind: "interactive", hw: { ...row, ...full, items: full.items || row.items } });
     } catch (e) {
-      setErr(userMessageFromError(e, "Could not open homework"));
+      setErr(userMessageFromError(e, "Could not open this homework"));
     } finally {
       setBusy(false);
     }
@@ -195,7 +215,7 @@ export function StudentHomeworkPanel({
           <Button
             label="Open linked Arabic lesson"
             variant="soft"
-            onPress={() => setLessonOpen({ lessonId: Number(hw.study_lesson_id) })}
+            onPress={() => void openLessonOrDemo(Number(hw.study_lesson_id))}
           />
         ) : null}
 
@@ -232,17 +252,11 @@ export function StudentHomeworkPanel({
                       <Button
                         label="Open lesson"
                         variant="soft"
-                        onPress={() =>
-                          setLessonOpen({ lessonId: Number(it.lesson_id), itemKey: key })
-                        }
+                        onPress={() => void openLessonOrDemo(Number(it.lesson_id), key)}
                       />
-                    ) : null}
-                    <Button
-                      label={doneKeys[key] ? "Completed" : "Mark complete"}
-                      variant={doneKeys[key] ? "secondary" : "primary"}
-                      disabled={busy || doneKeys[key]}
-                      onPress={() => setDoneKeys((d) => ({ ...d, [key]: true }))}
-                    />
+                    ) : (
+                      <Text style={styles.hint}>No linked lesson — use Your answer below to submit.</Text>
+                    )}
                   </View>
                 </View>
               );
@@ -329,19 +343,15 @@ export function StudentHomeworkPanel({
                   label="Open Arabic lesson"
                   variant="soft"
                   disabled={hw.read_only}
-                  onPress={() =>
-                    setLessonOpen({
-                      lessonId: Number(it.lesson_id),
-                      itemKey: it.key,
-                      assignmentId: hw.id,
-                    })
-                  }
+                  onPress={() => void openLessonOrDemo(Number(it.lesson_id), it.key, hw.id)}
                 />
-              ) : null}
+              ) : (
+                <Text style={styles.hint}>No linked lesson for this task.</Text>
+              )}
               <Button
                 label={doneKeys[it.key] ? "Completed ✓" : busy ? "Saving…" : "Mark complete"}
                 variant={doneKeys[it.key] ? "secondary" : "primary"}
-                disabled={busy || doneKeys[it.key] || hw.read_only}
+                disabled={busy || doneKeys[it.key] || hw.read_only || !it.lesson_id}
                 onPress={() => void markItem(hw.id, it)}
               />
             </View>
@@ -356,38 +366,51 @@ export function StudentHomeworkPanel({
     <View>
       <Eyebrow>School</Eyebrow>
       <Title>{t("nav.tasks")}</Title>
-      <Text style={styles.lead}>Open, solve, and submit entirely in the app — no browser needed.</Text>
+      <Text style={styles.lead}>Homework from your school — open a real assignment to work on it.</Text>
       {err ? <Text style={styles.err}>{err}</Text> : null}
 
-      <Text style={styles.sectionTitle}>Class homework</Text>
-      {homework.map((h) => (
-        <Pressable key={h.id} style={styles.listCard} onPress={() => openClassic(h)}>
-          <Text style={styles.cardTitle}>{h.title}</Text>
-          <Text style={styles.meta}>
-            {[h.class_name, h.due_on].filter(Boolean).join(" · ")}
-          </Text>
-          <Chip tone={h.my_submission?.status === "returned" ? "good" : "amber"}>
-            {h.my_submission?.status || "Open"}
-          </Chip>
-          {(h.interactive_items || []).length ? (
-            <Text style={styles.hint}>{(h.interactive_items || []).length} in-app tasks</Text>
-          ) : null}
-          <Text style={styles.openHint}>Tap to open →</Text>
-        </Pressable>
-      ))}
+      {homework.length ? <Text style={styles.sectionTitle}>Class homework</Text> : null}
+      {homework.map((h) => {
+        const submitted = Boolean(h.my_submission?.status && h.my_submission.status !== "needs_revision");
+        return (
+          <View key={h.id} style={styles.cardWrap}>
+            <View style={[styles.openTag, { backgroundColor: submitted ? colors.good : colors.saffron }]}>
+              <Text style={styles.openTagText}>{submitted ? "Submitted" : "Open"}</Text>
+            </View>
+            <Pressable
+              style={[styles.listCard, { borderColor: submitted ? colors.good : colors.saffron }]}
+              onPress={() => openClassic(h)}
+            >
+              <Text style={styles.cardTitle}>{h.title}</Text>
+              <Text style={styles.meta}>{[h.class_name, h.due_on].filter(Boolean).join(" · ")}</Text>
+              {(h.interactive_items || []).length ? (
+                <Text style={styles.hint}>{(h.interactive_items || []).length} in-app tasks</Text>
+              ) : null}
+              <Button label="Open" onPress={() => openClassic(h)} />
+            </Pressable>
+          </View>
+        );
+      })}
       {!homework.length ? <Empty text="No class homework yet." /> : null}
-
       <Text style={[styles.sectionTitle, { marginTop: 18 }]}>Interactive learning</Text>
       {interactive.map((h) => (
-        <Pressable key={h.id} style={styles.listCard} onPress={() => void openInteractive(h)} disabled={busy}>
-          <Text style={styles.cardTitle}>{h.title}</Text>
-          <Text style={styles.meta}>
-            {(h.items || []).length} tasks
-            {h.due_at ? ` · ${String(h.due_at).slice(0, 10)}` : ""}
-          </Text>
-          <Chip tone="blue">Interactive</Chip>
-          <Text style={styles.openHint}>Tap to open →</Text>
-        </Pressable>
+        <View key={h.id} style={styles.cardWrap}>
+          <View style={[styles.openTag, { backgroundColor: colors.saffron }]}>
+            <Text style={styles.openTagText}>Open</Text>
+          </View>
+          <Pressable
+            style={[styles.listCard, { borderColor: colors.saffron }]}
+            onPress={() => void openInteractive(h)}
+            disabled={busy}
+          >
+            <Text style={styles.cardTitle}>{h.title}</Text>
+            <Text style={styles.meta}>
+              {(h.items || []).length} tasks
+              {h.due_at ? ` · ${String(h.due_at).slice(0, 10)}` : ""}
+            </Text>
+            <Button label="Open" disabled={busy} onPress={() => void openInteractive(h)} />
+          </Pressable>
+        </View>
       ))}
       {!interactive.length ? <Empty text="No interactive homework yet." /> : null}
     </View>
@@ -410,13 +433,23 @@ function makeStyles(colors: ReturnType<typeof useTheme>["colors"], border: strin
       marginTop: 14,
       marginBottom: 6,
     },
+    cardWrap: { marginTop: 18, position: "relative" },
+    openTag: {
+      position: "absolute",
+      top: -10,
+      start: 14,
+      zIndex: 1,
+      borderRadius: 8,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+    },
+    openTagText: { color: "#fff", fontSize: 11, fontWeight: "800" },
     listCard: {
-      borderWidth: 1.5,
-      borderColor: border,
+      borderWidth: 2,
       backgroundColor: "rgba(255,255,255,0.94)",
       borderRadius: 20,
       padding: 14,
-      marginTop: 10,
+      paddingTop: 18,
       gap: 6,
     },
     cardTitle: { fontSize: 16, fontWeight: "800", color: colors.ink },
@@ -457,3 +490,4 @@ function makeStyles(colors: ReturnType<typeof useTheme>["colors"], border: strin
     rowBtns: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
   });
 }
+

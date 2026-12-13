@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Copy, Eye, MailPlus, RefreshCw, Save, Upload } from "lucide-react";
+import { Copy, Eye, MailPlus, RefreshCw, Save, Upload, Ban } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
@@ -207,6 +207,42 @@ export function AdminInvites() {
     toast.message("Copied");
   };
 
+  const resendInvite = async (id: number) => {
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/onboarding/school-invites/${id}/resend`, {
+        method: "POST",
+        headers: headers(),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `Resend failed (${res.status})`);
+      toast.success(`Resent ${data.short_code || "invite"}`);
+      await loadInvites();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Resend failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const revokeInvite = async (id: number) => {
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/onboarding/school-invites/${id}/revoke`, {
+        method: "POST",
+        headers: headers(),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `Revoke failed (${res.status})`);
+      toast.success("Invite revoked");
+      await loadInvites();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Revoke failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -402,7 +438,7 @@ export function AdminInvites() {
                   <th className="px-3 py-2">Purpose</th>
                   <th className="px-3 py-2">Template</th>
                   <th className="px-3 py-2">Status</th>
-                  <th className="px-3 py-2">Link</th>
+                  <th className="px-3 py-2">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -415,9 +451,21 @@ export function AdminInvites() {
                     <td className="px-3 py-2 font-mono text-xs">{r.template_key || "—"}</td>
                     <td className="px-3 py-2">{r.status}</td>
                     <td className="px-3 py-2">
-                      <Button type="button" size="sm" variant="ghost" onClick={() => void copy(r.invite_url)}>
-                        <Copy className="h-3.5 w-3.5" /> Copy
-                      </Button>
+                      <div className="flex flex-wrap gap-1">
+                        <Button type="button" size="sm" variant="ghost" onClick={() => void copy(r.invite_url)}>
+                          <Copy className="h-3.5 w-3.5" /> Copy
+                        </Button>
+                        {r.status === "pending" ? (
+                          <>
+                            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void resendInvite(r.id)}>
+                              <MailPlus className="h-3.5 w-3.5" /> Resend
+                            </Button>
+                            <Button type="button" size="sm" variant="ghost" className="text-destructive" disabled={busy} onClick={() => void revokeInvite(r.id)}>
+                              <Ban className="h-3.5 w-3.5" /> Revoke
+                            </Button>
+                          </>
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
                 ))}

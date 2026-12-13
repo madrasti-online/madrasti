@@ -87,6 +87,10 @@ export type TutorWork = {
   link_url?: string | null;
   class_title: string;
   student_name: string;
+  status?: string;
+  submission_text?: string | null;
+  grade?: string | null;
+  feedback?: string | null;
 };
 
 const root = "/modules/learning/mobile";
@@ -139,9 +143,22 @@ export const roleDashboard = {
     booking_id: number;
     title: string;
     instructions: string;
-    kind: "homework";
+    kind: "homework" | "quran" | "test";
   }) =>
     api<TutorWork>("/modules/tutor_tools/tutor-assignments", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  submitTutorWork: (id: number, submission_text: string) =>
+    api<TutorWork>(`/modules/tutor_tools/tutor-assignments/${id}/submit`, {
+      method: "POST",
+      body: JSON.stringify({ submission_text }),
+    }),
+  reviewTutorWork: (
+    id: number,
+    body: { status: "returned" | "acknowledged"; grade?: string; feedback?: string },
+  ) =>
+    api<TutorWork>(`/modules/tutor_tools/tutor-assignments/${id}/review`, {
       method: "POST",
       body: JSON.stringify(body),
     }),

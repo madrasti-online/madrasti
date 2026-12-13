@@ -374,6 +374,21 @@ async def ensure_invite_columns(conn: AsyncConnection) -> None:
         for clause in booking_alters:
             await conn.execute(text(f"ALTER TABLE tutor_bookings {clause}"))
 
+    assign_cols = await _existing_columns(conn, "tutor_assignments")
+    if assign_cols:
+        assign_wanted = {
+            "status": "ADD COLUMN status VARCHAR(24) NOT NULL DEFAULT 'assigned'",
+            "submission_text": "ADD COLUMN submission_text TEXT NULL",
+            "submitted_at": "ADD COLUMN submitted_at DATETIME NULL",
+            "submitted_by_user_id": "ADD COLUMN submitted_by_user_id INT NULL",
+            "grade": "ADD COLUMN grade VARCHAR(64) NULL",
+            "feedback": "ADD COLUMN feedback TEXT NULL",
+            "reviewed_at": "ADD COLUMN reviewed_at DATETIME NULL",
+        }
+        for col, clause in assign_wanted.items():
+            if col not in assign_cols:
+                await conn.execute(text(f"ALTER TABLE tutor_assignments {clause}"))
+
     demo_cols = await _existing_columns(conn, "live_class_demo_redemptions")
     if not demo_cols:
         await conn.execute(

@@ -7,6 +7,7 @@ import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { GuideButton, GuideDrawer } from "@/components/dash/GuideDrawer";
 import { tx, useLang } from "@/lib/i18n";
+import { Link } from "@tanstack/react-router";
 
 const CLASSROOM_URL = (import.meta.env["VITE_CLASSROOM_URL"] as string | undefined) ?? "http://127.0.0.1:3000";
 /** Allow opening the room this many ms before scheduled_start */
@@ -245,6 +246,11 @@ export function TutorLive() {
           <h1 className="text-3xl font-bold">{tx("Live classroom", "الفصل المباشر")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {tx("Join when the clock hits zero — or Go live to open the room for your class.", "انضم عندما يصل العدّاد إلى الصفر — أو اضغط «ابدأ البث» لفتح الغرفة لصفّك.")}
+          </p>
+          <p className="mt-2 text-sm">
+            <Link to="/dashboard/$page" params={{ page: "reportSafety" }} className="font-semibold text-primary hover:underline">
+              {tx("Report a safety concern", "الإبلاغ عن مخاوف تتعلق بالسلامة")}
+            </Link>
           </p>
         </div>
         <div className="flex gap-2">

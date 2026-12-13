@@ -15,6 +15,7 @@ import { StudentBundlePage } from "../../screens/student/StudentBundlePage";
 import { StudentClasses } from "../../screens/student/StudentClasses";
 import { StudentHome } from "../../screens/student/StudentHome";
 import { StudentHomework } from "../../screens/student/StudentHomework";
+import { StudentHomeworkPanel } from "../../components/StudentHomeworkPanel";
 import { StudentMore } from "../../screens/student/StudentMore";
 import { StudentProgress } from "../../screens/student/StudentProgress";
 import { StudentStyleControl } from "../../screens/student/StudentStyleControl";
@@ -237,13 +238,15 @@ export const pages: Record<string, PreviewPage> = {
   classes: styled("classes", () => (
     <StudentClasses
       onCalendar={noop}
+      onTestClassroom={noop}
       classes={[
-        { id: "q4", name: "Monday Quran", subtitle: "17:00 · Room 2 · Ust. Mariam", chip: { label: "Level 4" } },
-        { id: "a2", name: "Wednesday Arabic", subtitle: "18:00 · Room 5 · Mr Khalid", tone: "blue", chip: { label: "A2", tone: "blue" } },
-        { id: "school", name: "Saturday School", subtitle: "09:30–13:00 · Al Noor School", tone: "amber" },
+        { id: "q4", name: "Monday Quran", subtitle: "17:00 · Room 2 · Ust. Mariam", chip: { label: "Level 4" }, joinReason: "Join opens shortly before the class starts.", onAbsence: noop },
+        { id: "a2", name: "Wednesday Arabic", subtitle: "18:00 · Room 5 · Mr Khalid", tone: "blue", chip: { label: "A2", tone: "blue" }, onJoin: noop, onAbsence: noop },
+        { id: "school", name: "Saturday School", subtitle: "09:30–13:00 · Al Noor School", tone: "amber", joinReason: "This class is in person.", onAbsence: noop },
       ]}
     />
   )),
+  tasks: styled("homework", () => <StudentHomeworkPanel onChanged={noop} homework={[]} quranSubscribed />),
   homework: styled("homework", () => <HomeworkPage />),
   "quran-homework": styled("homework", () => <QuranPage id="mulk" />),
   "quran-homework-submitted": styled("homework", () => <QuranPage id="fatiha" />),

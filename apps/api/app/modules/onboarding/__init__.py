@@ -198,11 +198,21 @@ class AcceptSchoolInviteBody(BaseModel):
     token: str | None = Field(default=None, max_length=64)
     code: str | None = Field(default=None, max_length=16)
     full_name: str = Field(min_length=2, max_length=200)
-    password: str = Field(min_length=8, max_length=128)
+    # Required for new accounts; ignored when linking an existing login.
+    password: str | None = Field(default=None, max_length=128)
     school_name: str | None = Field(default=None, max_length=200)
     city: str | None = Field(default=None, max_length=120)
     country_code: str | None = Field(default=None, max_length=2)
     currency: str | None = Field(default=None, max_length=3)
+    dsl_full_name: str = Field(min_length=2, max_length=200)
+    dsl_position: str = Field(min_length=2, max_length=120)
+    dsl_email: EmailStr
+    dsl_phone: str = Field(min_length=6, max_length=64)
+    dsl_confirmed: bool = False
+    deputy_full_name: str | None = Field(default=None, max_length=200)
+    deputy_position: str | None = Field(default=None, max_length=120)
+    deputy_email: EmailStr | None = None
+    deputy_phone: str | None = Field(default=None, max_length=64)
 
 
 def register(router: APIRouter) -> None:
@@ -397,6 +407,10 @@ def register(router: APIRouter) -> None:
             "status": invite.status,
             "listing": listing,
             "expires_at": invite.expires_at.isoformat() if invite.expires_at else None,
+            "account_exists": (
+                await db.execute(select(User.id).where(User.email == invite.email))
+            ).scalar_one_or_none()
+            is not None,
         }
 
     # Keep old path for compatibility
@@ -409,21 +423,31 @@ def register(router: APIRouter) -> None:
         from app.services.currency import resolve_allowed
 
         invite = await _load_invite(db, token=payload.token, code=payload.code)
+        if not payload.dsl_confirmed:
+            raise HTTPException(
+                status_code=400,
+                detail="Confirm safeguarding responsibilities before the school can go live",
+            )
         existing = (await db.execute(select(User).where(User.email == invite.email))).scalar_one_or_none()
-        if existing is not None:
-            raise HTTPException(status_code=400, detail="Account already exists for this email — sign in instead")
-
         currency = await resolve_allowed(db, payload.currency)
 
-        user = User(
-            email=invite.email,
-            password_hash=hash_password(payload.password),
-            full_name=payload.full_name.strip(),
-            preferred_language="en",
-            global_role=GlobalRole.user,
-        )
-        db.add(user)
-        await db.flush()
+        if existing is not None:
+            if payload.full_name.strip():
+                existing.full_name = payload.full_name.strip()
+            user = existing
+        else:
+            pwd = (payload.password or "").strip()
+            if len(pwd) < 8:
+                raise HTTPException(status_code=400, detail="Password must be at least 8 characters")
+            user = User(
+                email=invite.email,
+                password_hash=hash_password(pwd),
+                full_name=payload.full_name.strip(),
+                preferred_language="en",
+                global_role=GlobalRole.user,
+            )
+            db.add(user)
+            await db.flush()
 
         if invite.purpose == "claim" and invite.listing_id:
             org = (
@@ -465,13 +489,56 @@ def register(router: APIRouter) -> None:
             db.add(org)
             await db.flush()
 
+        already = (
+            await db.execute(
+                select(Membership).where(
+                    Membership.user_id == user.id,
+                    Membership.organisation_id == org.id,
+                    Membership.role == MembershipRole.school_admin,
+                )
+            )
+        ).scalar_one_or_none()
+        if already is None:
+            db.add(
+                Membership(
+                    user_id=user.id,
+                    organisation_id=org.id,
+                    role=MembershipRole.school_admin,
+                )
+            )
+        from app.models.ops import SafeguardingOfficer
+
         db.add(
-            Membership(
-                user_id=user.id,
+            SafeguardingOfficer(
+                scope="school",
                 organisation_id=org.id,
-                role=MembershipRole.school_admin,
+                user_id=user.id,
+                role="dsl",
+                full_name=payload.dsl_full_name.strip(),
+                position=payload.dsl_position.strip(),
+                email=str(payload.dsl_email).strip(),
+                phone=payload.dsl_phone.strip(),
+                confirmed=True,
+                is_active=True,
+                updated_by_user_id=user.id,
             )
         )
+        if payload.deputy_full_name and payload.deputy_email:
+            db.add(
+                SafeguardingOfficer(
+                    scope="school",
+                    organisation_id=org.id,
+                    user_id=None,
+                    role="deputy",
+                    full_name=payload.deputy_full_name.strip(),
+                    position=(payload.deputy_position or "").strip() or None,
+                    email=str(payload.deputy_email).strip(),
+                    phone=(payload.deputy_phone or "").strip() or None,
+                    confirmed=True,
+                    is_active=True,
+                    updated_by_user_id=user.id,
+                )
+            )
         invite.status = "accepted"
         invite.accepted_at = datetime.now(timezone.utc)
         invite.organisation_id = org.id
@@ -502,6 +569,56 @@ def register(router: APIRouter) -> None:
             ).limit(limit)
         rows = (await db.execute(stmt)).scalars().all()
         return [_invite_out(r) for r in rows]
+
+    @router.post("/school-invites/{invite_id}/resend")
+    async def resend_school_invite(
+        invite_id: int,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        _require_platform_admin(user)
+        invite = (
+            await db.execute(select(SchoolInvite).where(SchoolInvite.id == invite_id))
+        ).scalar_one_or_none()
+        if invite is None:
+            raise HTTPException(status_code=404, detail="Invite not found")
+        if invite.status != "pending":
+            raise HTTPException(status_code=400, detail=f"Cannot resend — invite is {invite.status}")
+        invite.expires_at = datetime.now(timezone.utc) + timedelta(days=14)
+        subject, body, tpl = await _render_invite_email(db, invite, 14)
+        mailbox = getattr(tpl, "from_mailbox", None) or "hello"
+        send_email(
+            to=invite.email,
+            subject=subject,
+            body=body,
+            from_addr=await resolve_from_address(db, mailbox),
+            smtp=await smtp_config_for_mailbox(db, mailbox),
+            mailbox=mailbox,
+            template_key=f"invite:{tpl.key}",
+            wait=False,
+        )
+        await db.commit()
+        out = _invite_out(invite)
+        out["ok"] = True
+        return out
+
+    @router.post("/school-invites/{invite_id}/revoke")
+    async def revoke_school_invite(
+        invite_id: int,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        _require_platform_admin(user)
+        invite = (
+            await db.execute(select(SchoolInvite).where(SchoolInvite.id == invite_id))
+        ).scalar_one_or_none()
+        if invite is None:
+            raise HTTPException(status_code=404, detail="Invite not found")
+        if invite.status != "pending":
+            raise HTTPException(status_code=400, detail=f"Cannot revoke — invite is {invite.status}")
+        invite.status = "revoked"
+        await db.commit()
+        return {"ok": True, "id": invite.id, "status": invite.status}
 
     class TemplateBody(BaseModel):
         name: str = Field(min_length=1, max_length=120)

@@ -21,6 +21,19 @@ export function learnerCanJoin(s: AgendaSession | undefined, now = Date.now()) {
   if (!s || s.delivery_mode !== "online") return false;
   return learnerAdmission(s, now, s.room_listed === true);
 }
+
+/** Why Join is hidden. Null when the student can join. */
+export function joinBlockReason(s: AgendaSession | undefined, now = Date.now()): string | null {
+  if (learnerCanJoin(s, now)) return null;
+  if (!s) return "No online session for this class.";
+  if (s.delivery_mode !== "online") return "This class is in person.";
+  if (s.status === "cancelled") return "This class was cancelled.";
+  if (s.status === "ended" || s.ended_at || s.is_past) return "This class has ended.";
+  const start = parseWhen(s.scheduled_start || s.started_at);
+  if (start != null && start > now) return "Join opens shortly before the class starts.";
+  if (s.room_listed !== true) return "The room is not open yet.";
+  return "You cannot join this class right now.";
+}
 export type AgendaItem = {
   key: string;
   title: string;

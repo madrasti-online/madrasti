@@ -32,7 +32,7 @@ export type TeacherHomeProps = {
 const defaultLabels = {
   eyebrow: "Teacher workspace",
   nextClass: "Next class",
-  takeAttendance: "Take attendance",
+  takeAttendance: "Attend",
   openClass: "Open class",
   classesToday: "Classes today",
   toReview: "To review",

@@ -85,6 +85,10 @@ export function SchoolInteractiveLearning({
   const [classId, setClassId] = useState<number | "">("");
   const [monitorId, setMonitorId] = useState<number | null>(null);
   const [monitor, setMonitor] = useState<Record<string, unknown> | null>(null);
+  const [reviewFor, setReviewFor] = useState<number | null>(null);
+  const [reviewGrade, setReviewGrade] = useState("");
+  const [reviewFeedback, setReviewFeedback] = useState("");
+  const [reviewStatus, setReviewStatus] = useState<"returned" | "needs_revision">("returned");
   const [q, setQ] = useState("");
   const [libCategory, setLibCategory] = useState("");
   const [libAge, setLibAge] = useState("");
@@ -636,23 +640,117 @@ export function SchoolInteractiveLearning({
                       <th className="p-2">Student</th>
                       <th className="p-2">Status</th>
                       <th className="p-2">Items</th>
-                      <th className="p-2">File submission</th>
+                      <th className="p-2">Mark</th>
+                      <th className="p-2">Action</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {((monitor.students as Record<string, unknown>[]) || []).map((s) => (
-                      <tr key={String(s.student_id)} className="border-t">
-                        <td className="p-2">{String(s.name)}</td>
-                        <td className="p-2">{String(s.state)}</td>
-                        <td className="p-2">{((s.items as unknown[]) || []).length}</td>
-                        <td className="p-2">
-                          {s.submission ? String((s.submission as Record<string, unknown>).status) : "—"}
-                        </td>
-                      </tr>
-                    ))}
+                    {((monitor.students as Record<string, unknown>[]) || []).map((s) => {
+                      const sub = s.submission as Record<string, unknown> | null | undefined;
+                      const sid = Number(s.student_id);
+                      return (
+                        <tr key={String(s.student_id)} className="border-t align-top">
+                          <td className="p-2">{String(s.name)}</td>
+                          <td className="p-2">{String(s.state)}</td>
+                          <td className="p-2">{((s.items as unknown[]) || []).length}</td>
+                          <td className="p-2">
+                            {sub ? (
+                              <div className="space-y-0.5">
+                                <div>{String(sub.status || "—")}</div>
+                                {sub.grade ? <div className="text-xs text-muted-foreground">Grade: {String(sub.grade)}</div> : null}
+                                {sub.feedback ? <div className="text-xs text-muted-foreground">{String(sub.feedback)}</div> : null}
+                              </div>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+                          <td className="p-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={busy || !monitorId}
+                              onClick={() => {
+                                setReviewFor(sid);
+                                setReviewGrade(sub?.grade ? String(sub.grade) : "");
+                                setReviewFeedback(sub?.feedback ? String(sub.feedback) : "");
+                                setReviewStatus(
+                                  sub?.status === "needs_revision" ? "needs_revision" : "returned",
+                                );
+                              }}
+                            >
+                              Review
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
+              {reviewFor != null && monitorId ? (
+                <div className="rounded-xl border p-4 space-y-3 max-w-lg">
+                  <h3 className="font-semibold text-sm">Return mark to student</h3>
+                  <label className="block text-sm">
+                    Grade
+                    <input
+                      className="mt-1 w-full rounded-md border px-3 py-2"
+                      value={reviewGrade}
+                      onChange={(e) => setReviewGrade(e.target.value)}
+                      placeholder="e.g. 8/10 or Good"
+                    />
+                  </label>
+                  <label className="block text-sm">
+                    Feedback
+                    <textarea
+                      className="mt-1 w-full rounded-md border px-3 py-2 min-h-[80px]"
+                      value={reviewFeedback}
+                      onChange={(e) => setReviewFeedback(e.target.value)}
+                      placeholder="What to improve"
+                    />
+                  </label>
+                  <label className="block text-sm">
+                    Status
+                    <select
+                      className="mt-1 w-full rounded-md border px-3 py-2"
+                      value={reviewStatus}
+                      onChange={(e) => setReviewStatus(e.target.value as "returned" | "needs_revision")}
+                    >
+                      <option value="returned">Returned</option>
+                      <option value="needs_revision">Needs revision</option>
+                    </select>
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      disabled={busy}
+                      onClick={() => {
+                        void (async () => {
+                          setBusy(true);
+                          try {
+                            await studyApi.school.reviewStudent(monitorId, {
+                              student_id: reviewFor,
+                              grade: reviewGrade.trim() || undefined,
+                              feedback: reviewFeedback.trim() || undefined,
+                              status: reviewStatus,
+                            });
+                            toast.success("Mark returned to student and parent");
+                            setReviewFor(null);
+                            setMonitor(await studyApi.school.monitor(monitorId));
+                          } catch (e) {
+                            toast.error(e instanceof Error ? e.message : "Review failed");
+                          } finally {
+                            setBusy(false);
+                          }
+                        })();
+                      }}
+                    >
+                      Save mark
+                    </Button>
+                    <Button variant="ghost" disabled={busy} onClick={() => setReviewFor(null)}>
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
             </>
           ) : null}
         </div>

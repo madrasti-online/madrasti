@@ -356,7 +356,8 @@
           "id": "responsibilities",
           "title": "2. Responsibilities",
           "body": [
-            "VoxBulk Ltd designates a safeguarding lead responsible for receiving concerns, coordinating responses and maintaining appropriate records. Schools and tutors must meet applicable child protection responsibilities, maintain professional boundaries and cooperate with lawful safeguarding investigations.",
+            "Each school is responsible for concerns involving its students, teachers and school activities, and must appoint a Designated Safeguarding Lead (and may appoint a deputy). Madrasti is responsible for concerns involving independent tutors, self-study learners and platform activity, for cases a school escalates, and for reports about school safeguarding officers or school management, or where reporting to the school may be unsafe.",
+            "Safeguarding on Madrasti is a free core feature. It does not depend on a paid subscription. Platform administrators do not automatically see confidential case files; only appointed safeguarding officers do.",
             "Safeguarding contact: safeguarding@madrasti.online."
           ]
         },
@@ -378,14 +379,17 @@
           "id": "report",
           "title": "5. How to report a concern",
           "body": [
-            "Use Report a Concern. Do not investigate suspected abuse yourself or confront the person concerned if doing so could put someone at risk. Safeguarding information should be shared only with those who need it to protect a child or comply with the law."
+            "Anyone can report: teachers, tutors, parents, students, self-study learners, school staff and people who cannot sign in. Use Report a Concern on the website, the Report a safety concern page in your portal or app, or the public form if you cannot access an account.",
+            "You may send a report directly to Madrasti if reporting to the school is unsafe or inappropriate. You do not need every detail before submitting. You will receive a case reference. Do not investigate suspected abuse yourself or confront the person concerned if that could put someone at risk.",
+            "Safeguarding information is shared only with authorised officers who need it to protect a child or to comply with the law. We do not automatically tell parents, teachers or school management, and we do not notify a person named in an allegation."
           ]
         },
         {
           "id": "responding",
           "title": "6. Responding to reports",
           "body": [
-            "Reports will be assessed according to risk. The responsible person may take protective action, preserve relevant information securely, restrict accounts or refer concerns to children's services, police or other competent authorities. We cannot promise absolute confidentiality where disclosure is necessary to protect someone or required by law."
+            "Authorised officers review reports, add confidential notes, record actions and referrals, and may escalate a school case to Madrasti. Account restrictions, investigations, referrals and case closures are human decisions. Madrasti does not send safeguarding case details to external AI services.",
+            "We cannot promise absolute confidentiality where disclosure is necessary to protect someone or required by law. We do not provide 24-hour monitoring or emergency response."
           ]
         },
         {

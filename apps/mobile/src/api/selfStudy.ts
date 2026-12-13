@@ -34,6 +34,11 @@ export type SelfStudyToday = {
     why: string | null;
     why_ar: string | null;
     activities: Array<{ lesson_id?: number; title?: string | null }>;
+    continue_position?: {
+      completed_step_keys?: string[];
+      step_index?: number;
+      play_index?: number;
+    } | null;
     action: "start" | "continue";
   } | null;
   next_session: {
@@ -65,6 +70,40 @@ export type SelfStudyRunner = {
   }>;
 };
 
+/** Unfinished lesson: percent and minutes left from the saved position. 0% is a real start, not a sample. */
+export function unfinishedLessonProgress(primary: SelfStudyToday["primary"]): { pct: number; minsLeft: number } | null {
+  if (!primary?.lesson_id || primary.status === "completed") return null;
+  const cont = primary.continue_position || {};
+  const doneKeys = Array.isArray(cont.completed_step_keys) ? cont.completed_step_keys.length : 0;
+  const index = typeof cont.step_index === "number" ? cont.step_index : typeof cont.play_index === "number" ? cont.play_index : doneKeys;
+  const done = Math.max(0, doneKeys, index);
+  const total = Math.max(primary.activities?.length || 0, done, 1);
+  const pct = Math.min(99, Math.round((done / total) * 100));
+  const mins = Math.max(1, primary.estimated_minutes || 1);
+  return { pct, minsLeft: Math.max(1, Math.ceil(mins * (1 - pct / 100))) };
+}
+
+export type SelfStudyHomeProgress = {
+  done: number;
+  total: number;
+  streak_days: number;
+  minutes_measured: boolean;
+  skills: { key: string; label: string; pct: number }[];
+  weak_skills: string[];
+  placement_level: string | null;
+  placement_note: string | null;
+  monthly_done: boolean;
+  monthly_note: string | null;
+  quran: {
+    practised: number;
+    self_reported: number;
+    verified: number;
+    surah: string;
+    target_verses: number;
+    recent: string;
+  } | null;
+};
+
 export const selfStudyApi = {
   publicStatus: () => api<SelfStudyPublicStatus>("/modules/self_study/assessment/public-status", { auth: false }),
   me: () => api<SelfStudyMe>("/modules/self_study/learners/me"),
@@ -78,6 +117,18 @@ export const selfStudyApi = {
       }>;
     }>("/modules/self_study/contexts"),
   today: (learnerId: number) => api<SelfStudyToday>(`/modules/self_study/learners/${learnerId}/today`),
+  dailySummary: (learnerId: number) =>
+    api<{
+      combined_study_minutes?: number;
+      quran?: {
+        bound?: boolean;
+        estimated_minutes?: number;
+        programme?: { goal_chapter?: number | null; session_minutes?: number | null } | null;
+        today?: { sabaq?: string[]; sabqi?: string[]; manzil?: string[] } | null;
+      } | null;
+    }>(`/modules/self_study/learners/${learnerId}/daily-summary`),
+  homeProgress: (learnerId: number) =>
+    api<SelfStudyHomeProgress>(`/modules/self_study/learners/${learnerId}/home-progress`),
   runner: (sessionId: number) => api<SelfStudyRunner>(`/modules/self_study/sessions/${sessionId}/runner`),
   saveProgress: (sessionId: number, body: { continue_position: Record<string, unknown>; status?: string }) =>
     api(`/modules/self_study/sessions/${sessionId}/progress`, {

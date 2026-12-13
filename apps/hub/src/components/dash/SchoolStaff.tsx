@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, Eye, FileUp, ImagePlus, Plus, QrCode, RefreshCw, Save, Send, Snowflake, Sun, Upload } from "lucide-react";
+import { Ban, Camera, Eye, FileUp, ImagePlus, MailPlus, Plus, QrCode, RefreshCw, Save, Send, Snowflake, Sun, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
@@ -274,6 +274,42 @@ export function SchoolStaff({ page }: { page: Page }) {
     if (!res.ok) throw new Error(data.detail || `Failed (${res.status})`);
     setJoinPreview(null);
     setDetail(data as StaffDetail);
+  };
+
+  const resendInvite = async (id: number) => {
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/academic/teacher-invites/${id}/resend`, {
+        method: "POST",
+        headers: headers(),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `Resend failed (${res.status})`);
+      toast.success(`Resent ${data.short_code || "invite"}`);
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Resend failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const revokeInvite = async (id: number) => {
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/academic/teacher-invites/${id}/revoke`, {
+        method: "POST",
+        headers: headers(),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `Revoke failed (${res.status})`);
+      toast.success("Invite revoked");
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Revoke failed");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const uploadStaffDoc = async (userId: number, file: File, label = "Certificate") => {
@@ -642,7 +678,7 @@ export function SchoolStaff({ page }: { page: Page }) {
 
       {page === "staff" && (
         <>
-          {invites.length ? (
+          {invites.filter((r) => String(r.status) === "pending").length ? (
             <div className="overflow-x-auto rounded-2xl border bg-card">
               <table className="w-full min-w-[560px] text-left text-sm">
                 <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
@@ -650,11 +686,13 @@ export function SchoolStaff({ page }: { page: Page }) {
                     <th className="px-3 py-2">Pending invite</th>
                     <th className="px-3 py-2">Role</th>
                     <th className="px-3 py-2">Code</th>
-                    <th className="px-3 py-2">Status</th>
+                    <th className="px-3 py-2">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {invites.map((r) => (
+                  {invites
+                    .filter((r) => String(r.status) === "pending")
+                    .map((r) => (
                     <tr key={String(r.id)} className="border-b last:border-0">
                       <td className="px-3 py-2">
                         <div className="font-medium">{String(r.teacher_name || "—")}</div>
@@ -662,7 +700,16 @@ export function SchoolStaff({ page }: { page: Page }) {
                       </td>
                       <td className="px-3 py-2 capitalize">{String(r.role || "teacher").replace(/_/g, " ")}</td>
                       <td className="px-3 py-2 font-mono text-xs">{String(r.short_code || "—")}</td>
-                      <td className="px-3 py-2">{String(r.status)}</td>
+                      <td className="px-3 py-2">
+                        <div className="flex flex-wrap gap-1">
+                          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void resendInvite(Number(r.id))}>
+                            <MailPlus className="h-3.5 w-3.5" /> Resend
+                          </Button>
+                          <Button type="button" size="sm" variant="ghost" className="text-destructive" disabled={busy} onClick={() => void revokeInvite(Number(r.id))}>
+                            <Ban className="h-3.5 w-3.5" /> Revoke
+                          </Button>
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

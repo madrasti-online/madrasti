@@ -13,6 +13,10 @@ export type SentWork = {
   title: string;
   due_on: string | null;
   created_at: string | null;
+  status?: string;
+  submission_text?: string | null;
+  grade?: string | null;
+  feedback?: string | null;
 };
 
 const inputCls = "mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm";
@@ -78,8 +82,31 @@ export function TutorSendWorkButton({ bookingId, studentName }: { bookingId: num
   const [open, setOpen] = useState(false);
   const [history, setHistory] = useState<SentWork[]>([]);
   const [busy, setBusy] = useState(false);
+  const [reviewBusy, setReviewBusy] = useState<number | null>(null);
+  const [reviews, setReviews] = useState<Record<number, { grade: string; feedback: string }>>({});
   const [f, setF] = useState({ kind: "homework", title: "", instructions: "", link_url: "", due_on: "" });
   const testUsed = history.some((h) => h.kind === "test");
+
+  const review = async (id: number, status: "returned" | "acknowledged") => {
+    const draft = reviews[id] || { grade: "", feedback: "" };
+    setReviewBusy(id);
+    try {
+      const updated = await tt<SentWork>(`/tutor-assignments/${id}/review`, {
+        method: "POST",
+        body: JSON.stringify({
+          status,
+          grade: draft.grade.trim() || null,
+          feedback: draft.feedback.trim() || null,
+        }),
+      });
+      setHistory((prev) => prev.map((h) => (h.id === id ? { ...h, ...updated } : h)));
+      toast.success(status === "returned" ? tx("Returned to family", "أُرجع للأسرة") : tx("Acknowledged", "تم الاستلام"));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : tx("Could not review", "تعذّر المراجعة"));
+    } finally {
+      setReviewBusy(null);
+    }
+  };
 
   const load = async () => {
     try {
@@ -172,13 +199,62 @@ export function TutorSendWorkButton({ bookingId, studentName }: { bookingId: num
             <div className="border-t pt-3">
               <h4 className="mb-2 font-semibold">{tx("Sent to this student", "ما تم إرساله لهذا الطالب")}</h4>
               {history.length ? (
-                <ul className="space-y-1.5">
-                  {history.map((h) => (
-                    <li key={h.id} className="rounded-lg border px-2.5 py-1.5">
-                      <span className="text-xs font-semibold text-muted-foreground">{h.kind_label}</span> · {h.title}
-                      {h.due_on ? <span className="text-xs text-muted-foreground"> · {h.due_on}</span> : null}
-                    </li>
-                  ))}
+                <ul className="space-y-3">
+                  {history.map((h) => {
+                    const status = h.status || "assigned";
+                    const draft = reviews[h.id] || { grade: h.grade || "", feedback: h.feedback || "" };
+                    return (
+                      <li key={h.id} className="space-y-2 rounded-lg border px-2.5 py-2">
+                        <div>
+                          <span className="text-xs font-semibold text-muted-foreground">{h.kind_label}</span> · {h.title}
+                          {h.due_on ? <span className="text-xs text-muted-foreground"> · {h.due_on}</span> : null}
+                          <div className="mt-0.5 text-xs text-muted-foreground">
+                            {status === "submitted"
+                              ? tx("Submitted — review below", "مُرسل — راجع أدناه")
+                              : status === "returned"
+                                ? tx("Returned", "مُرجع")
+                                : status === "acknowledged"
+                                  ? tx("Acknowledged", "تم الاستلام")
+                                  : tx("Waiting for family", "بانتظار الأسرة")}
+                          </div>
+                        </div>
+                        {h.submission_text ? (
+                          <p className="whitespace-pre-wrap rounded-md bg-muted/40 px-2 py-1.5 text-xs">{h.submission_text}</p>
+                        ) : null}
+                        {status === "submitted" || status === "returned" || status === "acknowledged" ? (
+                          <div className="space-y-2">
+                            <input
+                              className={inputCls}
+                              placeholder={tx("Mark / grade (optional)", "الدرجة (اختياري)")}
+                              value={draft.grade}
+                              onChange={(e) =>
+                                setReviews((r) => ({ ...r, [h.id]: { ...draft, grade: e.target.value } }))
+                              }
+                            />
+                            <textarea
+                              className={inputCls}
+                              rows={2}
+                              placeholder={tx("Feedback (optional)", "ملاحظات (اختياري)")}
+                              value={draft.feedback}
+                              onChange={(e) =>
+                                setReviews((r) => ({ ...r, [h.id]: { ...draft, feedback: e.target.value } }))
+                              }
+                            />
+                            {status === "submitted" ? (
+                              <div className="flex flex-wrap gap-2">
+                                <Button size="sm" disabled={reviewBusy === h.id} onClick={() => void review(h.id, "returned")}>
+                                  {tx("Return with mark", "إرجاع مع درجة")}
+                                </Button>
+                                <Button size="sm" variant="outline" disabled={reviewBusy === h.id} onClick={() => void review(h.id, "acknowledged")}>
+                                  {tx("Acknowledge", "استلام")}
+                                </Button>
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : null}
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : (
                 <p className="text-muted-foreground">{tx("Nothing sent yet.", "لم يتم إرسال شيء بعد.")}</p>

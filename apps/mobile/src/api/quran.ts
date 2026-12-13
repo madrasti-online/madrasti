@@ -124,6 +124,11 @@ export const quranApi = {
     }),
   recordingAudioPath: (recordingId: number) =>
     `${getApiBaseUrl()}/modules/quran/recordings/${recordingId}/audio`,
+  /** Same catalog the website uses: Quran Foundation editions, via our API. */
+  translationEditions: () =>
+    api<{ editions: Array<{ id: number; language: string; name: string }> }>("/modules/quran/translations"),
+  translationChapter: (editionId: number, chapter: number) =>
+    api<{ verses: Record<string, string> }>(`/modules/quran/translations/${editionId}/chapters/${chapter}`),
   meProgramme: () => api<{ programme: Record<string, unknown> | null }>("/modules/quran/me/programme"),
   parentChildren: () =>
     api<{ children: Array<Record<string, unknown>>; read_only: boolean }>("/modules/quran/parent/children"),

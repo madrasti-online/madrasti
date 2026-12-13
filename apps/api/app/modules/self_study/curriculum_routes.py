@@ -1052,6 +1052,118 @@ def register_curriculum_routes(router: APIRouter) -> None:
             "combined_study_minutes": total_minutes,
         }
 
+    @router.get("/learners/{learner_id}/home-progress")
+    async def learner_home_progress(
+        learner_id: int,
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ):
+        """Student progress for the phone: real placement, sessions, and Quran evidence. No sample scores."""
+        from datetime import date, timedelta
+
+        from app.modules.self_study import entitlements as ss_ent
+        from app.modules.self_study import parent_guide as pguide
+        from app.modules.self_study import quran_self_study as qss
+
+        learner = await ss_access.require_learner_access(db, user, learner_id, need_view_progress=True)
+        report = await pguide.build_weekly_report(db, learner)
+        ent = await ss_ent.entitlement_summary_for_learner(db, learner_id)
+        profile: dict = {}
+        if learner.profile_json:
+            try:
+                loaded = json.loads(learner.profile_json)
+                profile = loaded if isinstance(loaded, dict) else {}
+            except json.JSONDecodeError:
+                profile = {}
+        result = profile.get("placement_result") if isinstance(profile.get("placement_result"), dict) else {}
+        level = result.get("recommended_starting_level")
+        level_label = None
+        if isinstance(level, dict):
+            level_label = level.get("code") or level.get("label") or level.get("name")
+        elif isinstance(level, str) and level.strip():
+            level_label = level.strip()
+
+        skills: list[dict] = []
+        weak: list[str] = []
+        seen: set[str] = set()
+        for bucket, is_weak in (
+            (result.get("demonstrated_skills") or [], False),
+            (result.get("areas_requiring_improvement") or [], True),
+        ):
+            if not isinstance(bucket, list):
+                continue
+            for row in bucket:
+                if not isinstance(row, dict) or not row.get("skill"):
+                    continue
+                key = str(row["skill"])
+                label = str(row.get("label") or key).replace("_", " ")
+                total = row.get("total")
+                correct = row.get("correct")
+                if key not in seen and isinstance(total, int) and total > 0 and isinstance(correct, (int, float)):
+                    seen.add(key)
+                    skills.append({"key": key, "label": label, "pct": max(0, min(100, round(100 * float(correct) / total)))})
+                if is_weak and label not in weak:
+                    weak.append(label)
+
+        today = date.today()
+        done_rows = (
+            await db.execute(
+                select(SelfStudySession.scheduled_on).where(
+                    SelfStudySession.learner_id == learner_id,
+                    SelfStudySession.status == "completed",
+                    SelfStudySession.scheduled_on >= today - timedelta(days=21),
+                    SelfStudySession.scheduled_on <= today,
+                )
+            )
+        ).scalars().all()
+        done_days = set(done_rows)
+        cursor = today if today in done_days else today - timedelta(days=1)
+        streak = 0
+        while cursor in done_days:
+            streak += 1
+            cursor -= timedelta(days=1)
+
+        attendance = report.get("attendance") or {}
+        upcoming = report.get("upcoming_review") or {}
+        quran_block = None
+        if ent.get("quran_access"):
+            try:
+                q_report = await qss.build_quran_weekly_report(db, learner)
+                totals = q_report.get("totals") or {}
+                today_q = await qss.build_ss_quran_today(db, learner)
+                programme = (today_q.get("programme") or {}) if today_q.get("bound") else {}
+                today_payload = today_q.get("today") or {}
+                recent_rows = today_payload.get("sabqi") or today_payload.get("manzil") or []
+                recent = recent_rows[0] if recent_rows else ""
+                chapter = programme.get("goal_chapter")
+                quran_block = {
+                    "practised": int(totals.get("verses_tracked") or 0),
+                    "self_reported": int(totals.get("unverified_or_baseline") or 0),
+                    "verified": int(totals.get("verified") or 0),
+                    "surah": f"Surah {chapter}" if chapter else "Quran",
+                    "target_verses": int(programme.get("target_ayahs") or totals.get("verses_tracked") or 0),
+                    "recent": str(recent or ""),
+                }
+            except HTTPException:
+                quran_block = None
+        return {
+            "done": int(attendance.get("completed") or 0),
+            "total": int(attendance.get("lesson_sessions_in_period") or 0),
+            "streak_days": streak,
+            "minutes_measured": False,
+            "skills": skills,
+            "weak_skills": weak[:4],
+            "placement_level": level_label,
+            "placement_note": "Placement recorded" if level_label else None,
+            "monthly_done": False,
+            "monthly_note": (
+                f"{str(upcoming.get('session_kind') or 'review').replace('_', ' ')} · {upcoming.get('scheduled_on')}"
+                if upcoming.get("scheduled_on")
+                else None
+            ),
+            "quran": quran_block,
+        }
+
     @router.post("/admin/quran/d6-demote-unverified-priors")
     async def admin_d6_demote(
         dry_run: bool = Query(default=True),

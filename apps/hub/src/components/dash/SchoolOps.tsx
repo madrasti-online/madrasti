@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Camera, CheckCircle2, Eye, Plus, QrCode, RefreshCw, Save, Send, Users } from "lucide-react";
+import { Ban, Camera, CheckCircle2, Eye, MailPlus, Plus, QrCode, RefreshCw, Save, Send, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
@@ -105,6 +105,8 @@ type StudentRow = {
   photo_url?: string | null;
   notes?: string | null;
   date_of_birth?: string | null;
+  user_id?: number | null;
+  has_login?: boolean;
 };
 
 type StudentDetail = StudentRow & {
@@ -207,6 +209,8 @@ export function SchoolOps({ page }: { page: Page }) {
   const [detail, setDetail] = useState<StudentDetail | null>(null);
   const [absencesOpen, setAbsencesOpen] = useState(false);
   const [joinPreview, setJoinPreview] = useState<Record<string, unknown> | null>(null);
+  const [studentLoginEmail, setStudentLoginEmail] = useState("");
+  const [studentLoginPreview, setStudentLoginPreview] = useState<Record<string, unknown> | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
   const [pendingPhotoPreview, setPendingPhotoPreview] = useState<string | null>(null);
@@ -486,6 +490,8 @@ export function SchoolOps({ page }: { page: Page }) {
       if (!res.ok) throw new Error(data.detail || `Failed (${res.status})`);
       setDetail(data as StudentDetail);
       setJoinPreview(null);
+      setStudentLoginPreview(null);
+      setStudentLoginEmail("");
       setAbsencesOpen(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Load failed");
@@ -567,6 +573,70 @@ export function SchoolOps({ page }: { page: Page }) {
       toast.error(err instanceof Error ? err.message : "Upload failed");
     } finally {
       setPhotoBusy(false);
+    }
+  };
+
+  const sendStudentLogin = async (studentId: number) => {
+    const email = studentLoginEmail.trim().toLowerCase();
+    if (!email || !email.includes("@")) {
+      toast.error("Enter the student email for their login");
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/academic/student-invites`, {
+        method: "POST",
+        headers: { ...headers(), "Content-Type": "application/json" },
+        body: JSON.stringify({ student_id: studentId, email, send_email: true }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `Invite failed (${res.status})`);
+      setStudentLoginPreview(data as Record<string, unknown>);
+      toast.success("Student login invite sent");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Invite failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resendStudentLogin = async () => {
+    const id = Number(studentLoginPreview?.id);
+    if (!id) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/academic/student-invites/${id}/resend`, {
+        method: "POST",
+        headers: headers(),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `Resend failed (${res.status})`);
+      setStudentLoginPreview((prev) => ({ ...(prev || {}), ...data, id }));
+      toast.success(`Resent ${data.short_code || "invite"}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Resend failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const revokeStudentLogin = async () => {
+    const id = Number(studentLoginPreview?.id);
+    if (!id) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/academic/student-invites/${id}/revoke`, {
+        method: "POST",
+        headers: headers(),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `Revoke failed (${res.status})`);
+      setStudentLoginPreview(null);
+      toast.success("Invite revoked");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Revoke failed");
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -1595,6 +1665,53 @@ export function SchoolOps({ page }: { page: Page }) {
                       <p className="text-sm text-muted-foreground whitespace-pre-wrap">{detail.notes}</p>
                     </section>
                   ) : null}
+
+                  <section className="rounded-2xl border bg-card p-3 space-y-3">
+                    <h3 className="flex items-center gap-2 text-sm font-semibold">
+                      <Send className="h-4 w-4" /> Student login
+                    </h3>
+                    {detail.has_login || detail.user_id ? (
+                      <p className="text-sm text-muted-foreground">
+                        This pupil already has a login (user #{detail.user_id}).
+                      </p>
+                    ) : (
+                      <>
+                        <p className="text-xs text-muted-foreground">
+                          Sends an invite so the pupil can open school homework and live classes with their own account.
+                        </p>
+                        <input
+                          className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                          type="email"
+                          placeholder="student@email.com"
+                          value={studentLoginEmail}
+                          onChange={(e) => setStudentLoginEmail(e.target.value)}
+                        />
+                        <Button disabled={busy || !studentLoginEmail.trim()} onClick={() => void sendStudentLogin(detail.id)}>
+                          <Send className="h-4 w-4" /> {busy ? "Sending…" : "Send student login invite"}
+                        </Button>
+                        {studentLoginPreview ? (
+                          <div className="rounded-xl border bg-background p-3 text-sm space-y-2">
+                            <div className="break-all text-xs text-muted-foreground">
+                              {String(studentLoginPreview.invite_url || "")}
+                            </div>
+                            <div className="font-mono text-sm font-semibold">
+                              Code: {String(studentLoginPreview.short_code || "")}
+                            </div>
+                            {studentLoginPreview.id ? (
+                              <div className="flex flex-wrap gap-2">
+                                <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void resendStudentLogin()}>
+                                  <MailPlus className="h-3.5 w-3.5" /> Resend
+                                </Button>
+                                <Button type="button" size="sm" variant="ghost" className="text-destructive" disabled={busy} onClick={() => void revokeStudentLogin()}>
+                                  <Ban className="h-3.5 w-3.5" /> Revoke
+                                </Button>
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : null}
+                      </>
+                    )}
+                  </section>
 
                   <section className="rounded-2xl border bg-card p-3 space-y-3">
                     <h3 className="flex items-center gap-2 text-sm font-semibold">

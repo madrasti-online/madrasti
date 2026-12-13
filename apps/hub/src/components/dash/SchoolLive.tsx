@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { tx, useLang } from "@/lib/i18n";
+import { Link } from "@tanstack/react-router";
 
 type LiveSession = {
   id: number;
@@ -150,6 +151,11 @@ export function SchoolLive() {
           <h1 className="text-3xl font-bold">{tx("Live classes", "الحصص المباشرة")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {tx("Schedule or start a LiveKit session — opens the classroom app in a new tab.", "جدولة جلسة مباشرة أو بدؤها — يُفتح الفصل في تبويب جديد.")}
+          </p>
+          <p className="mt-2 text-sm">
+            <Link to="/dashboard/$page" params={{ page: "reportSafety" }} className="font-semibold text-primary hover:underline">
+              {tx("Report a safety concern", "الإبلاغ عن مخاوف تتعلق بالسلامة")}
+            </Link>
           </p>
         </div>
         <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>

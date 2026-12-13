@@ -101,16 +101,16 @@ export function SchoolClassesPanel({
     setBusy(true);
     setErr("");
     try {
-      await roleDashboard.observation(classId, Number(sid), {
+      const out = (await roleDashboard.observation(classId, Number(sid), {
         kind: form,
         title,
         details: details.trim(),
         share,
-      });
+      })) as { ref_code?: string };
       setSuccess(
         form === "note"
           ? "Student note saved."
-          : "Safeguarding concern submitted.",
+          : `Safeguarding concern submitted${out?.ref_code ? ` · ${out.ref_code}` : ""}.`,
       );
       setForm(null);
       setRevision((r) => r + 1);

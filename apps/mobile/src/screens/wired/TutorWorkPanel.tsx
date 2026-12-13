@@ -18,7 +18,7 @@ import {
 import { useTheme } from "../../theme/ThemeContext";
 import { SelectField } from "../teacher/parts";
 
-/** Separate booking-linked work from school homework. Only school assignments accept submissions. */
+/** Booking-linked tutor work: family submits; tutor marks or acknowledges. */
 export function TutorWorkPanel({
   staff = false,
   refresh,
@@ -32,10 +32,16 @@ export function TutorWorkPanel({
     [],
   );
   const [recipient, setRecipient] = useState("");
+  const [kind, setKind] = useState<"homework" | "quran" | "test">("homework");
   const [title, setTitle] = useState("");
   const [instructions, setInstructions] = useState("");
+  const [drafts, setDrafts] = useState<Record<number, string>>({});
+  const [reviews, setReviews] = useState<
+    Record<number, { grade: string; feedback: string }>
+  >({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [busyId, setBusyId] = useState<number | null>(null);
   useEffect(() => {
     let active = true;
     setError("");
@@ -78,15 +84,59 @@ export function TutorWorkPanel({
         booking_id: Number(recipient),
         title: title.trim(),
         instructions: instructions.trim(),
-        kind: "homework",
+        kind,
       });
       setWork((previous) => [created, ...(previous ?? [])]);
       setTitle("");
       setInstructions("");
+      setKind("homework");
     } catch (e) {
       setError(userMessageFromError(e, "Could not send this task."));
     } finally {
       setBusy(false);
+    }
+  }
+  async function submit(id: number) {
+    const text = (drafts[id] || "").trim();
+    if (!text) {
+      setError("Write a short response before submitting.");
+      return;
+    }
+    setBusyId(id);
+    setError("");
+    try {
+      const updated = await roleDashboard.submitTutorWork(id, text);
+      setWork((prev) =>
+        (prev || []).map((w) => (w.id === id ? { ...w, ...updated } : w)),
+      );
+      setDrafts((d) => {
+        const next = { ...d };
+        delete next[id];
+        return next;
+      });
+    } catch (e) {
+      setError(userMessageFromError(e, "Could not submit this task."));
+    } finally {
+      setBusyId(null);
+    }
+  }
+  async function review(id: number, status: "returned" | "acknowledged") {
+    const draft = reviews[id] || { grade: "", feedback: "" };
+    setBusyId(id);
+    setError("");
+    try {
+      const updated = await roleDashboard.reviewTutorWork(id, {
+        status,
+        grade: draft.grade.trim() || undefined,
+        feedback: draft.feedback.trim() || undefined,
+      });
+      setWork((prev) =>
+        (prev || []).map((w) => (w.id === id ? { ...w, ...updated } : w)),
+      );
+    } catch (e) {
+      setError(userMessageFromError(e, "Could not review this task."));
+    } finally {
+      setBusyId(null);
     }
   }
   if (!staff && !error && !work?.length) return null;
@@ -101,6 +151,16 @@ export function TutorWorkPanel({
             value={recipient}
             options={options}
             onChange={setRecipient}
+          />
+          <SelectField
+            label="Type"
+            value={kind}
+            options={[
+              { label: "Homework", value: "homework" },
+              { label: "Quran work", value: "quran" },
+              { label: "Test lesson", value: "test" },
+            ]}
+            onChange={(v) => setKind(v as "homework" | "quran" | "test")}
           />
           <Field label="Title" value={title} onChangeText={setTitle} />
           <Field
@@ -121,35 +181,119 @@ export function TutorWorkPanel({
         <SectionHead
           title={staff ? "Assigned tutor tasks" : "Tasks from your tutor"}
         />
-        {work?.map((w) => (
-          <View key={w.id}>
-            <ListItem
-              title={w.title}
-              subtitle={[
-                w.class_title,
-                staff ? w.student_name : null,
-                w.kind_label,
-                w.due_on,
-                w.instructions,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            />
-            {w.link_url ? (
-              <Button
-                label="Open resource"
-                variant="soft"
-                onPress={() =>
-                  void openWebLink(w.link_url).catch((e) =>
-                    setError(
-                      userMessageFromError(e, "Could not open resource."),
-                    ),
-                  )
-                }
+        {work?.map((w) => {
+          const status = w.status || "assigned";
+          const reviewDraft = reviews[w.id] || {
+            grade: w.grade || "",
+            feedback: w.feedback || "",
+          };
+          return (
+            <View key={w.id} style={{ gap: 8, marginBottom: 12 }}>
+              <ListItem
+                title={w.title}
+                subtitle={[
+                  w.class_title,
+                  staff ? w.student_name : null,
+                  w.kind_label,
+                  w.due_on,
+                  status,
+                  w.instructions,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               />
-            ) : null}
-          </View>
-        ))}
+              {w.link_url ? (
+                <Button
+                  label="Open resource"
+                  variant="soft"
+                  onPress={() =>
+                    void openWebLink(w.link_url).catch((e) =>
+                      setError(
+                        userMessageFromError(e, "Could not open resource."),
+                      ),
+                    )
+                  }
+                />
+              ) : null}
+              {w.submission_text ? (
+                <Text style={{ color: colors.inkSoft, fontSize: 13 }}>
+                  Submission: {w.submission_text}
+                </Text>
+              ) : null}
+              {(w.grade || w.feedback) &&
+              (status === "returned" || status === "acknowledged") ? (
+                <Text style={{ color: colors.ink, fontSize: 13 }}>
+                  {[w.grade ? `Mark: ${w.grade}` : null, w.feedback]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </Text>
+              ) : null}
+              {!staff && (status === "assigned" || status === "submitted") ? (
+                <View style={{ gap: 8 }}>
+                  <Field
+                    label="Your response"
+                    value={
+                      drafts[w.id] ??
+                      (status === "submitted" ? w.submission_text || "" : "")
+                    }
+                    onChangeText={(v) =>
+                      setDrafts((d) => ({ ...d, [w.id]: v }))
+                    }
+                    multiline
+                  />
+                  <Button
+                    label={
+                      status === "submitted"
+                        ? "Update submission"
+                        : "Submit to tutor"
+                    }
+                    loading={busyId === w.id}
+                    disabled={busyId === w.id}
+                    onPress={() => void submit(w.id)}
+                  />
+                </View>
+              ) : null}
+              {staff && status === "submitted" ? (
+                <View style={{ gap: 8 }}>
+                  <Field
+                    label="Mark (optional)"
+                    value={reviewDraft.grade}
+                    onChangeText={(v) =>
+                      setReviews((r) => ({
+                        ...r,
+                        [w.id]: { ...reviewDraft, grade: v },
+                      }))
+                    }
+                  />
+                  <Field
+                    label="Feedback (optional)"
+                    value={reviewDraft.feedback}
+                    onChangeText={(v) =>
+                      setReviews((r) => ({
+                        ...r,
+                        [w.id]: { ...reviewDraft, feedback: v },
+                      }))
+                    }
+                    multiline
+                  />
+                  <Button
+                    label="Return with mark"
+                    loading={busyId === w.id}
+                    disabled={busyId === w.id}
+                    onPress={() => void review(w.id, "returned")}
+                  />
+                  <Button
+                    label="Acknowledge"
+                    variant="soft"
+                    loading={busyId === w.id}
+                    disabled={busyId === w.id}
+                    onPress={() => void review(w.id, "acknowledged")}
+                  />
+                </View>
+              ) : null}
+            </View>
+          );
+        })}
         {!work?.length && !error ? (
           <Empty text={work ? "No assigned tasks." : "Loading tasks…"} />
         ) : null}

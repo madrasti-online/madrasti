@@ -5,6 +5,7 @@ import { Icon } from "../../components/icons/Icon";
 import { TutorBankForm, TutorBankPage } from "../../screens/tutor/TutorBank";
 import { TutorCalendar } from "../../screens/tutor/TutorCalendar";
 import { TutorCashout } from "../../screens/tutor/TutorCashout";
+import { Button } from "../../components/ui";
 import { TutorClasses } from "../../screens/tutor/TutorClasses";
 import {
   TutorCancelSessionDrawer,
@@ -184,6 +185,7 @@ function ClassesDemo() {
   return (
     <View>
       {toast.node}
+      <Button label="Test classroom" variant="secondary" onPress={noop} />
       <TutorClasses
         classes={classes}
         onCreateClass={noop}

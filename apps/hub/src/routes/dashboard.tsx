@@ -41,6 +41,7 @@ function DashLayout() {
   const [open, setOpen] = useState(false);
   const [schoolPreview, setSchoolPreview] = useState<{ slug: string; name: string } | null>(null);
   const [managementOpen, setManagementOpen] = useState<boolean | null>(null);
+  const [safeguardingReady, setSafeguardingReady] = useState<boolean | null>(null);
   const [hrFinance, setHrFinance] = useState<{ open: boolean; export_only: boolean; mode: string } | null>(null);
   const HR_PAGES = new Set(["hr", "finance", "expenses", "teacherPay", "leave", "accounting", "reports", "hrSettings"]);
   const [tutorSlug, setTutorSlug] = useState<string | null>(null);
@@ -126,9 +127,10 @@ function DashLayout() {
       void fetch(`${API_BASE}/modules/ops/school/management`, { headers })
         .then(async (res) => {
           if (!res.ok) return;
-          const data = (await res.json()) as { slug?: string; name?: string; open?: boolean };
+          const data = (await res.json()) as { slug?: string; name?: string; open?: boolean; safeguarding_ready?: boolean };
           if (data.slug) setSchoolPreview({ slug: data.slug, name: data.name || "School" });
           setManagementOpen(Boolean(data.open));
+          if (typeof data.safeguarding_ready === "boolean") setSafeguardingReady(data.safeguarding_ready);
         })
         .catch(() => undefined);
       void fetch(`${API_BASE}/modules/hr_finance/status`, { headers })
@@ -324,7 +326,7 @@ function DashLayout() {
                 Subscribe to the annual HR & Finance module to open staff, fees, expenses, teacher pay, and reports for this school.
               </p>
             </section>
-          ) : isSchoolRole && managementOpen === false && params.page !== "safeguarding" && !HR_PAGES.has(params.page || "") ? (
+          ) : isSchoolRole && managementOpen === false && params.page !== "safeguarding" && params.page !== "reportSafety" && !HR_PAGES.has(params.page || "") ? (
             <section className="mx-auto max-w-lg rounded-2xl border bg-card p-6">
               <h1 className="text-2xl font-bold">Management is locked</h1>
               <p className="mt-2 text-sm text-muted-foreground">
@@ -333,6 +335,11 @@ function DashLayout() {
             </section>
           ) : (
             <>
+              {isSchoolRole && user.role === "school" && safeguardingReady === false ? (
+                <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm">
+                  Appoint a Designated Safeguarding Lead under Safeguarding. Reporting stays available.
+                </div>
+              ) : null}
               {isSchoolRole && HR_PAGES.has(params.page || "") && hrFinance?.export_only ? (
                 <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm">
                   HR & Finance expired — export-only until you renew.

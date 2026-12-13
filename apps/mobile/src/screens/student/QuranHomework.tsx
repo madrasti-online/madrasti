@@ -3,9 +3,22 @@
  * `hwListen` word highlight, `hwStopListen`, `hwStopRec`, `hwFmt` and `submitQuranHw` UI.
  * Recording and audio playback stay outside: the screen renders `recording` and calls back.
  */
-import React, { useEffect, useRef, useState } from "react";
-import { Animated, I18nManager, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Brain,
+  CheckCircle2,
+  ClipboardCheck,
+  GitCompare,
+  Headphones,
+  CircleDot,
+  Languages,
+  RefreshCcw,
+  Repeat2,
+  type LucideIcon,
+} from "lucide-react-native";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Animated, I18nManager, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { quranApi } from "../../api/quran";
 import { Icon } from "../../components/icons/Icon";
 import { Btn, Card, Greeting, Muted, SectionHead, StudentPage } from "./parts";
 import { HwStatusChip, type QuranHwStatus } from "./StudentHomework";
@@ -21,6 +34,8 @@ export type QuranHw = {
   note: string;
   /** Words of each ayah. */
   ayat: string[][];
+  /** Surah number used to load the website translation. */
+  chapter?: number;
 };
 
 export type QuranRecording = {
@@ -44,8 +59,40 @@ export type QuranHomeworkProps = {
   activeWord?: number;
   onListen?: (totalWords: number) => void;
   onStopListen?: () => void;
+  /** Subscribed learners can send the recording to their Quran tutor. */
+  subscribed?: boolean;
+  onSendToTutor?: () => void;
   labels?: Partial<typeof defaultLabels>;
 };
+
+const QURAN_STEPS: { id: string; label: string; Icon: LucideIcon }[] = [
+  { id: "revision", label: "Revision", Icon: RefreshCcw },
+  { id: "listen", label: "Listen", Icon: Headphones },
+  { id: "repeat", label: "Repeat", Icon: Repeat2 },
+  { id: "memorise", label: "Memorise", Icon: Brain },
+  { id: "record", label: "Record", Icon: CircleDot },
+  { id: "compare", label: "Compare", Icon: GitCompare },
+  { id: "assess", label: "Assess", Icon: ClipboardCheck },
+  { id: "done", label: "Done", Icon: CheckCircle2 },
+];
+
+type TranslationEdition = { id: number; language: string; name: string };
+
+const RTL_LANGUAGE = /arabic|urdu|persian|farsi|hebrew|divehi|pashto|sindhi|uyghur|uighur|dari|kurdish/i;
+
+function languageLabel(language: string) {
+  if (/^[a-z][a-z ,]*$/.test(language)) return language.replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+  return language;
+}
+
+function meaningDirection(language: string, editionName: string): "rtl" | "ltr" {
+  if (/\b(roman|latin)\b/i.test(editionName)) return "ltr";
+  return RTL_LANGUAGE.test(language) ? "rtl" : "ltr";
+}
+
+function preferredEdition(list: TranslationEdition[]) {
+  return list.find((edition) => !/transliterat/i.test(edition.name)) ?? list[0];
+}
 
 const defaultLabels = {
   eyebrow: "Quran homework · {ayahs}",
@@ -99,6 +146,85 @@ export function QuranHomework(p: QuranHomeworkProps) {
   }, [controlled, demoOn, total]);
   const listening = controlled ? Boolean(p.listening) : demoOn;
   const word = controlled ? (p.activeWord ?? -1) : demoWord;
+  const [step, setStep] = useState("listen");
+  const [langOpen, setLangOpen] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [editions, setEditions] = useState<TranslationEdition[] | null>(null);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [catalogTry, setCatalogTry] = useState(0);
+  const [edition, setEdition] = useState<TranslationEdition | null>(null);
+  const [verses, setVerses] = useState<Record<string, string> | null>(null);
+  const [verseError, setVerseError] = useState<string | null>(null);
+  const [verseLoading, setVerseLoading] = useState(false);
+  const [query, setQuery] = useState("");
+  const hideText = step === "memorise";
+  const direction = edition ? meaningDirection(edition.language, edition.name) : "ltr";
+
+  useEffect(() => {
+    if (!langOpen || editions) return;
+    let cancel = false;
+    setCatalogLoading(true);
+    setCatalogError(null);
+    quranApi
+      .translationEditions()
+      .then((result) => {
+        if (!cancel) setEditions(result.editions);
+      })
+      .catch(() => {
+        if (!cancel) setCatalogError("Translation languages could not be loaded.");
+      })
+      .finally(() => {
+        if (!cancel) setCatalogLoading(false);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [langOpen, editions, catalogTry]);
+
+  useEffect(() => {
+    const chapter = p.hw.chapter;
+    if (!edition || !chapter) {
+      setVerses(null);
+      setVerseLoading(false);
+      return;
+    }
+    let cancel = false;
+    setVerseLoading(true);
+    setVerseError(null);
+    quranApi
+      .translationChapter(edition.id, chapter)
+      .then((result) => {
+        if (!cancel) setVerses(result.verses);
+      })
+      .catch(() => {
+        if (!cancel) setVerseError("The translation for this surah could not be loaded.");
+      })
+      .finally(() => {
+        if (!cancel) setVerseLoading(false);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [edition, p.hw.chapter]);
+
+  const groups = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const map = new Map<string, TranslationEdition[]>();
+    for (const item of editions ?? []) {
+      if (needle && !`${item.language} ${item.name}`.toLowerCase().includes(needle)) continue;
+      const list = map.get(item.language) ?? [];
+      list.push(item);
+      map.set(item.language, list);
+    }
+    return [...map.entries()];
+  }, [editions, query]);
+
+  const chooseEdition = (next: TranslationEdition | null) => {
+    setEdition(next);
+    setQuery("");
+    setLangOpen(false);
+  };
   const toggleListen = () => {
     if (listening) {
       if (!controlled) {
@@ -127,6 +253,32 @@ export function QuranHomework(p: QuranHomeworkProps) {
         title={p.hw.surah}
         right={<Btn label={L.back} onPress={p.onBack} />}
       />
+      <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.iconStrip} style={{ flex: 1 }}>
+          {QURAN_STEPS.map((item) => {
+            const on = step === item.id;
+            return (
+              <Pressable key={item.id} onPress={() => setStep(item.id)} style={styles.iconBtn} accessibilityLabel={item.label}>
+                <View style={[styles.iconCircle, { borderColor: c.line, backgroundColor: c.panel }, on && { backgroundColor: c.brand, borderColor: c.brand }]}>
+                  <item.Icon size={20} color={on ? "#fff" : c.ink} strokeWidth={1.75} />
+                </View>
+                <Text style={{ fontSize: 10, fontWeight: "700", color: on ? c.brandDeep : c.muted }} numberOfLines={1}>
+                  {item.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        <Pressable onPress={() => setLangOpen(true)} style={styles.iconBtn} accessibilityLabel="Translate">
+          <View style={[styles.iconCircle, { borderColor: c.brand, backgroundColor: edition ? c.brand : c.brandSoft }]}>
+            <Languages size={20} color={edition ? "#fff" : c.brandDeep} strokeWidth={1.75} />
+          </View>
+          <Text style={{ fontSize: 10, fontWeight: "700", color: c.brandDeep }} numberOfLines={1}>
+            {edition ? languageLabel(edition.language) : "Translate"}
+          </Text>
+        </Pressable>
+      </View>
+
       <View style={styles.rowMeta}>
         <Muted>{fill(L.due, { teacher: p.hw.teacher, due: p.hw.due })}</Muted>
         <HwStatusChip status={p.hw.status} />
@@ -134,29 +286,61 @@ export function QuranHomework(p: QuranHomeworkProps) {
 
       <Card style={{ marginTop: 22 }}>
         <SectionHead title={L.listen} right={<Muted style={{ fontSize: 11, lineHeight: 16.5 }}>{L.demoRecitation}</Muted>} />
-        <View style={[styles.mushaf, { backgroundColor: c.saffronSoft }]}>
-          {p.hw.ayat.map((a, ai) => (
-            <View key={ai} style={[styles.ayah, { flexDirection: I18nManager.isRTL ? "row" : "row-reverse" }]}>
-              {a.map((w) => {
-                const i = n++;
-                const on = word === i;
-                const read = word > i;
-                return (
-                  <View key={i} style={styles.wordBox}>
-                    <View style={[styles.word, on && { backgroundColor: c.saffron }]}>
-                      <Text style={[styles.wordText, { color: on ? c.ink : read ? c.brandDeep : c.ink }]}>{w}</Text>
-                    </View>
+        {edition ? (
+          <View style={styles.txPage}>
+            {verseLoading ? <Text style={styles.txStatus}>Loading translation…</Text> : null}
+            {verseError ? <Text style={styles.txStatus}>{verseError}</Text> : null}
+            {p.hw.ayat.map((a, ai) => {
+              const key = p.hw.chapter ? `${p.hw.chapter}:${ai + 1}` : String(ai + 1);
+              const meaning = verses?.[key];
+              return (
+                <View key={key} style={styles.txAyah}>
+                  <View style={styles.txLine}>
+                    <Text style={styles.txRef}>{key}</Text>
+                    {hideText ? (
+                      <Text style={styles.txHidden}>Text hidden · recite from memory</Text>
+                    ) : (
+                      <Text style={styles.txArabic}>{a.join(" ")}</Text>
+                    )}
                   </View>
-                );
-              })}
-              <View style={styles.wordBox}>
-                <View style={[styles.ayahNo, { borderColor: c.saffronInk }]}>
-                  <Text style={{ fontSize: 12, color: c.saffronInk }}>{ai + 1}</Text>
+                  {!hideText && !verseLoading && !verseError ? (
+                    <Text style={[styles.txMeaning, direction === "rtl" ? styles.txRtl : styles.txLtr]}>
+                      {meaning || "No translation available for this ayah."}
+                    </Text>
+                  ) : null}
+                </View>
+              );
+            })}
+            <Text style={styles.txCredit}>Translation: {edition.name}</Text>
+          </View>
+        ) : (
+          <View style={[styles.mushaf, { backgroundColor: c.saffronSoft }]}>
+            {hideText ? (
+              <Text style={{ textAlign: "center", color: c.ink, fontWeight: "700", paddingVertical: 24 }}>Text hidden · recite from memory</Text>
+            ) : null}
+            {p.hw.ayat.map((a, ai) => (
+              <View key={ai} style={[styles.ayah, { flexDirection: I18nManager.isRTL ? "row" : "row-reverse" }]}>
+                {!hideText && a.map((w) => {
+                  const i = n++;
+                  const on = word === i;
+                  const read = word > i;
+                  return (
+                    <View key={i} style={styles.wordBox}>
+                      <View style={[styles.word, on && { backgroundColor: c.saffron }]}>
+                        <Text style={[styles.wordText, { color: on ? c.ink : read ? c.brandDeep : c.ink }]}>{w}</Text>
+                      </View>
+                    </View>
+                  );
+                })}
+                <View style={styles.wordBox}>
+                  <View style={[styles.ayahNo, { borderColor: c.saffronInk }]}>
+                    <Text style={{ fontSize: 12, color: c.saffronInk }}>{ai + 1}</Text>
+                  </View>
                 </View>
               </View>
-            </View>
-          ))}
-        </View>
+            ))}
+          </View>
+        )}
         <Btn
           variant="soft"
           cta
@@ -186,6 +370,20 @@ export function QuranHomework(p: QuranHomeworkProps) {
               <Btn cta icon="mic" label={L.recordAgain} onPress={startRec} />
               <Btn variant="primary" cta icon="upload" label={L.submit} onPress={p.onSubmit} />
             </View>
+            {p.subscribed ? (
+              <Btn
+                variant="soft"
+                cta
+                icon="upload"
+                label={sent ? "Sent to your Quran tutor" : "Send to my Quran tutor"}
+                onPress={() => {
+                  setSent(true);
+                  p.onSendToTutor?.();
+                }}
+              />
+            ) : (
+              <Muted style={{ textAlign: "center", marginTop: 8 }}>Subscribe to send this recording to your Quran tutor.</Muted>
+            )}
           </View>
         ) : (
           <View>
@@ -204,6 +402,47 @@ export function QuranHomework(p: QuranHomeworkProps) {
       {p.hw.status === "submitted" ? (
         <RecDone title={fill(L.submittedTo, { teacher: p.hw.teacher })} sub={L.waiting} card />
       ) : null}
+      <Modal visible={langOpen} transparent animationType="fade" onRequestClose={() => setLangOpen(false)}>
+        <Pressable onPress={() => setLangOpen(false)} style={styles.sheetBackdrop}>
+          <Pressable onPress={() => undefined} style={[styles.sheet, { backgroundColor: c.panel, borderColor: c.line }]}>
+            <Text style={{ fontFamily: "BricolageGrotesque_700Bold", fontSize: 20, color: c.ink }}>Translation</Text>
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search languages or editions"
+              placeholderTextColor={c.muted}
+              style={[styles.search, { color: c.ink, borderColor: c.line, backgroundColor: c.bgDeep }]}
+            />
+            <Pressable onPress={() => chooseEdition(null)} style={[styles.langRow, !edition && { backgroundColor: c.brandSoft }]}>
+              <Text style={{ color: c.ink, fontWeight: "700" }}>No translation</Text>
+            </Pressable>
+            {catalogLoading ? <Muted>Loading languages…</Muted> : null}
+            {catalogError ? (
+              <Pressable onPress={() => setCatalogTry((n) => n + 1)}>
+                <Text style={{ color: c.rose }}>{catalogError} Retry</Text>
+              </Pressable>
+            ) : null}
+            <ScrollView style={{ maxHeight: 320 }} keyboardShouldPersistTaps="handled">
+              {groups.map(([language, list]) => (
+                <View key={language} style={{ marginBottom: 8 }}>
+                  <Pressable onPress={() => chooseEdition(preferredEdition(list))} style={styles.langRow}>
+                    <Text style={{ color: c.ink, fontWeight: "700" }}>{languageLabel(language)}</Text>
+                  </Pressable>
+                  {list.map((item) => {
+                    const on = edition?.id === item.id;
+                    return (
+                      <Pressable key={item.id} onPress={() => chooseEdition(item)} style={[styles.editionRow, on && { backgroundColor: c.brandSoft }]}>
+                        <Text style={{ color: on ? c.brandDeep : c.muted, fontWeight: on ? "700" : "500" }}>{item.name}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ))}
+              {!catalogLoading && !catalogError && groups.length === 0 ? <Muted>No translations found.</Muted> : null}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </StudentPage>
   );
 }
@@ -261,6 +500,25 @@ function AudioBar({ secs, onPlay }: { secs: number; onPlay?: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  iconStrip: { gap: 4, paddingVertical: 8, paddingHorizontal: 2 },
+  iconBtn: { width: 64, alignItems: "center", gap: 4 },
+  iconCircle: { width: 46, height: 46, borderRadius: 23, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
+  sheetBackdrop: { flex: 1, backgroundColor: "rgba(7,35,42,0.46)", justifyContent: "center", alignItems: "center", padding: 22 },
+  sheet: { width: "100%", maxWidth: 340, maxHeight: "86%", borderRadius: 28, borderWidth: 1, padding: 18, gap: 10 },
+  search: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
+  langRow: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
+  editionRow: { borderRadius: 10, paddingHorizontal: 14, paddingVertical: 6 },
+  txPage: { backgroundColor: "#fffdf7", borderWidth: 1, borderColor: "#d3dbcf", borderRadius: 14, marginTop: 4, marginBottom: 12, overflow: "hidden" },
+  txAyah: { paddingHorizontal: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#d3dbcf" },
+  txLine: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  txRef: { color: "#295e4d", backgroundColor: "#f0f5eb", borderWidth: 1, borderColor: "#d3dbcf", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, fontSize: 12, fontWeight: "700", overflow: "hidden" },
+  txArabic: { flex: 1, textAlign: "right", color: "#203b33", fontFamily: "IBMPlexSansArabic_400Regular", fontSize: 22, lineHeight: 36 },
+  txHidden: { flex: 1, color: "#52635c", fontWeight: "700" },
+  txMeaning: { marginTop: 8, color: "#203b33", fontSize: 16, lineHeight: 26 },
+  txLtr: { textAlign: "left", writingDirection: "ltr" },
+  txRtl: { textAlign: "right", writingDirection: "rtl" },
+  txCredit: { paddingHorizontal: 14, paddingVertical: 10, color: "#52635c", fontSize: 12 },
+  txStatus: { paddingHorizontal: 14, paddingTop: 12, color: "#52635c", fontSize: 13 },
   rowMeta: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   mushaf: { borderRadius: 18, padding: 16, marginTop: 4, marginBottom: 12 },
   ayah: { flexWrap: "wrap", columnGap: 6 },

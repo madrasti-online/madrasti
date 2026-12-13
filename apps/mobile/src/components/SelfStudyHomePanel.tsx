@@ -3,7 +3,13 @@ import { ChevronLeft } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { selfStudyApi, type SelfStudyMe, type SelfStudyToday } from "../api/selfStudy";
+import {
+  selfStudyApi,
+  unfinishedLessonProgress,
+  type SelfStudyHomeProgress,
+  type SelfStudyMe,
+  type SelfStudyToday,
+} from "../api/selfStudy";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../i18n";
 import { mediaUrl } from "../lib/mediaUrl";
@@ -12,6 +18,7 @@ import { QuranStudentPanel } from "./quran/QuranStudentPanel";
 import { PlacementWebPanel } from "./self-study/PlacementWebPanel";
 import { ArabicLessonPlayer } from "./study/ArabicLessonPlayer";
 import { SelfHome } from "../screens/self/learning/SelfHome";
+import { SelfProgress } from "../screens/self/more/SelfProgress";
 import { MenuLink } from "../screens/shared/menu";
 import { PreferencesPanel } from "./PreferencesPanel";
 import { useKidsTheme } from "../theme/KidsThemeContext";
@@ -41,6 +48,8 @@ export function SelfStudyHomePanel() {
     }>
   >([]);
   const [today, setToday] = useState<SelfStudyToday | null>(null);
+  const [summary, setSummary] = useState<Awaited<ReturnType<typeof selfStudyApi.dailySummary>> | null>(null);
+  const [homeProgress, setHomeProgress] = useState<SelfStudyHomeProgress | null>(null);
   const [tab, setTab] = useState<TabId>("home");
   const [lessonId, setLessonId] = useState<number | null>(null);
   const [ssSessionId, setSsSessionId] = useState<number | null>(null);
@@ -69,8 +78,21 @@ export function SelfStudyHomePanel() {
         setContexts(ctx.contexts || []);
         setMe(mine);
         setAssessmentOn(Boolean(pub.public_assessment_enabled));
-        if (mine.learner?.id && mine.entitlements?.has_active_subscription && mine.entitlements?.arabic_access) {
+        const ent = mine.entitlements;
+        if (
+          mine.learner?.id &&
+          ent?.has_active_subscription &&
+          (ent.arabic_access || ent.quran_access)
+        ) {
           await reloadToday(mine.learner.id);
+          const [day, progress] = await Promise.all([
+            selfStudyApi.dailySummary(mine.learner.id).catch(() => null),
+            selfStudyApi.homeProgress(mine.learner.id).catch(() => null),
+          ]);
+          if (!cancelled) {
+            setSummary(day);
+            setHomeProgress(progress);
+          }
         }
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : "Unavailable");
@@ -132,6 +154,20 @@ export function SelfStudyHomePanel() {
   const subscribed = Boolean(me?.entitlements?.has_active_subscription);
   const learner = me?.learner;
   const primary = today?.primary;
+  const lessonProgress = unfinishedLessonProgress(primary ?? null);
+  const quranToday = summary?.quran?.today;
+  const quranAyahs = [
+    ...(quranToday?.sabaq || []),
+    ...(quranToday?.sabqi || []),
+    ...(quranToday?.manzil || []),
+  ];
+  const quranMins = summary?.quran?.estimated_minutes || summary?.quran?.programme?.session_minutes || 15;
+  const quranTarget = homeProgress?.quran?.target_verses || 0;
+  const quranPractised = homeProgress?.quran?.practised || 0;
+  const quranPct = quranTarget > 0 ? Math.min(99, Math.round((quranPractised / quranTarget) * 100)) : 0;
+  const quranUnfinished = Boolean(summary?.quran?.bound && quranAyahs.length);
+  const quranChapter = summary?.quran?.programme?.goal_chapter;
+  const quranSurah = quranChapter ? `Surah ${quranChapter}` : homeProgress?.quran?.surah || "Quran";
   const band =
     parseKidsAgeBand(learner?.age_band || undefined) ||
     ageBandFromYears(learner?.age_years, learner?.learner_kind);
@@ -287,27 +323,35 @@ export function SelfStudyHomePanel() {
                 quran: Boolean(me?.entitlements?.quran_access),
               }}
               goalMinutes={0}
-              goalTarget={Math.max(1, primary?.estimated_minutes || today?.session_minutes || 20)}
-              streak=""
+              goalTarget={Math.max(1, primary?.estimated_minutes || today?.session_minutes || quranMins || 20)}
+              streak={homeProgress?.streak_days ? `${homeProgress.streak_days}-day` : ""}
               showDemo={false}
               current={
-                primary?.lesson_id
+                lessonProgress && primary?.lesson_id
                   ? {
                       id: String(primary.lesson_id),
-                      title: primary.activities?.[0]?.title || primary.session_kind,
+                      title: primary.activities?.[0]?.title || primary.why || primary.session_kind,
                       ar: primary.why_ar || "",
                       art: "school",
                       mins: primary.estimated_minutes,
-                      pct: 0,
-                      minsLeft: primary.estimated_minutes,
+                      pct: lessonProgress.pct,
+                      minsLeft: lessonProgress.minsLeft,
+                    }
+                  : null
+              }
+              quranBar={
+                quranUnfinished
+                  ? {
+                      pct: quranPct,
+                      line: `about ${Math.max(1, Math.ceil(quranMins * (1 - quranPct / 100)))} min left`,
                     }
                   : null
               }
               quran={{
-                surah: "Quran",
-                surahAr: "",
-                target: "Today",
-                recent: today?.next_session?.scheduled_on || "",
+                surah: quranSurah,
+                surahAr: quranAyahs[0] || "",
+                target: quranAyahs.length ? quranAyahs.slice(0, 3).join(" · ") : "Today",
+                recent: quranToday?.sabqi?.[0] || quranToday?.manzil?.[0] || homeProgress?.quran?.recent || "",
               }}
               arabicUnit={primary?.why || "Today's Arabic"}
               arabicPct={0}
@@ -388,20 +432,48 @@ export function SelfStudyHomePanel() {
       ) : null}
 
       {tab === "progress" ? (
-        <View style={[styles.card, { borderColor: cardBorder, borderRadius: cardRadius }]}>
-          <Text style={[styles.cardTitle, { color: colors.ink }]}>Progress</Text>
-          <Text style={{ color: colors.muted, marginTop: 4 }}>
-            Progress synchronises with the web study home for the same learner account.
-          </Text>
-          {learner ? (
-            <Text style={{ color: colors.muted, marginTop: 8 }}>
-              Arabic: {me?.entitlements?.arabic_access ? "on" : "off"} · Quran:{" "}
-              {me?.entitlements?.quran_access ? "on" : "off"}
+        learner && homeProgress ? (
+          <SelfProgress
+            access={{
+              arabic: Boolean(me?.entitlements?.arabic_access),
+              quran: Boolean(me?.entitlements?.quran_access && homeProgress.quran),
+            }}
+            done={homeProgress.done}
+            total={Math.max(homeProgress.total, homeProgress.done)}
+            minutes={[0, 0, 0, 0, 0, 0, 0]}
+            minutesMeasured={homeProgress.minutes_measured}
+            streakDays={homeProgress.streak_days}
+            skills={homeProgress.skills}
+            weakSkills={homeProgress.weak_skills}
+            monthlyDone={homeProgress.monthly_done}
+            quran={{
+              practised: homeProgress.quran?.practised || 0,
+              selfReported: homeProgress.quran?.self_reported || 0,
+              parentConfirmed: homeProgress.quran?.verified || 0,
+              surah: homeProgress.quran?.surah || "Quran",
+              targetVerses: homeProgress.quran?.target_verses || 0,
+              recent: homeProgress.quran?.recent || "",
+            }}
+            stars={0}
+            badges={[]}
+            labels={{
+              demo: "",
+              sample: "",
+              placementSub: homeProgress.placement_note || "Not taken yet",
+              placementLevel: homeProgress.placement_level || "—",
+              monthlyNotTaken: homeProgress.monthly_note || "Not taken yet",
+              parentConfirmed: "Verified",
+              studied: homeProgress.minutes_measured ? "{mins} min studied this week" : "Study minutes are not measured yet",
+            }}
+          />
+        ) : (
+          <View style={[styles.card, { borderColor: cardBorder, borderRadius: cardRadius }]}>
+            <Text style={[styles.cardTitle, { color: colors.ink }]}>Progress</Text>
+            <Text style={{ color: colors.muted, marginTop: 4 }}>
+              {learner ? "Progress appears after the first study session." : "Complete assessment to start tracking."}
             </Text>
-          ) : (
-            <Text style={{ color: colors.muted, marginTop: 8 }}>Complete assessment to start tracking.</Text>
-          )}
-        </View>
+          </View>
+        )
       ) : null}
 
       {tab === "account" ? (

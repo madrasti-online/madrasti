@@ -82,6 +82,14 @@ class TutorAssignment(Base):
     instructions: Mapped[str | None] = mapped_column(Text, nullable=True)
     link_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     due_on: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # assigned → submitted (family) → returned | acknowledged (tutor)
+    status: Mapped[str] = mapped_column(String(24), default="assigned")
+    submission_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    submitted_by_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    grade: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    feedback: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -142,6 +150,16 @@ class AssignmentBody(BaseModel):
     instructions: str | None = Field(default=None, max_length=5000)
     link_url: str | None = Field(default=None, max_length=500)
     due_on: str | None = Field(default=None, max_length=32)
+
+
+class SubmitAssignmentBody(BaseModel):
+    submission_text: str = Field(min_length=1, max_length=8000)
+
+
+class ReviewAssignmentBody(BaseModel):
+    status: str = Field(pattern="^(returned|acknowledged)$")
+    grade: str | None = Field(default=None, max_length=64)
+    feedback: str | None = Field(default=None, max_length=5000)
 
 
 class MessageConfirmation(Base):
@@ -339,12 +357,36 @@ def register(router: APIRouter) -> None:
             "instructions": a.instructions,
             "link_url": a.link_url,
             "due_on": a.due_on,
+            "status": getattr(a, "status", None) or "assigned",
+            "submission_text": getattr(a, "submission_text", None),
+            "submitted_at": a.submitted_at.isoformat() if getattr(a, "submitted_at", None) else None,
+            "grade": getattr(a, "grade", None),
+            "feedback": getattr(a, "feedback", None),
+            "reviewed_at": a.reviewed_at.isoformat() if getattr(a, "reviewed_at", None) else None,
             "created_at": a.created_at.isoformat() if a.created_at else None,
             "student_name": b.student_name,
             "booking_id": b.id,
             "class_title": o.title,
             "tutor_name": tp.display_name,
         }
+
+    async def _family_can_access_booking(db: AsyncSession, user: User, booking: TutorBooking) -> bool:
+        if booking.status != "Confirmed":
+            return False
+        email = (user.email or "").lower()
+        if booking.parent_user_id == user.id:
+            return True
+        if (booking.parent_email or "").lower() == email:
+            return True
+        member = (
+            await db.execute(
+                select(TutorBookingMember.id).where(
+                    TutorBookingMember.booking_id == booking.id,
+                    TutorBookingMember.user_id == user.id,
+                )
+            )
+        ).scalar_one_or_none()
+        return member is not None
 
     @router.post("/tutor-assignments", status_code=201)
     async def send_assignment(
@@ -383,6 +425,7 @@ def register(router: APIRouter) -> None:
             instructions=(body.instructions or "").strip() or None,
             link_url=(body.link_url or "").strip() or None,
             due_on=(body.due_on or "").strip() or None,
+            status="assigned",
         )
         db.add(row)
         await db.flush()
@@ -422,6 +465,85 @@ def register(router: APIRouter) -> None:
             stmt = stmt.where(TutorAssignment.booking_id == booking_id)
         rows = (await db.execute(stmt)).all()
         return [_assignment_out(a, b, o, t) for a, b, o, t in rows]
+
+    @router.post("/tutor-assignments/{assignment_id}/submit")
+    async def submit_assignment(
+        assignment_id: int,
+        body: SubmitAssignmentBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        row = await db.get(TutorAssignment, assignment_id)
+        if row is None:
+            raise HTTPException(status_code=404, detail="Assignment not found")
+        booking = await db.get(TutorBooking, row.booking_id)
+        offering = await db.get(TutorOffering, row.offering_id) if booking else None
+        tp = await db.get(TutorProfile, row.tutor_profile_id) if row else None
+        if booking is None or offering is None or tp is None:
+            raise HTTPException(status_code=404, detail="Assignment not found")
+        if not await _family_can_access_booking(db, user, booking):
+            raise HTTPException(status_code=403, detail="Not allowed to submit this work")
+        status_now = getattr(row, "status", None) or "assigned"
+        if status_now in ("returned", "acknowledged"):
+            raise HTTPException(status_code=400, detail="This work was already reviewed")
+        text = body.submission_text.strip()
+        if not text:
+            raise HTTPException(status_code=400, detail="Write a short submission")
+        row.submission_text = text
+        row.submitted_at = datetime.now(timezone.utc)
+        row.submitted_by_user_id = user.id
+        row.status = "submitted"
+        label = _ASSIGNMENT_KINDS.get(row.kind, row.kind)
+        await _notify_user(
+            db,
+            tp.user_id,
+            title=f"Submitted: {row.title}",
+            body=f"{booking.student_name} · {label}",
+            kind="tutor_assignment_submitted",
+        )
+        await db.commit()
+        await db.refresh(row)
+        return _assignment_out(row, booking, offering, tp)
+
+    @router.post("/tutor-assignments/{assignment_id}/review")
+    async def review_assignment(
+        assignment_id: int,
+        body: ReviewAssignmentBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        tp = await _tutor(db, user)
+        row = await db.get(TutorAssignment, assignment_id)
+        if row is None or row.tutor_profile_id != tp.id:
+            raise HTTPException(status_code=404, detail="Assignment not found")
+        booking = await db.get(TutorBooking, row.booking_id)
+        offering = await db.get(TutorOffering, row.offering_id) if booking else None
+        if booking is None or offering is None:
+            raise HTTPException(status_code=404, detail="Assignment not found")
+        status_now = getattr(row, "status", None) or "assigned"
+        if status_now not in ("submitted", "returned", "acknowledged"):
+            raise HTTPException(status_code=400, detail="Wait for a family submission before reviewing")
+        row.status = body.status
+        row.grade = (body.grade or "").strip() or None
+        row.feedback = (body.feedback or "").strip() or None
+        row.reviewed_at = datetime.now(timezone.utc)
+        parent_uid = booking.parent_user_id
+        if parent_uid is None:
+            parent_uid = (
+                await db.execute(select(User.id).where(func.lower(User.email) == booking.parent_email.lower()))
+            ).scalar_one_or_none()
+        label = "Returned" if body.status == "returned" else "Acknowledged"
+        await _notify_user(
+            db,
+            parent_uid,
+            title=f"{label}: {row.title}",
+            body=f"{booking.student_name} · {offering.title}"
+            + (f" · {row.grade}" if row.grade else ""),
+            kind="tutor_assignment_reviewed",
+        )
+        await db.commit()
+        await db.refresh(row)
+        return _assignment_out(row, booking, offering, tp)
 
     @router.post("/tutor-bookings/{booking_id}/invite")
     async def invite_student(

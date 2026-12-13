@@ -35,6 +35,7 @@ import { Drawer } from "../../src/components/Drawer";
 import { FreelancerClassesPanel } from "../../src/components/FreelancerClassesPanel";
 import { KidsBackdrop } from "../../src/components/kids/KidsBackdrop";
 import { LiveClassroomPanel } from "../../src/components/LiveClassroomPanel";
+import { ReportConcernPanel } from "../../src/components/ReportConcernPanel";
 import { AvailabilityEditor } from "../../src/components/AvailabilityEditor";
 import { ProfilePanel } from "../../src/components/ProfilePanel";
 import { TutorCalendar } from "../../src/components/TutorCalendar";
@@ -114,6 +115,7 @@ function AppHomeSession() {
   const [savingLog, setSavingLog] = useState(false);
   const [attendanceNotice,setAttendanceNotice] = useState("");
   const [tutorCreateOpen, setTutorCreateOpen] = useState(false);
+  const [classroomReport, setClassroomReport] = useState(false);
 
   const load = useCallback(async () => {
     setError("");
@@ -352,9 +354,29 @@ function AppHomeSession() {
             }}
           />
           {tab==="attendance" && attendanceNotice ? <Text style={{color:colors.good}} accessibilityLiveRegion="polite">{attendanceNotice}</Text>:null}
-          {tab === "classroom" ? <LiveClassroomPanel mode={isSchoolTeacher ? "teacher" : isPrivateTutor ? "tutor" : "student"}
-            initialSessionId={sessionId} initialClassId={sessionClassId} onInitialOpenHandled={()=>{setSessionId(undefined);setSessionClassId(undefined);}}
-            refreshKey={liveRefreshKey} embedded/> : null}
+          {tab === "classroom" ? (
+            classroomReport ? (
+              <View>
+                <Pressable onPress={() => setClassroomReport(false)} accessibilityRole="button">
+                  <Text style={{ color: colors.primary, fontWeight: "700", marginBottom: 12 }}>Back to live class</Text>
+                </Pressable>
+                <ReportConcernPanel simplified={role === "student"} />
+              </View>
+            ) : (
+              <LiveClassroomPanel
+                mode={isSchoolTeacher ? "teacher" : isPrivateTutor ? "tutor" : "student"}
+                initialSessionId={sessionId}
+                initialClassId={sessionClassId}
+                onInitialOpenHandled={() => {
+                  setSessionId(undefined);
+                  setSessionClassId(undefined);
+                }}
+                refreshKey={liveRefreshKey}
+                embedded
+                onReportSafety={() => setClassroomReport(true)}
+              />
+            )
+          ) : null}
           {tab === "account" && (
             <ProfilePanel
               user={user}

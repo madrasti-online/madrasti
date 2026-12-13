@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
@@ -15,6 +15,8 @@ type Child = {
   teacher_name?: string | null;
   attendance_rate?: string | null;
   status: string;
+  user_id?: number | null;
+  has_login?: boolean;
 };
 
 type AttRow = {
@@ -28,6 +30,10 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
   useLang();
   const [children, setChildren] = useState<Child[]>([]);
   const [attendance, setAttendance] = useState<AttRow[]>([]);
+  const [mintFor, setMintFor] = useState<number | null>(null);
+  const [mintEmail, setMintEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [lastInviteUrl, setLastInviteUrl] = useState<string | null>(null);
 
   const headers = (): HeadersInit => {
     const h: Record<string, string> = {};
@@ -51,6 +57,33 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
     void load().catch((e) => toast.error(e instanceof Error ? e.message : "Load failed"));
   }, [page]);
 
+  const mintLogin = async (studentId: number) => {
+    const email = mintEmail.trim().toLowerCase();
+    if (!email || !email.includes("@")) {
+      toast.error(tx("Enter the student email", "أدخل بريد الطالب"));
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/academic/parent/children/${studentId}/student-invite`, {
+        method: "POST",
+        headers: { ...headers(), "Content-Type": "application/json" },
+        body: JSON.stringify({ email, send_email: true }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `Invite failed (${res.status})`);
+      setLastInviteUrl(String(data.invite_url || ""));
+      setMintFor(null);
+      setMintEmail("");
+      toast.success(tx("Student login invite sent", "تم إرسال دعوة دخول الطالب"));
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Invite failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -66,41 +99,101 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
       </div>
 
       {page === "children" ? (
-        <div className="overflow-x-auto rounded-2xl border bg-card">
-          <table className="w-full min-w-[720px] text-start text-sm">
-            <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2 text-start">{tx("Child", "الطفل")}</th>
-                <th className="px-3 py-2 text-start">{tx("School", "المدرسة")}</th>
-                <th className="px-3 py-2 text-start">{tx("Class", "الصف")}</th>
-                <th className="px-3 py-2 text-start">{tx("Teacher", "المعلم")}</th>
-                <th className="px-3 py-2 text-start">{tx("Attendance", "الحضور")}</th>
-                <th className="px-3 py-2 text-start">{tx("Status", "الحالة")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {children.map((c) => (
-                <tr key={c.id} className="border-b last:border-0">
-                  <td className="px-3 py-2 font-medium">
-                    {c.full_name}
-                    <div className="text-xs text-muted-foreground">{c.year_label || ""}</div>
-                  </td>
-                  <td className="px-3 py-2">{c.school_name}</td>
-                  <td className="px-3 py-2">{c.class_name || "—"}</td>
-                  <td className="px-3 py-2">{c.teacher_name || "—"}</td>
-                  <td className="px-3 py-2">{c.attendance_rate || "—"}</td>
-                  <td className="px-3 py-2">{c.status}</td>
-                </tr>
-              ))}
-              {children.length === 0 ? (
+        <div className="space-y-3">
+          <div className="overflow-x-auto rounded-2xl border bg-card">
+            <table className="w-full min-w-[820px] text-start text-sm">
+              <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
-                  <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
-                    {tx("No children linked yet — join a school with a QR/code, or ask the school to set your email as guardian.", "لا يوجد أطفال مرتبطون بعد — انضم إلى مدرسة برمز QR أو رمز الدعوة، أو اطلب من المدرسة إضافة بريدك كولي أمر.")}
-                  </td>
+                  <th className="px-3 py-2 text-start">{tx("Child", "الطفل")}</th>
+                  <th className="px-3 py-2 text-start">{tx("School", "المدرسة")}</th>
+                  <th className="px-3 py-2 text-start">{tx("Class", "الصف")}</th>
+                  <th className="px-3 py-2 text-start">{tx("Teacher", "المعلم")}</th>
+                  <th className="px-3 py-2 text-start">{tx("Attendance", "الحضور")}</th>
+                  <th className="px-3 py-2 text-start">{tx("Login", "الدخول")}</th>
+                  <th className="px-3 py-2 text-start">{tx("Status", "الحالة")}</th>
+                  <th className="px-3 py-2 text-start" />
                 </tr>
-              ) : null}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {children.map((c) => (
+                  <tr key={c.id} className="border-b last:border-0">
+                    <td className="px-3 py-2 font-medium">
+                      {c.full_name}
+                      <div className="text-xs text-muted-foreground">{c.year_label || ""}</div>
+                    </td>
+                    <td className="px-3 py-2">{c.school_name}</td>
+                    <td className="px-3 py-2">{c.class_name || "—"}</td>
+                    <td className="px-3 py-2">{c.teacher_name || "—"}</td>
+                    <td className="px-3 py-2">{c.attendance_rate || "—"}</td>
+                    <td className="px-3 py-2">
+                      {c.has_login || c.user_id
+                        ? tx("Linked", "مرتبط")
+                        : tx("No login", "لا يوجد دخول")}
+                    </td>
+                    <td className="px-3 py-2">{c.status}</td>
+                    <td className="px-3 py-2 text-end">
+                      {!(c.has_login || c.user_id) ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() => {
+                            setMintFor(c.id);
+                            setMintEmail("");
+                            setLastInviteUrl(null);
+                          }}
+                        >
+                          <Send className="h-3.5 w-3.5" /> {tx("Create login", "إنشاء دخول")}
+                        </Button>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+                {children.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="px-3 py-8 text-center text-muted-foreground">
+                      {tx("No children linked yet — join a school with a QR/code, or ask the school to set your email as guardian.", "لا يوجد أطفال مرتبطون بعد — انضم إلى مدرسة برمز QR أو رمز الدعوة، أو اطلب من المدرسة إضافة بريدك كولي أمر.")}
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
+
+          {mintFor != null ? (
+            <div className="rounded-2xl border bg-card p-4 space-y-3">
+              <h2 className="text-sm font-semibold">
+                {tx("Send student login invite", "أرسل دعوة دخول الطالب")}
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                {tx(
+                  "Use the pupil’s own email when possible. They will open homework and live classes with that login.",
+                  "استخدم بريد الطالب إن أمكن. سيفتح الواجبات والحصص المباشرة بهذا الحساب.",
+                )}
+              </p>
+              <input
+                className="w-full max-w-md rounded-md border bg-background px-3 py-2 text-sm"
+                type="email"
+                placeholder="student@email.com"
+                value={mintEmail}
+                onChange={(e) => setMintEmail(e.target.value)}
+              />
+              <div className="flex flex-wrap gap-2">
+                <Button disabled={busy} onClick={() => void mintLogin(mintFor)}>
+                  <Send className="h-4 w-4" /> {busy ? tx("Sending…", "جارٍ الإرسال…") : tx("Send invite", "أرسل الدعوة")}
+                </Button>
+                <Button variant="ghost" disabled={busy} onClick={() => setMintFor(null)}>
+                  {tx("Cancel", "إلغاء")}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
+          {lastInviteUrl ? (
+            <p className="break-all text-xs text-muted-foreground">
+              {tx("Invite link:", "رابط الدعوة:")} {lastInviteUrl}
+            </p>
+          ) : null}
         </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl border bg-card">
@@ -119,13 +212,13 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
                   <td className="px-3 py-2">{r.date}</td>
                   <td className="px-3 py-2 font-medium">{r.child}</td>
                   <td className="px-3 py-2">{r.session}</td>
-                  <td className="px-3 py-2">{r.status}</td>
+                  <td className="px-3 py-2 capitalize">{r.status}</td>
                 </tr>
               ))}
               {attendance.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="px-3 py-8 text-center text-muted-foreground">
-                    {tx("No attendance records yet", "لا توجد سجلات حضور بعد")}
+                    {tx("No attendance records yet.", "لا سجلات حضور بعد.")}
                   </td>
                 </tr>
               ) : null}

@@ -7,10 +7,10 @@ import { router, type Href } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
-import type { Child, ClassRow, Homework, Invoice, Message, ProgressRow } from "../../api/learning";
+import { learningApi, type Child, type ClassRow, type Homework, type Invoice, type Message, type ProgressRow } from "../../api/learning";
 import { saveProgressReport } from "../../api/roleDashboard";
 import { useAgenda, RoleCalendar } from "./RoleCalendar";
-import { dayItems, learnerCanJoin, shift, upcomingItems } from "./agendaDates";
+import { dayItems, joinBlockReason, learnerCanJoin, shift, upcomingItems } from "./agendaDates";
 import { SchoolClassesPanel } from "./SchoolClassesPanel";
 import { ConversationsPanel } from "./ConversationsPanel";
 import { InvoicePaymentsPanel } from "./InvoicePaymentsPanel";
@@ -23,6 +23,7 @@ import { DocumentsPanel } from "../../components/DocumentsPanel";
 import { PreferencesPanel } from "../../components/PreferencesPanel";
 import { RecordingsPanel } from "../../components/RecordingsPanel";
 import { SelfStudyHomePanel } from "../../components/SelfStudyHomePanel";
+import { ReportConcernPanel } from "../../components/ReportConcernPanel";
 import { SwipeAttendanceRow } from "../../components/SwipeAttendanceRow";
 import { Button, Card, Empty } from "../../components/ui";
 import { MenuLink } from "../shared/menu";
@@ -52,7 +53,8 @@ type Panel =
   | null
   | "preferences"
   | "appearance"
-  | "self_study";
+  | "self_study"
+  | "safeguarding";
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -124,6 +126,7 @@ export function RoleTabs(p: RoleTabsProps) {
   const [date,setDate] = useState(() => shift(new Date(),0));
   const [filterClass,setFilterClass] = useState<number | null>(null);
   const [reportStatus,setReportStatus] = useState("");
+  const [studyHome, setStudyHome] = useState<"school" | "self" | null>(null);
   const role = p.isPrivateTutor ? "tutor" : p.role;
   const today = new Date();
   const {agenda,error:agendaError} = useAgenda(role, p.tab === "calendar" ? date : today, p.refreshKey, p.role === "parent" ? p.childId : null);
@@ -170,7 +173,8 @@ export function RoleTabs(p: RoleTabsProps) {
     if (
       page === "preferences" ||
       page === "appearance" ||
-      page === "self_study"
+      page === "self_study" ||
+      page === "safeguarding"
     ) {
       setPanel(page);
     }
@@ -186,6 +190,12 @@ export function RoleTabs(p: RoleTabsProps) {
       {p.role === "parent" ? (
         <MenuLink icon="people" title="Connect a school" subtitle="Scan the school code" onPress={() => router.push(CONNECT)} />
       ) : null}
+      <MenuLink
+        icon="shield"
+        title="Report a safety concern"
+        subtitle="Child safeguarding — free on every account"
+        onPress={() => setPanel("safeguarding")}
+      />
       <MenuLink icon="logout" title="Log out" subtitle="Leave this account" onPress={p.logout} last />
     </View>
   );
@@ -194,6 +204,7 @@ export function RoleTabs(p: RoleTabsProps) {
     <View>
       {panel === "preferences" ? <PreferencesPanel /> : null}
       {panel === "self_study" && p.role !== "teacher" ? <SelfStudyHomePanel /> : null}
+      {panel === "safeguarding" ? <ReportConcernPanel simplified={p.role === "student"} /> : null}
       {panel === "appearance" ? (
         <AppearanceScreen
           theme={preference}
@@ -371,6 +382,8 @@ export function RoleTabs(p: RoleTabsProps) {
       </View>
     );
   } else if (p.tab === "home" && p.role === "student") {
+    const hasSchool = (agenda?.classes.length ?? 0) > 0;
+    const homeMode = studyHome ?? (agenda && !hasSchool ? "self" : "school");
     const sessions: LiveSession[] = upcoming.map(c => ({
       id: c.session ? String(c.session.id) : c.key,
       name: c.title,
@@ -380,11 +393,20 @@ export function RoleTabs(p: RoleTabsProps) {
       mode: c.session ? c.session.delivery_mode==="online" ? "Online" : "In person" : undefined,
       startedAt: c.session?.started_at ? Date.parse(c.session.started_at) : undefined,
       joinable: learnerCanJoin(c.session),
+      joinReason: joinBlockReason(c.session) || undefined,
       status: c.session?.status === "live" ? "live" : "scheduled",
     }));
-    body = (
+    body = homeMode === "self" ? (
+      <View>
+        {hasSchool ? (
+          <Button label="School home" variant="secondary" onPress={() => setStudyHome("school")} />
+        ) : null}
+        <SelfStudyHomePanel />
+      </View>
+    ) : (
       <View>
         {agendaError ? <Text style={{color:colors.rose}}>{agendaError}</Text>:null}
+        <Button label="Self study" variant="secondary" onPress={() => setStudyHome("self")} />
         <StudentHome
           eyebrow="Student"
           title={`Hi ${first}`}
@@ -485,14 +507,32 @@ export function RoleTabs(p: RoleTabsProps) {
     body = (
       <View style={{ gap: 18 }}>
         <StudentClasses
-          classes={(agenda?.classes ?? []).map((c) => ({
-            id: String(c.id),
-            name: c.name,
-            subtitle: [c.room, c.teacher_name].filter(Boolean).join(" · "),
-            chip: { label: c.status },
-          }))}
+          classes={(agenda?.classes ?? []).map((c) => {
+            const session = (agenda?.sessions ?? []).find((s) => s.class_group_id === c.id && ["scheduled", "live"].includes(s.status));
+            const canJoin = learnerCanJoin(session);
+            return {
+              id: String(c.id),
+              name: c.name,
+              subtitle: [c.room, c.teacher_name].filter(Boolean).join(" · "),
+              chip: { label: c.status },
+              onJoin: canJoin && session ? () => p.onRoom(session.id, c.id) : undefined,
+              joinReason: session && !canJoin ? joinBlockReason(session) || undefined : undefined,
+              onAbsence: () => undefined,
+            };
+          })}
           onCalendar={() => openCalendar()}
           onOpenClass={id => openCalendar(Number(id))}
+          onTestClassroom={() => p.onRoom()}
+          onSendAbsence={(row, reason) =>
+            learningApi.absenceNote({
+              class_group_id: Number(row.id),
+              session_title: row.name,
+              reason,
+            }).catch((e) => {
+              p.setError(userMessageFromError(e, "Could not send the reason"));
+              throw e instanceof Error ? e : new Error("Could not send the reason");
+            })
+          }
         />
         {!agenda?.classes.length ? <Empty text={agendaError || (agenda ? "No enrolled classes." : "Loading classes…")}/> : null}
       </View>

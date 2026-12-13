@@ -536,7 +536,10 @@ export function WordHighlightNarration({
   ) : null;
 
   /** Keep Arabic spaces visible — normal spaces between inline word nodes collapse in CSS. */
-  const renderSep = (raw: string) => raw.replace(/ /g, "\u00A0");
+  const renderSep = (raw: string) =>
+    raw
+      .replace(/ /g, "\u00A0")
+      .replace(/\u00A0*\n\u00A0*/g, "\n");
 
   const passage = showText ? (
     <p

@@ -18,6 +18,7 @@ import {
   Percent,
   CircleCheck,
   Camera,
+  Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -42,6 +43,7 @@ import { reportBrandHeaderHtml } from "@/lib/report-brand";
 import { TutorMessageButton } from "@/components/dash/TutorMessageButton";
 import { TutorClassEditor, TutorClassRoster } from "@/components/dash/TutorClassManager";
 import { TutorProfileArabic } from "@/components/dash/TutorProfileArabic";
+import { Link } from "@tanstack/react-router";
 
 type Page = "classes" | "bookings" | "students" | "profile" | "availability" | "profit";
 
@@ -286,6 +288,29 @@ export function TutorOps({ page }: { page: Page }) {
       const url = out.photo_url || out.avatar_url;
       if (url) setProfile((p) => (p ? { ...p, photo_url: url } : p));
       toast.success("Photo updated");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Upload failed");
+    }
+  };
+
+  const uploadTutorDoc = async (docKind: string, file: File | null) => {
+    if (!file) return;
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const qs = new URLSearchParams({
+        kind: "doc",
+        doc_kind: docKind,
+        doc_name: file.name,
+      });
+      const res = await fetch(`${API_BASE}/modules/ops/tutor/media?${qs}`, {
+        method: "POST",
+        headers: headers(false),
+        body: form,
+      });
+      if (!res.ok) throw new Error((await res.json()).detail || "Upload failed");
+      toast.success("Document uploaded");
+      await load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Upload failed");
     }
@@ -604,6 +629,11 @@ export function TutorOps({ page }: { page: Page }) {
             {page === "profile" ? "Shown on your public tutor page." : "Hours and notes parents can see."}
             {profile?.slug ? ` · /tutors/${String(profile.slug)}` : ""}
           </p>
+          <p className="mt-2 text-sm">
+            <Link to="/dashboard/$page" params={{ page: "reportSafety" }} className="font-semibold text-primary hover:underline">
+              Report a safety concern
+            </Link>
+          </p>
         </div>
         <div className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2">
           {page === "profile" ? (
@@ -653,7 +683,54 @@ export function TutorOps({ page }: { page: Page }) {
           )}
         </div>
         <Button onClick={() => void saveProfile()}><Save className="h-4 w-4" /> Save</Button>
-        {page === "profile" ? <TutorProfileArabic /> : null}
+        {page === "profile" ? (
+          <>
+            <div className="space-y-3 rounded-2xl border bg-card p-4">
+              <h2 className="font-semibold">Verification documents</h2>
+              <p className="text-sm text-muted-foreground">
+                Upload ID, DBS and certificates for admin review. Same slots as the mobile app.
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {(
+                  [
+                    ["id", "Photo ID"],
+                    ["dbs", "DBS / background check"],
+                    ["addr", "Proof of address"],
+                    ["cert", "Teaching / Ijazah certificate"],
+                  ] as const
+                ).map(([kind, label]) => (
+                  <label
+                    key={kind}
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm"
+                  >
+                    <Upload className="h-4 w-4" />
+                    {label}
+                    <input
+                      type="file"
+                      accept="application/pdf,image/*"
+                      className="hidden"
+                      onChange={(e) => void uploadTutorDoc(kind, e.target.files?.[0] || null)}
+                    />
+                  </label>
+                ))}
+              </div>
+              {Array.isArray(profile?.cert_docs) && (profile.cert_docs as { name?: string; kind?: string }[]).length ? (
+                <ul className="space-y-1 text-sm">
+                  {(profile.cert_docs as { name?: string; kind?: string }[]).map((d, i) => (
+                    <li key={`${d.kind || "doc"}-${i}`} className="rounded-lg border px-3 py-2">
+                      <span className="text-xs font-semibold uppercase text-muted-foreground">{d.kind || "doc"}</span>
+                      {" · "}
+                      {d.name || "Document"}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">No documents uploaded yet.</p>
+              )}
+            </div>
+            <TutorProfileArabic />
+          </>
+        ) : null}
       </div>
     );
   }

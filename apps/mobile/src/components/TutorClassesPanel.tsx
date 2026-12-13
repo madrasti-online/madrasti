@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { userMessageFromError } from "../api/client";
+import { classroomApi } from "../api/classroom";
 import { opsApi, type TutorOffering } from "../api/ops";
+import { LiveClassRoomNative } from "./LiveClassRoomNative";
 import { useI18n } from "../i18n";
 import { TabletGrid } from "../layout/TabletSplit";
 import { useTabletLayout } from "../layout/useTabletLayout";
@@ -36,6 +38,8 @@ export function TutorClassesPanel() {
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [testBusy, setTestBusy] = useState(false);
+  const [testRoom, setTestRoom] = useState<{ token: string; url: string; classroom_url?: string | null; title?: string } | null>(null);
 
   const load = useCallback(async () => {
     setError("");
@@ -75,6 +79,14 @@ export function TutorClassesPanel() {
         </View>
         <Button label={t("classes.new")} onPress={() => setCreateOpen(true)} />
       </View>
+      <Button label={testBusy ? "…" : "Test classroom"} variant="secondary" disabled={testBusy} onPress={() => {
+        setTestBusy(true);
+        setError("");
+        void classroomApi.startTutor("Test classroom").then((data) => {
+          setTestRoom({ token: data.token, url: data.url, classroom_url: data.classroom_url, title: data.title || "Test classroom" });
+        }).catch((e) => setError(userMessageFromError(e, "Could not start the test classroom")))
+          .finally(() => setTestBusy(false));
+      }} />
       {error ? <Text style={styles.err}>{error}</Text> : null}
 
       <TabletGrid style={isTablet ? { marginTop: 4, gap } : undefined} minChildWidth={320}>
@@ -109,6 +121,7 @@ export function TutorClassesPanel() {
       {!active.length && !error ? <Empty text={t("classes.empty")} /> : null}
 
       <TutorCreateClassDrawer open={createOpen} onClose={() => setCreateOpen(false)} onCreated={() => void load()} />
+      <LiveClassRoomNative open={testRoom != null} session={testRoom} onClose={() => setTestRoom(null)} />
     </View>
   );
 }

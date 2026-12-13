@@ -271,6 +271,11 @@ function TutorPage() {
                   {offerings.length ? (busy ? tx("Booking…", "جارٍ الحجز…") : tx("Book a lesson", "احجز حصة")) : tx("No live classes yet", "لا توجد حصص حالية")}
                 </button>
                 <p className="text-xs text-muted-foreground">{tx("Sign in as a parent, then request a booking. The tutor confirms in their dashboard.", "سجّل الدخول كولي أمر ثم اطلب الحجز. يؤكد المعلم الحجز من لوحته.")}</p>
+                <p className="text-xs">
+                  <Link to="/report" className="font-semibold text-primary hover:underline">
+                    {tx("Report a safety concern", "الإبلاغ عن مخاوف تتعلق بالسلامة")}
+                  </Link>
+                </p>
               </div>
             ) : (
               <p className="mt-5 text-sm text-muted-foreground">Sample catalogue profile for preview. Live tutors from the directory support real bookings.</p>

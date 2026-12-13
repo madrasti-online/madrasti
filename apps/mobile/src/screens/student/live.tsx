@@ -21,6 +21,8 @@ export type LiveSession = {
   /** Epoch ms the live session started (drives Elapsed / Remaining). */
   startedAt?: number;
   joinable?: boolean;
+  /** Shown when Join is not available. */
+  joinReason?: string;
 };
 
 /** `timerText(seconds)` → `HH:MM:SS`. */

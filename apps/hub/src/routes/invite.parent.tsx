@@ -10,6 +10,7 @@ type Lookup = {
   email: string;
   parent_name?: string | null;
   short_code?: string | null;
+  account_exists?: boolean;
   school?: { id: number; name: string; slug: string } | null;
 };
 
@@ -61,12 +62,17 @@ function ParentInvitePage() {
       const res = await fetch(`${API_BASE}/modules/academic/parent-invites/accept`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, token, full_name: fullName.trim(), password }),
+        body: JSON.stringify({
+          code,
+          token,
+          full_name: fullName.trim(),
+          password: info?.account_exists ? undefined : password,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || `Failed (${res.status})`);
       setTokens(data);
-      toast.success("Welcome — parent account created");
+      toast.success(info?.account_exists ? "Parent access linked" : "Welcome — parent account created");
       void navigate({ to: "/dashboard" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Accept failed");
@@ -93,12 +99,18 @@ function ParentInvitePage() {
               Full name
               <input className="mt-1 w-full rounded-md border bg-background px-3 py-2" required value={fullName} onChange={(e) => setFullName(e.target.value)} />
             </label>
-            <label className="block text-sm font-medium">
-              Password
-              <input className="mt-1 w-full rounded-md border bg-background px-3 py-2" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
-            </label>
+            {info.account_exists ? (
+              <p className="text-xs text-muted-foreground">
+                An account already uses this email. Accepting adds parent access for this school. Sign in later with your existing password.
+              </p>
+            ) : (
+              <label className="block text-sm font-medium">
+                Password
+                <input className="mt-1 w-full rounded-md border bg-background px-3 py-2" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+              </label>
+            )}
             <Button type="submit" className="w-full" disabled={busy}>
-              Create parent account
+              {info.account_exists ? "Link parent access" : "Create parent account"}
             </Button>
           </form>
         </>

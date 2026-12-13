@@ -28,6 +28,8 @@ export type AuthState = {
   accountConflict: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (fullName: string, email: string, password: string) => Promise<void>;
+  /** Apply tokens from invite accept (or other auth handoff). */
+  applySession: (tokens: authApi.TokenResponse) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   /** Merge fields into the signed-in user (e.g. avatar_url right after upload). */
@@ -251,6 +253,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       accountConflict,
       login,
       register,
+      applySession: applyTokens,
       logout,
       refreshUser,
       patchUser,
@@ -266,6 +269,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       accountConflict,
       login,
       register,
+      applyTokens,
       logout,
       refreshUser,
       patchUser,

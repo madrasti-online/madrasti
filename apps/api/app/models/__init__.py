@@ -71,6 +71,7 @@ from app.models.membership import Membership, MembershipRole
 from app.models.module import ModuleDefinition, ModuleKind
 from app.models.organisation import Organisation, OrgType
 from app.models.parent_invite import ParentInvite
+from app.models.student_invite import StudentInvite
 from app.models.teacher_invite import TeacherInvite
 from app.models.parent_meeting import ParentMeeting
 from app.models.push_token import DevicePushToken
@@ -171,6 +172,7 @@ __all__ = [
     "TutorApplication",
     "SchoolInvite",
     "ParentInvite",
+    "StudentInvite",
     "TeacherInvite",
     "ParentMeeting",
     "DevicePushToken",

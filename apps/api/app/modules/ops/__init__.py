@@ -5210,6 +5210,7 @@ def register(router: APIRouter) -> None:
     # ---------- Account + messages ----------
     @router.get("/account")
     async def account_get(user: User = Depends(get_current_user)) -> dict:
+        roles = sorted({m.role.value for m in (user.memberships or [])})
         return {
             "id": user.id,
             "email": user.email,
@@ -5219,6 +5220,8 @@ def register(router: APIRouter) -> None:
             "country_code": getattr(user, "country_code", None),
             "avatar_url": account_photo(user.avatar_url, getattr(user.tutor_profile, "photo_url", None)),
             "global_role": user.global_role.value,
+            "membership_roles": roles,
+            "is_tutor": user.tutor_profile is not None,
         }
 
     @router.post("/account/avatar")

@@ -376,63 +376,24 @@ export function SessionActions({ children, style }: { children: React.ReactNode;
 export function KpiGrid({ items, style }: { items: { value: string; label: string }[]; style?: ViewStyle }) {
   const { colors } = useTheme();
   const shadow = useShadow("sm");
-  const [total, setTotal] = useState(0);
-  const [mins, setMins] = useState<number[]>([]);
-  const gap = 10;
-  const n = items.length;
-  let widths: number[] | null = null;
-  if (total > 0 && mins.length === n && mins.every((m) => m > 0)) {
-    const avail = total - gap * (n - 1);
-    const fixed = new Set<number>();
-    for (;;) {
-      const free = items.map((_, i) => i).filter((i) => !fixed.has(i));
-      const rest = avail - [...fixed].reduce((sum, i) => sum + mins[i]!, 0);
-      const share = free.length ? rest / free.length : 0;
-      const grow = free.filter((i) => mins[i]! > share);
-      if (!grow.length) {
-        widths = items.map((_, i) => (fixed.has(i) ? mins[i]! : share));
-        break;
-      }
-      grow.forEach((i) => fixed.add(i));
-    }
-  }
   return (
-    <View style={style} onLayout={(e) => setTotal(e.nativeEvent.layout.width)}>
-      <View style={{ position: "absolute", opacity: 0, width: 2000, flexDirection: "row" }} pointerEvents="none">
-        {items.map((k, i) => (
-          <View key={i} style={{ alignSelf: "flex-start" }}>
-            <Text
-              style={s.kpiValue}
-              onLayout={(e) => {
-                const w = Math.ceil(e.nativeEvent.layout.width) + 28;
-                setMins((m) => {
-                  if (m[i] === w) return m;
-                  const next = [...m];
-                  next[i] = w;
-                  return next;
-                });
-              }}
-            >
-              {k.value}
-            </Text>
-          </View>
-        ))}
-      </View>
-      <View style={{ flexDirection: "row", gap }}>
+    <View style={style}>
+      <View style={{ flexDirection: "row", flexWrap: "nowrap", gap: 10 }}>
         {items.map((k, i) => (
           <View
             key={i}
             style={[
               s.kpi,
-              { backgroundColor: colors.panel, borderColor: colors.line },
+              { backgroundColor: colors.panel, borderColor: colors.line, flex: 1, minWidth: 0, padding: 8 },
               shadow,
-              widths ? { width: widths[i] } : { flex: 1 },
             ]}
           >
-            <Text style={[s.kpiValue, { color: colors.ink }]} numberOfLines={1}>
+            <Text style={[s.kpiValue, { color: colors.ink, fontSize: 16, lineHeight: 20, letterSpacing: 0 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
               {k.value}
             </Text>
-            <Text style={[s.kpiLabel, { color: colors.muted }]}>{k.label}</Text>
+            <Text style={[s.kpiLabel, { color: colors.muted }]} numberOfLines={1}>
+              {k.label}
+            </Text>
           </View>
         ))}
       </View>

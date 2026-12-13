@@ -279,6 +279,7 @@ function HomePreview({ plan = selfSub.plan }: { plan?: keyof typeof SELF_PLANS }
         goalTarget={20}
         streak="4-day"
         current={cur ? { id: cur.id, title: cur.title, ar: cur.ar, art: cur.art, mins: cur.mins, pct: 40, minsLeft: Math.ceil(cur.mins * 0.6) } : null}
+        quranBar={acc.quran ? { pct: 35, line: "about 8 min left" } : null}
         quran={{ surah: selfQuran.surah, surahAr: selfQuran.surahAr, target: selfQuran.target!, recent: selfQuran.recent! }}
         arabicUnit="Unit 2 · My family"
         arabicPct={45}
