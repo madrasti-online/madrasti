@@ -62,6 +62,8 @@ class PreviewBody(BaseModel):
     lang: str | None = None
     content: ContentBody | None = None
     values: dict[str, str] = Field(default_factory=dict)
+    # When true, render with {{shortcodes}} left in place (for Full HTML copy/edit).
+    placeholders: bool = False
 
 
 class TestBody(PreviewBody):
@@ -174,12 +176,14 @@ async def preview_template(
     _tpl_or_404(key)
     if payload.lang is not None and payload.lang not in catalog.LANGS:
         raise HTTPException(status_code=400, detail="lang must be both, en or ar")
+    keep = bool(payload.placeholders)
     out = catalog.render(
         key,
         payload.values,
         lang=payload.lang,
         content=payload.content.as_dict() if payload.content else None,
-        use_sample=True,
+        use_sample=not keep,
+        keep_placeholders=keep,
     )
     return {"subject": out["subject"], "html": out["html"], "text": out["text"], "lang": out["lang"]}
 

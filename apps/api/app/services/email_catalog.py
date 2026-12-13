@@ -1182,6 +1182,19 @@ def _finalize_custom_html(subject: str, filled: str) -> str:
     return wrap_html_fragment(subject or "Madrasti", filled)
 
 
+def placeholder_values(tpl: Tpl) -> dict[str, str]:
+    """Map every known template variable to its ``{{name}}`` shortcode (for HTML export)."""
+    names: set[str] = set(variables_for(tpl))
+    names.update(_global_vars().keys())
+    names.update(tpl.sample.keys())
+    for extra in (tpl.button_var, tpl.code_var, tpl.image_var):
+        if extra:
+            names.add(extra)
+    for var, _a, _b in tpl.facts:
+        names.add(var)
+    return {n: "{{" + n + "}}" for n in names if n}
+
+
 def render(
     key: str,
     values: dict[str, Any] | None = None,
@@ -1189,22 +1202,32 @@ def render(
     lang: str | None = None,
     content: dict[str, dict[str, str]] | None = None,
     use_sample: bool = False,
+    keep_placeholders: bool = False,
 ) -> dict[str, Any]:
     """Render a template. `content` = unsaved edits (admin preview).
 
     If a language has a non-empty ``html`` override, that pasted HTML is used for the
     message (full document as-is, or fragment wrapped in the branded layout).
+
+    ``keep_placeholders=True`` fills variables with ``{{name}}`` so admins can copy
+    the current branded HTML and still keep shortcodes.
     """
     tpl = BY_KEY[key]
     override = get_override(key)
-    vals: dict[str, str] = {**_global_vars()}
-    if use_sample:
-        vals.update({k: str(v) for k, v in tpl.sample.items()})
-        if tpl.button_var and not tpl.sample.get(tpl.button_var):
-            vals[tpl.button_var] = f"{vals['hub_url']}/dashboard"
-    for k, v in (values or {}).items():
-        vals[k] = "" if v is None else str(v)
-    vals = _derive(vals)
+    if keep_placeholders:
+        vals = placeholder_values(tpl)
+        for k, v in (values or {}).items():
+            if v is not None and str(v).strip():
+                vals[k] = str(v)
+    else:
+        vals = {**_global_vars()}
+        if use_sample:
+            vals.update({k: str(v) for k, v in tpl.sample.items()})
+            if tpl.button_var and not tpl.sample.get(tpl.button_var):
+                vals[tpl.button_var] = f"{vals['hub_url']}/dashboard"
+        for k, v in (values or {}).items():
+            vals[k] = "" if v is None else str(v)
+        vals = _derive(vals)
 
     chosen = lang or (override or {}).get("lang") or default_lang()
     langs = ["en", "ar"] if chosen == "both" else [chosen if chosen in ("en", "ar") else "en"]

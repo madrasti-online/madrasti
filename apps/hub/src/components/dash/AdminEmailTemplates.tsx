@@ -327,6 +327,56 @@ function SystemEmails({ mailboxes, onChanged }: { mailboxes: Mailbox[]; onChange
 
   const setField = (k: keyof Fields, v: string) => setDraft((d) => ({ ...d, [editLang]: { ...d[editLang], [k]: v } }));
 
+  /** Build branded HTML from simple fields, keeping {{shortcodes}} for copy/edit. */
+  const loadHtmlWithShortcodes = async (opts?: { force?: boolean; forLang?: Lang }) => {
+    if (!detail) return;
+    const langs: Lang[] = opts?.forLang ? [opts.forLang] : ["en", "ar"];
+    setBusy(true);
+    try {
+      const next = { ...draft };
+      for (const lg of langs) {
+        if (!opts?.force && (next[lg].html || "").trim()) continue;
+        const fieldContent = {
+          en: { ...draft.en, html: "" },
+          ar: { ...draft.ar, html: "" },
+        };
+        const r = await api<{ subject: string; html: string }>(`/templates/${encodeURIComponent(detail.key)}/preview`, {
+          method: "POST",
+          body: JSON.stringify({
+            lang: lg,
+            content: fieldContent,
+            placeholders: true,
+          }),
+        });
+        next[lg] = {
+          ...next[lg],
+          subject: next[lg].subject || r.subject || draft[lg].subject,
+          html: r.html || "",
+        };
+      }
+      setDraft(next);
+      toast.success("Loaded current email HTML with {{shortcodes}}");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not load HTML");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const copyHtml = async () => {
+    const html = draft[editLang].html || "";
+    if (!html.trim()) {
+      toast.error("No HTML to copy — load it first");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(html);
+      toast.success("HTML copied");
+    } catch {
+      toast.error("Could not copy — select the text manually");
+    }
+  };
+
   const insertVar = (name: string) => {
     const token = `{{${name}}}`;
     const fieldKey: keyof Fields = editMode === "html" ? "html" : "body";
@@ -494,7 +544,10 @@ function SystemEmails({ mailboxes, onChanged }: { mailboxes: Mailbox[]; onChange
               </button>
               <button
                 type="button"
-                onClick={() => setEditMode("html")}
+                onClick={() => {
+                  setEditMode("html");
+                  void loadHtmlWithShortcodes();
+                }}
                 className={`rounded-xl px-3 py-1.5 text-sm font-semibold ${
                   editMode === "html" ? "bg-primary text-primary-foreground" : "border hover:bg-muted"
                 }`}
@@ -514,19 +567,33 @@ function SystemEmails({ mailboxes, onChanged }: { mailboxes: Mailbox[]; onChange
                     dir={editLang === "ar" ? "rtl" : "ltr"}
                   />
                 </label>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => void loadHtmlWithShortcodes({ force: true, forLang: editLang })}
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" /> Load current HTML + shortcodes
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void copyHtml()}>
+                    Copy HTML
+                  </Button>
+                </div>
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-muted-foreground">Complete HTML email</span>
+                  <span className="text-xs font-medium text-muted-foreground">Complete HTML email (with {"{{shortcodes}}"})</span>
                   <textarea
                     ref={htmlRef}
-                    className="min-h-[360px] w-full rounded-xl border bg-background px-3 py-2 font-mono text-[12px] leading-relaxed"
+                    className="min-h-[420px] w-full rounded-xl border bg-background px-3 py-2 font-mono text-[12px] leading-relaxed"
                     value={draft[editLang].html}
                     onChange={(e) => setField("html", e.target.value)}
                     spellCheck={false}
-                    placeholder={"Paste your full HTML here — e.g. <!DOCTYPE html>… or a body fragment.\nUse {{variable}} placeholders anywhere."}
+                    placeholder="Loading current template HTML…"
                   />
                   <span className="block text-[11px] text-muted-foreground">
-                    Paste a complete HTML document or a body fragment. Full documents send as-is; fragments get the Madrasti email frame.
-                    Clear this box and switch to Simple fields to go back.
+                    This is the current email as HTML with {"{{variables}}"} kept so you can copy, edit, or paste your own.
+                    Full documents send as-is; Save to use it.
                   </span>
                 </label>
               </div>
