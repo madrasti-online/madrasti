@@ -4,6 +4,7 @@ import logo from "@/assets/madrasti-logo.png.asset.json";
 import { LanguageSelector } from "@/components/site/LanguageSelector";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { CookieConsent } from "@/components/site/CookieConsent";
+import { ChatwootWidget } from "@/components/site/ChatwootWidget";
 import { LocaleLink } from "@/components/site/LocaleLink";
 import { useLang } from "@/lib/i18n";
 
@@ -124,6 +125,7 @@ export function PageShell({
       <main className={immersive ? "" : "pt-20"}>{children}</main>
       <SiteFooter />
       <CookieConsent />
+      <ChatwootWidget />
     </div>
   );
 }

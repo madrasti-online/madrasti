@@ -44,6 +44,7 @@ import { ParentExtras } from "@/components/dash/ParentExtras";
 import { SchoolStaff } from "@/components/dash/SchoolStaff";
 import { RoleOverview } from "@/components/dash/RoleOverview";
 import { SafeguardingCases } from "@/components/dash/SafeguardingCases";
+import { ReportSafetyConcern } from "@/components/dash/ReportSafetyConcern";
 import { MarketingCampaigns } from "@/components/dash/MarketingCampaigns";
 import { AdminPlatformPages } from "@/components/dash/AdminPlatformPages";
 import { AdminTeachingCatalog } from "@/components/dash/AdminTeachingCatalog";
@@ -61,6 +62,7 @@ import { SchoolLeave } from "@/components/dash/SchoolLeave";
 import { SchoolAccounting } from "@/components/dash/SchoolAccounting";
 import { SchoolHrSettings } from "@/components/dash/SchoolHrSettings";
 import { AdminFrappe } from "@/components/dash/AdminFrappe";
+import { AdminEngagement } from "@/components/dash/AdminEngagement";
 import { AdminHrFinance } from "@/components/dash/AdminHrFinance";
 import { AdminMonitor } from "@/components/dash/AdminMonitor";
 import { AdminCashouts } from "@/components/dash/AdminCashouts";
@@ -156,6 +158,7 @@ function PageView() {
     if (page === "settings") return <AdminPlatformSettings />;
     if (page === "freeQuran") return <AdminFreeQuran />;
     if (page === "frappe") return <AdminFrappe />;
+    if (page.startsWith("ce")) return <AdminEngagement page={page} />;
     if (page === "hrFinanceAdmin") return <AdminHrFinance />;
     if (page === "teachingCatalog") return <AdminTeachingCatalog />;
     if (page === "emailTemplates") return <AdminEmailTemplates />;
@@ -233,6 +236,7 @@ function PageView() {
     if (page === "messages") return <SchoolInbox />;
     if (page === "availability") return <ParentMeetingsPanel mode="school" />;
     if (page === "account") return <ParentExtras page="account" />;
+    if (page === "reportSafety") return <ReportSafetyConcern />;
     if (page === "ilLibrary") return <SchoolInteractiveLearning page="library" />;
     if (page === "ilBuilder") return <SchoolInteractiveLearning page="builder" />;
     if (page === "ilHomework") return <SchoolInteractiveLearning page="homework" />;
@@ -247,6 +251,7 @@ function PageView() {
     if (page === "students" || page === "attendance") return <SchoolOps page={page} />;
     if (page === "messages") return <SchoolStaff page="messages" />;
     if (page === "account") return <ParentExtras page="account" />;
+    if (page === "reportSafety") return <ReportSafetyConcern />;
   }
 
   if (user.role === "tutor") {
@@ -260,6 +265,7 @@ function PageView() {
     }
     if (page === "messages") return <TutorMessages />;
     if (page === "account") return <ParentExtras page="account" />;
+    if (page === "reportSafety") return <ReportSafetyConcern />;
   }
 
   if (user.role === "student") {
@@ -295,6 +301,7 @@ function PageView() {
     }
     if (page === "live") return <ParentLiveClasses />;
     if (page === "account") return <ParentExtras page="account" />;
+    if (page === "reportSafety") return <ReportSafetyConcern simplified />;
   }
 
   if (user.role === "parent") {
@@ -318,6 +325,7 @@ function PageView() {
     if (page === "timetable") return <ParentTimetable />;
     if (page === "grades") return <ParentReportCards />;
     if (page === "messages") return <MessagesInbox audience="parent" />;
+    if (page === "reportSafety") return <ReportSafetyConcern />;
     if (page === "courses" || page === "account") {
       return <ParentExtras page={page} />;
     }

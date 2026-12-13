@@ -58,6 +58,7 @@ class Settings(BaseSettings):
     frappe_site: str = "hr.madrasti.online"
     frappe_api_key: str | None = None
     frappe_api_secret: str | None = None
+    engagement_credentials_key: str | None = None
 
     # Quran Foundation (reuse — credentials prefer admin UI / encrypted platform_settings)
     quran_qf_credentials_key: str | None = None

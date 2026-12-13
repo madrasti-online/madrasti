@@ -32,6 +32,8 @@ SUPPORTED_DOCTYPES = {
     "Bank Account",
     "Mode of Payment",
     "Employee Document",
+    "HD Ticket",
+    "HD Ticket Comment",
 }
 UNSUPPORTED_DOCTYPES = {
     "Employment Contract": "DoesNotExistError on inventory — custom Madrasti contracts only",

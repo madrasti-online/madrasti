@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-r
 import { clearDemoUser } from "@/lib/demo-accounts";
 import { supabase } from "@/integrations/supabase/client";
 import { getDashboardUser } from "@/lib/dashboard-session";
-import { apiLogin, apiRegister, clearTokens, setTokens } from "@/lib/api-auth";
+import { apiLogin, apiRegister, clearTokens, getAccessToken, setTokens } from "@/lib/api-auth";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { z } from "zod";
@@ -18,10 +18,11 @@ type Mode = "signin" | "register" | "forgot";
 export const Route = createFileRoute("/auth")({
   validateSearch: (
     s: Record<string, unknown>,
-  ): { mode?: Mode | undefined; claim?: string | undefined; ref?: string | undefined } => ({
+  ): { mode?: Mode | undefined; claim?: string | undefined; ref?: string | undefined; engagement?: string | undefined } => ({
     mode: s["mode"] === "register" || s["mode"] === "forgot" ? (s["mode"] as Mode) : undefined,
     claim: typeof s["claim"] === "string" ? s["claim"] : undefined,
     ref: typeof s["ref"] === "string" ? s["ref"] : undefined,
+    engagement: typeof s["engagement"] === "string" ? s["engagement"] : undefined,
   }),
   beforeLoad: async ({ location }) => {
     const { redirectLegacyPublic } = await import("@/lib/legacy-public-redirect");
@@ -31,6 +32,26 @@ export const Route = createFileRoute("/auth")({
 });
 
 const roles = ["Parent", "Student", "Tutor", "School"] as const;
+async function claimEngagementIfPresent(token?: string) {
+  const t =
+    token ||
+    (typeof window !== "undefined" ? window.sessionStorage.getItem("madrasti_engagement_verify") : null);
+  if (!t || !getAccessToken()) return;
+  try {
+    const res = await fetch(`${API_BASE}/modules/engagement/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${getAccessToken()}` },
+      body: JSON.stringify({ token: t }),
+    });
+    if (res.ok) {
+      window.sessionStorage.removeItem("madrasti_engagement_verify");
+      toast.success("Support chat verified");
+    }
+  } catch {
+    /* optional */
+  }
+}
+
 async function claimAssessmentIfPresent(claim?: string, ref?: string) {
   const storedClaim =
     claim ||
@@ -63,6 +84,7 @@ export function AuthPage() {
     mode?: Mode | undefined;
     claim?: string | undefined;
     ref?: string | undefined;
+    engagement?: string | undefined;
   };
   const [mode, setMode] = useState<Mode>(search.mode ?? "signin");
   const [show, setShow] = useState(false);
@@ -76,6 +98,9 @@ export function AuthPage() {
   const set = (k: keyof typeof form, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
 
   useEffect(() => {
+    if (search.engagement && typeof window !== "undefined") {
+      window.sessionStorage.setItem("madrasti_engagement_verify", search.engagement);
+    }
     void fetch(`${API_BASE}/auth/oauth/providers`)
       .then((r) => r.json())
       .then((d) => setOauth((d.providers || []) as typeof oauth))
@@ -135,6 +160,7 @@ export function AuthPage() {
           }
           await getDashboardUser();
           await claimAssessmentIfPresent(search.claim, form.reference.trim() || search.ref);
+          await claimEngagementIfPresent(search.engagement);
           toast.success("Welcome back");
           void navigate({ to: "/dashboard" });
           return;
@@ -181,6 +207,7 @@ export function AuthPage() {
       });
       setTokens(tokens);
       await claimAssessmentIfPresent(search.claim, form.reference.trim() || search.ref);
+      await claimEngagementIfPresent(search.engagement);
       toast.success(`Welcome! Your ${role} account is ready.`);
       void navigate({ to: "/dashboard" });
     } catch (error) {

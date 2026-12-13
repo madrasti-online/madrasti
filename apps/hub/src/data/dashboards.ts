@@ -41,6 +41,7 @@ const parent: PageSpec[] = [
   P("School", "updates", "School updates", "Megaphone"),
   P("School", "activities", "Activities", "Trophy", { desc: "Register your child for school clubs and activities." }),
   P("Communication", "messages", "Messages", "MessageSquare"),
+  P("Safety", "reportSafety", "Report a safety concern", "ShieldAlert"),
   P("Money", "payments", "Invoices & payments", "CreditCard"),
   P("More", "account", "Account", "UserCircle"),
 ];
@@ -53,6 +54,7 @@ const student: PageSpec[] = [
   P("Self-study learning", "arabic", "Arabic", "img:arabic", { desc: "Your own Arabic learning path." }),
   P("School learning", "homework", "School homework", "ClipboardList", { desc: "Homework set by your school." }),
   P("Overview", "live", "Live classes", "Radio"),
+  P("Safety", "reportSafety", "Tell us if you feel unsafe", "ShieldAlert"),
   P("Learning", "tutorWork", "Tutor work", "ClipboardList", { desc: "Homework and tests from your private tutors." }),
   P("More", "account", "Account", "UserCircle"),
 ];
@@ -68,6 +70,7 @@ const tutor: PageSpec[] = [
   P("Teaching", "profit", "Profit", "PoundSterling"),
   P("Content", "live", "Live classroom", "Radio"),
   P("Communication", "messages", "Messages", "MessageSquare"),
+  P("Safety", "reportSafety", "Report a safety concern", "ShieldAlert"),
   P("Profile", "profile", "Public profile", "UserCircle"),
   P("Profile", "availability", "Availability", "Clock"),
   P("Profile", "registration", "Registration details", "ClipboardCheck"),
@@ -137,6 +140,7 @@ const school_teacher: PageSpec[] = [
   P("Quran", "quranReview", "Review", "ClipboardCheck", { desc: "Assess memorisation recordings." }),
   P("Communication", "announcements", "Announcements", "Megaphone"),
   P("Communication", "messages", "Messages", "MessageSquare"),
+  P("Safety", "reportSafety", "Report a safety concern", "ShieldAlert"),
   P("Schedule", "availability", "Availability", "Clock"),
   P("More", "account", "My account", "UserCircle"),
 ];
@@ -147,6 +151,7 @@ const school_assistant: PageSpec[] = [
   P("Teaching", "attendance", "Attendance", "CheckCircle2"),
   P("Teaching", "students", "Students", "Users"),
   P("Communication", "messages", "Messages", "MessageSquare"),
+  P("Safety", "reportSafety", "Report a safety concern", "ShieldAlert"),
   P("More", "account", "My account", "UserCircle"),
 ];
 
@@ -183,6 +188,16 @@ const admin: PageSpec[] = [
   P("Customers", "onlineOps", "Online classes", "Radio"),
   P("Customers", "risk", "Risk & trust", "ShieldAlert"),
   P("Customers", "apiOps", "API & integrations", "Plug"),
+  P("Customer Engagement", "ceOverview", "Overview", "LayoutDashboard", { desc: "Conversations, leads, AI spend." }),
+  P("Customer Engagement", "ceInbox", "Unified Inbox", "Inbox", { desc: "Chatwoot conversations." }),
+  P("Customer Engagement", "ceLeads", "Sales & Leads", "Gem", { desc: "Lead pipeline." }),
+  P("Customer Engagement", "ceTickets", "Support Tickets", "ClipboardList", { desc: "Frappe Helpdesk via Madrasti." }),
+  P("Customer Engagement", "ceAi", "AI Agent Settings", "Sparkles", { desc: "DeepSeek chat agent." }),
+  P("Customer Engagement", "ceKnowledge", "Knowledge Base", "Library", { desc: "Approved articles." }),
+  P("Customer Engagement", "ceAutomation", "Automation Rules", "SlidersHorizontal", { desc: "Channel modes and hours." }),
+  P("Customer Engagement", "ceReports", "Reports", "ChartBar", { desc: "Channel and funnel reports." }),
+  P("Customer Engagement", "ceIntegrations", "Integrations", "Plug", { desc: "Chatwoot, DeepSeek, Helpdesk." }),
+  P("Customer Engagement", "ceAudit", "Engagement audit", "History", { desc: "AI and channel actions." }),
   P("Module administration", "frappe", "Frappe integration", "Plug"),
   P("Module administration", "hrFinanceAdmin", "HR & Finance management", "Briefcase"),
   P("Marketplace", "products", "Products", "Package"),

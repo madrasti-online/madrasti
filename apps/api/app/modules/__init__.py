@@ -8,6 +8,7 @@ from app.modules import (  # noqa: F401
     blog,
     classroom,
     directory,
+    engagement,
     family_tools,
     fees,
     hr_finance,
