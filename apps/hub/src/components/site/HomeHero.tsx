@@ -48,11 +48,11 @@ export function HomeHero() {
           </div>
         </div>
       </div>
-      <div className="hero-photo-caption absolute bottom-8 end-8 hidden items-center gap-3 rounded-lg border border-card/70 bg-card/95 px-4 py-3 shadow-[var(--shadow-soft)] lg:flex">
+      <div className="hero-photo-caption absolute bottom-8 right-8 hidden items-center gap-3 rounded-lg border border-card/70 bg-card/95 px-4 py-3 shadow-[var(--shadow-soft)] lg:flex">
         <span className="grid h-10 w-10 place-items-center rounded-full bg-accent text-accent-foreground"><BookOpen className="h-5 w-5" /></span>
         <div><p className="font-display text-sm font-bold">{t("Learning. Belonging. Growing.")}</p><p className="mt-0.5 text-xs text-muted-foreground">{t("home.next_chapter")}</p></div>
       </div>
-      <a href="#search" aria-label={t("home.explore_options")} className="absolute bottom-6 start-6 hidden h-9 w-9 items-center justify-center rounded-full border border-primary/20 text-primary xl:flex"><ArrowDown className="h-4 w-4" /></a>
+      <a href="#search" aria-label={t("home.explore_options")} className="absolute bottom-6 left-6 hidden h-9 w-9 items-center justify-center rounded-full border border-primary/20 text-primary xl:flex"><ArrowDown className="h-4 w-4" /></a>
     </section>
   );
 }

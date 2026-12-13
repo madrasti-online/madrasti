@@ -254,6 +254,8 @@ html[dir="rtl"] .font-display, html[dir="rtl"] button, html[dir="rtl"] input, ht
 html[lang="bn"] body {
   font-family: "Noto Sans Bengali", var(--font-body), sans-serif;
 }
+html[dir="rtl"] .home-hero-content { align-items: flex-end; }
+html[dir="rtl"] .home-hero-copy { max-width: 24rem; }
 html[dir="rtl"] .hero-brand { font-size: 50px; }
 html[dir="rtl"] .hero-brand span { font-size: 34px; }
 html[dir="rtl"] .hero-promise { font-size: 34px; }
