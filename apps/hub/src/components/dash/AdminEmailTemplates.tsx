@@ -8,7 +8,8 @@ import { InviteTemplatesEditor } from "@/components/dash/AdminInviteTemplates";
 
 type Lang = "en" | "ar";
 type LangMode = "both" | "en" | "ar";
-type Fields = { subject: string; heading: string; body: string; button: string; note: string };
+type Fields = { subject: string; heading: string; body: string; button: string; note: string; html: string };
+type EditMode = "fields" | "html";
 type Category = { id: string; en: string; ar: string };
 type Summary = {
   key: string;
@@ -67,7 +68,7 @@ const FIELD_LABELS: { key: keyof Fields; label: string; multiline?: boolean; hin
   { key: "note", label: "Small note (under the button)" },
 ];
 
-const EMPTY: Fields = { subject: "", heading: "", body: "", button: "", note: "" };
+const EMPTY: Fields = { subject: "", heading: "", body: "", button: "", note: "", html: "" };
 
 function headers(): HeadersInit {
   const h: Record<string, string> = { "Content-Type": "application/json" };
@@ -190,10 +191,12 @@ function SystemEmails({ mailboxes, onChanged }: { mailboxes: Mailbox[]; onChange
   const [langMode, setLangMode] = useState<LangMode>("both");
   const [mailbox, setMailbox] = useState("");
   const [editLang, setEditLang] = useState<Lang>("en");
+  const [editMode, setEditMode] = useState<EditMode>("fields");
   const [preview, setPreview] = useState<{ subject: string; html: string } | null>(null);
   const [testTo, setTestTo] = useState("");
   const [busy, setBusy] = useState(false);
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
+  const htmlRef = useRef<HTMLTextAreaElement | null>(null);
 
   const loadList = useCallback(async () => {
     const data = await api<{ categories: Category[]; templates: Summary[] }>("/templates");
@@ -208,10 +211,13 @@ function SystemEmails({ mailboxes, onChanged }: { mailboxes: Mailbox[]; onChange
 
   const applyDetail = (d: Detail) => {
     setDetail(d);
-    setDraft({ en: { ...EMPTY, ...d.content.en }, ar: { ...EMPTY, ...d.content.ar } });
+    const en = { ...EMPTY, ...d.content.en };
+    const ar = { ...EMPTY, ...d.content.ar };
+    setDraft({ en, ar });
     setEnabled(d.enabled);
     setLangMode(d.lang);
     setMailbox(d.mailbox);
+    setEditMode((en.html || ar.html || "").trim() ? "html" : "fields");
   };
 
   useEffect(() => {
@@ -251,9 +257,24 @@ function SystemEmails({ mailboxes, onChanged }: { mailboxes: Mailbox[]; onChange
     if (!detail) return;
     setBusy(true);
     try {
+      const content =
+        editMode === "fields"
+          ? {
+              en: { ...draft.en, html: "" },
+              ar: { ...draft.ar, html: "" },
+            }
+          : {
+              en: { ...draft.en, html: draft.en.html || "" },
+              ar: { ...draft.ar, html: draft.ar.html || "" },
+            };
       const d = await api<Detail>(`/templates/${encodeURIComponent(detail.key)}`, {
         method: "PUT",
-        body: JSON.stringify({ enabled, lang: langMode, mailbox: mailbox === detail.default_mailbox ? null : mailbox, content: draft }),
+        body: JSON.stringify({
+          enabled,
+          lang: langMode,
+          mailbox: mailbox === detail.default_mailbox ? null : mailbox,
+          content,
+        }),
       });
       applyDetail(d);
       await loadList();
@@ -308,14 +329,15 @@ function SystemEmails({ mailboxes, onChanged }: { mailboxes: Mailbox[]; onChange
 
   const insertVar = (name: string) => {
     const token = `{{${name}}}`;
-    const el = bodyRef.current;
-    const cur = draft[editLang].body;
+    const fieldKey: keyof Fields = editMode === "html" ? "html" : "body";
+    const el = editMode === "html" ? htmlRef.current : bodyRef.current;
+    const cur = draft[editLang][fieldKey];
     if (el && document.activeElement === el) {
       const start = el.selectionStart ?? cur.length;
       const end = el.selectionEnd ?? cur.length;
-      setField("body", cur.slice(0, start) + token + cur.slice(end));
+      setField(fieldKey, cur.slice(0, start) + token + cur.slice(end));
     } else {
-      setField("body", `${cur}${cur && !cur.endsWith(" ") ? " " : ""}${token}`);
+      setField(fieldKey, `${cur}${cur && !cur.endsWith(" ") ? " " : ""}${token}`);
     }
   };
 
@@ -441,7 +463,7 @@ function SystemEmails({ mailboxes, onChanged }: { mailboxes: Mailbox[]; onChange
               </label>
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {(["en", "ar"] as const).map((lg) => (
                 <button
                   key={lg}
@@ -454,35 +476,93 @@ function SystemEmails({ mailboxes, onChanged }: { mailboxes: Mailbox[]; onChange
               ))}
             </div>
 
-            <div className="space-y-3" dir={editLang === "ar" ? "rtl" : "ltr"}>
-              {FIELD_LABELS.filter((f) => f.key !== "button" || detail.has_button).map((f) => (
-                <label key={f.key} className="block space-y-1">
-                  <span className="text-xs font-medium text-muted-foreground">{f.label}</span>
-                  {f.multiline ? (
-                    <textarea
-                      ref={bodyRef}
-                      className="min-h-[180px] w-full rounded-xl border bg-background px-3 py-2 text-sm leading-relaxed"
-                      value={draft[editLang][f.key]}
-                      onChange={(e) => setField(f.key, e.target.value)}
-                    />
-                  ) : (
-                    <input
-                      className="w-full rounded-xl border bg-background px-3 py-2 text-sm"
-                      value={draft[editLang][f.key]}
-                      onChange={(e) => setField(f.key, e.target.value)}
-                    />
-                  )}
-                  {f.hint ? (
-                    <span className="block text-[11px] text-muted-foreground" dir="ltr">
-                      {f.hint}
-                    </span>
-                  ) : null}
-                </label>
-              ))}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditMode("fields");
+                  setDraft((d) => ({
+                    en: { ...d.en, html: "" },
+                    ar: { ...d.ar, html: "" },
+                  }));
+                }}
+                className={`rounded-xl px-3 py-1.5 text-sm font-semibold ${
+                  editMode === "fields" ? "bg-primary text-primary-foreground" : "border hover:bg-muted"
+                }`}
+              >
+                Simple fields
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditMode("html")}
+                className={`rounded-xl px-3 py-1.5 text-sm font-semibold ${
+                  editMode === "html" ? "bg-primary text-primary-foreground" : "border hover:bg-muted"
+                }`}
+              >
+                Full HTML (paste)
+              </button>
             </div>
 
+            {editMode === "html" ? (
+              <div className="space-y-3" dir="ltr">
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-muted-foreground">Subject</span>
+                  <input
+                    className="w-full rounded-xl border bg-background px-3 py-2 text-sm"
+                    value={draft[editLang].subject}
+                    onChange={(e) => setField("subject", e.target.value)}
+                    dir={editLang === "ar" ? "rtl" : "ltr"}
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-muted-foreground">Complete HTML email</span>
+                  <textarea
+                    ref={htmlRef}
+                    className="min-h-[360px] w-full rounded-xl border bg-background px-3 py-2 font-mono text-[12px] leading-relaxed"
+                    value={draft[editLang].html}
+                    onChange={(e) => setField("html", e.target.value)}
+                    spellCheck={false}
+                    placeholder={"Paste your full HTML here — e.g. <!DOCTYPE html>… or a body fragment.\nUse {{variable}} placeholders anywhere."}
+                  />
+                  <span className="block text-[11px] text-muted-foreground">
+                    Paste a complete HTML document or a body fragment. Full documents send as-is; fragments get the Madrasti email frame.
+                    Clear this box and switch to Simple fields to go back.
+                  </span>
+                </label>
+              </div>
+            ) : (
+              <div className="space-y-3" dir={editLang === "ar" ? "rtl" : "ltr"}>
+                {FIELD_LABELS.filter((f) => f.key !== "button" || detail.has_button).map((f) => (
+                  <label key={f.key} className="block space-y-1">
+                    <span className="text-xs font-medium text-muted-foreground">{f.label}</span>
+                    {f.multiline ? (
+                      <textarea
+                        ref={bodyRef}
+                        className="min-h-[180px] w-full rounded-xl border bg-background px-3 py-2 text-sm leading-relaxed"
+                        value={draft[editLang][f.key]}
+                        onChange={(e) => setField(f.key, e.target.value)}
+                      />
+                    ) : (
+                      <input
+                        className="w-full rounded-xl border bg-background px-3 py-2 text-sm"
+                        value={draft[editLang][f.key]}
+                        onChange={(e) => setField(f.key, e.target.value)}
+                      />
+                    )}
+                    {f.hint ? (
+                      <span className="block text-[11px] text-muted-foreground" dir="ltr">
+                        {f.hint}
+                      </span>
+                    ) : null}
+                  </label>
+                ))}
+              </div>
+            )}
+
             <div>
-              <p className="mb-1 text-xs font-medium text-muted-foreground">Variables (click to add to the message)</p>
+              <p className="mb-1 text-xs font-medium text-muted-foreground">
+                Variables (click to insert into {editMode === "html" ? "HTML" : "message"})
+              </p>
               <div className="flex flex-wrap gap-1.5">
                 {detail.variables.map((v) => (
                   <button

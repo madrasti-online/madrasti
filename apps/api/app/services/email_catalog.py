@@ -20,10 +20,21 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.services.email_layout import AUTO_DIR, Section, esc, inline_markup, render_email, render_text
+from app.services.email_layout import (
+    AUTO_DIR,
+    LAYOUT_MARKER,
+    Section,
+    esc,
+    html_to_text,
+    inline_markup,
+    render_email,
+    render_text,
+    wrap_html_fragment,
+)
 
-FIELDS = ("subject", "heading", "body", "button", "note")
+FIELDS = ("subject", "heading", "body", "button", "note", "html")
 LANGS = ("both", "en", "ar")
+_FULL_DOC_RE = re.compile(r"(?is)^\s*(?:<!doctype\b|<html\b)|madrasti-layout:v2")
 
 CATEGORIES: list[dict[str, str]] = [
     {"id": "account", "en": "Accounts & sign-in", "ar": "الحسابات وتسجيل الدخول"},
@@ -1151,6 +1162,26 @@ def _content(tpl: Tpl, lang: str, override: dict[str, Any] | None, content: dict
     return base
 
 
+def _fill_html_template(html: str, values: dict[str, str]) -> str:
+    """Replace {{variables}} inside pasted HTML; escape values only (leave markup intact)."""
+    return _VAR.sub(lambda m: esc(values.get(m.group(1), "")), html or "")
+
+
+def _is_full_html_document(html: str) -> bool:
+    s = (html or "").strip()
+    if not s:
+        return False
+    if LAYOUT_MARKER in s:
+        return True
+    return bool(_FULL_DOC_RE.search(s))
+
+
+def _finalize_custom_html(subject: str, filled: str) -> str:
+    if _is_full_html_document(filled):
+        return filled
+    return wrap_html_fragment(subject or "Madrasti", filled)
+
+
 def render(
     key: str,
     values: dict[str, Any] | None = None,
@@ -1159,7 +1190,11 @@ def render(
     content: dict[str, dict[str, str]] | None = None,
     use_sample: bool = False,
 ) -> dict[str, Any]:
-    """Render a template. `content` = unsaved edits (admin preview)."""
+    """Render a template. `content` = unsaved edits (admin preview).
+
+    If a language has a non-empty ``html`` override, that pasted HTML is used for the
+    message (full document as-is, or fragment wrapped in the branded layout).
+    """
     tpl = BY_KEY[key]
     override = get_override(key)
     vals: dict[str, str] = {**_global_vars()}
@@ -1175,9 +1210,15 @@ def render(
     langs = ["en", "ar"] if chosen == "both" else [chosen if chosen in ("en", "ar") else "en"]
     sections: list[Section] = []
     subjects: list[str] = []
+    custom_html: list[str] = []
     for lg in langs:
         c = _content(tpl, lg, override, content)
         subjects.append(" ".join(_fill_plain(c.get("subject", ""), vals).split()))
+        raw_html = (c.get("html") or "").strip()
+        if raw_html:
+            filled = _fill_html_template(raw_html, vals)
+            custom_html.append(_finalize_custom_html(subjects[-1], filled))
+            continue
         facts = [
             (esc(label_en if lg == "en" else label_ar), inline_markup(esc(vals.get(var, ""))))
             for var, label_en, label_ar in tpl.facts
@@ -1200,7 +1241,7 @@ def render(
                 note=_fill_html(c.get("note", ""), vals),
             )
         )
-    subject = subjects[0]
+    subject = subjects[0] if subjects else "Madrasti"
     if (
         len(subjects) == 2
         and subjects[1]
@@ -1208,13 +1249,33 @@ def render(
         and len(subjects[0]) + len(subjects[1]) <= 110
     ):
         subject = f"{subjects[0]} | {subjects[1]}"
-    preheader = " ".join(re.sub(r"<[^>]+>", " ", " ".join(sections[0].paragraphs)).split())[:150]
-    html = render_email(sections=sections, title=subjects[0], preheader=preheader)
+
+    if custom_html and not sections:
+        html = custom_html[0] if len(custom_html) == 1 else "\n".join(custom_html)
+        text = html_to_text(html)
+    elif sections and not custom_html:
+        preheader = " ".join(re.sub(r"<[^>]+>", " ", " ".join(sections[0].paragraphs)).split())[:150]
+        html = render_email(sections=sections, title=subjects[0], preheader=preheader)
+        text = render_text(sections)
+    else:
+        # Mixed: branded field sections + pasted HTML documents
+        preheader = ""
+        if sections:
+            preheader = " ".join(re.sub(r"<[^>]+>", " ", " ".join(sections[0].paragraphs)).split())[:150]
+            html = render_email(sections=sections, title=subjects[0], preheader=preheader)
+            text = render_text(sections)
+        else:
+            html = ""
+            text = ""
+        for chunk in custom_html:
+            html = f"{html}\n{chunk}" if html else chunk
+            text = f"{text}\n{html_to_text(chunk)}".strip()
+
     return {
         "key": key,
         "subject": subject,
         "html": html,
-        "text": render_text(sections),
+        "text": text,
         "mailbox": (override or {}).get("mailbox") or tpl.mailbox,
         "enabled": (override or {}).get("enabled", True),
         "lang": chosen,

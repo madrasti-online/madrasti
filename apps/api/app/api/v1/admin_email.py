@@ -36,6 +36,8 @@ class LangContent(BaseModel):
     body: str | None = Field(default=None, max_length=8000)
     button: str | None = Field(default=None, max_length=80)
     note: str | None = Field(default=None, max_length=1000)
+    # Full pasted email HTML (complete document or fragment). Empty = use simple fields.
+    html: str | None = Field(default=None, max_length=200_000)
 
 
 class ContentBody(BaseModel):
