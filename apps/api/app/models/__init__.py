@@ -35,6 +35,18 @@ from app.models.study import (
 )
 from app.models.announcement import Announcement
 from app.models.classroom import LiveClassDemoRedemption, LiveClassJoin, LiveClassSession
+from app.models.engagement import (
+    EngagementAiUsage,
+    EngagementAuditLog,
+    EngagementFollowUp,
+    EngagementKbArticle,
+    EngagementLead,
+    EngagementMessage,
+    EngagementSession,
+    EngagementSetting,
+    EngagementTicketLink,
+    EngagementWebhookEvent,
+)
 from app.models.email_template import EmailTemplate
 from app.models.email_override import EmailTemplateOverride
 from app.models.admin_audit import AdminAuditLog, OrganisationSuspension
@@ -76,7 +88,12 @@ from app.models.ops import (
     DirectMessage,
     MarketingCampaign,
     RiskFlag,
+    SafeguardingAction,
+    SafeguardingAttachment,
+    SafeguardingAudit,
     SafeguardingCase,
+    SafeguardingNote,
+    SafeguardingOfficer,
     SchoolSubscription,
     SubscriptionPackage,
     TeachingCatalogOption,
@@ -192,11 +209,26 @@ __all__ = [
     "LiveClassDemoRedemption",
     "Announcement",
     "PlatformSetting",
+    "EngagementSetting",
+    "EngagementSession",
+    "EngagementMessage",
+    "EngagementWebhookEvent",
+    "EngagementKbArticle",
+    "EngagementLead",
+    "EngagementTicketLink",
+    "EngagementAiUsage",
+    "EngagementAuditLog",
+    "EngagementFollowUp",
     "OAuthIdentity",
     "TutorOffering",
     "TutorBooking",
     "DirectMessage",
     "SafeguardingCase",
+    "SafeguardingOfficer",
+    "SafeguardingNote",
+    "SafeguardingAction",
+    "SafeguardingAttachment",
+    "SafeguardingAudit",
     "MarketingCampaign",
     "SchoolSubscription",
     "SubscriptionPackage",

@@ -61,7 +61,7 @@ from app.models import (
 from app.services.account_photo import account_photo
 from app.services.email_catalog import send_template
 from app.services.push import send_expo_push
-from . import account_documents, payment_details
+from . import account_documents, payment_details, safeguarding_routes
 
 
 async def _push_user(db: AsyncSession, user_id: int | None, *, title: str, body: str, kind: str) -> None:
@@ -122,7 +122,7 @@ PACKAGE_OPTION_CATALOG: list[dict[str, str]] = [
     {"code": "attendance", "label": "Attendance", "group": "App"},
     {"code": "online_classes", "label": "Online classes (LiveKit)", "group": "App"},
     {"code": "announcements", "label": "Announcements", "group": "App"},
-    {"code": "safeguarding", "label": "Safeguarding cases", "group": "App"},
+    {"code": "safeguarding", "label": "Safeguarding cases (always included, not billable)", "group": "App"},
     {"code": "marketing", "label": "Marketing campaigns", "group": "App"},
     {"code": "join_qr", "label": "Join QR / code", "group": "App"},
     {"code": "custom_theme", "label": "Custom school theme", "group": "Branding"},
@@ -840,6 +840,7 @@ class TeachingOptionPatch(BaseModel):
 
 def register(router: APIRouter) -> None:
     router.include_router(account_documents.router)
+    router.include_router(safeguarding_routes.router)
 
     @router.get("/public/tutor-offerings/{slug}")
     async def public_tutor_offerings(slug: str, db: AsyncSession = Depends(get_db)) -> list[dict]:
@@ -2172,11 +2173,14 @@ def register(router: APIRouter) -> None:
         org = await db.get(Organisation, org_id)
         if not org:
             raise HTTPException(status_code=404, detail="Organisation not found")
+        from app.services.safeguarding import school_has_dsl
+
         return {
             "open": await management_open(db, org),
             "demo": bool(getattr(org, "management_demo", False)),
             "name": org.name,
             "slug": org.slug,
+            "safeguarding_ready": await school_has_dsl(db, org.id),
         }
 
     @router.get("/school/frappe")
@@ -5406,93 +5410,7 @@ def register(router: APIRouter) -> None:
             "message": "Message sent",
         }
 
-    # ---------- Safeguarding ----------
-    @router.get("/safeguarding")
-    async def safeguarding_list(
-        status: str | None = None,
-        db: AsyncSession = Depends(get_db),
-        user: User = Depends(get_current_user),
-    ) -> list[dict]:
-        if user.global_role == GlobalRole.platform_admin:
-            stmt = select(SafeguardingCase).order_by(SafeguardingCase.created_at.desc()).limit(200)
-            if status:
-                stmt = stmt.where(SafeguardingCase.status == status)
-            rows = (await db.execute(stmt)).scalars().all()
-            out = []
-            for c in rows:
-                org = await db.get(Organisation, c.organisation_id) if c.organisation_id else None
-                out.append(_case_out(c, org.name if org else "Platform"))
-            return out
-
-        org_id = await _school_org_id(db, user, enforce_management=False)
-        stmt = (
-            select(SafeguardingCase)
-            .where(SafeguardingCase.organisation_id == org_id)
-            .order_by(SafeguardingCase.created_at.desc())
-            .limit(200)
-        )
-        if status:
-            stmt = stmt.where(SafeguardingCase.status == status)
-        rows = (await db.execute(stmt)).scalars().all()
-        return [_case_out(c) for c in rows]
-
-    @router.post("/safeguarding", status_code=201)
-    async def safeguarding_create(
-        payload: SafeguardingCreate,
-        db: AsyncSession = Depends(get_db),
-        user: User = Depends(get_current_user),
-    ) -> dict:
-        if payload.severity not in ("Low", "Normal", "High"):
-            raise HTTPException(status_code=400, detail="Invalid severity")
-        if payload.status not in ("Open", "Under review", "Closed"):
-            raise HTTPException(status_code=400, detail="Invalid status")
-
-        org_id: int | None = None
-        if user.global_role != GlobalRole.platform_admin:
-            org_id = await _school_org_id(db, user, enforce_management=False)
-
-        count = (await db.execute(select(func.count()).select_from(SafeguardingCase))).scalar() or 0
-        ref = f"SG-{count + 1:04d}"
-        c = SafeguardingCase(
-            organisation_id=org_id,
-            ref_code=ref,
-            student_name=payload.student_name,
-            category=payload.category,
-            summary=payload.summary,
-            reported_by=payload.reported_by or user.full_name,
-            severity=payload.severity,
-            status=payload.status,
-            created_by_user_id=user.id,
-        )
-        db.add(c)
-        await db.commit()
-        await db.refresh(c)
-        return _case_out(c)
-
-    @router.patch("/safeguarding/{case_id}")
-    async def safeguarding_patch(
-        case_id: int,
-        payload: SafeguardingPatch,
-        db: AsyncSession = Depends(get_db),
-        user: User = Depends(get_current_user),
-    ) -> dict:
-        c = await db.get(SafeguardingCase, case_id)
-        if not c:
-            raise HTTPException(status_code=404, detail="Case not found")
-        if user.global_role != GlobalRole.platform_admin:
-            org_id = await _school_org_id(db, user, enforce_management=False)
-            if c.organisation_id != org_id:
-                raise HTTPException(status_code=403, detail="Not your case")
-        data = payload.model_dump(exclude_unset=True)
-        if "severity" in data and data["severity"] not in ("Low", "Normal", "High"):
-            raise HTTPException(status_code=400, detail="Invalid severity")
-        if "status" in data and data["status"] not in ("Open", "Under review", "Closed"):
-            raise HTTPException(status_code=400, detail="Invalid status")
-        for k, v in data.items():
-            setattr(c, k, v)
-        await db.commit()
-        await db.refresh(c)
-        return _case_out(c)
+    # Safeguarding routes live in safeguarding_routes.py (mounted above).
 
     # ---------- Marketing campaigns ----------
     @router.get("/campaigns")

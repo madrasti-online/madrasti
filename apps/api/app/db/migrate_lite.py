@@ -810,6 +810,7 @@ async def ensure_invite_columns(conn: AsyncConnection) -> None:
     await ensure_blog_tables(conn)
     await ensure_self_study_tables(conn)
     await ensure_quran_tables(conn)
+    await ensure_safeguarding_tables(conn)
 
 
 async def ensure_seo_columns(conn: AsyncConnection) -> None:
@@ -1802,5 +1803,146 @@ async def ensure_quran_tables(conn: AsyncConnection) -> None:
         await conn.execute(text("CREATE INDEX ix_quran_recordings_user ON quran_recordings (user_id)"))
     except Exception:
         pass
+
+
+async def ensure_safeguarding_tables(conn: AsyncConnection) -> None:
+    """Extend safeguarding_cases and add officer / note / action / attachment / audit tables."""
+    case_cols = await _existing_columns(conn, "safeguarding_cases")
+    if case_cols:
+        alters: list[str] = []
+        wanted = {
+            "jurisdiction": "ADD COLUMN jurisdiction VARCHAR(16) NOT NULL DEFAULT 'school'",
+            "student_id": "ADD COLUMN student_id INT NULL",
+            "involved_user_id": "ADD COLUMN involved_user_id INT NULL",
+            "involved_name": "ADD COLUMN involved_name VARCHAR(200) NULL",
+            "tutor_profile_id": "ADD COLUMN tutor_profile_id INT NULL",
+            "class_group_id": "ADD COLUMN class_group_id INT NULL",
+            "booking_id": "ADD COLUMN booking_id INT NULL",
+            "reporter_user_id": "ADD COLUMN reporter_user_id INT NULL",
+            "reporter_role": "ADD COLUMN reporter_role VARCHAR(32) NULL",
+            "reporter_contact": "ADD COLUMN reporter_contact VARCHAR(255) NULL",
+            "assigned_officer_user_id": "ADD COLUMN assigned_officer_user_id INT NULL",
+            "immediate_danger": "ADD COLUMN immediate_danger TINYINT(1) NOT NULL DEFAULT 0",
+            "report_to_madrasti": "ADD COLUMN report_to_madrasti TINYINT(1) NOT NULL DEFAULT 0",
+            "incident_on": "ADD COLUMN incident_on DATE NULL",
+            "follow_up_on": "ADD COLUMN follow_up_on DATE NULL",
+            "acknowledged_at": "ADD COLUMN acknowledged_at DATETIME NULL",
+            "escalated_at": "ADD COLUMN escalated_at DATETIME NULL",
+            "closure_reason": "ADD COLUMN closure_reason TEXT NULL",
+            "reopen_reason": "ADD COLUMN reopen_reason TEXT NULL",
+            "external_referral": "ADD COLUMN external_referral TEXT NULL",
+            "context_label": "ADD COLUMN context_label VARCHAR(255) NULL",
+        }
+        for col, clause in wanted.items():
+            if col not in case_cols:
+                alters.append(clause)
+        for clause in alters:
+            await conn.execute(text(f"ALTER TABLE safeguarding_cases {clause}"))
+        try:
+            await conn.execute(
+                text(
+                    "UPDATE safeguarding_cases SET status = 'New' WHERE status IN ('Open')"
+                )
+            )
+            await conn.execute(
+                text(
+                    "UPDATE safeguarding_cases SET status = 'Under Review' WHERE status IN ('Under review')"
+                )
+            )
+            await conn.execute(
+                text("UPDATE safeguarding_cases SET severity = 'Medium' WHERE severity IN ('Normal')")
+            )
+        except Exception:
+            pass
+
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS safeguarding_officers (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              scope VARCHAR(16) NOT NULL DEFAULT 'school',
+              organisation_id INT NULL,
+              user_id INT NULL,
+              role VARCHAR(16) NOT NULL DEFAULT 'dsl',
+              full_name VARCHAR(200) NOT NULL,
+              position VARCHAR(120) NULL,
+              email VARCHAR(255) NOT NULL,
+              phone VARCHAR(64) NULL,
+              confirmed TINYINT(1) NOT NULL DEFAULT 0,
+              is_active TINYINT(1) NOT NULL DEFAULT 1,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              updated_by_user_id INT NULL,
+              INDEX ix_sg_officers_org (organisation_id),
+              INDEX ix_sg_officers_user (user_id),
+              INDEX ix_sg_officers_scope (scope)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS safeguarding_notes (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              case_id INT NOT NULL,
+              author_user_id INT NULL,
+              body TEXT NOT NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              INDEX ix_sg_notes_case (case_id)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS safeguarding_actions (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              case_id INT NOT NULL,
+              author_user_id INT NULL,
+              action_type VARCHAR(64) NOT NULL DEFAULT 'note',
+              body TEXT NOT NULL,
+              follow_up_on DATE NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              INDEX ix_sg_actions_case (case_id)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS safeguarding_attachments (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              case_id INT NOT NULL,
+              filename VARCHAR(255) NOT NULL,
+              storage_key VARCHAR(64) NOT NULL UNIQUE,
+              content_type VARCHAR(120) NOT NULL,
+              size_bytes INT NOT NULL DEFAULT 0,
+              uploaded_by_user_id INT NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              INDEX ix_sg_att_case (case_id)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS safeguarding_audit (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              case_id INT NULL,
+              organisation_id INT NULL,
+              actor_user_id INT NULL,
+              action VARCHAR(64) NOT NULL,
+              detail VARCHAR(500) NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              INDEX ix_sg_audit_case (case_id),
+              INDEX ix_sg_audit_org (organisation_id)
+            )
+            """
+        )
+    )
 
 

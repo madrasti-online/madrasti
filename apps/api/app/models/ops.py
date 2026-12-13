@@ -1,6 +1,6 @@
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text, func  # noqa: F401 — Integer used by RiskFlag
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, func  # noqa: F401 — Integer used by RiskFlag
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -67,13 +67,102 @@ class SafeguardingCase(Base):
     category: Mapped[str] = mapped_column(String(120))
     summary: Mapped[str] = mapped_column(Text)
     reported_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
-    severity: Mapped[str] = mapped_column(String(32), default="Normal")  # Low | Normal | High
-    status: Mapped[str] = mapped_column(String(32), default="Open")  # Open | Under review | Closed
+    severity: Mapped[str] = mapped_column(String(32), default="Medium")  # Low | Medium | High | Critical (+ legacy Normal)
+    status: Mapped[str] = mapped_column(String(32), default="New")  # New | Under Review | Action Required | Monitoring | Escalated | Closed (+ legacy)
     created_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+    jurisdiction: Mapped[str] = mapped_column(String(16), default="school")  # school | platform
+    student_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    involved_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    involved_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    tutor_profile_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    class_group_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    booking_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    reporter_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    reporter_role: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    reporter_contact: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    assigned_officer_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    immediate_danger: Mapped[bool] = mapped_column(Boolean, default=False)
+    report_to_madrasti: Mapped[bool] = mapped_column(Boolean, default=False)
+    incident_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    follow_up_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    escalated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    closure_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reopen_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    external_referral: Mapped[str | None] = mapped_column(Text, nullable=True)
+    context_label: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+
+class SafeguardingOfficer(Base):
+    __tablename__ = "safeguarding_officers"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    scope: Mapped[str] = mapped_column(String(16), default="school")  # school | platform
+    organisation_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    role: Mapped[str] = mapped_column(String(16), default="dsl")  # dsl | deputy
+    full_name: Mapped[str] = mapped_column(String(200))
+    position: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    email: Mapped[str] = mapped_column(String(255))
+    phone: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+    updated_by_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class SafeguardingNote(Base):
+    __tablename__ = "safeguarding_notes"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    case_id: Mapped[int] = mapped_column(ForeignKey("safeguarding_cases.id"), index=True)
+    author_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SafeguardingAction(Base):
+    __tablename__ = "safeguarding_actions"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    case_id: Mapped[int] = mapped_column(ForeignKey("safeguarding_cases.id"), index=True)
+    author_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    action_type: Mapped[str] = mapped_column(String(64), default="note")
+    body: Mapped[str] = mapped_column(Text)
+    follow_up_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SafeguardingAttachment(Base):
+    __tablename__ = "safeguarding_attachments"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    case_id: Mapped[int] = mapped_column(ForeignKey("safeguarding_cases.id"), index=True)
+    filename: Mapped[str] = mapped_column(String(255))
+    storage_key: Mapped[str] = mapped_column(String(64), unique=True)
+    content_type: Mapped[str] = mapped_column(String(120))
+    size_bytes: Mapped[int] = mapped_column(Integer, default=0)
+    uploaded_by_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SafeguardingAudit(Base):
+    __tablename__ = "safeguarding_audit"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    case_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    organisation_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    actor_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    action: Mapped[str] = mapped_column(String(64))
+    detail: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class MarketingCampaign(Base):
