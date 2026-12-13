@@ -56,8 +56,12 @@
       "text": "اللغة"
     },
     "brand.tagline": {
-      "en": "Learning made simple for every family",
-      "text": "التعلّم بسيط لكل أسرة"
+      "en": "Your gateway to Arabic learning, Quran memorisation and connected education.",
+      "text": "بوابتك لتعلّم اللغة العربية وحفظ القرآن والتواصل التعليمي."
+    },
+    "brand.tagline_ar": {
+      "en": "بوابتك لتعلّم اللغة العربية وحفظ القرآن والتواصل التعليمي.",
+      "text": "بوابتك لتعلّم اللغة العربية وحفظ القرآن والتواصل التعليمي."
     },
     "brand.blurb": {
       "en": "Find trusted schools, tutors, online classes and learning resources, all in one place.",

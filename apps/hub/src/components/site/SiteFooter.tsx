@@ -55,11 +55,11 @@ export function SiteFooter() {
           <LocaleLink path="/" className="inline-block" aria-label="Madrasti.online">
             <img src={logo.url} alt="Madrasti" className="h-12 w-auto" />
           </LocaleLink>
-          <p className="mt-4 text-sm font-medium text-foreground">
-            {labelOf(t, "brand.tagline", "Learning. Belonging. Growing.")}
+          <p className="mt-4 text-sm font-medium leading-relaxed text-foreground" dir="ltr" lang="en">
+            Your gateway to Arabic learning, Quran memorisation and connected education.
           </p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {labelOf(t, "brand.blurb", "Find schools, teachers, classes and learning resources near you.")}
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground" dir="rtl" lang="ar">
+            بوابتك لتعلّم اللغة العربية وحفظ القرآن والتواصل التعليمي.
           </p>
         </div>
 
