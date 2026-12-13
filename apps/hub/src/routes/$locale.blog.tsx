@@ -53,20 +53,20 @@ function BlogIndexPage() {
       : "Stories, guides and updates for families, schools and tutors.";
 
   return (
-    <PageShell>
-      <section className="relative overflow-hidden border-b">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/15 via-background to-background" />
-        <div className="relative mx-auto max-w-6xl px-6 py-16 md:py-20">
+    <PageShell immersive>
+      <section className="relative flex min-h-[70svh] w-full flex-col justify-end overflow-hidden border-b">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/20 via-background to-background" />
+        <div className="relative mx-auto w-full max-w-6xl px-6 pb-16 pt-28 md:pb-20 md:pt-36">
           <div className="inline-flex items-center gap-2 rounded-full border bg-card/80 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
             <BookOpen className="h-3.5 w-3.5 text-primary" />
             Madrasti
           </div>
-          <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight md:text-5xl">{title}</h1>
-          <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{blurb}</p>
+          <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight md:text-6xl">{title}</h1>
+          <p className="mt-4 max-w-2xl text-lg text-muted-foreground md:text-xl">{blurb}</p>
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-6 py-12">
+      <div className="mx-auto max-w-6xl px-6 py-12 md:py-16">
         {isLoading ? (
           <p className="text-sm text-muted-foreground">…</p>
         ) : items.length === 0 ? (

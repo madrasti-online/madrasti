@@ -34,14 +34,20 @@ async def notify_public_paths(
     paths: list[str],
     *,
     trigger: str = "update",
+    locales: list[str] | None = None,
 ) -> dict | None:
-    """Submit locale-expanded public URLs to IndexNow. Safe no-op if key missing."""
+    """Submit locale-expanded public URLs to IndexNow. Safe no-op if key missing.
+
+    Pass ``locales`` to limit expansion (e.g. a single blog-post language).
+    """
     if not paths:
         return None
-    locales = await _locales(db)
+    locs = list(locales) if locales is not None else await _locales(db)
+    if not locs:
+        return None
     urls: list[str] = []
     for path in paths:
-        urls.extend(absolute_public_urls(path, locales))
+        urls.extend(absolute_public_urls(path, locs))
     try:
         return await submit_urls(db, urls, trigger=trigger)
     except Exception:  # noqa: BLE001

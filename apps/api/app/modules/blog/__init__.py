@@ -99,6 +99,22 @@ async def list_published_paths(db: AsyncSession) -> list[tuple[str, str, str]]:
     return out
 
 
+async def _notify_blog_seo(
+    db: AsyncSession,
+    *,
+    locale: str,
+    slug: str | None,
+    trigger: str,
+) -> dict | None:
+    """Push the blog index + optional post URL for this language into IndexNow / URL status."""
+    from app.services.seo_notify import notify_public_paths
+
+    paths = ["/blog"]
+    if slug:
+        paths.insert(0, f"/blog/{slug}")
+    return await notify_public_paths(db, paths, trigger=trigger, locales=[locale])
+
+
 def register(router: APIRouter) -> None:
     @router.get("/posts")
     async def public_list(
@@ -199,14 +215,22 @@ def register(router: APIRouter) -> None:
         db.add(row)
         await db.commit()
         await db.refresh(row)
+        seo_notify = None
         if row.is_published:
             try:
-                from app.services.seo_notify import notify_public_paths
-
-                await notify_public_paths(db, [f"/blog/{row.slug}", "/blog"], trigger="publish")
+                seo_notify = await _notify_blog_seo(
+                    db, locale=row.locale, slug=row.slug, trigger="publish"
+                )
             except Exception:  # noqa: BLE001
-                pass
-        return _post_out(row, admin=True)
+                seo_notify = None
+        out = _post_out(row, admin=True)
+        if seo_notify is not None:
+            out["seo_indexing"] = {
+                "ok": bool(seo_notify.get("ok")),
+                "url_count": seo_notify.get("url_count"),
+                "detail": seo_notify.get("detail"),
+            }
+        return out
 
     @router.put("/admin/posts/{post_id}")
     async def admin_update(
@@ -221,6 +245,8 @@ def register(router: APIRouter) -> None:
             raise HTTPException(status_code=404, detail="Post not found")
         data = payload.model_dump(exclude_unset=True)
         was_published = row.is_published
+        old_slug = row.slug
+        old_locale = row.locale
         if "locale" in data and data["locale"] in PUBLIC_LOCALE_SET:
             row.locale = data["locale"]
         if "title" in data and data["title"]:
@@ -261,18 +287,30 @@ def register(router: APIRouter) -> None:
             raise HTTPException(status_code=400, detail="Slug already used for this language")
         await db.commit()
         await db.refresh(row)
-        if row.is_published:
-            try:
-                from app.services.seo_notify import notify_public_paths
-
-                await notify_public_paths(
+        seo_notify = None
+        try:
+            if row.is_published:
+                seo_notify = await _notify_blog_seo(
                     db,
-                    [f"/blog/{row.slug}", "/blog"],
+                    locale=row.locale,
+                    slug=row.slug,
                     trigger="publish" if not was_published else "update",
                 )
-            except Exception:  # noqa: BLE001
-                pass
-        return _post_out(row, admin=True)
+            elif was_published:
+                # Dropped from public — refresh IndexNow for old URL + blog index
+                seo_notify = await _notify_blog_seo(
+                    db, locale=old_locale, slug=old_slug, trigger="unpublish"
+                )
+        except Exception:  # noqa: BLE001
+            seo_notify = None
+        out = _post_out(row, admin=True)
+        if seo_notify is not None:
+            out["seo_indexing"] = {
+                "ok": bool(seo_notify.get("ok")),
+                "url_count": seo_notify.get("url_count"),
+                "detail": seo_notify.get("detail"),
+            }
+        return out
 
     @router.delete("/admin/posts/{post_id}")
     async def admin_delete(
@@ -284,15 +322,16 @@ def register(router: APIRouter) -> None:
         row = (await db.execute(select(BlogPost).where(BlogPost.id == post_id))).scalar_one_or_none()
         if row is None:
             raise HTTPException(status_code=404, detail="Post not found")
-        path = f"/blog/{row.slug}"
+        locale = row.locale
+        slug = row.slug
+        was_published = row.is_published
         await db.delete(row)
         await db.commit()
-        try:
-            from app.services.seo_notify import notify_public_paths
-
-            await notify_public_paths(db, [path, "/blog"], trigger="delete")
-        except Exception:  # noqa: BLE001
-            pass
+        if was_published:
+            try:
+                await _notify_blog_seo(db, locale=locale, slug=slug, trigger="delete")
+            except Exception:  # noqa: BLE001
+                pass
         return {"ok": True}
 
     @router.post("/admin/upload")

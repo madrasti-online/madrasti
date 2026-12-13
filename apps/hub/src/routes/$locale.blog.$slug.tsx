@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { PageShell } from "@/components/site/SiteHeader";
 import { LocaleLink } from "@/components/site/LocaleLink";
 import { isPublicLocale, type PublicLocale } from "@/lib/public-locales";
-import { absolutePublicUrl, publicHead } from "@/lib/public-seo";
+import { absolutePublicUrl, jsonLdScript, publicHead, siteOrigin } from "@/lib/public-seo";
 import { useLang } from "@/lib/i18n";
 import { usePublicI18n } from "@/lib/public-i18n";
 import { API_BASE, mediaUrl } from "@/lib/api";
@@ -37,6 +37,35 @@ function blogPostUrl(slug: string, locale: string, preview: boolean) {
   const qs = new URLSearchParams({ locale });
   if (preview) qs.set("preview", "1");
   return `${API_BASE}/modules/blog/posts/${encodeURIComponent(slug)}?${qs}`;
+}
+
+function articleJsonLd(post: BlogPost, locale: PublicLocale) {
+  const url = absolutePublicUrl(locale, `/blog/${post.slug}`);
+  const cover = mediaUrl(post.cover_image_url);
+  return {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.seo_title || post.title,
+    description: post.seo_description || post.excerpt || "",
+    datePublished: post.published_at || undefined,
+    dateModified: post.published_at || undefined,
+    inLanguage: locale,
+    mainEntityOfPage: url,
+    url,
+    image: cover ? [cover] : undefined,
+    author: {
+      "@type": "Person",
+      name: post.author_name || "Madrasti",
+    },
+    publisher: {
+      "@type": "Organization",
+      name: "Madrasti",
+      logo: {
+        "@type": "ImageObject",
+        url: `${siteOrigin()}/favicon-v5.png`,
+      },
+    },
+  };
 }
 
 export const Route = createFileRoute("/$locale/blog/$slug")({
@@ -76,23 +105,35 @@ export const Route = createFileRoute("/$locale/blog/$slug")({
     const description = post.seo_description || post.excerpt || "";
     const canonical = absolutePublicUrl(locale as PublicLocale, `/blog/${post.slug}`);
     const cover = mediaUrl(post.cover_image_url) || undefined;
+    const coverAlt = post.cover_image_alt || post.title;
     const meta: Record<string, string>[] = [
       { title },
       { name: "description", content: description },
+      { name: "robots", content: "index,follow" },
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:type", content: "article" },
       { property: "og:url", content: canonical },
       { property: "og:locale", content: locale },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: title },
+      { name: "twitter:description", content: description },
     ];
+    if (post.published_at) {
+      meta.push({ property: "article:published_time", content: post.published_at });
+    }
+    if (post.author_name) {
+      meta.push({ property: "article:author", content: post.author_name });
+    }
     if (cover) {
       meta.push({ property: "og:image", content: cover });
+      meta.push({ property: "og:image:alt", content: coverAlt });
       meta.push({ name: "twitter:image", content: cover });
     }
     return {
       meta,
       links: [{ rel: "canonical", href: canonical }],
+      scripts: [jsonLdScript(articleJsonLd(post, locale as PublicLocale))],
     };
   },
   component: BlogPostPage,
@@ -118,15 +159,15 @@ function BlogPostPage() {
   const post = data || (!preview ? loaderPost : null);
   if (isLoading && !post) {
     return (
-      <PageShell>
-        <div className="mx-auto max-w-3xl px-6 py-20 text-center text-muted-foreground">…</div>
+      <PageShell immersive>
+        <div className="mx-auto max-w-3xl px-6 py-32 text-center text-muted-foreground">…</div>
       </PageShell>
     );
   }
   if (!post || isError) {
     return (
-      <PageShell>
-        <div className="mx-auto max-w-3xl px-6 py-20 text-center">
+      <PageShell immersive>
+        <div className="mx-auto max-w-3xl px-6 py-32 text-center">
           <h1 className="font-display text-3xl font-bold">404</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {preview
@@ -145,32 +186,39 @@ function BlogPostPage() {
   const showDraftBanner = preview || post.preview || post.is_published === false;
 
   return (
-    <PageShell>
+    <PageShell immersive>
       <article>
         {showDraftBanner ? (
-          <div className="border-b bg-amber-500/15 px-4 py-2 text-center text-sm font-medium text-amber-950 dark:text-amber-100">
+          <div className="relative z-20 border-b bg-amber-500/15 px-4 py-2 pt-[calc(5rem+0.5rem)] text-center text-sm font-medium text-amber-950 dark:text-amber-100">
             Draft preview — not visible on the public blog until Published is turned on and saved.
           </div>
         ) : null}
-        <div className="relative overflow-hidden border-b">
+
+        <header
+          className={`relative flex min-h-[100svh] w-full flex-col justify-end overflow-hidden ${showDraftBanner ? "" : ""}`}
+        >
           {cover ? (
             <div className="absolute inset-0">
-              <img src={cover} alt="" className="h-full w-full object-cover opacity-25" aria-hidden />
-              <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/80 to-background" />
+              <img src={cover} alt={coverAlt} className="h-full w-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-background via-background/55 to-background/20" />
+              <div className="absolute inset-0 bg-gradient-to-b from-background/50 via-transparent to-transparent" />
             </div>
           ) : (
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/15 via-background to-background" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/25 via-background to-background" />
           )}
-          <div className="relative mx-auto max-w-3xl px-6 py-14 md:py-20">
+
+          <div className="relative z-10 mx-auto w-full max-w-4xl px-6 pb-14 pt-28 md:pb-20 md:pt-32">
             <LocaleLink
               path="/blog"
-              className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-primary"
+              className="inline-flex items-center gap-2 text-sm font-medium text-foreground/80 backdrop-blur-sm hover:text-primary"
             >
               <ArrowLeft className="h-4 w-4" />
               {t("blog.back") !== "blog.back" ? t("blog.back") : "Back to blog"}
             </LocaleLink>
-            <h1 className="mt-6 font-display text-4xl font-extrabold tracking-tight md:text-5xl">{post.title}</h1>
-            <div className="mt-4 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+            <h1 className="mt-6 max-w-3xl font-display text-4xl font-extrabold tracking-tight text-foreground drop-shadow-sm md:text-6xl md:leading-[1.05]">
+              {post.title}
+            </h1>
+            <div className="mt-5 flex flex-wrap items-center gap-4 text-sm text-foreground/80">
               {post.published_at ? (
                 <span className="inline-flex items-center gap-1.5">
                   <Calendar className="h-4 w-4" />
@@ -185,20 +233,10 @@ function BlogPostPage() {
               ) : null}
             </div>
           </div>
-        </div>
-
-        {cover ? (
-          <div className="mx-auto max-w-4xl px-6 pt-8">
-            <img
-              src={cover}
-              alt={coverAlt}
-              className="aspect-[21/9] w-full rounded-2xl object-cover shadow-lg"
-            />
-          </div>
-        ) : null}
+        </header>
 
         <div
-          className="blog-prose mx-auto max-w-3xl px-6 py-10 text-base leading-relaxed text-foreground [&_a]:text-primary [&_a]:underline [&_h2]:mt-10 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:mt-8 [&_h3]:font-display [&_h3]:text-xl [&_h3]:font-bold [&_img]:my-6 [&_img]:rounded-xl [&_li]:my-1 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:ps-6 [&_p]:my-4 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:ps-6"
+          className="blog-prose mx-auto max-w-3xl px-6 py-12 text-base leading-relaxed text-foreground md:py-16 [&_a]:text-primary [&_a]:underline [&_h2]:mt-10 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:mt-8 [&_h3]:font-display [&_h3]:text-xl [&_h3]:font-bold [&_img]:my-6 [&_img]:w-full [&_img]:rounded-xl [&_li]:my-1 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:ps-6 [&_p]:my-4 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:ps-6"
           dangerouslySetInnerHTML={{ __html: post.body_html || "" }}
         />
       </article>

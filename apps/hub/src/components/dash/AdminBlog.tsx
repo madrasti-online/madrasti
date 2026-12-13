@@ -27,6 +27,7 @@ type BlogPost = {
   author_name?: string | null;
   is_published: boolean;
   published_at?: string | null;
+  seo_indexing?: { ok?: boolean; url_count?: number; detail?: string } | null;
 };
 
 const emptyForm = {
@@ -115,15 +116,20 @@ export function AdminBlog() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || `Save failed (${res.status})`);
       const saved = data as BlogPost;
-      toast.success(
-        saved.is_published
-          ? editId == null
-            ? "Published live"
-            : "Published changes saved"
-          : editId == null
+      if (saved.is_published) {
+        const seo = saved.seo_indexing;
+        toast.success(
+          seo?.ok
+            ? `Published live · sitemap + IndexNow (${seo.url_count ?? 0} URLs)`
+            : "Published live · added to sitemap (IndexNow not configured or failed)",
+        );
+      } else {
+        toast.success(
+          editId == null
             ? "Draft saved — use Preview, or turn on Published to go live"
             : "Draft updated — not on the public blog yet",
-      );
+        );
+      }
       if (saved.slug) {
         setEditId(saved.id);
         setForm({
@@ -388,7 +394,7 @@ export function AdminBlog() {
       <GuideDrawer open={guideOpen} onOpenChange={setGuideOpen} title="Blog guide">
         <p>Create a separate post for English and for Arabic if you want both languages.</p>
         <p>Drafts stay private. Use Preview to review them. Turn on Published and Save to make them live on /{"{locale}"}/blog.</p>
-        <p>Published posts appear on the public blog and in the sitemap for that language only.</p>
+        <p>Published posts enter the language sitemap, get Article/Open Graph meta + JSON-LD, and are submitted to IndexNow when a key is configured.</p>
         <p>Body accepts HTML: use p, h2, h3, ul, ol, a, and img tags.</p>
         <p>Set Cover image ALT text for accessibility and SEO; it appears on the public cover image.</p>
       </GuideDrawer>

@@ -82,7 +82,14 @@ export function SiteHeader() {
   );
 }
 
-export function PageShell({ children }: { children: React.ReactNode }) {
+export function PageShell({
+  children,
+  immersive = false,
+}: {
+  children: React.ReactNode;
+  /** Full-bleed pages (e.g. blog article): hero can sit under the fixed header. */
+  immersive?: boolean;
+}) {
   useEffect(() => {
     const root = document.querySelector("main");
     const observe = () => {
@@ -114,7 +121,7 @@ export function PageShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen overflow-x-hidden">
       <SiteHeader />
-      <main className="pt-20">{children}</main>
+      <main className={immersive ? "" : "pt-20"}>{children}</main>
       <SiteFooter />
       <CookieConsent />
     </div>
