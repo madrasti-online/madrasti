@@ -19,7 +19,7 @@ export type DirectorySchool = {
   gallery?: string[];
   latitude?: number | null;
   longitude?: number | null;
-  classes?: Array<{ id: number; name?: string | null; year_label?: string | null }>;
+  classes?: Array<{ id: number; name?: string | null; year_label?: string | null; description?: string | null }>;
 };
 
 export type DirectoryTutor = {
@@ -37,6 +37,14 @@ export type DirectoryTutor = {
   phone?: string | null;
   whatsapp?: string | null;
   email?: string | null;
+};
+
+export type TutorOffering = {
+  id: number;
+  title: string;
+  schedule?: string | null;
+  price_gbp?: number | null;
+  status?: string | null;
 };
 
 export type PlaceCountry = { code: string; cities: string[] };
@@ -131,6 +139,9 @@ export const directoryApi = {
   },
   tutor(slug: string) {
     return api<DirectoryTutor>(`/modules/directory/tutors/${encodeURIComponent(slug)}`, { auth: false });
+  },
+  tutorOfferings(slug: string) {
+    return api<TutorOffering[]>(`/modules/ops/public/tutor-offerings/${encodeURIComponent(slug)}`, { auth: false });
   },
   places() {
     return api<GuestPlaces>("/modules/directory/places", { auth: false });

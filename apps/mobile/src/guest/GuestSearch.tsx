@@ -1,6 +1,6 @@
 import * as Location from "expo-location";
-import { BookOpen, ChevronLeft, Globe, Mail, MapPin, MessageCircle, Phone, Search, SearchX, SlidersHorizontal, Tag } from "lucide-react-native";
-import React, { useEffect, useMemo, useState } from "react";
+import { ChevronLeft, Globe, Mail, MapPin, MessageCircle, Phone, Search, SearchX, SlidersHorizontal } from "lucide-react-native";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -22,6 +22,7 @@ import {
   type DirectorySchool,
   type DirectoryTutor,
   type PlaceCountry,
+  type TutorOffering,
 } from "../api/directory";
 import { userMessageFromError } from "../api/client";
 import { useI18n } from "../i18n";
@@ -129,42 +130,6 @@ function Line({
   );
 }
 
-function ContactLines({ row }: { row: Row }) {
-  if (!row.phone && !row.whatsapp && !row.email && !row.website) return null;
-  return (
-    <View style={styles.contactLines}>
-      {row.phone ? (
-        <Pressable
-          onPress={canCall(row.phone) ? () => openPhone(row.phone) : undefined}
-          style={styles.contactLine}
-          accessibilityRole={canCall(row.phone) ? "button" : undefined}
-        >
-          <Phone size={13} color={lightTokens.muted} />
-          <Text style={styles.contactText}>{row.phone}</Text>
-        </Pressable>
-      ) : null}
-      {row.whatsapp ? (
-        <Pressable onPress={() => openWhatsApp(row.whatsapp)} style={styles.contactLine} accessibilityRole="button">
-          <MessageCircle size={13} color={lightTokens.muted} />
-          <Text style={styles.contactText}>{row.whatsapp}</Text>
-        </Pressable>
-      ) : null}
-      {row.email ? (
-        <Pressable onPress={() => void Linking.openURL(`mailto:${row.email}`)} style={styles.contactLine} accessibilityRole="button">
-          <Mail size={13} color={lightTokens.muted} />
-          <Text style={styles.contactText}>{row.email}</Text>
-        </Pressable>
-      ) : null}
-      {row.website ? (
-        <Pressable onPress={() => void Linking.openURL(row.website)} style={styles.contactLine} accessibilityRole="button">
-          <Globe size={13} color={lightTokens.muted} />
-          <Text style={styles.contactText} numberOfLines={1}>{row.website.replace(/^https?:\/\//, "")}</Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
-
 export function GuestSearch() {
   const { t, locale } = useI18n();
   const [q, setQ] = useState("");
@@ -181,9 +146,12 @@ export function GuestSearch() {
   const [err, setErr] = useState("");
   const [sheet, setSheet] = useState<"" | "filter" | "location">("");
   const [here, setHere] = useState<Here | null>(null);
+  const hereRef = useRef<Here | null>(null);
+  const placeLabel = useRef("");
   const [locNote, setLocNote] = useState("");
   const [open, setOpen] = useState<Row | null>(null);
   const [detail, setDetail] = useState<DirectorySchool | DirectoryTutor | null>(null);
+  const [offerings, setOfferings] = useState<TutorOffering[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [photo, setPhoto] = useState(0);
 
@@ -193,16 +161,25 @@ export function GuestSearch() {
   );
 
   const loadRows = async (next: { country: string; city: string; q: string; schools: boolean; tutors: boolean }) => {
-    const params = {
-      q: next.q.trim() || undefined,
+    const typed = next.q.trim();
+    const q = placeLabel.current && typed === placeLabel.current ? "" : typed;
+    const located = hereRef.current != null;
+    const schoolParams = {
+      q: q || undefined,
       country: next.country || undefined,
-      city: next.city || undefined,
+      city: located ? undefined : next.city || undefined,
       limit: "100",
     };
-    const [schools, tutors] = await Promise.all([
-      next.schools ? directoryApi.schools(params) : Promise.resolve([] as DirectorySchool[]),
-      next.tutors ? directoryApi.tutors(params) : Promise.resolve([] as DirectoryTutor[]),
+    const tutorParams = located
+      ? { q: q || undefined, limit: "100" }
+      : schoolParams;
+    let [schools, tutors] = await Promise.all([
+      next.schools ? directoryApi.schools(schoolParams) : Promise.resolve([] as DirectorySchool[]),
+      next.tutors ? directoryApi.tutors(tutorParams) : Promise.resolve([] as DirectoryTutor[]),
     ]);
+    if (located && !q && next.country && schools.length === 0 && next.schools) {
+      schools = await directoryApi.schools({ limit: "100" });
+    }
     const list: Row[] = [];
     for (const school of schools) {
       if (!listed(school.slug)) continue;
@@ -241,6 +218,18 @@ export function GuestSearch() {
         whatsapp: (tutor.whatsapp || "").trim(),
         email: publicEmail(tutor.email),
         website: "",
+      });
+    }
+    const origin = hereRef.current;
+    if (origin) {
+      const near = (row: Row) =>
+        row.kind === "school" && row.latitude != null && row.longitude != null
+          ? kmBetween(origin, row.latitude, row.longitude)
+          : Number.POSITIVE_INFINITY;
+      list.sort((a, b) => {
+        if (a.kind !== b.kind) return a.kind === "school" ? -1 : 1;
+        if (a.kind !== "school") return 0;
+        return near(a) - near(b);
       });
     }
     setRows(list);
@@ -308,19 +297,20 @@ export function GuestSearch() {
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const point = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
+      hereRef.current = point;
       setHere(point);
       const found = await Location.reverseGeocodeAsync(point);
       const code = (found[0]?.isoCountryCode || "").toUpperCase();
       const placeName = [found[0]?.city, found[0]?.region].filter(Boolean).join(", ") || found[0]?.country || "";
       const known = places.find((item) => item.code === code);
-      const cityHit = known?.cities.find((name) => name.toLowerCase() === (found[0]?.city || "").trim().toLowerCase()) || "";
+      placeLabel.current = placeName;
       if (placeName) setQ(placeName);
       if (!known) {
         setLocNote(t("guest.location_missing"));
-        if (placeName) await apply({ q: placeName });
+        await apply({ q: placeName, country: "", city: "" });
         return;
       }
-      await apply({ country: known.code, city: cityHit, q: placeName || undefined });
+      await apply({ country: known.code, city: "", q: placeName });
     } catch {
       setLocNote(t("guest.location_missing"));
     }
@@ -330,10 +320,19 @@ export function GuestSearch() {
     setOpen(row);
     setPhoto(0);
     setDetail(null);
+    setOfferings([]);
     setDetailLoading(true);
     try {
-      const data = row.kind === "school" ? await directoryApi.school(row.slug) : await directoryApi.tutor(row.slug);
-      setDetail(data);
+      if (row.kind === "school") {
+        setDetail(await directoryApi.school(row.slug));
+      } else {
+        const [tutor, classes] = await Promise.all([
+          directoryApi.tutor(row.slug),
+          directoryApi.tutorOfferings(row.slug).catch(() => [] as TutorOffering[]),
+        ]);
+        setDetail(tutor);
+        setOfferings(classes);
+      }
     } catch (e) {
       setErr(userMessageFromError(e, t("guest.load_failed")) || t("guest.load_failed"));
     } finally {
@@ -367,18 +366,36 @@ export function GuestSearch() {
     const website = publicSite(school?.website);
     const about = publicText(school?.description || tutor?.bio || "");
     const arabic = school?.name_ar || tutor?.display_name_ar || "";
-    const classes = (school?.classes || [])
-      .map((item) => [item.year_label, item.name].filter(Boolean).join(" · "))
-      .filter(Boolean);
+    const classRows = (school?.classes || []).filter((item) => item.name || item.year_label || item.description);
+    const subjectChips = (tutor?.subjects || "").split(",").map((item) => item.trim()).filter(Boolean);
+    const reviews: Array<{ name: string; text: string }> = [];
     return (
       <View style={styles.wrap}>
         <Pressable onPress={() => setOpen(null)} style={styles.backPill} accessibilityRole="button">
           <ChevronLeft size={16} color={lightTokens.onSolid} />
           <Text style={styles.backPillText}>{t("guest.back_list")}</Text>
         </Pressable>
-        <View style={styles.sheet}>
-          {hero ? <Image source={{ uri: hero }} style={styles.hero} /> : <View style={styles.hero} />}
-          {photos.length > 1 ? (
+        <View style={styles.heroCard}>
+          {hero ? <Image source={{ uri: hero }} style={styles.heroTall} /> : <View style={styles.heroTall} />}
+          <View style={styles.heroScrim}>
+            {sample ? <Text style={styles.heroSample}>{t("guest.sample")}</Text> : null}
+            <Text style={styles.heroName}>{open.title}</Text>
+            <View style={styles.heroMeta}>
+              {open.city ? (
+                <View style={styles.heroMetaItem}>
+                  <MapPin size={13} color={lightTokens.onSolid} />
+                  <Text style={styles.heroMetaText}>{distance ? `${open.city} · ${distance}` : open.city}</Text>
+                </View>
+              ) : null}
+              {arabic ? <Text style={styles.heroMetaText}>{arabic}</Text> : null}
+            </View>
+          </View>
+        </View>
+        {detailLoading ? <ActivityIndicator color={lightTokens.ink} /> : null}
+        {photos.length > 1 ? (
+          <View style={styles.panel}>
+            <Text style={styles.panelTitle}>{t("guest.gallery")}</Text>
+            <Image source={{ uri: hero }} style={styles.galleryPhoto} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
               {photos.map((uri, index) => (
                 <Pressable key={uri} onPress={() => setPhoto(index)} accessibilityRole="button">
@@ -386,70 +403,108 @@ export function GuestSearch() {
                 </Pressable>
               ))}
             </ScrollView>
-          ) : null}
-          <View style={styles.identity}>
-            {portrait ? <Image source={{ uri: portrait }} style={styles.mark} /> : null}
-            <View style={styles.cardCopy}>
-              <Text style={styles.sheetName}>{open.title}</Text>
-              {sample ? <Text style={styles.sample}>{t("guest.sample")}</Text> : null}
-              {arabic ? <Text style={styles.sheetArabic}>{arabic}</Text> : null}
-              {open.city ? <Text style={styles.cardCity}>{open.city}</Text> : null}
-            </View>
           </View>
-          {about ? <Text style={styles.sheetAbout}>{about}</Text> : null}
-          {detailLoading ? <ActivityIndicator color={lightTokens.ink} /> : null}
-          <View style={styles.lines}>
-            {place ? (
-              <Line
-                icon={<MapPin size={15} color={lightTokens.ink} />}
-                value={distance ? `${place} · ${distance}` : place}
-                onPress={mapQuery ? () => openMap(mapQuery) : undefined}
-              />
-            ) : null}
-            {phone ? (
-              <Line
-                icon={<Phone size={15} color={lightTokens.ink} />}
-                value={phone}
-                onPress={canCall(phone) ? () => openPhone(phone) : undefined}
-                action={canCall(phone) ? <View style={styles.callPill}><Text style={styles.callPillText}>{t("guest.call")}</Text></View> : undefined}
-              />
-            ) : null}
-            {whatsapp ? (
-              <Line
-                icon={<MessageCircle size={15} color={lightTokens.ink} />}
-                value={whatsapp}
-                onPress={() => openWhatsApp(whatsapp)}
-                action={<View style={styles.callPill}><Text style={styles.callPillText}>{t("guest.whatsapp")}</Text></View>}
-              />
-            ) : null}
-            {email ? (
-              <Line
-                icon={<Mail size={15} color={lightTokens.ink} />}
-                value={email}
-                onPress={() => void Linking.openURL(`mailto:${email}`)}
-              />
-            ) : null}
-            {website ? (
-              <Line
-                icon={<Globe size={15} color={lightTokens.ink} />}
-                value={website.replace(/^https?:\/\//, "")}
-                onPress={() => void Linking.openURL(website)}
-              />
-            ) : null}
-            {tutor?.subjects ? <Line icon={<BookOpen size={15} color={lightTokens.ink} />} value={tutor.subjects} /> : null}
-            {tutor?.rate_label || open.rate ? (
-              <Line icon={<Tag size={15} color={lightTokens.ink} />} value={tutor?.rate_label || open.rate} />
-            ) : null}
+        ) : null}
+        {about ? (
+          <View style={styles.panel}>
+            <Text style={styles.panelTitle}>{school ? t("guest.about_school") : t("guest.about_tutor")}</Text>
+            <Text style={styles.aboutText}>{about}</Text>
           </View>
-          {classes.length ? (
-            <View style={styles.classRow}>
-              {classes.map((label) => (
+        ) : null}
+        {classRows.length || offerings.length ? (
+          <View style={styles.panel}>
+            <Text style={styles.panelTitle}>{t("guest.classes")}</Text>
+            {classRows.map((item) => {
+              const detailLine = [item.year_label, item.description].filter(Boolean).join(" · ");
+              return (
+                <View key={item.id} style={styles.classLine}>
+                  <Text style={styles.className}>{item.name || item.year_label}</Text>
+                  {detailLine ? <Text style={styles.classMeta}>{detailLine}</Text> : null}
+                </View>
+              );
+            })}
+            {offerings.map((item) => (
+              <View key={item.id} style={styles.classLine}>
+                <View style={styles.classHead}>
+                  <Text style={styles.className}>{item.title}</Text>
+                  {item.price_gbp != null ? <Text style={styles.classFee}>£{Math.round(item.price_gbp)}</Text> : null}
+                </View>
+                {item.schedule ? <Text style={styles.classMeta}>{item.schedule}</Text> : null}
+              </View>
+            ))}
+          </View>
+        ) : null}
+        {subjectChips.length ? (
+          <View style={styles.panel}>
+            <Text style={styles.panelTitle}>{t("guest.subjects")}</Text>
+            <View style={styles.chipWrap}>
+              {subjectChips.map((label) => (
                 <View key={label} style={styles.classChip}>
                   <Text style={styles.classChipText}>{label}</Text>
                 </View>
               ))}
             </View>
-          ) : null}
+          </View>
+        ) : null}
+        {tutor?.rate_label || open.rate || (phone && canCall(phone)) || email ? (
+          <View style={styles.panel}>
+            {tutor?.rate_label || open.rate ? <Text style={styles.rateLarge}>{tutor?.rate_label || open.rate}</Text> : null}
+            {phone && canCall(phone) ? (
+              <Pressable onPress={() => openPhone(phone)} style={styles.callBtn} accessibilityRole="button">
+                <Phone size={16} color={lightTokens.onSelect} />
+                <Text style={styles.callBtnText}>{t("guest.call")}</Text>
+              </Pressable>
+            ) : null}
+            {email ? (
+              <Pressable onPress={() => void Linking.openURL(`mailto:${email}`)} style={styles.messageBtn} accessibilityRole="button">
+                <Mail size={16} color={lightTokens.ink} />
+                <Text style={styles.messageBtnText}>{school ? t("guest.message_school") : t("guest.message_tutor")}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+        {place || phone || whatsapp || email || website || mapQuery ? (
+          <View style={styles.panel}>
+            <Text style={styles.panelTitle}>{t("guest.address_contacts")}</Text>
+            {place ? (
+              <Line icon={<MapPin size={16} color={lightTokens.brand} />} value={place} />
+            ) : null}
+            {phone ? (
+              <Line icon={<Phone size={16} color={lightTokens.brand} />} value={phone} />
+            ) : null}
+            {whatsapp ? (
+              <Line
+                icon={<MessageCircle size={16} color={lightTokens.brand} />}
+                value={whatsapp}
+                onPress={() => openWhatsApp(whatsapp)}
+              />
+            ) : null}
+            {email ? (
+              <Line icon={<Mail size={16} color={lightTokens.brand} />} value={email} />
+            ) : null}
+            {website ? (
+              <Line
+                icon={<Globe size={16} color={lightTokens.brand} />}
+                value={website.replace(/^https?:\/\//, "")}
+                onPress={() => void Linking.openURL(website.startsWith("http") ? website : `https://${website}`)}
+              />
+            ) : null}
+            {mapQuery ? (
+              <Pressable onPress={() => openMap(mapQuery)} style={styles.mapBox} accessibilityRole="button" accessibilityLabel={t("guest.open_map")}>
+                <MapPin size={18} color={lightTokens.brand} />
+                <Text style={styles.mapLabel}>{place || open.city || t("guest.open_map")}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+        <View style={styles.panel}>
+          <Text style={styles.panelTitle}>{t("guest.reviews")}</Text>
+          {reviews.length ? reviews.map((item) => (
+            <View key={item.name} style={styles.review}>
+              <Text style={styles.className}>{item.name}</Text>
+              <Text style={styles.aboutText}>{item.text}</Text>
+            </View>
+          )) : <Text style={styles.aboutText}>{t("guest.no_reviews")}</Text>}
         </View>
       </View>
     );
@@ -531,7 +586,6 @@ export function GuestSearch() {
                   <Text style={styles.cardTitle}>{row.title}</Text>
                   {row.sample ? <Text style={styles.sample}>{t("guest.sample")}</Text> : null}
                   <Text style={styles.cardCity}>{[row.city, distance].filter(Boolean).join(" · ")}</Text>
-                  <ContactLines row={row} />
                 </View>
               </>
             ) : (
@@ -544,7 +598,6 @@ export function GuestSearch() {
                     <Text style={styles.cardCity}>{row.city}</Text>
                   </View>
                 </View>
-                <ContactLines row={row} />
                 {chips.length ? (
                   <View style={styles.chipWrap}>
                     {chips.map((label) => (
@@ -691,19 +744,36 @@ const styles = StyleSheet.create({
   backText: { color: lightTokens.brandDeep, fontWeight: "700" },
   backPill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: lightTokens.solid, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 },
   backPillText: { color: lightTokens.onSolid, fontWeight: "700", fontSize: 13 },
-  sheet: { backgroundColor: lightTokens.panel, borderRadius: 22, borderWidth: 1, borderColor: lightTokens.line, overflow: "hidden", paddingBottom: 12, gap: 10 },
-  hero: { width: "100%", height: 148, backgroundColor: lightTokens.bgDeep },
-  thumbs: { gap: 6, paddingHorizontal: 12 },
-  thumbPhoto: { width: 64, height: 42, borderRadius: 10, backgroundColor: lightTokens.bgDeep },
-  thumbOn: { borderWidth: 2, borderColor: lightTokens.select },
-  identity: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12 },
-  mark: { width: 44, height: 44, borderRadius: 12, backgroundColor: lightTokens.bgDeep },
-  sheetName: { fontSize: 17, fontWeight: "800", color: lightTokens.ink },
-  sheetArabic: { fontSize: 13, color: lightTokens.muted },
-  sheetAbout: { fontSize: 13, lineHeight: 19, color: lightTokens.muted, paddingHorizontal: 12 },
-  lines: { borderTopWidth: 1, borderTopColor: lightTokens.line },
-  line: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: lightTokens.line },
-  lineValue: { flex: 1, fontSize: 13, color: lightTokens.ink },
+  heroCard: { borderRadius: 24, overflow: "hidden", backgroundColor: lightTokens.bgDeep, minHeight: 220 },
+  heroTall: { width: "100%", height: 240, backgroundColor: lightTokens.bgDeep },
+  heroScrim: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 36, paddingBottom: 16, backgroundColor: "rgba(7,35,42,0.55)", gap: 6 },
+  heroSample: { alignSelf: "flex-start", overflow: "hidden", borderRadius: 999, backgroundColor: lightTokens.select, color: lightTokens.onSelect, fontSize: 11, fontWeight: "800", paddingHorizontal: 10, paddingVertical: 3 },
+  heroName: { color: lightTokens.onSolid, fontSize: 26, fontWeight: "800" },
+  heroMeta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10 },
+  heroMetaItem: { flexDirection: "row", alignItems: "center", gap: 4 },
+  heroMetaText: { color: lightTokens.onSolid, fontSize: 13 },
+  panel: { backgroundColor: lightTokens.panel, borderRadius: 24, borderWidth: 1, borderColor: lightTokens.line, padding: 16, gap: 10 },
+  panelTitle: { fontSize: 16, fontWeight: "800", color: lightTokens.ink },
+  galleryPhoto: { width: "100%", height: 180, borderRadius: 16, backgroundColor: lightTokens.bgDeep },
+  thumbs: { gap: 8 },
+  thumbPhoto: { width: 72, height: 48, borderRadius: 12, backgroundColor: lightTokens.bgDeep },
+  thumbOn: { borderWidth: 2, borderColor: lightTokens.brand },
+  aboutText: { fontSize: 14, lineHeight: 21, color: lightTokens.muted },
+  classLine: { paddingVertical: 10, borderTopWidth: 1, borderTopColor: lightTokens.line, gap: 2 },
+  classHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  className: { fontSize: 15, fontWeight: "700", color: lightTokens.ink, flex: 1 },
+  classFee: { fontSize: 14, fontWeight: "800", color: lightTokens.brand },
+  classMeta: { fontSize: 13, color: lightTokens.muted },
+  rateLarge: { fontSize: 28, fontWeight: "800", color: lightTokens.brand },
+  callBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: lightTokens.select, borderRadius: 999, paddingVertical: 12 },
+  callBtnText: { color: lightTokens.onSelect, fontWeight: "800", fontSize: 15 },
+  messageBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderWidth: 1, borderColor: lightTokens.line, borderRadius: 999, paddingVertical: 12 },
+  messageBtnText: { color: lightTokens.ink, fontWeight: "800", fontSize: 15 },
+  mapBox: { marginTop: 4, minHeight: 110, borderRadius: 16, backgroundColor: lightTokens.bgDeep, alignItems: "center", justifyContent: "center", gap: 6 },
+  mapLabel: { color: lightTokens.muted, fontWeight: "700", fontSize: 13, textAlign: "center", paddingHorizontal: 12 },
+  review: { gap: 4, paddingTop: 8 },
+  line: { flexDirection: "row", alignItems: "center", gap: 8 },
+  lineValue: { flex: 1, fontSize: 14, color: lightTokens.ink, writingDirection: "ltr" },
   callPill: { backgroundColor: lightTokens.select, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   callPillText: { color: lightTokens.onSelect, fontSize: 12, fontWeight: "800" },
   chipWrap: { flexDirection: "row", flexWrap: "wrap", gap: 6 },

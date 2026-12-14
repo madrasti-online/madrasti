@@ -301,13 +301,19 @@ export function GuestQuran() {
   if (!data?.verses?.length) return <Text style={styles.err}>{err || t("guest.could_not_load")}</Text>;
 
   const hideText = step === "memorise";
-  const title = data.name_arabic || data.name_simple || t("guest.fatiha");
+  const arabicTitle = data.name_arabic || t("guest.fatiha");
+  const englishTitle = data.name_simple || "";
   const meaningRtl = Boolean(edition && RTL_LANGUAGE.test(edition.language));
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.note}>{t("guest.fatiha_sub")}</Text>
-      <Text style={styles.title}>{title}</Text>
+      <Pressable onPress={() => router.push("/(auth)/login")} style={styles.notice}>
+        <Text style={styles.noticeText}>{t("guest.quran_unlock")}</Text>
+      </Pressable>
+      <View style={styles.titleRow}>
+        {englishTitle ? <Text style={styles.titleEn}>{englishTitle}</Text> : null}
+        <Text style={styles.title}>{arabicTitle}</Text>
+      </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.steps}>
         {STEPS.map((item) => {
           const on = step === item.id;
@@ -319,14 +325,21 @@ export function GuestQuran() {
           );
         })}
       </ScrollView>
-      <Pressable onPress={openLanguages} style={[styles.translate, edition && styles.translateOn]}>
-        <Languages size={14} color={edition ? lightTokens.onSelect : lightTokens.brandDeep} />
-        <Text style={[styles.stepText, edition && styles.stepTextOn]}>
-          {edition ? edition.language : t("guest.translate")}
-        </Text>
-      </Pressable>
-      {edition ? <Text style={styles.meta}>{t("guest.translation")}: {edition.name}</Text> : null}
-      {meaningLoading ? <Text style={styles.meta}>{t("guest.translation_loading")}</Text> : null}
+      <View style={styles.translateRow}>
+        <Pressable onPress={openLanguages} style={[styles.translate, edition && styles.translateOn]}>
+          <Languages size={14} color={edition ? lightTokens.onSelect : lightTokens.brandDeep} />
+          <Text style={[styles.stepText, edition && styles.stepTextOn]}>
+            {edition ? edition.language : t("guest.translate")}
+          </Text>
+        </Pressable>
+        {edition ? (
+          <Text style={styles.credit} numberOfLines={1}>
+            {t("guest.translation")}: {edition.name}
+          </Text>
+        ) : meaningLoading ? (
+          <Text style={styles.credit} numberOfLines={1}>{t("guest.translation_loading")}</Text>
+        ) : null}
+      </View>
       {err ? <Text style={styles.err}>{err}</Text> : null}
 
       {step !== "done" ? (
@@ -469,14 +482,19 @@ export function GuestQuran() {
 
 const styles = StyleSheet.create({
   wrap: { gap: 10 },
-  note: { color: lightTokens.good, fontSize: 12, fontWeight: "700" },
-  title: { fontSize: 26, fontWeight: "700", color: lightTokens.ink, textAlign: "right", fontFamily: "IBMPlexSansArabic_700Bold" },
+  notice: { alignSelf: "center", maxWidth: "100%", backgroundColor: lightTokens.saffronSoft, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 },
+  noticeText: { color: lightTokens.saffronInk, fontSize: 13, fontWeight: "700", textAlign: "center" },
+  titleRow: { flexDirection: "row", direction: "ltr", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  titleEn: { flexShrink: 1, fontSize: 16, fontWeight: "700", color: lightTokens.ink },
+  title: { flexShrink: 1, fontSize: 26, fontWeight: "700", color: lightTokens.ink, textAlign: "right", fontFamily: "IBMPlexSansArabic_700Bold" },
   steps: { gap: 8, paddingVertical: 4 },
   step: { width: 74, borderRadius: 16, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, alignItems: "center", paddingVertical: 8, gap: 4 },
   stepOn: { backgroundColor: lightTokens.select, borderColor: lightTokens.select },
   stepText: { fontSize: 10, fontWeight: "700", color: lightTokens.brandDeep },
   stepTextOn: { color: lightTokens.onSelect },
-  translate: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: lightTokens.line, paddingHorizontal: 12, paddingVertical: 8 },
+  translateRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  translate: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: lightTokens.line, paddingHorizontal: 12, paddingVertical: 8 },
+  credit: { flex: 1, color: lightTokens.muted, fontSize: 13 },
   translateOn: { backgroundColor: lightTokens.select, borderColor: lightTokens.select },
   card: { borderRadius: 22, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, padding: 14, gap: 12 },
   verse: { gap: 4, borderRadius: 14, padding: 4 },
