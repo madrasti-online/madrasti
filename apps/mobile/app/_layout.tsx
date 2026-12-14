@@ -28,7 +28,7 @@ import { AndroidBackBridge } from "../src/components/AndroidBackBridge";
 import { AppErrorBoundary } from "../src/components/AppErrorBoundary";
 import { BootSplash, splashColors } from "../src/components/BootSplash";
 import { I18nProvider } from "../src/i18n";
-import { getOnboardingDoneCached, loadOnboardingDone, subscribeBootAfterOnboarding } from "../src/onboarding/storage";
+import { loadOnboardingDone, subscribeBootAfterOnboarding } from "../src/onboarding/storage";
 import { installGlobalFonts } from "../src/theme/fonts";
 import { KidsThemeProvider } from "../src/theme/KidsThemeContext";
 import { ThemeProvider, useTheme } from "../src/theme/ThemeContext";
@@ -43,7 +43,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 
 function RootNavigator() {
   const { colors: themeColors } = useTheme();
-  const { ready, user } = useAuth();
+  const { ready } = useAuth();
   const [displayLoaded] = useDisplayFonts({ BricolageGrotesque_700Bold });
   const [bodyLoaded] = useBodyFonts({
     PlusJakartaSans_400Regular,
@@ -101,14 +101,9 @@ function RootNavigator() {
 
   useEffect(() => {
     if (!onboardingReady || !fontsReady || !ready) return;
-    const needsOnboarding = getOnboardingDoneCached() === false && !user;
-    if (needsOnboarding) {
-      hideNativeSplash();
-      return;
-    }
     if (bootStarted.current) return;
     startBoot();
-  }, [fontsReady, hideNativeSplash, onboardingReady, ready, startBoot, user]);
+  }, [fontsReady, hideNativeSplash, onboardingReady, ready, startBoot]);
 
   useEffect(() => subscribeBootAfterOnboarding(() => startBoot()), [startBoot]);
 
@@ -123,6 +118,7 @@ function RootNavigator() {
       {appReady ? (
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: themeColors.bg } }}>
           <Stack.Screen name="index" />
+          <Stack.Screen name="(guest)" />
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="(app)" />
         </Stack>

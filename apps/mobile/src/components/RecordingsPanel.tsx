@@ -26,7 +26,8 @@ export function RecordingsPanel({
   useEffect(() => {
     let active = true;
     setRows(null);setErr("");
-    void roleDashboard.recordings(role === "teacher" && teacherKind === "private" ? "tutor" : role)
+    const agendaRole = role === "teacher" && teacherKind === "private" ? "tutor" : role === "staff" ? "teacher" : role;
+    void roleDashboard.recordings(agendaRole)
       .then(r=>{if(active)setRows(r);}).catch(e=>{if(active)setErr(userMessageFromError(e,"Could not load recordings."));});
     return () => {active=false;};
   },[role,teacherKind,refreshKey]);

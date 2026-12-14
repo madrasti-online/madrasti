@@ -530,16 +530,18 @@ export function RoleTabs(p: RoleTabsProps) {
           onCalendar={() => openCalendar()}
           onOpenClass={id => openCalendar(Number(id))}
           onTestClassroom={() => p.onRoom()}
-          onSendAbsence={(row, reason) =>
-            learningApi.absenceNote({
-              class_group_id: Number(row.id),
-              session_title: row.name,
-              reason,
-            }).catch((e) => {
+          onSendAbsence={async (row, reason) => {
+            try {
+              await learningApi.absenceNote({
+                class_group_id: Number(row.id),
+                session_title: row.name,
+                reason,
+              });
+            } catch (e) {
               p.setError(userMessageFromError(e, "Could not send the reason"));
               throw e instanceof Error ? e : new Error("Could not send the reason");
-            })
-          }
+            }
+          }}
         />
         {!agenda?.classes.length ? <Empty text={agendaError || (agenda ? "No enrolled classes." : "Loading classes…")}/> : null}
       </View>

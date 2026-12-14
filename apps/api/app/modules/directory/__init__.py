@@ -99,6 +99,10 @@ class TutorApplyBody(BaseModel):
 
 
 def register(router: APIRouter) -> None:
+    from app.modules.directory.guest_public import router as guest_public_router
+
+    router.include_router(guest_public_router)
+
     @router.get("/schools")
     async def list_schools(
         q: str | None = None,

@@ -6,7 +6,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import type { TeacherKind } from "../api/auth";
 import { userMessageFromError } from "../api/client";
-import { opsApi } from "../api/ops";
+import { opsApi, type DocumentRole } from "../api/ops";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../i18n";
 import { documentSlots, type DocumentItem } from "../lib/documentSlots";
@@ -68,7 +68,8 @@ function DocumentArea({ role, teacherKind, userId }: Props & { userId: number })
     const request = ++version.current;
     setError("");
     try {
-      const uploaded = isPrivate ? (await opsApi.tutorProfile()).cert_docs || [] : await opsApi.accountDocuments(role);
+      const documentRole: DocumentRole = role === "parent" || role === "student" || role === "teacher" ? role : "teacher";
+      const uploaded = isPrivate ? (await opsApi.tutorProfile()).cert_docs || [] : await opsApi.accountDocuments(documentRole);
       let legacy: unknown = [];
       if (!isPrivate) {
         try {
@@ -108,7 +109,8 @@ function DocumentArea({ role, teacherKind, userId }: Props & { userId: number })
       if (isPrivate) {
         await opsApi.tutorUploadDoc(asset.uri, fileName, asset.mimeType || undefined, doc.id);
       } else {
-        const row = await opsApi.accountUploadDocument(role, doc.id, asset.uri, fileName, asset.mimeType || undefined);
+        const documentRole: DocumentRole = role === "parent" || role === "student" || role === "teacher" ? role : "teacher";
+        const row = await opsApi.accountUploadDocument(documentRole, doc.id, asset.uri, fileName, asset.mimeType || undefined);
         savedName = row.name;
         savedStatus = row.status;
       }

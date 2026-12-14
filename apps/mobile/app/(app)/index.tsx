@@ -417,7 +417,7 @@ function AppHomeSession() {
             classroomReport ? (
               <View>
                 <Pressable onPress={() => setClassroomReport(false)} accessibilityRole="button">
-                  <Text style={{ color: colors.primary, fontWeight: "700", marginBottom: 12 }}>Back to live class</Text>
+                  <Text style={{ color: colors.brand, fontWeight: "700", marginBottom: 12 }}>Back to live class</Text>
                 </Pressable>
                 <ReportConcernPanel simplified={role === "student"} />
               </View>

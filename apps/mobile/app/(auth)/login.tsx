@@ -1,4 +1,4 @@
-import { Link, Redirect, router } from "expo-router";
+import { Link, Redirect, router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useState } from "react";
 import {
@@ -24,6 +24,9 @@ const SAVED_PASSWORD_KEY = "madrasti_saved_password";
 
 export default function LoginScreen() {
   const { login, user } = useAuth();
+  const params = useLocalSearchParams<{ next?: string | string[] }>();
+  const next = Array.isArray(params.next) ? params.next[0] : params.next;
+  const afterLogin = next === "school" ? "/(auth)/connect-school" : "/(app)";
   const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -45,7 +48,7 @@ export default function LoginScreen() {
     })();
   }, []);
 
-  if (user) return <Redirect href="/(app)" />;
+  if (user) return <Redirect href={afterLogin} />;
 
   const onSubmit = async () => {
     setErr("");
@@ -55,7 +58,7 @@ export default function LoginScreen() {
       await SecureStore.setItemAsync(SAVED_EMAIL_KEY, email.trim());
       await SecureStore.setItemAsync(SAVED_PASSWORD_KEY, password);
       // Replace so (app) does not restore a previous account's mounted screen state.
-      router.replace("/(app)");
+      router.replace(afterLogin);
     } catch (e) {
       setErr(userMessageFromError(e, t("common.error")) || t("common.error"));
     } finally {

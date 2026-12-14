@@ -216,7 +216,7 @@ export function TutorWorkPanel({
                 />
               ) : null}
               {w.submission_text ? (
-                <Text style={{ color: colors.inkSoft, fontSize: 13 }}>
+                <Text style={{ color: colors.muted, fontSize: 13 }}>
                   Submission: {w.submission_text}
                 </Text>
               ) : null}
