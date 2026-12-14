@@ -11,9 +11,11 @@ export type DirectorySchool = {
   address?: string | null;
   description?: string | null;
   phone?: string | null;
+  email?: string | null;
   website?: string | null;
   logo_url?: string | null;
   cover_image_url?: string | null;
+  gallery?: string[];
   latitude?: number | null;
   longitude?: number | null;
   classes?: Array<{ id: number; name?: string | null; year_label?: string | null }>;

@@ -1,11 +1,13 @@
 import * as Location from "expo-location";
-import { MapPin, Search, SearchX, SlidersHorizontal } from "lucide-react-native";
+import { BookOpen, ChevronLeft, Globe, Mail, MapPin, Phone, Search, SearchX, SlidersHorizontal, Tag } from "lucide-react-native";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Image,
+  Linking,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -37,6 +39,7 @@ type Row = {
   latitude: number | null;
   longitude: number | null;
   rate: string;
+  sample: boolean;
 };
 
 type Here = { latitude: number; longitude: number };
@@ -45,8 +48,17 @@ function listed(slug: string): boolean {
   return !slug.startsWith("test-") && !slug.startsWith("demo-");
 }
 
+function isSample(value: string): boolean {
+  return /soft-launch demo listing/i.test(value);
+}
+
 function publicText(value: string): string {
   return value.replace(/\s*Soft-launch demo listing\s*[—-]\s*edit freely\s*$/i, "").trim();
+}
+
+function canCall(phone: string): boolean {
+  const digits = phone.replace(/\D/g, "");
+  return digits.length >= 8 && !digits.includes("555");
 }
 
 function kmBetween(here: Here, latitude: number, longitude: number): number {
@@ -61,6 +73,41 @@ function kmBetween(here: Here, latitude: number, longitude: number): number {
 
 function formatKm(km: number): string {
   return km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`;
+}
+
+function openPhone(phone: string) {
+  const number = phone.replace(/[^\d+]/g, "");
+  if (number) void Linking.openURL(`tel:${number}`);
+}
+
+function openMap(query: string) {
+  void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`);
+}
+
+function Line({
+  icon,
+  value,
+  onPress,
+  action,
+}: {
+  icon: React.ReactNode;
+  value: string;
+  onPress?: () => void;
+  action?: React.ReactNode;
+}) {
+  const row = (
+    <View style={styles.line}>
+      {icon}
+      <Text style={styles.lineValue} numberOfLines={2}>{value}</Text>
+      {action}
+    </View>
+  );
+  if (!onPress) return row;
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button">
+      {row}
+    </Pressable>
+  );
 }
 
 export function GuestSearch() {
@@ -83,6 +130,7 @@ export function GuestSearch() {
   const [open, setOpen] = useState<Row | null>(null);
   const [detail, setDetail] = useState<DirectorySchool | DirectoryTutor | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [photo, setPhoto] = useState(0);
 
   const cities = useMemo(
     () => places.find((item) => item.code === draftCountry)?.cities ?? [],
@@ -109,10 +157,11 @@ export function GuestSearch() {
         title: locale === "ar" && school.name_ar ? school.name_ar : school.name,
         city: school.city || "",
         detail: publicText(school.description || ""),
-        image: mediaUrl(school.logo_url),
+        image: mediaUrl(school.cover_image_url || school.logo_url),
         latitude: school.latitude ?? null,
         longitude: school.longitude ?? null,
         rate: "",
+        sample: isSample(school.description || ""),
       });
     }
     for (const tutor of tutors) {
@@ -128,6 +177,7 @@ export function GuestSearch() {
         latitude: null,
         longitude: null,
         rate,
+        sample: isSample(tutor.bio || ""),
       });
     }
     setRows(list);
@@ -211,6 +261,7 @@ export function GuestSearch() {
 
   const openRow = async (row: Row) => {
     setOpen(row);
+    setPhoto(0);
     setDetail(null);
     setDetailLoading(true);
     try {
@@ -231,38 +282,99 @@ export function GuestSearch() {
   if (open) {
     const school = open.kind === "school" ? (detail as DirectorySchool | null) : null;
     const tutor = open.kind === "tutor" ? (detail as DirectoryTutor | null) : null;
-    const cover = mediaUrl(school?.cover_image_url || school?.logo_url || tutor?.photo_url || open.image);
+    const portrait = mediaUrl(school?.logo_url || tutor?.photo_url || open.image);
+    const photos = [mediaUrl(school?.cover_image_url || tutor?.photo_url || ""), ...(school?.gallery || []).map((item) => mediaUrl(item))]
+      .filter((item, index, list) => item && list.indexOf(item) === index);
+    const hero = photos[Math.min(photo, Math.max(photos.length - 1, 0))] || portrait;
+    const place = [school?.address || "", open.city].filter(Boolean).join(", ");
     const distance =
       here && school?.latitude != null && school.longitude != null
         ? formatKm(kmBetween(here, school.latitude, school.longitude))
         : "";
+    const mapQuery =
+      school?.latitude != null && school.longitude != null ? `${school.latitude},${school.longitude}` : place;
+    const phone = school?.phone && canCall(school.phone) ? school.phone : "";
+    const email = school?.email && !/example/i.test(school.email) ? school.email : "";
+    const sample = isSample(school?.description || tutor?.bio || "");
     const website = school?.website && !/example\.com/i.test(school.website) ? school.website : "";
+    const about = publicText(school?.description || tutor?.bio || "");
+    const arabic = school?.name_ar || tutor?.display_name_ar || "";
+    const classes = (school?.classes || [])
+      .map((item) => [item.year_label, item.name].filter(Boolean).join(" · "))
+      .filter(Boolean);
     return (
       <View style={styles.wrap}>
-        <Pressable onPress={() => setOpen(null)} style={styles.back}>
-          <Text style={styles.backText}>{t("guest.back_list")}</Text>
+        <Pressable onPress={() => setOpen(null)} style={styles.backPill} accessibilityRole="button">
+          <ChevronLeft size={16} color={lightTokens.onSolid} />
+          <Text style={styles.backPillText}>{t("guest.back_list")}</Text>
         </Pressable>
-        {cover ? <Image source={{ uri: cover }} style={styles.cover} /> : null}
-        <Text style={styles.cardTitle}>{open.title}</Text>
-        <Text style={styles.cardCity}>
-          {open.kind === "school" ? t("guest.schools") : t("guest.tutors")}
-          {open.city ? ` · ${open.city}` : ""}
-          {distance ? ` · ${distance}` : ""}
-        </Text>
-        {detailLoading ? <ActivityIndicator color={lightTokens.brand} /> : null}
-        {school?.address ? <Text style={styles.cardDetail}>{school.address}</Text> : null}
-        {publicText(school?.description || tutor?.bio || "") ? (
-          <Text style={styles.cardDetail}>{publicText(school?.description || tutor?.bio || "")}</Text>
-        ) : null}
-        {tutor?.subjects ? <Text style={styles.cardDetail}>{tutor.subjects}</Text> : null}
-        {tutor?.rate_label || open.rate ? <Text style={styles.cardCity}>{tutor?.rate_label || open.rate}</Text> : null}
-        {school?.phone ? <Text style={styles.cardDetail}>{school.phone}</Text> : null}
-        {website ? <Text style={styles.cardDetail}>{website}</Text> : null}
-        {(school?.classes || []).map((item) => (
-          <Text key={item.id} style={styles.cardDetail}>
-            {[item.year_label, item.name].filter(Boolean).join(" · ")}
-          </Text>
-        ))}
+        <View style={styles.sheet}>
+          {hero ? <Image source={{ uri: hero }} style={styles.hero} /> : <View style={styles.hero} />}
+          {photos.length > 1 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
+              {photos.map((uri, index) => (
+                <Pressable key={uri} onPress={() => setPhoto(index)} accessibilityRole="button">
+                  <Image source={{ uri }} style={[styles.thumbPhoto, index === photo && styles.thumbOn]} />
+                </Pressable>
+              ))}
+            </ScrollView>
+          ) : null}
+          <View style={styles.identity}>
+            {portrait ? <Image source={{ uri: portrait }} style={styles.mark} /> : null}
+            <View style={styles.cardCopy}>
+              <Text style={styles.sheetName}>{open.title}</Text>
+              {sample ? <Text style={styles.sample}>{t("guest.sample")}</Text> : null}
+              {arabic ? <Text style={styles.sheetArabic}>{arabic}</Text> : null}
+              {open.city ? <Text style={styles.cardCity}>{open.city}</Text> : null}
+            </View>
+          </View>
+          {about ? <Text style={styles.sheetAbout}>{about}</Text> : null}
+          {detailLoading ? <ActivityIndicator color={lightTokens.ink} /> : null}
+          <View style={styles.lines}>
+            {place ? (
+              <Line
+                icon={<MapPin size={15} color={lightTokens.ink} />}
+                value={distance ? `${place} · ${distance}` : place}
+                onPress={mapQuery ? () => openMap(mapQuery) : undefined}
+              />
+            ) : null}
+            {phone ? (
+              <Line
+                icon={<Phone size={15} color={lightTokens.ink} />}
+                value={phone}
+                onPress={() => openPhone(phone)}
+                action={<View style={styles.callPill}><Text style={styles.callPillText}>{t("guest.call")}</Text></View>}
+              />
+            ) : null}
+            {email ? (
+              <Line
+                icon={<Mail size={15} color={lightTokens.ink} />}
+                value={email}
+                onPress={() => void Linking.openURL(`mailto:${email}`)}
+              />
+            ) : null}
+            {website ? (
+              <Line
+                icon={<Globe size={15} color={lightTokens.ink} />}
+                value={website.replace(/^https?:\/\//, "")}
+                onPress={() => void Linking.openURL(website)}
+              />
+            ) : null}
+            {tutor?.subjects ? <Line icon={<BookOpen size={15} color={lightTokens.ink} />} value={tutor.subjects} /> : null}
+            {tutor?.rate_label || open.rate ? (
+              <Line icon={<Tag size={15} color={lightTokens.ink} />} value={tutor?.rate_label || open.rate} />
+            ) : null}
+          </View>
+          {classes.length ? (
+            <View style={styles.classRow}>
+              {classes.map((label) => (
+                <View key={label} style={styles.classChip}>
+                  <Text style={styles.classChipText}>{label}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </View>
       </View>
     );
   }
@@ -333,16 +445,40 @@ export function GuestSearch() {
           here && row.latitude != null && row.longitude != null
             ? formatKm(kmBetween(here, row.latitude, row.longitude))
             : "";
+        const chips = row.kind === "tutor" ? row.detail.split(",").map((item) => item.trim()).filter(Boolean).slice(0, 4) : [];
         return (
-          <Pressable key={`${row.kind}-${row.slug}`} onPress={() => void openRow(row)} style={styles.card}>
-            {row.image ? <Image source={{ uri: row.image }} style={styles.thumb} /> : <View style={styles.thumb} />}
-            <View style={styles.cardCopy}>
-              <Text style={styles.kind}>{row.kind === "school" ? t("guest.schools") : t("guest.tutors")}</Text>
-              <Text style={styles.cardTitle}>{row.title}</Text>
-              <Text style={styles.cardCity}>
-                {[row.city, row.rate, distance].filter(Boolean).join(" · ")}
-              </Text>
-            </View>
+          <Pressable key={`${row.kind}-${row.slug}`} onPress={() => void openRow(row)} style={styles.listing}>
+            {row.kind === "school" ? (
+              <>
+                {row.image ? <Image source={{ uri: row.image }} style={styles.listingPhoto} /> : <View style={styles.listingPhoto} />}
+                <View style={styles.listingBody}>
+                  <Text style={styles.cardTitle}>{row.title}</Text>
+                  {row.sample ? <Text style={styles.sample}>{t("guest.sample")}</Text> : null}
+                  <Text style={styles.cardCity}>{[row.city, distance].filter(Boolean).join(" · ")}</Text>
+                </View>
+              </>
+            ) : (
+              <View style={styles.listingBody}>
+                <View style={styles.tutorTop}>
+                  {row.image ? <Image source={{ uri: row.image }} style={styles.tutorPhoto} /> : <View style={styles.tutorPhoto} />}
+                  <View style={styles.cardCopy}>
+                    <Text style={styles.cardTitle}>{row.title}</Text>
+                    {row.sample ? <Text style={styles.sample}>{t("guest.sample")}</Text> : null}
+                    <Text style={styles.cardCity}>{row.city}</Text>
+                  </View>
+                </View>
+                {chips.length ? (
+                  <View style={styles.chipWrap}>
+                    {chips.map((label) => (
+                      <View key={label} style={styles.classChip}>
+                        <Text style={styles.classChipText}>{label}</Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+                {row.rate ? <Text style={styles.rate}>{row.rate}</Text> : null}
+              </View>
+            )}
           </Pressable>
         );
       })}
@@ -440,11 +576,17 @@ const styles = StyleSheet.create({
   toolText: { color: lightTokens.brandDeep, fontWeight: "700", fontSize: 12 },
   noteText: { color: lightTokens.saffronInk, fontSize: 12 },
   count: { fontWeight: "700", color: lightTokens.ink, fontSize: 12 },
-  card: { flexDirection: "row", gap: 12, borderRadius: 20, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, padding: 12, alignItems: "center" },
-  thumb: { width: 56, height: 56, borderRadius: 14, backgroundColor: lightTokens.brandSoft },
+  listing: { borderRadius: 24, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, overflow: "hidden" },
+  listingPhoto: { width: "100%", height: 148, backgroundColor: lightTokens.bgDeep },
+  listingBody: { padding: 14, gap: 8 },
+  tutorTop: { flexDirection: "row", alignItems: "center", gap: 10 },
+  tutorPhoto: { width: 48, height: 48, borderRadius: 24, backgroundColor: lightTokens.bgDeep },
+  rate: { fontSize: 15, fontWeight: "800", color: lightTokens.ink },
+  thumb: { width: 56, height: 56, borderRadius: 14, backgroundColor: lightTokens.bgDeep },
   cardCopy: { flex: 1, gap: 2 },
   kind: { fontSize: 10, fontWeight: "800", color: lightTokens.brand },
   cardTitle: { fontSize: 16, fontWeight: "700", color: lightTokens.ink },
+  sample: { alignSelf: "flex-start", fontSize: 11, fontWeight: "800", color: lightTokens.saffronInk },
   cardCity: { fontSize: 12, color: lightTokens.muted },
   cardDetail: { fontSize: 13, color: lightTokens.ink, lineHeight: 20 },
   empty: { alignItems: "center", gap: 8, padding: 24 },
@@ -466,5 +608,25 @@ const styles = StyleSheet.create({
   applyText: { fontWeight: "800", color: lightTokens.onSelect },
   back: { alignSelf: "flex-start", paddingVertical: 6 },
   backText: { color: lightTokens.brandDeep, fontWeight: "700" },
-  cover: { width: "100%", height: 160, borderRadius: 18, backgroundColor: lightTokens.brandSoft },
+  backPill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: lightTokens.solid, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 },
+  backPillText: { color: lightTokens.onSolid, fontWeight: "700", fontSize: 13 },
+  sheet: { backgroundColor: lightTokens.panel, borderRadius: 22, borderWidth: 1, borderColor: lightTokens.line, overflow: "hidden", paddingBottom: 12, gap: 10 },
+  hero: { width: "100%", height: 148, backgroundColor: lightTokens.bgDeep },
+  thumbs: { gap: 6, paddingHorizontal: 12 },
+  thumbPhoto: { width: 64, height: 42, borderRadius: 10, backgroundColor: lightTokens.bgDeep },
+  thumbOn: { borderWidth: 2, borderColor: lightTokens.select },
+  identity: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12 },
+  mark: { width: 44, height: 44, borderRadius: 12, backgroundColor: lightTokens.bgDeep },
+  sheetName: { fontSize: 17, fontWeight: "800", color: lightTokens.ink },
+  sheetArabic: { fontSize: 13, color: lightTokens.muted },
+  sheetAbout: { fontSize: 13, lineHeight: 19, color: lightTokens.muted, paddingHorizontal: 12 },
+  lines: { borderTopWidth: 1, borderTopColor: lightTokens.line },
+  line: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: lightTokens.line },
+  lineValue: { flex: 1, fontSize: 13, color: lightTokens.ink },
+  callPill: { backgroundColor: lightTokens.select, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  callPillText: { color: lightTokens.onSelect, fontSize: 12, fontWeight: "800" },
+  chipWrap: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  classRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 12 },
+  classChip: { backgroundColor: lightTokens.bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  classChipText: { fontSize: 12, fontWeight: "700", color: lightTokens.ink },
 });

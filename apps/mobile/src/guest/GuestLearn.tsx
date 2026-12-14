@@ -30,7 +30,7 @@ export function GuestLearn() {
         if (!cancelled) setLesson(row);
       })
       .catch(() => {
-        if (!cancelled) setErr(t("guest.play_failed"));
+        if (!cancelled) setErr(t("guest.could_not_load"));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -84,14 +84,14 @@ export function GuestLearn() {
       });
       setMark(result.correct ? "yes" : "no");
     } catch {
-      setErr(t("guest.play_failed"));
+      setErr(t("guest.could_not_load"));
     } finally {
       setChecking(false);
     }
   };
 
   if (loading) return <ActivityIndicator color={lightTokens.brand} />;
-  if (!lesson) return <Text style={styles.err}>{err || t("guest.play_failed")}</Text>;
+  if (!lesson) return <Text style={styles.err}>{err || t("guest.could_not_load")}</Text>;
 
   const current = lesson.pages[page];
   const image = mediaUrl(current?.image_url);

@@ -1,4 +1,4 @@
-import { BookOpenCheck, Check, QrCode, School, Sparkles, UserRound } from "lucide-react-native";
+import { BookOpenCheck, QrCode, School, Sparkles, UserRound } from "lucide-react-native";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
@@ -34,7 +34,6 @@ export function GuestAccount() {
               <Icon size={16} color={lightTokens.brand} />
             </View>
             <Text style={styles.lineText} numberOfLines={1}>{label}</Text>
-            <Check size={16} color={lightTokens.good} />
           </View>
         ))}
       </View>

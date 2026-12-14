@@ -63,9 +63,9 @@ export function GuestQuran() {
   const [loading, setLoading] = useState(true);
   const [step, setStep] = useState("revision");
   const [playing, setPlaying] = useState(false);
+  const [source, setSource] = useState<"" | "reciter" | "mine">("");
   const [now, setNow] = useState(0);
   const [recordingUri, setRecordingUri] = useState<string | null>(null);
-  const [assessed, setAssessed] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [editions, setEditions] = useState<GuestTranslation[] | null>(null);
   const [editionsLoading, setEditionsLoading] = useState(false);
@@ -92,7 +92,7 @@ export function GuestQuran() {
         if (!cancelled) setData(row);
       })
       .catch(() => {
-        if (!cancelled) setErr(t("guest.play_failed"));
+        if (!cancelled) setErr(t("guest.could_not_load"));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -106,10 +106,11 @@ export function GuestQuran() {
     releasePlayer(playerRef.current);
     playerRef.current = null;
     setPlaying(false);
+    setSource("");
     setNow(0);
   };
 
-  const playUri = async (uri: string) => {
+  const playUri = async (uri: string, nextSource: "" | "reciter" | "mine" = "") => {
     stop();
     try {
       await setAudioModeAsync({
@@ -130,10 +131,12 @@ export function GuestQuran() {
         if (typeof status.currentTime === "number") setNow(Math.floor(status.currentTime * 1000));
         if (status.didJustFinish) {
           setPlaying(false);
+          setSource("");
           setNow(0);
         }
       });
       playerRef.current = player;
+      setSource(nextSource);
       player.play();
     } catch {
       if (alive.current) setErr(t("guest.play_failed"));
@@ -150,7 +153,7 @@ export function GuestQuran() {
         if (alive.current) setEditions(row.editions || []);
       })
       .catch(() => {
-        if (alive.current) setErr(t("guest.play_failed"));
+        if (alive.current) setErr(t("guest.could_not_load"));
       })
       .finally(() => {
         if (alive.current) setEditionsLoading(false);
@@ -168,7 +171,7 @@ export function GuestQuran() {
         if (alive.current) setMeanings(row.meanings || {});
       })
       .catch(() => {
-        if (alive.current) setErr(t("guest.play_failed"));
+        if (alive.current) setErr(t("guest.could_not_load"));
       })
       .finally(() => {
         if (alive.current) setMeaningLoading(false);
@@ -215,7 +218,7 @@ export function GuestQuran() {
     try {
       const perm = await requestRecordingPermissionsAsync();
       if (!perm.granted) {
-        setErr(t("guest.location_denied"));
+        setErr(t("guest.mic_denied"));
         return;
       }
       await setAudioModeAsync({
@@ -248,7 +251,7 @@ export function GuestQuran() {
   };
 
   if (loading) return <ActivityIndicator color={lightTokens.brand} />;
-  if (!data?.verses?.length) return <Text style={styles.err}>{err || t("guest.play_failed")}</Text>;
+  if (!data?.verses?.length) return <Text style={styles.err}>{err || t("guest.could_not_load")}</Text>;
 
   const hideText = step === "memorise";
   const title = data.name_arabic || data.name_simple || t("guest.fatiha");
@@ -323,8 +326,8 @@ export function GuestQuran() {
       )}
 
       {(step === "listen" || step === "repeat" || step === "revision") && data.audio_url ? (
-        <Pressable onPress={() => (playing ? stop() : void playUri(data.audio_url || ""))} style={styles.gold}>
-          <Text style={styles.goldText}>{playing ? t("guest.stop") : t("guest.listen")}</Text>
+        <Pressable onPress={() => (playing && source === "reciter" ? stop() : void playUri(data.audio_url || "", "reciter"))} style={styles.gold}>
+          <Text style={styles.goldText}>{playing && source === "reciter" ? t("guest.stop") : t("guest.listen")}</Text>
         </Pressable>
       ) : null}
       {step === "record" ? (
@@ -332,16 +335,30 @@ export function GuestQuran() {
           <Text style={styles.goldText}>{recState.isRecording ? t("guest.stop") : t("guest.record")}</Text>
         </Pressable>
       ) : null}
-      {step === "compare" && recordingUri ? (
-        <Pressable onPress={() => void playUri(recordingUri)} style={styles.gold}>
-          <Text style={styles.goldText}>{playing ? t("guest.stop") : t("guest.compare")}</Text>
-        </Pressable>
+      {step === "compare" && recordingUri && data.audio_url ? (
+        <View style={styles.pair}>
+          <Pressable onPress={() => (playing && source === "reciter" ? stop() : void playUri(data.audio_url || "", "reciter"))} style={styles.gold}>
+            <Text style={styles.goldText}>{playing && source === "reciter" ? t("guest.stop") : t("guest.listen")}</Text>
+          </Pressable>
+          <Pressable onPress={() => (playing && source === "mine" ? stop() : void playUri(recordingUri, "mine"))} style={styles.lineBtn}>
+            <Text style={styles.lineBtnText}>{playing && source === "mine" ? t("guest.stop") : t("guest.your_recording")}</Text>
+          </Pressable>
+        </View>
       ) : null}
       {step === "compare" && !recordingUri ? <Text style={styles.meta}>{t("guest.record_first")}</Text> : null}
       {step === "assess" ? (
-        <Pressable onPress={() => setAssessed(true)} style={styles.gold}>
-          <Text style={styles.goldText}>{assessed ? t("guest.correct") : t("guest.assess")}</Text>
-        </Pressable>
+        <View style={styles.card}>
+          <Text style={styles.meta}>{t("guest.not_scored")}</Text>
+          <Pressable
+            onPress={() => {
+              stop();
+              router.push("/(auth)/register");
+            }}
+            style={styles.gold}
+          >
+            <Text style={styles.goldText}>{t("guest.register_quran")}</Text>
+          </Pressable>
+        </View>
       ) : null}
 
       <Modal visible={langOpen} transparent animationType="fade" onRequestClose={() => setLangOpen(false)}>
@@ -395,6 +412,7 @@ const styles = StyleSheet.create({
   meaningRtl: { textAlign: "right", writingDirection: "rtl" },
   meaningLtr: { textAlign: "left", writingDirection: "ltr" },
   prompt: { fontSize: 18, fontWeight: "700", color: lightTokens.ink },
+  pair: { gap: 8 },
   gold: { borderRadius: 16, backgroundColor: lightTokens.select, alignItems: "center", paddingVertical: 12 },
   goldText: { fontWeight: "800", color: lightTokens.onSelect },
   err: { color: lightTokens.rose, fontSize: 13 },
