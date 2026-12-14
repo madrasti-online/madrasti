@@ -1,59 +1,56 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
-import { BookOpen, Volume2 } from "lucide-react-native";
 import React, { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 
-import { getApiBaseUrl } from "../api/config";
-import { directoryApi, type GuestLesson } from "../api/directory";
+import { directoryApi, mediaUrl, type GuestLesson, type GuestTask } from "../api/directory";
 import { useI18n } from "../i18n";
 import { lightTokens } from "../theme/designTokens";
 
-const FALLBACK: GuestLesson = {
-  external_id: "MAD-AR-0027",
-  title: "رحلة إلى الحديقة",
-  category: "stories",
-  level: "L2",
-  minutes: 5,
-  audio_url: null,
-};
-
 export function GuestLearn() {
   const { t } = useI18n();
-  const [lesson, setLesson] = useState<GuestLesson>(FALLBACK);
-  const [playing, setPlaying] = useState(false);
+  const [lesson, setLesson] = useState<GuestLesson | null>(null);
   const [err, setErr] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(0);
+  const [stage, setStage] = useState<"pages" | "tasks">("pages");
+  const [taskIndex, setTaskIndex] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [order, setOrder] = useState<string[]>([]);
+  const [mark, setMark] = useState<"" | "yes" | "no">("");
+  const [checking, setChecking] = useState(false);
+  const [playing, setPlaying] = useState(false);
   const playerRef = useRef<AudioPlayer | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    void directoryApi.guestLesson().then((row) => {
-      if (!cancelled && row?.title) setLesson(row);
-    }).catch(() => undefined);
+    void directoryApi
+      .guestLesson()
+      .then((row) => {
+        if (!cancelled) setLesson(row);
+      })
+      .catch(() => {
+        if (!cancelled) setErr(t("guest.play_failed"));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
     return () => {
       cancelled = true;
-      const player = playerRef.current;
+      playerRef.current?.remove();
       playerRef.current = null;
-      player?.remove();
     };
-  }, []);
+  }, [t]);
 
-  const play = async () => {
-    setErr("");
-    const raw = lesson.audio_url || "";
-    const url = raw.startsWith("http")
-      ? raw
-      : raw.startsWith("/")
-        ? `${getApiBaseUrl().replace(/\/api\/v1$/, "")}${raw}`
-        : "";
-    if (!url) {
-      setErr(t("guest.play_failed"));
-      return;
-    }
+  const stop = () => {
+    playerRef.current?.remove();
+    playerRef.current = null;
+    setPlaying(false);
+  };
+
+  const play = async (url: string) => {
+    stop();
     try {
-      const current = playerRef.current;
-      playerRef.current = null;
-      current?.remove();
       await setAudioModeAsync({
         playsInSilentMode: true,
         allowsRecording: false,
@@ -72,45 +69,173 @@ export function GuestLearn() {
     }
   };
 
-  const minutes = lesson.minutes ? t("guest.about_minutes").replace("{n}", String(lesson.minutes)) : "";
+  const task: GuestTask | undefined = lesson?.activities[taskIndex];
+
+  const check = async () => {
+    if (!task) return;
+    setChecking(true);
+    setMark("");
+    try {
+      const result = await directoryApi.guestLessonCheck({
+        activity_id: task.id,
+        question_index: task.question_index,
+        option_index: task.kind === "choice" ? picked ?? undefined : undefined,
+        token_ids: task.kind === "order" ? order : undefined,
+      });
+      setMark(result.correct ? "yes" : "no");
+    } catch {
+      setErr(t("guest.play_failed"));
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  if (loading) return <ActivityIndicator color={lightTokens.brand} />;
+  if (!lesson) return <Text style={styles.err}>{err || t("guest.play_failed")}</Text>;
+
+  const current = lesson.pages[page];
+  const image = mediaUrl(current?.image_url);
+  const audio = mediaUrl(current?.audio_url);
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.banner}>
-        <Text style={styles.bannerText}>{t("guest.demo_note")}</Text>
-      </View>
-      <View style={styles.card}>
-        <View style={styles.icon}>
-          <BookOpen size={22} color={lightTokens.onSelect} />
+      <Text style={styles.note}>{t("guest.demo_note")}</Text>
+      <Text style={styles.title}>{lesson.title}</Text>
+      <Text style={styles.meta}>{lesson.external_id}{lesson.minutes ? ` · ${t("guest.about_minutes").replace("{n}", String(lesson.minutes))}` : ""}</Text>
+      {err ? <Text style={styles.err}>{err}</Text> : null}
+
+      {stage === "pages" && current ? (
+        <View style={styles.card}>
+          <Text style={styles.meta}>{t("guest.page")} {page + 1} / {lesson.pages.length}</Text>
+          {image ? <Image source={{ uri: image }} style={styles.image} /> : null}
+          {current.text ? <Text style={styles.body}>{current.text}</Text> : null}
+          {audio ? (
+            <Pressable
+              onPress={() => {
+                if (playing) stop();
+                else void play(audio);
+              }}
+              style={styles.gold}
+            >
+              <Text style={styles.goldText}>{playing ? t("guest.stop") : t("guest.listen")}</Text>
+            </Pressable>
+          ) : null}
+          <View style={styles.row}>
+            <Pressable disabled={page === 0} onPress={() => { stop(); setPage(page - 1); }} style={[styles.line, page === 0 && styles.off]}>
+              <Text style={styles.lineText}>{t("guest.previous")}</Text>
+            </Pressable>
+            {page < lesson.pages.length - 1 ? (
+              <Pressable onPress={() => { stop(); setPage(page + 1); }} style={styles.gold}>
+                <Text style={styles.goldText}>{t("guest.next_page")}</Text>
+              </Pressable>
+            ) : (
+              <Pressable onPress={() => { stop(); setStage("tasks"); setTaskIndex(0); }} style={styles.gold}>
+                <Text style={styles.goldText}>{lesson.activities.length ? t("guest.questions") : t("guest.register_more")}</Text>
+              </Pressable>
+            )}
+          </View>
         </View>
-        <Text style={styles.meta}>{t("guest.level_story")}</Text>
-        <Text style={styles.title}>{lesson.title}</Text>
-        <Text style={styles.id}>{lesson.external_id}{minutes ? ` · ${minutes}` : ""}</Text>
-        <Pressable onPress={() => void play()} style={styles.play}>
-          <Volume2 size={16} color="#fff" />
-          <Text style={styles.playText}>{playing ? t("guest.playing") : t("guest.play")}</Text>
-        </Pressable>
-        {err ? <Text style={styles.err}>{err}</Text> : null}
-      </View>
-      <Pressable onPress={() => router.push("/(auth)/register")} style={styles.more}>
-        <Text style={styles.moreText}>{t("guest.register_more")}</Text>
+      ) : null}
+
+      {stage === "tasks" && task ? (
+        <View style={styles.card}>
+          <Text style={styles.meta}>{t("guest.questions")} {taskIndex + 1} / {lesson.activities.length}</Text>
+          <Text style={styles.prompt}>{task.prompt}</Text>
+          {task.kind === "choice"
+            ? (task.options || []).map((option, index) => (
+                <Pressable key={option} onPress={() => { setPicked(index); setMark(""); }} style={[styles.option, picked === index && styles.optionOn]}>
+                  <Text style={styles.optionText}>{option}</Text>
+                </Pressable>
+              ))
+            : null}
+          {task.kind === "order" ? (
+            <View style={styles.wrap}>
+              <Text style={styles.meta}>{t("guest.order_hint")}</Text>
+              <View style={styles.row}>
+                {(task.tokens || [])
+                  .filter((token) => !order.includes(token.id))
+                  .map((token) => (
+                    <Pressable key={token.id} onPress={() => { setOrder([...order, token.id]); setMark(""); }} style={styles.option}>
+                      <Text style={styles.optionText}>{token.text}</Text>
+                    </Pressable>
+                  ))}
+              </View>
+              <View style={styles.row}>
+                {order.map((id) => {
+                  const token = (task.tokens || []).find((item) => item.id === id);
+                  return (
+                    <Pressable key={id} onPress={() => setOrder(order.filter((item) => item !== id))} style={styles.optionOn}>
+                      <Text style={styles.optionText}>{token?.text}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
+          {mark === "yes" ? <Text style={styles.good}>{t("guest.correct")}</Text> : null}
+          {mark === "no" ? <Text style={styles.err}>{t("guest.try_again")}</Text> : null}
+          <Pressable
+            disabled={checking || (task.kind === "choice" ? picked == null : order.length === 0)}
+            onPress={() => void check()}
+            style={styles.gold}
+          >
+            <Text style={styles.goldText}>{t("guest.check")}</Text>
+          </Pressable>
+          <View style={styles.row}>
+            <Pressable
+              onPress={() => {
+                setMark("");
+                setPicked(null);
+                setOrder([]);
+                if (taskIndex === 0) setStage("pages");
+                else setTaskIndex(taskIndex - 1);
+              }}
+              style={styles.line}
+            >
+              <Text style={styles.lineText}>{t("guest.previous")}</Text>
+            </Pressable>
+            {taskIndex < lesson.activities.length - 1 ? (
+              <Pressable
+                onPress={() => {
+                  setTaskIndex(taskIndex + 1);
+                  setPicked(null);
+                  setOrder([]);
+                  setMark("");
+                }}
+                style={styles.line}
+              >
+                <Text style={styles.lineText}>{t("guest.next_page")}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+
+      <Pressable onPress={() => router.push("/(auth)/register")} style={styles.line}>
+        <Text style={styles.lineText}>{t("guest.register_more")}</Text>
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 14 },
-  banner: { borderRadius: 20, backgroundColor: lightTokens.saffronSoft, padding: 14 },
-  bannerText: { color: lightTokens.saffronInk, fontSize: 13, fontWeight: "600", lineHeight: 18 },
-  card: { borderRadius: 24, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, padding: 16, gap: 8 },
-  icon: { width: 44, height: 44, borderRadius: 14, backgroundColor: lightTokens.saffron, alignItems: "center", justifyContent: "center" },
-  meta: { fontSize: 11, fontWeight: "800", color: lightTokens.brand },
-  title: { fontSize: 26, fontWeight: "700", color: lightTokens.ink, fontFamily: "IBMPlexSansArabic_700Bold", writingDirection: "rtl" },
-  id: { fontSize: 12, color: lightTokens.muted },
-  play: { marginTop: 6, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: lightTokens.brand, borderRadius: 16, paddingVertical: 14 },
-  playText: { color: "#fff", fontWeight: "800" },
-  err: { color: lightTokens.rose, fontSize: 12 },
-  more: { borderRadius: 18, borderWidth: 1, borderColor: lightTokens.line, paddingVertical: 14, alignItems: "center", backgroundColor: lightTokens.panel },
-  moreText: { color: lightTokens.brand, fontWeight: "800" },
+  wrap: { gap: 10 },
+  note: { alignSelf: "flex-start", backgroundColor: lightTokens.saffronSoft, color: lightTokens.saffronInk, fontSize: 11, fontWeight: "700", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, overflow: "hidden" },
+  title: { fontSize: 22, fontWeight: "700", color: lightTokens.ink, textAlign: "right", writingDirection: "rtl" },
+  meta: { color: lightTokens.muted, fontSize: 12 },
+  card: { borderRadius: 22, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, padding: 14, gap: 10 },
+  image: { width: "100%", height: 180, borderRadius: 16, backgroundColor: lightTokens.bg },
+  body: { fontSize: 20, lineHeight: 34, color: lightTokens.ink, textAlign: "right", writingDirection: "rtl", fontFamily: "IBMPlexSansArabic_600SemiBold" },
+  prompt: { fontSize: 16, lineHeight: 26, color: lightTokens.ink, textAlign: "right", writingDirection: "rtl" },
+  option: { borderRadius: 14, borderWidth: 1, borderColor: lightTokens.line, padding: 10 },
+  optionOn: { borderRadius: 14, borderWidth: 1, borderColor: lightTokens.brand, backgroundColor: lightTokens.brandSoft, padding: 10 },
+  optionText: { color: lightTokens.ink, textAlign: "right", writingDirection: "rtl" },
+  row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  gold: { borderRadius: 16, backgroundColor: lightTokens.select, alignItems: "center", paddingVertical: 12, paddingHorizontal: 14 },
+  goldText: { fontWeight: "800", color: lightTokens.onSelect },
+  line: { borderRadius: 16, borderWidth: 1, borderColor: lightTokens.line, alignItems: "center", paddingVertical: 12, paddingHorizontal: 14 },
+  lineText: { fontWeight: "700", color: lightTokens.brandDeep },
+  off: { opacity: 0.4 },
+  err: { color: lightTokens.rose, fontSize: 13 },
+  good: { color: lightTokens.good, fontWeight: "700" },
 });

@@ -6,11 +6,10 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
-  withRepeat,
   withTiming,
 } from "react-native-reanimated";
 
-const LOGO = require("../../assets/madrasti-logo.png");
+const LOGO = require("../../assets/splash/boot-mark.png");
 
 /** Brand splash palette — white ground, teal + gold accents (icon language). */
 export const splashColors = {
@@ -34,8 +33,8 @@ type BootSplashProps = {
 };
 
 /**
- * Design splash: green wordmark pops in, two rings pulse, the name rises,
- * and a bar fills from the left. Tap skips.
+ * Opening splash: the illustrated mark, the name, and a bar that fills
+ * from the left. Tap skips.
  */
 export function BootSplash({ onArtworkReady, onSkip }: BootSplashProps) {
   const logoScale = useSharedValue(0.6);
@@ -43,8 +42,6 @@ export function BootSplash({ onArtworkReady, onSkip }: BootSplashProps) {
   const nameY = useSharedValue(14);
   const nameOpacity = useSharedValue(0);
   const bar = useSharedValue(0);
-  const ring1 = useSharedValue(0);
-  const ring2 = useSharedValue(0);
 
   useEffect(() => {
     let reduced = false;
@@ -65,21 +62,13 @@ export function BootSplash({ onArtworkReady, onSkip }: BootSplashProps) {
       nameY.value = withDelay(600, withTiming(0, { duration: 600, easing: Easing.out(Easing.cubic) }));
       nameOpacity.value = withDelay(600, withTiming(1, { duration: 600 }));
       bar.value = withTiming(1, { duration: BAR_MS, easing: Easing.out(Easing.cubic) });
-      ring1.value = withDelay(
-        400,
-        withRepeat(withTiming(1, { duration: 2000, easing: Easing.out(Easing.cubic) }), -1, false),
-      );
-      ring2.value = withDelay(
-        1500,
-        withRepeat(withTiming(1, { duration: 2000, easing: Easing.out(Easing.cubic) }), -1, false),
-      );
     });
     const ready = setTimeout(() => onArtworkReady?.(), 80);
     return () => {
       cancelled = true;
       clearTimeout(ready);
     };
-  }, [bar, logoOpacity, logoScale, nameOpacity, nameY, onArtworkReady, ring1, ring2]);
+  }, [bar, logoOpacity, logoScale, nameOpacity, nameY, onArtworkReady]);
 
   const logoStyle = useAnimatedStyle(() => ({
     opacity: logoOpacity.value,
@@ -92,22 +81,9 @@ export function BootSplash({ onArtworkReady, onSkip }: BootSplashProps) {
   const barStyle = useAnimatedStyle(() => ({
     width: `${Math.max(0, Math.min(1, bar.value)) * 100}%`,
   }));
-  const ringA = useAnimatedStyle(() => ({
-    opacity: 0.75 * (1 - ring1.value),
-    borderColor: splashColors.select,
-    transform: [{ scale: 1.15 + ring1.value * 0.55 }],
-  }));
-  const ringB = useAnimatedStyle(() => ({
-    opacity: 0.75 * (1 - ring2.value),
-    borderColor: splashColors.teal,
-    transform: [{ scale: 1.15 + ring2.value * 0.55 }],
-  }));
-
   return (
     <Pressable style={styles.root} onPress={onSkip} accessibilityRole="button" accessibilityLabel="Continue">
       <View style={styles.logoWrap}>
-        <Animated.View style={[styles.ring, ringA]} />
-        <Animated.View style={[styles.ring, ringB]} />
         <Animated.View style={logoStyle}>
           <Image
             source={LOGO}
@@ -137,19 +113,12 @@ const styles = StyleSheet.create({
     gap: 22,
   },
   logoWrap: {
-    width: 180,
-    height: 180,
+    width: 300,
+    height: 160,
     alignItems: "center",
     justifyContent: "center",
   },
-  ring: {
-    position: "absolute",
-    width: 180,
-    height: 180,
-    borderRadius: 90,
-    borderWidth: 2,
-  },
-  logo: { width: 150, height: 150 },
+  logo: { width: 280, height: 142 },
   name: {
     fontWeight: "700",
     letterSpacing: 1.2,

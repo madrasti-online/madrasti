@@ -1,4 +1,5 @@
 import { api } from "./client";
+import { getApiBaseUrl } from "./config";
 
 export type DirectorySchool = {
   id: number;
@@ -7,7 +8,15 @@ export type DirectorySchool = {
   slug: string;
   city?: string | null;
   country_code?: string | null;
+  address?: string | null;
   description?: string | null;
+  phone?: string | null;
+  website?: string | null;
+  logo_url?: string | null;
+  cover_image_url?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  classes?: Array<{ id: number; name?: string | null; year_label?: string | null }>;
 };
 
 export type DirectoryTutor = {
@@ -19,6 +28,9 @@ export type DirectoryTutor = {
   country_code?: string | null;
   subjects?: string | null;
   bio?: string | null;
+  photo_url?: string | null;
+  rate_from_gbp?: number | null;
+  rate_label?: string | null;
 };
 
 export type PlaceCountry = { code: string; cities: string[] };
@@ -28,14 +40,62 @@ export type GuestPlaces = {
   countries: PlaceCountry[];
 };
 
+export type GuestLessonPage = {
+  title: string;
+  text: string;
+  image_url?: string | null;
+  audio_url?: string | null;
+};
+
+export type GuestTask = {
+  id: number;
+  question_index: number;
+  kind: "choice" | "order";
+  prompt: string;
+  options?: string[];
+  tokens?: Array<{ id: string; text: string }>;
+};
+
 export type GuestLesson = {
+  id: number;
   external_id: string;
   title: string;
   category?: string | null;
   level?: string | null;
   minutes?: number | null;
-  audio_url?: string | null;
+  pages: GuestLessonPage[];
+  activities: GuestTask[];
 };
+
+export type GuestQuranVerse = {
+  verse_number: number;
+  verse_key: string;
+  text_uthmani: string;
+  words: Array<{ position?: number | null; text: string }>;
+};
+
+export type GuestQuran = {
+  chapter_number: number;
+  name_arabic?: string | null;
+  name_simple?: string | null;
+  audio_url?: string | null;
+  verses: GuestQuranVerse[];
+  timestamps: Array<{
+    verse_number?: number | null;
+    timestamp_from?: number | null;
+    timestamp_to?: number | null;
+    segments?: number[][];
+  }>;
+  edition?: { id: number; language: string; name: string } | null;
+  meanings?: Record<string, string>;
+};
+
+export function mediaUrl(raw?: string | null): string {
+  if (!raw) return "";
+  if (raw.startsWith("http://") || raw.startsWith("https://")) return raw;
+  const root = getApiBaseUrl().replace(/\/api\/v1\/?$/, "");
+  return raw.startsWith("/") ? `${root}${raw}` : raw;
+}
 
 function query(params: Record<string, string | undefined>): string {
   const parts = Object.entries(params)
@@ -45,17 +105,33 @@ function query(params: Record<string, string | undefined>): string {
 }
 
 export const directoryApi = {
-  schools(params: { q?: string; country?: string; city?: string }) {
+  schools(params: { q?: string; country?: string; city?: string; limit?: string }) {
     return api<DirectorySchool[]>(`/modules/directory/schools${query(params)}`, { auth: false });
   },
-  tutors(params: { q?: string; country?: string; city?: string }) {
+  school(slug: string) {
+    return api<DirectorySchool>(`/modules/directory/schools/${encodeURIComponent(slug)}`, { auth: false });
+  },
+  tutors(params: { q?: string; country?: string; city?: string; limit?: string }) {
     return api<DirectoryTutor[]>(`/modules/directory/tutors${query(params)}`, { auth: false });
+  },
+  tutor(slug: string) {
+    return api<DirectoryTutor>(`/modules/directory/tutors/${encodeURIComponent(slug)}`, { auth: false });
   },
   places() {
     return api<GuestPlaces>("/modules/directory/places", { auth: false });
   },
   guestLesson() {
     return api<GuestLesson>("/modules/directory/guest-lesson", { auth: false });
+  },
+  guestLessonCheck(body: { activity_id: number; question_index: number; option_index?: number; token_ids?: string[] }) {
+    return api<{ correct: boolean }>("/modules/directory/guest-lesson/check", {
+      auth: false,
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  },
+  guestQuran() {
+    return api<GuestQuran>("/modules/directory/guest-quran", { auth: false });
   },
 };
 
