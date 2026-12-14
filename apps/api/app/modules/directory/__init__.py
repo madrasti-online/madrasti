@@ -52,18 +52,28 @@ async def get_current_user_optional(
         return None
 
 
-def _whatsapp_number(raw: str | None) -> str | None:
+def _detail_text(raw: str | None, keys: tuple[str, ...]) -> str | None:
     try:
         data = json.loads(raw or "{}")
     except json.JSONDecodeError:
         return None
     if not isinstance(data, dict):
         return None
-    for key in ("whatsapp", "whats_app", "wa", "whatsapp_phone"):
+    for key in keys:
         value = data.get(key)
         if isinstance(value, str) and value.strip():
             return value.strip()
     return None
+
+
+def _whatsapp_number(raw: str | None) -> str | None:
+    return _detail_text(raw, ("whatsapp", "whats_app", "wa", "whatsapp_phone"))
+
+
+def _tutor_contacts(raw: str | None, user_phone: str | None, user_email: str | None) -> dict:
+    phone = _detail_text(raw, ("phone", "mobile", "tel")) or ((user_phone or "").strip() or None)
+    email = _detail_text(raw, ("email", "contact_email")) or ((user_email or "").strip() or None)
+    return {"phone": phone, "whatsapp": _whatsapp_number(raw), "email": email}
 
 
 def _slugify(value: str) -> str:
@@ -169,6 +179,10 @@ def register(router: APIRouter) -> None:
                 "place_id": getattr(s, "place_id", None),
                 "logo_url": getattr(s, "logo_url", None),
                 "cover_image_url": getattr(s, "cover_image_url", None),
+                "phone": getattr(s, "phone", None),
+                "whatsapp": _whatsapp_number(getattr(s, "details_json", None)),
+                "email": getattr(s, "email", None),
+                "website": getattr(s, "website", None),
             }
             for s in schools
         ]
@@ -335,9 +349,9 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
     ) -> list[dict]:
         response.headers["Cache-Control"] = "no-cache"
-        stmt = select(TutorProfile, User.avatar_url).outerjoin(User, User.id == TutorProfile.user_id).where(
-            TutorProfile.is_listed.is_(True)
-        )
+        stmt = select(TutorProfile, User.avatar_url, User.phone, User.email).outerjoin(
+            User, User.id == TutorProfile.user_id
+        ).where(TutorProfile.is_listed.is_(True))
         if settings.environment == "production":
             stmt = stmt.where(~TutorProfile.slug.like("demo-%"))
         if country:
@@ -377,8 +391,9 @@ def register(router: APIRouter) -> None:
                 "currency": normalize_currency(getattr(t, "currency", None) or "gbp"),
                 "rate_from_gbp": float(t.rate_from_gbp) if getattr(t, "rate_from_gbp", None) is not None else None,
                 "photo_url": account_photo(avatar, t.photo_url),
+                **_tutor_contacts(getattr(t, "details_json", None), user_phone, user_email),
             }
-            for t, avatar in result.all()
+            for t, avatar, user_phone, user_email in result.all()
         ]
 
     @router.get("/tutors/{slug}")
@@ -386,12 +401,12 @@ def register(router: APIRouter) -> None:
         from app.services.currency import format_money, normalize_currency
 
         response.headers["Cache-Control"] = "no-cache"
-        row = (await db.execute(select(TutorProfile, User.avatar_url)
+        row = (await db.execute(select(TutorProfile, User.avatar_url, User.phone, User.email)
             .outerjoin(User, User.id == TutorProfile.user_id)
             .where(TutorProfile.slug == slug, TutorProfile.is_listed.is_(True)))).one_or_none()
         if row is None:
             raise HTTPException(status_code=404, detail="Tutor not found")
-        t, avatar = row
+        t, avatar, user_phone, user_email = row
         cur = normalize_currency(getattr(t, "currency", None) or "gbp")
         rate = float(t.rate_from_gbp) if getattr(t, "rate_from_gbp", None) is not None else None
         return {
@@ -409,6 +424,7 @@ def register(router: APIRouter) -> None:
             "rate_from_gbp": rate,
             "rate_label": format_money(rate, cur) if rate is not None else None,
             "photo_url": account_photo(avatar, t.photo_url),
+            **_tutor_contacts(getattr(t, "details_json", None), user_phone, user_email),
         }
 
     @router.get("/courses")

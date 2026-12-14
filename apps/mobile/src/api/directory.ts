@@ -34,6 +34,9 @@ export type DirectoryTutor = {
   photo_url?: string | null;
   rate_from_gbp?: number | null;
   rate_label?: string | null;
+  phone?: string | null;
+  whatsapp?: string | null;
+  email?: string | null;
 };
 
 export type PlaceCountry = { code: string; cities: string[] };

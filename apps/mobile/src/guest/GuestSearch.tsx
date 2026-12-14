@@ -40,6 +40,10 @@ type Row = {
   longitude: number | null;
   rate: string;
   sample: boolean;
+  phone: string;
+  whatsapp: string;
+  email: string;
+  website: string;
 };
 
 type Here = { latitude: number; longitude: number };
@@ -59,6 +63,16 @@ function publicText(value: string): string {
 function canCall(phone: string): boolean {
   const digits = phone.replace(/\D/g, "");
   return digits.length >= 8 && !digits.includes("555");
+}
+
+function publicEmail(value?: string | null): string {
+  const email = (value || "").trim();
+  return email && !/example/i.test(email) ? email : "";
+}
+
+function publicSite(value?: string | null): string {
+  const site = (value || "").trim();
+  return site && !/example\.com/i.test(site) ? site : "";
 }
 
 function kmBetween(here: Here, latitude: number, longitude: number): number {
@@ -115,6 +129,42 @@ function Line({
   );
 }
 
+function ContactLines({ row }: { row: Row }) {
+  if (!row.phone && !row.whatsapp && !row.email && !row.website) return null;
+  return (
+    <View style={styles.contactLines}>
+      {row.phone ? (
+        <Pressable
+          onPress={canCall(row.phone) ? () => openPhone(row.phone) : undefined}
+          style={styles.contactLine}
+          accessibilityRole={canCall(row.phone) ? "button" : undefined}
+        >
+          <Phone size={13} color={lightTokens.muted} />
+          <Text style={styles.contactText}>{row.phone}</Text>
+        </Pressable>
+      ) : null}
+      {row.whatsapp ? (
+        <Pressable onPress={() => openWhatsApp(row.whatsapp)} style={styles.contactLine} accessibilityRole="button">
+          <MessageCircle size={13} color={lightTokens.muted} />
+          <Text style={styles.contactText}>{row.whatsapp}</Text>
+        </Pressable>
+      ) : null}
+      {row.email ? (
+        <Pressable onPress={() => void Linking.openURL(`mailto:${row.email}`)} style={styles.contactLine} accessibilityRole="button">
+          <Mail size={13} color={lightTokens.muted} />
+          <Text style={styles.contactText}>{row.email}</Text>
+        </Pressable>
+      ) : null}
+      {row.website ? (
+        <Pressable onPress={() => void Linking.openURL(row.website)} style={styles.contactLine} accessibilityRole="button">
+          <Globe size={13} color={lightTokens.muted} />
+          <Text style={styles.contactText} numberOfLines={1}>{row.website.replace(/^https?:\/\//, "")}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
 export function GuestSearch() {
   const { t, locale } = useI18n();
   const [q, setQ] = useState("");
@@ -167,6 +217,10 @@ export function GuestSearch() {
         longitude: school.longitude ?? null,
         rate: "",
         sample: isSample(school.description || ""),
+        phone: (school.phone || "").trim(),
+        whatsapp: (school.whatsapp || "").trim(),
+        email: publicEmail(school.email),
+        website: publicSite(school.website),
       });
     }
     for (const tutor of tutors) {
@@ -183,6 +237,10 @@ export function GuestSearch() {
         longitude: null,
         rate,
         sample: isSample(tutor.bio || ""),
+        phone: (tutor.phone || "").trim(),
+        whatsapp: (tutor.whatsapp || "").trim(),
+        email: publicEmail(tutor.email),
+        website: "",
       });
     }
     setRows(list);
@@ -302,11 +360,11 @@ export function GuestSearch() {
         : "";
     const mapQuery =
       school?.latitude != null && school.longitude != null ? `${school.latitude},${school.longitude}` : place;
-    const phone = school?.phone || "";
-    const whatsapp = school?.whatsapp || "";
-    const email = school?.email && !/example/i.test(school.email) ? school.email : "";
+    const phone = (school?.phone || tutor?.phone || "").trim();
+    const whatsapp = (school?.whatsapp || tutor?.whatsapp || "").trim();
+    const email = publicEmail(school?.email || tutor?.email);
     const sample = isSample(school?.description || tutor?.bio || "");
-    const website = school?.website && !/example\.com/i.test(school.website) ? school.website : "";
+    const website = publicSite(school?.website);
     const about = publicText(school?.description || tutor?.bio || "");
     const arabic = school?.name_ar || tutor?.display_name_ar || "";
     const classes = (school?.classes || [])
@@ -473,6 +531,7 @@ export function GuestSearch() {
                   <Text style={styles.cardTitle}>{row.title}</Text>
                   {row.sample ? <Text style={styles.sample}>{t("guest.sample")}</Text> : null}
                   <Text style={styles.cardCity}>{[row.city, distance].filter(Boolean).join(" · ")}</Text>
+                  <ContactLines row={row} />
                 </View>
               </>
             ) : (
@@ -485,6 +544,7 @@ export function GuestSearch() {
                     <Text style={styles.cardCity}>{row.city}</Text>
                   </View>
                 </View>
+                <ContactLines row={row} />
                 {chips.length ? (
                   <View style={styles.chipWrap}>
                     {chips.map((label) => (
@@ -606,6 +666,9 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 16, fontWeight: "700", color: lightTokens.ink },
   sample: { alignSelf: "flex-start", fontSize: 11, fontWeight: "800", color: lightTokens.saffronInk },
   cardCity: { fontSize: 12, color: lightTokens.muted },
+  contactLines: { gap: 4 },
+  contactLine: { flexDirection: "row", alignItems: "center", gap: 6 },
+  contactText: { flex: 1, fontSize: 12, color: lightTokens.ink, writingDirection: "ltr" },
   cardDetail: { fontSize: 13, color: lightTokens.ink, lineHeight: 20 },
   empty: { alignItems: "center", gap: 8, padding: 24 },
   emptyTitle: { fontWeight: "700", color: lightTokens.ink },
