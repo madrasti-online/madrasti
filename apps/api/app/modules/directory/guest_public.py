@@ -293,10 +293,12 @@ async def guest_quran(db: AsyncSession = Depends(get_db)) -> dict:
         env = await qsettings.get_environment(db)
         catalog = await _catalog(db)
         rows = catalog.get("editions") if isinstance(catalog, dict) else []
-        picked = next(
-            (row for row in rows if isinstance(row, dict) and "transliterat" not in str(row.get("name") or "").lower()),
-            None,
-        )
+        readable = [
+            row for row in rows
+            if isinstance(row, dict) and "transliterat" not in str(row.get("name") or "").lower()
+        ]
+        english = [row for row in readable if str(row.get("language") or "").lower() == "english"]
+        picked = (english or readable or [None])[0]
         if isinstance(picked, dict):
             edition = {"id": picked["id"], "language": picked["language"], "name": picked["name"]}
             chapter_meanings = await _chapter(db, env, int(picked["id"]), _GUEST_CHAPTER)
