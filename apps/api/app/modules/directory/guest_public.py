@@ -275,12 +275,22 @@ async def guest_quran(db: AsyncSession = Depends(get_db)) -> dict:
             }
         )
     stamps = []
-    for stamp in player.get("timestamps") or []:
+    for index, stamp in enumerate(player.get("timestamps") or []):
         if not isinstance(stamp, dict):
             continue
+        number = stamp.get("verse_number")
+        key = stamp.get("verse_key")
+        if number is None and isinstance(key, str) and ":" in key:
+            try:
+                number = int(key.rsplit(":", 1)[1])
+            except ValueError:
+                number = None
+        if number is None and index < len(verses):
+            number = verses[index].get("verse_number") or index + 1
         stamps.append(
             {
-                "verse_number": stamp.get("verse_number"),
+                "verse_number": number,
+                "verse_key": key if isinstance(key, str) else f"{_GUEST_CHAPTER}:{number}",
                 "timestamp_from": stamp.get("timestamp_from"),
                 "timestamp_to": stamp.get("timestamp_to"),
                 "segments": stamp.get("segments") or [],
@@ -316,5 +326,49 @@ async def guest_quran(db: AsyncSession = Depends(get_db)) -> dict:
         "verses": verses,
         "timestamps": stamps,
         "edition": edition,
+        "meanings": meanings,
+    }
+
+
+@router.get("/guest-quran/translations")
+async def guest_quran_translations(db: AsyncSession = Depends(get_db)) -> dict:
+    """Every translation the Quran catalog offers. Chapter text is loaded after a choice."""
+    from app.modules.quran.translations import _catalog
+
+    try:
+        catalog = await _catalog(db)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Translations could not be loaded") from exc
+    rows = catalog.get("editions") if isinstance(catalog, dict) else []
+    editions = [
+        {"id": row["id"], "language": row["language"], "name": row["name"]}
+        for row in rows
+        if isinstance(row, dict) and row.get("id") and row.get("language") and row.get("name")
+    ]
+    return {"editions": editions}
+
+
+@router.get("/guest-quran/translations/{edition_id}")
+async def guest_quran_translation(edition_id: int, db: AsyncSession = Depends(get_db)) -> dict:
+    """Al-Fatiha in one chosen translation."""
+    from app.modules.quran import settings_service as qsettings
+    from app.modules.quran.translations import _catalog, _chapter
+
+    try:
+        env = await qsettings.get_environment(db)
+        catalog = await _catalog(db)
+        rows = catalog.get("editions") if isinstance(catalog, dict) else []
+        picked = next((row for row in rows if isinstance(row, dict) and row.get("id") == edition_id), None)
+        if not isinstance(picked, dict):
+            raise HTTPException(status_code=404, detail="Translation not found")
+        chapter_meanings = await _chapter(db, env, edition_id, _GUEST_CHAPTER)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Translation could not be loaded") from exc
+    raw = chapter_meanings.get("verses") if isinstance(chapter_meanings, dict) else {}
+    meanings = {str(key): str(value) for key, value in raw.items() if value} if isinstance(raw, dict) else {}
+    return {
+        "edition": {"id": picked["id"], "language": picked["language"], "name": picked["name"]},
         "meanings": meanings,
     }

@@ -82,6 +82,7 @@ export type GuestQuran = {
   verses: GuestQuranVerse[];
   timestamps: Array<{
     verse_number?: number | null;
+    verse_key?: string | null;
     timestamp_from?: number | null;
     timestamp_to?: number | null;
     segments?: number[][];
@@ -89,6 +90,8 @@ export type GuestQuran = {
   edition?: { id: number; language: string; name: string } | null;
   meanings?: Record<string, string>;
 };
+
+export type GuestTranslation = { id: number; language: string; name: string };
 
 export function mediaUrl(raw?: string | null): string {
   if (!raw) return "";
@@ -132,6 +135,15 @@ export const directoryApi = {
   },
   guestQuran() {
     return api<GuestQuran>("/modules/directory/guest-quran", { auth: false });
+  },
+  guestQuranTranslations() {
+    return api<{ editions: GuestTranslation[] }>("/modules/directory/guest-quran/translations", { auth: false });
+  },
+  guestQuranTranslation(editionId: number) {
+    return api<{ edition: GuestTranslation; meanings: Record<string, string> }>(
+      `/modules/directory/guest-quran/translations/${editionId}`,
+      { auth: false },
+    );
   },
 };
 
