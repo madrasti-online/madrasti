@@ -11,6 +11,7 @@ import {
 import {
   Brain,
   CheckCircle2,
+  ChevronLeft,
   ClipboardCheck,
   GitCompare,
   Headphones,
@@ -24,7 +25,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 
-import { directoryApi, type GuestQuran as GuestQuranData, type GuestTranslation } from "../api/directory";
+import { directoryApi, type GuestQuran as GuestQuranData, type GuestQuranPart, type GuestTranslation } from "../api/directory";
 import { useI18n } from "../i18n";
 import { lightTokens } from "../theme/designTokens";
 
@@ -51,6 +52,13 @@ const FLAGS: Record<string, string> = {
   vietnamese: "🇻🇳", tamil: "🇱🇰", uzbek: "🇺🇿", azerbaijani: "🇦🇿", kazakh: "🇰🇿",
 };
 
+function placeName(place: string | null | undefined, t: (key: string) => string): string {
+  const key = (place || "").trim().toLowerCase();
+  if (key === "makkah" || key === "mecca") return t("guest.makkah");
+  if (key === "madinah" || key === "medina") return t("guest.madinah");
+  return "";
+}
+
 function flagFor(language: string): string {
   const key = language.toLowerCase();
   const hit = Object.keys(FLAGS).find((name) => key.includes(name));
@@ -75,9 +83,11 @@ export function GuestQuran() {
   const { t } = useI18n();
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recState = useAudioRecorderState(recorder);
+  const [parts, setParts] = useState<GuestQuranPart[] | null>(null);
+  const [opened, setOpened] = useState(false);
   const [data, setData] = useState<GuestQuranData | null>(null);
   const [err, setErr] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [step, setStep] = useState("revision");
   const [playing, setPlaying] = useState(false);
   const [source, setSource] = useState<"" | "reciter" | "mine">("");
@@ -105,6 +115,23 @@ export function GuestQuran() {
 
   useEffect(() => {
     let cancelled = false;
+    void directoryApi
+      .guestQuranParts()
+      .then((row) => {
+        if (!cancelled) setParts(row.parts || []);
+      })
+      .catch(() => {
+        if (!cancelled) setErr(t("guest.could_not_load"));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [t]);
+
+  useEffect(() => {
+    if (!opened) return;
+    let cancelled = false;
+    setLoading(true);
     const key = `guest-quran:${part.chapter}:${part.from || 0}:${part.to || 0}`;
     void (async () => {
       const raw = await AsyncStorage.getItem(key).catch(() => null);
@@ -297,6 +324,42 @@ export function GuestQuran() {
     }
   };
 
+  const openPart = (item: GuestQuranPart) => {
+    stop();
+    setErr("");
+    setData(null);
+    setStep("revision");
+    setPart({ chapter: item.chapter, from: item.verse_from ?? null, to: item.verse_to ?? null });
+    setOpened(true);
+  };
+
+  if (!opened) {
+    return (
+      <View style={styles.wrap}>
+        <Pressable onPress={() => router.push("/(auth)/login")} style={styles.notice}>
+          <Text style={styles.noticeText}>{t("guest.quran_unlock")}</Text>
+        </Pressable>
+        {err ? <Text style={styles.err}>{err}</Text> : null}
+        {parts === null && !err ? <ActivityIndicator color={lightTokens.brand} /> : null}
+        {(parts || []).map((item) => {
+          const place = placeName(item.revelation_place, t);
+          const ayahs = item.verses_count ? t("guest.ayahs").replace("{n}", String(item.verses_count)) : "";
+          const detail = [ayahs, place].filter(Boolean).join(" · ");
+          return (
+            <Pressable key={`${item.chapter}-${item.verse_from || 0}-${item.verse_to || 0}`} onPress={() => openPart(item)} style={styles.quranCard} accessibilityRole="button">
+              <View style={styles.quranEn}>
+                {item.name_simple ? <Text style={styles.titleEn}>{item.name_simple}</Text> : null}
+                {detail ? <Text style={styles.meta}>{detail}</Text> : null}
+              </View>
+              {item.name_arabic ? <Text style={styles.quranAr}>{item.name_arabic}</Text> : null}
+            </Pressable>
+          );
+        })}
+        {!err && parts && parts.length === 0 ? <Text style={styles.err}>{t("guest.could_not_load")}</Text> : null}
+      </View>
+    );
+  }
+
   if (loading) return <ActivityIndicator color={lightTokens.brand} />;
   if (!data?.verses?.length) return <Text style={styles.err}>{err || t("guest.could_not_load")}</Text>;
 
@@ -307,6 +370,18 @@ export function GuestQuran() {
 
   return (
     <View style={styles.wrap}>
+      <Pressable
+        onPress={() => {
+          stop();
+          setOpened(false);
+          setErr("");
+        }}
+        style={styles.backPill}
+        accessibilityRole="button"
+      >
+        <ChevronLeft size={16} color={lightTokens.onSolid} />
+        <Text style={styles.backPillText}>{t("guest.back_list")}</Text>
+      </Pressable>
       <Pressable onPress={() => router.push("/(auth)/login")} style={styles.notice}>
         <Text style={styles.noticeText}>{t("guest.quran_unlock")}</Text>
       </Pressable>
@@ -482,6 +557,11 @@ export function GuestQuran() {
 
 const styles = StyleSheet.create({
   wrap: { gap: 10 },
+  backPill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: lightTokens.solid, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 },
+  backPillText: { color: lightTokens.onSolid, fontWeight: "700", fontSize: 13 },
+  quranCard: { flexDirection: "row", direction: "ltr", alignItems: "center", justifyContent: "space-between", gap: 12, borderRadius: 24, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, paddingHorizontal: 16, paddingVertical: 14 },
+  quranEn: { flex: 1, gap: 4 },
+  quranAr: { flexShrink: 1, textAlign: "right", writingDirection: "rtl", fontSize: 22, lineHeight: 32, fontWeight: "800", color: lightTokens.ink, fontFamily: "IBMPlexSansArabic_700Bold" },
   notice: { alignSelf: "center", maxWidth: "100%", backgroundColor: lightTokens.saffronSoft, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 },
   noticeText: { color: lightTokens.saffronInk, fontSize: 13, fontWeight: "700", textAlign: "center" },
   titleRow: { flexDirection: "row", direction: "ltr", alignItems: "center", justifyContent: "space-between", gap: 12 },

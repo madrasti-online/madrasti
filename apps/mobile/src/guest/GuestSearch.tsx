@@ -62,8 +62,7 @@ function publicText(value: string): string {
 }
 
 function canCall(phone: string): boolean {
-  const digits = phone.replace(/\D/g, "");
-  return digits.length >= 8 && !digits.includes("555");
+  return phone.replace(/\D/g, "").length >= 6;
 }
 
 function publicEmail(value?: string | null): string {
@@ -92,7 +91,8 @@ function formatKm(km: number): string {
 
 function openPhone(phone: string) {
   const number = phone.replace(/[^\d+]/g, "");
-  if (number) void Linking.openURL(`tel:${number}`);
+  if (!number) return;
+  void Linking.openURL(`tel:${encodeURIComponent(number)}`);
 }
 
 function openWhatsApp(phone: string) {
@@ -349,9 +349,11 @@ export function GuestSearch() {
     const school = open.kind === "school" ? (detail as DirectorySchool | null) : null;
     const tutor = open.kind === "tutor" ? (detail as DirectoryTutor | null) : null;
     const portrait = mediaUrl(school?.logo_url || tutor?.photo_url || open.image);
-    const photos = [mediaUrl(school?.cover_image_url || tutor?.photo_url || ""), ...(school?.gallery || []).map((item) => mediaUrl(item))]
-      .filter((item, index, list) => item && list.indexOf(item) === index);
-    const hero = photos[Math.min(photo, Math.max(photos.length - 1, 0))] || portrait;
+    const hero = mediaUrl(school?.cover_image_url || tutor?.photo_url || "") || portrait;
+    const gallery = (school?.gallery || [])
+      .map((item) => mediaUrl(item))
+      .filter((item, index, list) => item && item !== hero && list.indexOf(item) === index);
+    const galleryUri = gallery[Math.min(photo, Math.max(gallery.length - 1, 0))] || "";
     const place = [school?.address || "", open.city].filter(Boolean).join(", ");
     const distance =
       here && school?.latitude != null && school.longitude != null
@@ -392,12 +394,12 @@ export function GuestSearch() {
           </View>
         </View>
         {detailLoading ? <ActivityIndicator color={lightTokens.ink} /> : null}
-        {photos.length > 1 ? (
+        {gallery.length ? (
           <View style={styles.panel}>
             <Text style={styles.panelTitle}>{t("guest.gallery")}</Text>
-            <Image source={{ uri: hero }} style={styles.galleryPhoto} />
+            {galleryUri ? <Image source={{ uri: galleryUri }} style={styles.galleryPhoto} /> : null}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
-              {photos.map((uri, index) => (
+              {gallery.map((uri, index) => (
                 <Pressable key={uri} onPress={() => setPhoto(index)} accessibilityRole="button">
                   <Image source={{ uri }} style={[styles.thumbPhoto, index === photo && styles.thumbOn]} />
                 </Pressable>
@@ -470,7 +472,11 @@ export function GuestSearch() {
               <Line icon={<MapPin size={16} color={lightTokens.brand} />} value={place} />
             ) : null}
             {phone ? (
-              <Line icon={<Phone size={16} color={lightTokens.brand} />} value={phone} />
+              <Line
+                icon={<Phone size={16} color={lightTokens.brand} />}
+                value={phone}
+                onPress={canCall(phone) ? () => openPhone(phone) : undefined}
+              />
             ) : null}
             {whatsapp ? (
               <Line

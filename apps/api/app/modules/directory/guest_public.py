@@ -223,6 +223,40 @@ async def _guest_lesson_row(db: AsyncSession, external_id: str | None = None) ->
     return lesson, list(activities), {"pages": pages}
 
 
+def _question_count(activities: list[StudyActivity]) -> int:
+    """How many guest questions a lesson will show, without shuffling order tasks."""
+    total = 0
+    for activity in activities:
+        payload = _load_payload(activity.payload_json)
+        questions = payload.get("questions") if isinstance(payload.get("questions"), list) else []
+        if questions:
+            for question in questions:
+                if not isinstance(question, dict):
+                    continue
+                options = [str(item) for item in (question.get("options") or []) if str(item).strip()]
+                if options:
+                    total += 1
+            continue
+        tokens = payload.get("tokens") if isinstance(payload.get("tokens"), list) else []
+        cards = payload.get("cards") if isinstance(payload.get("cards"), list) else []
+        source = tokens or cards
+        if any(_piece(token, index) for index, token in enumerate(source)):
+            total += 1
+    return total
+
+
+def _ayah_count(part: dict, total: int | None) -> int | None:
+    start = part.get("verse_from")
+    end = part.get("verse_to")
+    if start and end:
+        return max(int(end) - int(start) + 1, 0)
+    if start and total:
+        return max(int(total) - int(start) + 1, 0)
+    if end:
+        return int(end)
+    return total or None
+
+
 def _public_pages(pages: list) -> list[dict]:
     out: list[dict] = []
     for page in pages:
@@ -270,6 +304,29 @@ async def guest_places(request: Request, db: AsyncSession = Depends(get_db)) -> 
     }
 
 
+@router.get("/guest-lessons")
+async def guest_lessons(db: AsyncSession = Depends(get_db)) -> dict:
+    """Card list for every lesson an admin marked free."""
+    lessons, _quran = await _free_demo(db)
+    cards = []
+    for external_id in lessons:
+        try:
+            lesson, activities, content = await _guest_lesson_row(db, external_id)
+        except HTTPException:
+            continue
+        cards.append(
+            {
+                "external_id": lesson.external_id,
+                "title": lesson.title,
+                "category": lesson.category,
+                "minutes": lesson.estimated_minutes,
+                "pages": len(_public_pages(content["pages"])),
+                "questions": _question_count(activities),
+            }
+        )
+    return {"lessons": cards}
+
+
 @router.get("/guest-lesson")
 async def guest_lesson(
     external_id: str | None = None,
@@ -303,6 +360,44 @@ async def guest_lesson_check(body: GuestAnswer, db: AsyncSession = Depends(get_d
     if activity is None:
         raise HTTPException(status_code=404, detail="Question not found")
     return {"correct": _answer_correct(_load_payload(activity.payload_json), body)}
+
+
+@router.get("/guest-quran/parts")
+async def guest_quran_parts(db: AsyncSession = Depends(get_db)) -> dict:
+    """Card list for every Quran part an admin marked free."""
+    _lessons, parts = await _free_demo(db)
+    from app.models.quran import QuranChapter
+    from app.modules.quran import settings_service as qsettings
+
+    cfg = await qsettings.get_config(db)
+    numbers = [int(part["chapter"]) for part in parts]
+    rows = (
+        await db.execute(
+            select(QuranChapter).where(
+                QuranChapter.environment == cfg["environment"],
+                QuranChapter.chapter_number.in_(numbers),
+            )
+        )
+    ).scalars().all()
+    by_number: dict[int, QuranChapter] = {}
+    for row in rows:
+        by_number.setdefault(row.chapter_number, row)
+    cards = []
+    for part in parts:
+        row = by_number.get(int(part["chapter"]))
+        total = int(row.verses_count) if row and row.verses_count else None
+        cards.append(
+            {
+                "chapter": part["chapter"],
+                "verse_from": part["verse_from"],
+                "verse_to": part["verse_to"],
+                "name_arabic": row.name_arabic if row else None,
+                "name_simple": row.name_simple if row else None,
+                "verses_count": _ayah_count(part, total),
+                "revelation_place": row.revelation_place if row else None,
+            }
+        )
+    return {"parts": cards}
 
 
 @router.get("/guest-quran")

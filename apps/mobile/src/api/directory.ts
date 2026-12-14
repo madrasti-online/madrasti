@@ -70,6 +70,15 @@ export type GuestTask = {
   tokens?: Array<{ id: string; text: string }>;
 };
 
+export type GuestLessonCard = {
+  external_id: string;
+  title: string;
+  category?: string | null;
+  minutes?: number | null;
+  pages?: number | null;
+  questions?: number | null;
+};
+
 export type GuestLesson = {
   id: number;
   external_id: string;
@@ -87,6 +96,16 @@ export type GuestQuranVerse = {
   verse_key: string;
   text_uthmani: string;
   words: Array<{ position?: number | null; text: string }>;
+};
+
+export type GuestQuranPart = {
+  chapter: number;
+  verse_from?: number | null;
+  verse_to?: number | null;
+  name_arabic?: string | null;
+  name_simple?: string | null;
+  verses_count?: number | null;
+  revelation_place?: string | null;
 };
 
 export type GuestQuran = {
@@ -146,6 +165,9 @@ export const directoryApi = {
   places() {
     return api<GuestPlaces>("/modules/directory/places", { auth: false });
   },
+  guestLessons() {
+    return api<{ lessons: GuestLessonCard[] }>("/modules/directory/guest-lessons", { auth: false });
+  },
   guestLesson(externalId?: string) {
     return api<GuestLesson>(`/modules/directory/guest-lesson${query({ external_id: externalId })}`, { auth: false });
   },
@@ -155,6 +177,9 @@ export const directoryApi = {
       method: "POST",
       body: JSON.stringify(body),
     });
+  },
+  guestQuranParts() {
+    return api<{ parts: GuestQuranPart[] }>("/modules/directory/guest-quran/parts", { auth: false });
   },
   guestQuran(chapter?: number, verseFrom?: number | null, verseTo?: number | null) {
     return api<GuestQuran>(

@@ -1,17 +1,20 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
+import { ChevronLeft } from "lucide-react-native";
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 
-import { directoryApi, mediaUrl, type GuestLesson, type GuestTask } from "../api/directory";
+import { directoryApi, mediaUrl, type GuestLesson, type GuestLessonCard, type GuestTask } from "../api/directory";
 import { useI18n } from "../i18n";
 import { lightTokens } from "../theme/designTokens";
 
 export function GuestLearn() {
   const { t } = useI18n();
+  const [cards, setCards] = useState<GuestLessonCard[] | null>(null);
   const [lesson, setLesson] = useState<GuestLesson | null>(null);
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(true);
+  const [correctCount, setCorrectCount] = useState(0);
   const [page, setPage] = useState(0);
   const [stage, setStage] = useState<"pages" | "tasks" | "result">("pages");
   const [taskIndex, setTaskIndex] = useState(0);
@@ -26,9 +29,9 @@ export function GuestLearn() {
   useEffect(() => {
     let cancelled = false;
     void directoryApi
-      .guestLesson()
+      .guestLessons()
       .then((row) => {
-        if (!cancelled) setLesson(row);
+        if (!cancelled) setCards(row.lessons || []);
       })
       .catch(() => {
         if (!cancelled) setErr(t("guest.could_not_load"));
@@ -86,6 +89,7 @@ export function GuestLearn() {
       });
       if (result.correct) {
         setMark("yes");
+        setCorrectCount((count) => count + 1);
         if (lesson && taskIndex >= lesson.activities.length - 1) setStage("result");
       } else {
         setMark("no");
@@ -98,8 +102,50 @@ export function GuestLearn() {
     }
   };
 
-  if (loading) return <ActivityIndicator color={lightTokens.brand} />;
-  if (!lesson) return <Text style={styles.err}>{err || t("guest.could_not_load")}</Text>;
+  const openCard = (externalId: string) => {
+    stop();
+    setLoading(true);
+    setErr("");
+    setPage(0);
+    setStage("pages");
+    setTaskIndex(0);
+    setPicked(null);
+    setOrder([]);
+    setMark("");
+    setMistakes(0);
+    setCorrectCount(0);
+    void directoryApi
+      .guestLesson(externalId)
+      .then((row) => setLesson(row))
+      .catch(() => setErr(t("guest.could_not_load")))
+      .finally(() => setLoading(false));
+  };
+
+  const detailLine = (card: GuestLessonCard) =>
+    [
+      card.minutes ? t("guest.card_minutes").replace("{n}", String(card.minutes)) : "",
+      card.pages ? t("guest.card_pages").replace("{n}", String(card.pages)) : "",
+      card.questions ? t("guest.card_questions").replace("{n}", String(card.questions)) : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+  if (loading && !lesson) return <ActivityIndicator color={lightTokens.brand} />;
+  if (!lesson) {
+    return (
+      <View style={styles.wrap}>
+        {err ? <Text style={styles.err}>{err}</Text> : null}
+        {(cards || []).map((card) => (
+          <Pressable key={card.external_id} onPress={() => openCard(card.external_id)} style={styles.pick} accessibilityRole="button">
+            <Text style={styles.pickTitle}>{card.title}</Text>
+            {card.category ? <Text style={styles.pickCat}>{card.category}</Text> : null}
+            {detailLine(card) ? <Text style={styles.pickMeta}>{detailLine(card)}</Text> : null}
+          </Pressable>
+        ))}
+        {!err && cards && cards.length === 0 ? <Text style={styles.err}>{t("guest.could_not_load")}</Text> : null}
+      </View>
+    );
+  }
 
   const current = lesson.pages[page];
   const image = mediaUrl(current?.image_url);
@@ -107,7 +153,19 @@ export function GuestLearn() {
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.note}>{t("guest.demo_note")}</Text>
+      <Pressable
+        onPress={() => {
+          stop();
+          setLesson(null);
+          setStage("pages");
+          setErr("");
+        }}
+        style={styles.backPill}
+        accessibilityRole="button"
+      >
+        <ChevronLeft size={16} color={lightTokens.onSolid} />
+        <Text style={styles.backPillText}>{t("guest.back_list")}</Text>
+      </Pressable>
       <Text style={styles.title}>{lesson.title}</Text>
       <Text style={styles.meta}>{lesson.external_id}{lesson.minutes ? ` · ${t("guest.about_minutes").replace("{n}", String(lesson.minutes))}` : ""}</Text>
       {err ? <Text style={styles.err}>{err}</Text> : null}
@@ -137,8 +195,18 @@ export function GuestLearn() {
                 <Text style={styles.goldText}>{t("guest.next_page")}</Text>
               </Pressable>
             ) : (
-              <Pressable onPress={() => { stop(); setStage("tasks"); setTaskIndex(0); }} style={styles.gold}>
-                <Text style={styles.goldText}>{lesson.activities.length ? t("guest.questions") : t("guest.register_more")}</Text>
+              <Pressable
+                onPress={() => {
+                  stop();
+                  if (!lesson.activities.length) setStage("result");
+                  else {
+                    setStage("tasks");
+                    setTaskIndex(0);
+                  }
+                }}
+                style={styles.gold}
+              >
+                <Text style={styles.goldText}>{lesson.activities.length ? t("guest.questions") : t("guest.finish")}</Text>
               </Pressable>
             )}
           </View>
@@ -148,8 +216,12 @@ export function GuestLearn() {
       {stage === "result" && lesson ? (
         <View style={styles.card}>
           <Text style={styles.prompt}>{mistakes === 0 ? t("guest.great_job") : t("guest.finished")}</Text>
-          <Text style={styles.meta}>{t("guest.correct_of").replace("{correct}", String(lesson.activities.length)).replace("{total}", String(lesson.activities.length))}</Text>
-          <Text style={styles.meta}>{t("guest.mistake_count").replace("{n}", String(mistakes))}</Text>
+          {lesson.activities.length ? (
+            <>
+              <Text style={styles.meta}>{t("guest.correct_of").replace("{correct}", String(correctCount)).replace("{total}", String(lesson.activities.length))}</Text>
+              <Text style={styles.meta}>{t("guest.mistake_count").replace("{n}", String(mistakes))}</Text>
+            </>
+          ) : null}
           {lesson.next_external_id ? (
             <Pressable
               onPress={() => {
@@ -161,6 +233,7 @@ export function GuestLearn() {
                 setOrder([]);
                 setMark("");
                 setMistakes(0);
+                setCorrectCount(0);
                 setLoading(true);
                 void directoryApi.guestLesson(lesson.next_external_id || undefined).then((row) => {
                   setLesson(row);
@@ -267,7 +340,12 @@ export function GuestLearn() {
 
 const styles = StyleSheet.create({
   wrap: { gap: 10 },
-  note: { alignSelf: "flex-start", backgroundColor: lightTokens.saffronSoft, color: lightTokens.saffronInk, fontSize: 11, fontWeight: "700", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, overflow: "hidden" },
+  backPill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: lightTokens.solid, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 },
+  backPillText: { color: lightTokens.onSolid, fontWeight: "700", fontSize: 13 },
+  pick: { borderRadius: 24, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, paddingHorizontal: 16, paddingVertical: 14, gap: 4 },
+  pickTitle: { textAlign: "right", writingDirection: "rtl", fontSize: 17, lineHeight: 26, fontWeight: "800", color: lightTokens.ink, fontFamily: "IBMPlexSansArabic_700Bold" },
+  pickCat: { textAlign: "right", writingDirection: "rtl", fontSize: 14, lineHeight: 22, fontWeight: "700", color: lightTokens.ink },
+  pickMeta: { textAlign: "right", writingDirection: "rtl", fontSize: 13, lineHeight: 20, color: lightTokens.muted },
   title: { fontSize: 22, fontWeight: "700", color: lightTokens.ink, textAlign: "right", writingDirection: "rtl" },
   meta: { color: lightTokens.muted, fontSize: 12 },
   card: { borderRadius: 22, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, padding: 14, gap: 10 },
