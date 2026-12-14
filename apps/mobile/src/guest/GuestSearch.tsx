@@ -1,5 +1,5 @@
 import * as Location from "expo-location";
-import { BookOpen, ChevronLeft, Globe, Mail, MapPin, Phone, Search, SearchX, SlidersHorizontal, Tag } from "lucide-react-native";
+import { BookOpen, ChevronLeft, Globe, Mail, MapPin, MessageCircle, Phone, Search, SearchX, SlidersHorizontal, Tag } from "lucide-react-native";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -78,6 +78,11 @@ function formatKm(km: number): string {
 function openPhone(phone: string) {
   const number = phone.replace(/[^\d+]/g, "");
   if (number) void Linking.openURL(`tel:${number}`);
+}
+
+function openWhatsApp(phone: string) {
+  const number = phone.replace(/\D/g, "");
+  if (number) void Linking.openURL(`https://wa.me/${number}`);
 }
 
 function openMap(query: string) {
@@ -248,12 +253,16 @@ export function GuestSearch() {
       setHere(point);
       const found = await Location.reverseGeocodeAsync(point);
       const code = (found[0]?.isoCountryCode || "").toUpperCase();
+      const placeName = [found[0]?.city, found[0]?.region].filter(Boolean).join(", ") || found[0]?.country || "";
       const known = places.find((item) => item.code === code);
+      const cityHit = known?.cities.find((name) => name.toLowerCase() === (found[0]?.city || "").trim().toLowerCase()) || "";
+      if (placeName) setQ(placeName);
       if (!known) {
         setLocNote(t("guest.location_missing"));
+        if (placeName) await apply({ q: placeName });
         return;
       }
-      await apply({ country: known.code, city: "" });
+      await apply({ country: known.code, city: cityHit, q: placeName || undefined });
     } catch {
       setLocNote(t("guest.location_missing"));
     }
@@ -293,7 +302,8 @@ export function GuestSearch() {
         : "";
     const mapQuery =
       school?.latitude != null && school.longitude != null ? `${school.latitude},${school.longitude}` : place;
-    const phone = school?.phone && canCall(school.phone) ? school.phone : "";
+    const phone = school?.phone || "";
+    const whatsapp = school?.whatsapp || "";
     const email = school?.email && !/example/i.test(school.email) ? school.email : "";
     const sample = isSample(school?.description || tutor?.bio || "");
     const website = school?.website && !/example\.com/i.test(school.website) ? school.website : "";
@@ -342,8 +352,16 @@ export function GuestSearch() {
               <Line
                 icon={<Phone size={15} color={lightTokens.ink} />}
                 value={phone}
-                onPress={() => openPhone(phone)}
-                action={<View style={styles.callPill}><Text style={styles.callPillText}>{t("guest.call")}</Text></View>}
+                onPress={canCall(phone) ? () => openPhone(phone) : undefined}
+                action={canCall(phone) ? <View style={styles.callPill}><Text style={styles.callPillText}>{t("guest.call")}</Text></View> : undefined}
+              />
+            ) : null}
+            {whatsapp ? (
+              <Line
+                icon={<MessageCircle size={15} color={lightTokens.ink} />}
+                value={whatsapp}
+                onPress={() => openWhatsApp(whatsapp)}
+                action={<View style={styles.callPill}><Text style={styles.callPillText}>{t("guest.whatsapp")}</Text></View>}
               />
             ) : null}
             {email ? (
@@ -503,6 +521,15 @@ export function GuestSearch() {
       <Modal visible={sheet === "filter"} transparent animationType="fade" onRequestClose={() => setSheet("")}>
         <Pressable style={styles.backdrop} onPress={() => setSheet("")}>
           <Pressable style={styles.popup} onPress={() => undefined}>
+            <Pressable
+              onPress={() => {
+                setSheet("");
+                void apply({ country: draftCountry, city: draftCity });
+              }}
+              style={styles.apply}
+            >
+              <Text style={styles.applyText}>{t("guest.apply")}</Text>
+            </Pressable>
             <Text style={styles.popupTitle}>{t("guest.country")}</Text>
             <Pressable onPress={() => { setDraftCountry(""); setDraftCity(""); }} style={[styles.chip, !draftCountry && styles.chipOn]}>
               <Text style={[styles.chipText, !draftCountry && styles.chipTextOn]}>{t("guest.all_countries")}</Text>
@@ -531,15 +558,6 @@ export function GuestSearch() {
                 );
               })}
             </View>
-            <Pressable
-              onPress={() => {
-                setSheet("");
-                void apply({ country: draftCountry, city: draftCity });
-              }}
-              style={styles.apply}
-            >
-              <Text style={styles.applyText}>{t("guest.apply")}</Text>
-            </Pressable>
           </Pressable>
         </Pressable>
       </Modal>
@@ -597,7 +615,7 @@ const styles = StyleSheet.create({
   pageOff: { opacity: 0.4 },
   pageText: { fontWeight: "700", color: lightTokens.ink, fontSize: 12 },
   backdrop: { flex: 1, backgroundColor: "rgba(7,35,42,0.45)", justifyContent: "flex-end" },
-  popup: { backgroundColor: lightTokens.panel, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 18, gap: 10 },
+  popup: { backgroundColor: lightTokens.panel, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 18, paddingBottom: 28, gap: 10, marginBottom: 88 },
   popupTitle: { fontWeight: "800", color: lightTokens.ink, fontSize: 14 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { borderRadius: 999, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.bg, paddingHorizontal: 12, paddingVertical: 7 },

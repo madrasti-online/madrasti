@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   createAudioPlayer,
   RecordingPresets,
@@ -20,7 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 
 import { directoryApi, type GuestQuran as GuestQuranData, type GuestTranslation } from "../api/directory";
@@ -39,6 +40,22 @@ const STEPS: { id: string; labelKey: string; Icon: LucideIcon }[] = [
 ];
 
 const RTL_LANGUAGE = /arabic|urdu|persian|farsi|hebrew|divehi|pashto|sindhi|uyghur|uighur|dari|kurdish/i;
+
+const FLAGS: Record<string, string> = {
+  english: "🇬🇧", arabic: "🇸🇦", urdu: "🇵🇰", french: "🇫🇷", spanish: "🇪🇸", german: "🇩🇪",
+  turkish: "🇹🇷", indonesian: "🇮🇩", malay: "🇲🇾", bengali: "🇧🇩", hindi: "🇮🇳", persian: "🇮🇷",
+  farsi: "🇮🇷", russian: "🇷🇺", chinese: "🇨🇳", japanese: "🇯🇵", korean: "🇰🇷", italian: "🇮🇹",
+  portuguese: "🇵🇹", dutch: "🇳🇱", swedish: "🇸🇪", norwegian: "🇳🇴", danish: "🇩🇰", finnish: "🇫🇮",
+  polish: "🇵🇱", romanian: "🇷🇴", greek: "🇬🇷", albanian: "🇦🇱", bosnian: "🇧🇦", somali: "🇸🇴",
+  swahili: "🇰🇪", hausa: "🇳🇬", pashto: "🇦🇫", kurdish: "🇮🇶", hebrew: "🇮🇱", thai: "🇹🇭",
+  vietnamese: "🇻🇳", tamil: "🇱🇰", uzbek: "🇺🇿", azerbaijani: "🇦🇿", kazakh: "🇰🇿",
+};
+
+function flagFor(language: string): string {
+  const key = language.toLowerCase();
+  const hit = Object.keys(FLAGS).find((name) => key.includes(name));
+  return hit ? FLAGS[hit] : "🌐";
+}
 
 function releasePlayer(player: AudioPlayer | null) {
   if (!player) return;
@@ -72,6 +89,8 @@ export function GuestQuran() {
   const [edition, setEdition] = useState<GuestTranslation | null>(null);
   const [meanings, setMeanings] = useState<Record<string, string> | null>(null);
   const [meaningLoading, setMeaningLoading] = useState(false);
+  const [langQuery, setLangQuery] = useState("");
+  const [part, setPart] = useState<{ chapter: number; from: number | null; to: number | null }>({ chapter: 1, from: null, to: null });
   const playerRef = useRef<AudioPlayer | null>(null);
   const alive = useRef(true);
 
@@ -86,21 +105,36 @@ export function GuestQuran() {
 
   useEffect(() => {
     let cancelled = false;
-    void directoryApi
-      .guestQuran()
-      .then((row) => {
-        if (!cancelled) setData(row);
-      })
-      .catch(() => {
+    const key = `guest-quran:${part.chapter}:${part.from || 0}:${part.to || 0}`;
+    void (async () => {
+      const raw = await AsyncStorage.getItem(key).catch(() => null);
+      if (!cancelled && raw) {
+        try {
+          const cached = JSON.parse(raw) as GuestQuranData;
+          if (cached.verses?.length) {
+            setData(cached);
+            setLoading(false);
+          }
+        } catch {
+          /* ignore a bad cache */
+        }
+      }
+      try {
+        const row = await directoryApi.guestQuran(part.chapter, part.from, part.to);
+        if (cancelled) return;
+        setData(row);
+        setErr("");
+        void AsyncStorage.setItem(key, JSON.stringify(row));
+      } catch {
         if (!cancelled) setErr(t("guest.could_not_load"));
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setLoading(false);
-      });
+      }
+    })();
     return () => {
       cancelled = true;
     };
-  }, [t]);
+  }, [part, t]);
 
   const stop = () => {
     releasePlayer(playerRef.current);
@@ -147,10 +181,23 @@ export function GuestQuran() {
     setLangOpen(true);
     if (editions || editionsLoading) return;
     setEditionsLoading(true);
+    void AsyncStorage.getItem("guest-quran-editions")
+      .then((raw) => {
+        if (!alive.current || !raw) return;
+        try {
+          const cached = JSON.parse(raw) as GuestTranslation[];
+          if (Array.isArray(cached) && cached.length) setEditions(cached);
+        } catch {
+          /* ignore a bad cache */
+        }
+      })
+      .catch(() => undefined);
     void directoryApi
       .guestQuranTranslations()
       .then((row) => {
-        if (alive.current) setEditions(row.editions || []);
+        if (!alive.current) return;
+        setEditions(row.editions || []);
+        void AsyncStorage.setItem("guest-quran-editions", JSON.stringify(row.editions || []));
       })
       .catch(() => {
         if (alive.current) setErr(t("guest.could_not_load"));
@@ -166,7 +213,7 @@ export function GuestQuran() {
     setMeaningLoading(true);
     setMeanings(null);
     void directoryApi
-      .guestQuranTranslation(next.id)
+      .guestQuranTranslation(next.id, data?.chapter_number)
       .then((row) => {
         if (alive.current) setMeanings(row.meanings || {});
       })
@@ -312,16 +359,31 @@ export function GuestQuran() {
       ) : (
         <View style={styles.card}>
           <Text style={styles.prompt}>{t("guest.session_done")}</Text>
-          <Text style={styles.meta}>{t("guest.register_quran")}</Text>
-          <Pressable
-            onPress={() => {
-              stop();
-              router.push("/(auth)/register");
-            }}
-            style={styles.gold}
-          >
-            <Text style={styles.goldText}>{t("guest.register_quran")}</Text>
-          </Pressable>
+          {data.next_chapter ? (
+            <Pressable
+              onPress={() => {
+                stop();
+                setStep("revision");
+                setEdition(null);
+                setMeanings(null);
+                setLoading(true);
+                setPart({ chapter: data.next_chapter || 1, from: data.next_verse_from ?? null, to: data.next_verse_to ?? null });
+              }}
+              style={styles.gold}
+            >
+              <Text style={styles.goldText}>{t("guest.next_quran")}</Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              onPress={() => {
+                stop();
+                router.push("/(auth)/register");
+              }}
+              style={styles.gold}
+            >
+              <Text style={styles.goldText}>{t("guest.register_quran")}</Text>
+            </Pressable>
+          )}
         </View>
       )}
 
@@ -365,11 +427,25 @@ export function GuestQuran() {
         <Pressable style={styles.backdrop} onPress={() => setLangOpen(false)}>
           <Pressable style={styles.sheet} onPress={() => undefined}>
             <Text style={styles.sheetTitle}>{t("guest.choose_translation")}</Text>
+            <TextInput
+              value={langQuery}
+              onChangeText={setLangQuery}
+              placeholder={t("guest.search_language")}
+              placeholderTextColor={lightTokens.muted}
+              style={styles.langSearch}
+            />
             {editionsLoading ? <ActivityIndicator color={lightTokens.brand} /> : null}
             <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetBody}>
-              {grouped.map(([language, items]) => (
+              {grouped
+                .map(([language, items]) => {
+                  const needle = langQuery.trim().toLowerCase();
+                  const kept = items.filter((item) => !needle || language.toLowerCase().includes(needle) || item.name.toLowerCase().includes(needle));
+                  return [language, kept] as const;
+                })
+                .filter(([, items]) => items.length)
+                .map(([language, items]) => (
                 <View key={language} style={styles.langBlock}>
-                  <Text style={styles.langHeading}>{language}</Text>
+                  <Text style={styles.langHeading}>{flagFor(language)}  {language}</Text>
                   {items.map((item) => {
                     const on = edition?.id === item.id;
                     return (
@@ -419,6 +495,7 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(7,35,42,0.45)", justifyContent: "flex-end" },
   sheet: { maxHeight: "78%", backgroundColor: lightTokens.panel, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 18, gap: 12 },
   sheetTitle: { fontSize: 18, fontWeight: "800", color: lightTokens.ink },
+  langSearch: { borderWidth: 1, borderColor: lightTokens.line, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, color: lightTokens.ink, fontSize: 14 },
   sheetScroll: { flexGrow: 0 },
   sheetBody: { gap: 14, paddingBottom: 8 },
   langBlock: { gap: 8 },

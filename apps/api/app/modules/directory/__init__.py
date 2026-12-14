@@ -52,6 +52,20 @@ async def get_current_user_optional(
         return None
 
 
+def _whatsapp_number(raw: str | None) -> str | None:
+    try:
+        data = json.loads(raw or "{}")
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    for key in ("whatsapp", "whats_app", "wa", "whatsapp_phone"):
+        value = data.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
 def _slugify(value: str) -> str:
     s = value.lower().strip()
     s = re.sub(r"[^a-z0-9\u0600-\u06ff]+", "-", s)
@@ -230,6 +244,7 @@ def register(router: APIRouter) -> None:
             "description": s.description,
             "description_ar": s.description_ar,
             "phone": getattr(s, "phone", None),
+            "whatsapp": _whatsapp_number(getattr(s, "details_json", None)),
             "email": getattr(s, "email", None),
             "website": getattr(s, "website", None),
             "logo_url": getattr(s, "logo_url", None),

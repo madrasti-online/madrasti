@@ -13,12 +13,13 @@ export function GuestLearn() {
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
-  const [stage, setStage] = useState<"pages" | "tasks">("pages");
+  const [stage, setStage] = useState<"pages" | "tasks" | "result">("pages");
   const [taskIndex, setTaskIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [order, setOrder] = useState<string[]>([]);
   const [mark, setMark] = useState<"" | "yes" | "no">("");
   const [checking, setChecking] = useState(false);
+  const [mistakes, setMistakes] = useState(0);
   const [playing, setPlaying] = useState(false);
   const playerRef = useRef<AudioPlayer | null>(null);
 
@@ -81,8 +82,15 @@ export function GuestLearn() {
         question_index: task.question_index,
         option_index: task.kind === "choice" ? picked ?? undefined : undefined,
         token_ids: task.kind === "order" ? order : undefined,
+        external_id: lesson?.external_id,
       });
-      setMark(result.correct ? "yes" : "no");
+      if (result.correct) {
+        setMark("yes");
+        if (lesson && taskIndex >= lesson.activities.length - 1) setStage("result");
+      } else {
+        setMark("no");
+        setMistakes((count) => count + 1);
+      }
     } catch {
       setErr(t("guest.could_not_load"));
     } finally {
@@ -134,6 +142,43 @@ export function GuestLearn() {
               </Pressable>
             )}
           </View>
+        </View>
+      ) : null}
+
+      {stage === "result" && lesson ? (
+        <View style={styles.card}>
+          <Text style={styles.prompt}>{mistakes === 0 ? t("guest.great_job") : t("guest.finished")}</Text>
+          <Text style={styles.meta}>{t("guest.correct_of").replace("{correct}", String(lesson.activities.length)).replace("{total}", String(lesson.activities.length))}</Text>
+          <Text style={styles.meta}>{t("guest.mistake_count").replace("{n}", String(mistakes))}</Text>
+          {lesson.next_external_id ? (
+            <Pressable
+              onPress={() => {
+                stop();
+                setStage("pages");
+                setPage(0);
+                setTaskIndex(0);
+                setPicked(null);
+                setOrder([]);
+                setMark("");
+                setMistakes(0);
+                setLoading(true);
+                void directoryApi.guestLesson(lesson.next_external_id || undefined).then((row) => {
+                  setLesson(row);
+                  setLoading(false);
+                }).catch(() => {
+                  setErr(t("guest.could_not_load"));
+                  setLoading(false);
+                });
+              }}
+              style={styles.gold}
+            >
+              <Text style={styles.goldText}>{t("guest.next_lesson")}</Text>
+            </Pressable>
+          ) : (
+            <Pressable onPress={() => router.push("/(auth)/register")} style={styles.gold}>
+              <Text style={styles.goldText}>{t("guest.register_more")}</Text>
+            </Pressable>
+          )}
         </View>
       ) : null}
 
@@ -211,9 +256,11 @@ export function GuestLearn() {
         </View>
       ) : null}
 
-      <Pressable onPress={() => router.push("/(auth)/register")} style={styles.line}>
-        <Text style={styles.lineText}>{t("guest.register_more")}</Text>
-      </Pressable>
+      {stage !== "result" ? (
+        <Pressable onPress={() => router.push("/(auth)/register")} style={styles.line}>
+          <Text style={styles.lineText}>{t("guest.register_more")}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

@@ -22,6 +22,7 @@ import { SchoolEnquiries } from "@/components/dash/SchoolEnquiries";
 import { ParentUpdates } from "@/components/dash/ParentUpdates";
 import { AdminPlatformSettings } from "@/components/dash/AdminPlatformSettings";
 import { AdminFreeQuran } from "@/components/dash/AdminFreeQuran";
+import { AdminFreeAppDemo } from "@/components/dash/AdminFreeAppDemo";
 import { AdminSeo } from "@/components/dash/AdminSeo";
 import { AdminBlog } from "@/components/dash/AdminBlog";
 import { AdminOps } from "@/components/dash/AdminOps";
@@ -160,6 +161,7 @@ function PageView() {
     if (page === "products") return <AdminProducts />;
     if (page === "settings") return <AdminPlatformSettings />;
     if (page === "freeQuran") return <AdminFreeQuran />;
+    if (page === "freeAppDemo") return <AdminFreeAppDemo />;
     if (page === "frappe") return <AdminFrappe />;
     if (page.startsWith("ce")) return <AdminEngagement page={page} />;
     if (page === "hrFinanceAdmin") return <AdminHrFinance />;

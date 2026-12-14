@@ -230,6 +230,7 @@ const admin: PageSpec[] = [
   P("System", "publicI18n", "Public translations", "Languages"),
   P("System", "audit", "Activity log", "History", { desc: "Every change made by a Madrasti admin." }),
   P("System", "freeQuran", "Free Quran by country", "Globe", { desc: "Countries where students get Quran free." }),
+  P("System", "freeAppDemo", "Free app demo", "Smartphone", { desc: "Lessons and Quran a guest can open." }),
   P("System", "settings", "Platform settings", "Settings"),
 ];
 

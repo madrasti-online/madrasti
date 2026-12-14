@@ -11,6 +11,7 @@ export type DirectorySchool = {
   address?: string | null;
   description?: string | null;
   phone?: string | null;
+  whatsapp?: string | null;
   email?: string | null;
   website?: string | null;
   logo_url?: string | null;
@@ -67,6 +68,7 @@ export type GuestLesson = {
   minutes?: number | null;
   pages: GuestLessonPage[];
   activities: GuestTask[];
+  next_external_id?: string | null;
 };
 
 export type GuestQuranVerse = {
@@ -91,6 +93,11 @@ export type GuestQuran = {
   }>;
   edition?: { id: number; language: string; name: string } | null;
   meanings?: Record<string, string>;
+  verse_from?: number | null;
+  verse_to?: number | null;
+  next_chapter?: number | null;
+  next_verse_from?: number | null;
+  next_verse_to?: number | null;
 };
 
 export type GuestTranslation = { id: number; language: string; name: string };
@@ -125,25 +132,32 @@ export const directoryApi = {
   places() {
     return api<GuestPlaces>("/modules/directory/places", { auth: false });
   },
-  guestLesson() {
-    return api<GuestLesson>("/modules/directory/guest-lesson", { auth: false });
+  guestLesson(externalId?: string) {
+    return api<GuestLesson>(`/modules/directory/guest-lesson${query({ external_id: externalId })}`, { auth: false });
   },
-  guestLessonCheck(body: { activity_id: number; question_index: number; option_index?: number; token_ids?: string[] }) {
+  guestLessonCheck(body: { activity_id: number; question_index: number; option_index?: number; token_ids?: string[]; external_id?: string }) {
     return api<{ correct: boolean }>("/modules/directory/guest-lesson/check", {
       auth: false,
       method: "POST",
       body: JSON.stringify(body),
     });
   },
-  guestQuran() {
-    return api<GuestQuran>("/modules/directory/guest-quran", { auth: false });
+  guestQuran(chapter?: number, verseFrom?: number | null, verseTo?: number | null) {
+    return api<GuestQuran>(
+      `/modules/directory/guest-quran${query({
+        chapter: chapter ? String(chapter) : undefined,
+        verse_from: verseFrom ? String(verseFrom) : undefined,
+        verse_to: verseTo ? String(verseTo) : undefined,
+      })}`,
+      { auth: false },
+    );
   },
   guestQuranTranslations() {
     return api<{ editions: GuestTranslation[] }>("/modules/directory/guest-quran/translations", { auth: false });
   },
-  guestQuranTranslation(editionId: number) {
+  guestQuranTranslation(editionId: number, chapter?: number) {
     return api<{ edition: GuestTranslation; meanings: Record<string, string> }>(
-      `/modules/directory/guest-quran/translations/${editionId}`,
+      `/modules/directory/guest-quran/translations/${editionId}${query({ chapter: chapter ? String(chapter) : undefined })}`,
       { auth: false },
     );
   },

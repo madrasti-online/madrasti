@@ -6,7 +6,7 @@ import json
 import random
 from collections import defaultdict
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -41,6 +41,52 @@ class GuestAnswer(BaseModel):
     question_index: int = 0
     option_index: int | None = None
     token_ids: list[str] = Field(default_factory=list)
+    external_id: str | None = None
+
+
+_DEMO_KEY = "free_app_demo"
+
+
+async def _free_demo(db: AsyncSession) -> tuple[list[str], list[dict]]:
+    """Lessons and Quran parts an admin marked free. Empty setting keeps the original trial."""
+    from app.services.platform_settings import get_raw
+
+    lessons = [_GUEST_LESSON]
+    quran = [{"chapter": _GUEST_CHAPTER, "verse_from": None, "verse_to": None}]
+    raw = await get_raw(db, _DEMO_KEY)
+    if not raw:
+        return lessons, quran
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        return lessons, quran
+    if not isinstance(data, dict):
+        return lessons, quran
+    picked = [str(item).strip() for item in data.get("lessons") or [] if str(item).strip().startswith("MAD-AR-")]
+    if picked:
+        lessons = picked
+    parts = []
+    for item in data.get("quran") or []:
+        if not isinstance(item, dict):
+            continue
+        try:
+            chapter = int(item.get("chapter"))
+        except (TypeError, ValueError):
+            continue
+        if chapter < 1 or chapter > 114:
+            continue
+        start = item.get("from")
+        end = item.get("to")
+        parts.append(
+            {
+                "chapter": chapter,
+                "verse_from": int(start) if str(start or "").isdigit() else None,
+                "verse_to": int(end) if str(end or "").isdigit() else None,
+            }
+        )
+    if parts:
+        quran = parts
+    return lessons, quran
 
 
 def _load_payload(raw: str | None) -> dict:
@@ -134,9 +180,13 @@ def _answer_correct(payload: dict, body: GuestAnswer) -> bool:
     return False
 
 
-async def _guest_lesson_row(db: AsyncSession) -> tuple[StudyLesson, list[StudyActivity], dict]:
+async def _guest_lesson_row(db: AsyncSession, external_id: str | None = None) -> tuple[StudyLesson, list[StudyActivity], dict]:
+    lessons, _quran = await _free_demo(db)
+    wanted = (external_id or "").strip() or lessons[0]
+    if wanted not in lessons:
+        raise HTTPException(status_code=404, detail="Lesson not found")
     lesson = (
-        await db.execute(select(StudyLesson).where(StudyLesson.external_id == _GUEST_LESSON))
+        await db.execute(select(StudyLesson).where(StudyLesson.external_id == wanted))
     ).scalar_one_or_none()
     if lesson is None or lesson.status != "published":
         raise HTTPException(status_code=404, detail="Lesson not found")
@@ -221,9 +271,17 @@ async def guest_places(request: Request, db: AsyncSession = Depends(get_db)) -> 
 
 
 @router.get("/guest-lesson")
-async def guest_lesson(db: AsyncSession = Depends(get_db)) -> dict:
-    """Published MAD-AR-0095 for the guest trial: pages, pictures, audio, and questions."""
-    lesson, activities, content = await _guest_lesson_row(db)
+async def guest_lesson(
+    external_id: str | None = None,
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """One published lesson from the free app demo, with pages, pictures, audio, and questions."""
+    lessons, _quran = await _free_demo(db)
+    lesson, activities, content = await _guest_lesson_row(db, external_id)
+    try:
+        nxt = lessons[lessons.index(lesson.external_id) + 1]
+    except (ValueError, IndexError):
+        nxt = None
     return {
         "id": lesson.id,
         "external_id": lesson.external_id,
@@ -233,13 +291,14 @@ async def guest_lesson(db: AsyncSession = Depends(get_db)) -> dict:
         "minutes": lesson.estimated_minutes,
         "pages": _public_pages(content["pages"]),
         "activities": _public_tasks(activities),
+        "next_external_id": nxt,
     }
 
 
 @router.post("/guest-lesson/check")
 async def guest_lesson_check(body: GuestAnswer, db: AsyncSession = Depends(get_db)) -> dict:
     """Check one guest answer. The correct key stays on the server."""
-    lesson, activities, _content = await _guest_lesson_row(db)
+    lesson, activities, _content = await _guest_lesson_row(db, body.external_id)
     activity = next((row for row in activities if row.id == body.activity_id and row.lesson_id == lesson.id), None)
     if activity is None:
         raise HTTPException(status_code=404, detail="Question not found")
@@ -247,17 +306,31 @@ async def guest_lesson_check(body: GuestAnswer, db: AsyncSession = Depends(get_d
 
 
 @router.get("/guest-quran")
-async def guest_quran(db: AsyncSession = Depends(get_db)) -> dict:
-    """Al-Fatiha only: local text, reciter audio, and the live translation catalog."""
+async def guest_quran(
+    chapter: int = Query(default=_GUEST_CHAPTER, ge=1, le=114),
+    verse_from: int | None = Query(default=None, ge=1, le=286),
+    verse_to: int | None = Query(default=None, ge=1, le=286),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """One free Quran part: local text, reciter audio, and the live translation catalog."""
+    _lessons, parts = await _free_demo(db)
+    allowed = next((item for item in parts if item["chapter"] == chapter), None)
+    if allowed is None:
+        raise HTTPException(status_code=404, detail="This surah is not in the free demo")
+    if verse_from is None:
+        verse_from = allowed["verse_from"]
+    if verse_to is None:
+        verse_to = allowed["verse_to"]
     from app.modules.quran import settings_service as qsettings
     from app.modules.quran.player import play_chapter
     from app.modules.quran.translations import _catalog, _chapter
 
     try:
-        player = await play_chapter(db, chapter_number=_GUEST_CHAPTER)
+        player = await play_chapter(db, chapter_number=chapter)
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Quran text could not be loaded") from exc
-    chapter = player.get("chapter") if isinstance(player.get("chapter"), dict) else {}
+    chapter_number = chapter
+    chapter_info = player.get("chapter") if isinstance(player.get("chapter"), dict) else {}
     verses = []
     for verse in player.get("verses") or []:
         if not isinstance(verse, dict):
@@ -290,7 +363,7 @@ async def guest_quran(db: AsyncSession = Depends(get_db)) -> dict:
         stamps.append(
             {
                 "verse_number": number,
-                "verse_key": key if isinstance(key, str) else f"{_GUEST_CHAPTER}:{number}",
+                "verse_key": key if isinstance(key, str) else f"{chapter_number}:{number}",
                 "timestamp_from": stamp.get("timestamp_from"),
                 "timestamp_to": stamp.get("timestamp_to"),
                 "segments": stamp.get("segments") or [],
@@ -311,17 +384,40 @@ async def guest_quran(db: AsyncSession = Depends(get_db)) -> dict:
         picked = (english or readable or [None])[0]
         if isinstance(picked, dict):
             edition = {"id": picked["id"], "language": picked["language"], "name": picked["name"]}
-            chapter_meanings = await _chapter(db, env, int(picked["id"]), _GUEST_CHAPTER)
+            chapter_meanings = await _chapter(db, env, int(picked["id"]), chapter_number)
             raw = chapter_meanings.get("verses") if isinstance(chapter_meanings, dict) else {}
             if isinstance(raw, dict):
                 meanings = {str(key): str(value) for key, value in raw.items() if value}
     except Exception:
         edition = None
         meanings = {}
+    if verse_from or verse_to:
+        start = verse_from or 1
+        end = verse_to or 286
+        verses = [row for row in verses if start <= int(row.get("verse_number") or 0) <= end]
+        stamps = [row for row in stamps if start <= int(row.get("verse_number") or 0) <= end]
+        kept: dict[str, str] = {}
+        for key, value in meanings.items():
+            try:
+                number = int(str(key).rsplit(":", 1)[1])
+            except (ValueError, IndexError):
+                continue
+            if start <= number <= end:
+                kept[key] = value
+        meanings = kept
+    try:
+        nxt = parts[parts.index(allowed) + 1]
+    except (ValueError, IndexError):
+        nxt = None
     return {
-        "chapter_number": _GUEST_CHAPTER,
-        "name_arabic": chapter.get("name_arabic"),
-        "name_simple": chapter.get("name_simple"),
+        "chapter_number": chapter_number,
+        "verse_from": verse_from,
+        "verse_to": verse_to,
+        "next_chapter": nxt["chapter"] if nxt else None,
+        "next_verse_from": nxt["verse_from"] if nxt else None,
+        "next_verse_to": nxt["verse_to"] if nxt else None,
+        "name_arabic": chapter_info.get("name_arabic"),
+        "name_simple": chapter_info.get("name_simple"),
         "audio_url": audio.get("audio_url"),
         "verses": verses,
         "timestamps": stamps,
@@ -349,8 +445,15 @@ async def guest_quran_translations(db: AsyncSession = Depends(get_db)) -> dict:
 
 
 @router.get("/guest-quran/translations/{edition_id}")
-async def guest_quran_translation(edition_id: int, db: AsyncSession = Depends(get_db)) -> dict:
-    """Al-Fatiha in one chosen translation."""
+async def guest_quran_translation(
+    edition_id: int,
+    chapter: int = Query(default=_GUEST_CHAPTER, ge=1, le=114),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """One free surah in one chosen translation."""
+    _lessons, parts = await _free_demo(db)
+    if not any(item["chapter"] == chapter for item in parts):
+        raise HTTPException(status_code=404, detail="This surah is not in the free demo")
     from app.modules.quran import settings_service as qsettings
     from app.modules.quran.translations import _catalog, _chapter
 
@@ -361,7 +464,7 @@ async def guest_quran_translation(edition_id: int, db: AsyncSession = Depends(ge
         picked = next((row for row in rows if isinstance(row, dict) and row.get("id") == edition_id), None)
         if not isinstance(picked, dict):
             raise HTTPException(status_code=404, detail="Translation not found")
-        chapter_meanings = await _chapter(db, env, edition_id, _GUEST_CHAPTER)
+        chapter_meanings = await _chapter(db, env, edition_id, chapter)
     except HTTPException:
         raise
     except Exception as exc:

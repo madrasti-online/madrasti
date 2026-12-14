@@ -63,6 +63,11 @@ SETTING_META: dict[str, dict] = {
         "label": "Countries where students get Quran free (ISO codes, comma separated)",
         "secret": False,
     },
+    "free_app_demo": {
+        "group": "access",
+        "label": "Free app demo (JSON: lessons and Quran chapters)",
+        "secret": False,
+    },
 }
 
 ENV_FALLBACK: dict[str, str | None] = {
