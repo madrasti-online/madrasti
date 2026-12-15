@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LocaleRouteImport } from './routes/$locale'
+import { Route as AppRouteImport } from './routes/app'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as ComplaintsRouteImport } from './routes/complaints'
@@ -54,8 +55,8 @@ import { Route as DashboardPageRouteImport } from './routes/dashboard.$page'
 import { Route as FeesPayRouteImport } from './routes/fees.pay'
 import { Route as H5pLabRouteImport } from './routes/h5p.lab'
 import { Route as InviteParentRouteImport } from './routes/invite.parent'
-import { Route as InviteStudentRouteImport } from './routes/invite.student'
 import { Route as InviteSchoolRouteImport } from './routes/invite.school'
+import { Route as InviteStudentRouteImport } from './routes/invite.student'
 import { Route as InviteTeacherRouteImport } from './routes/invite.teacher'
 import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as MarketplacePayRouteImport } from './routes/marketplace.pay'
@@ -109,6 +110,11 @@ const IndexRoute = IndexRouteImport.update({
 const LocaleRoute = LocaleRouteImport.update({
   id: '/$locale',
   path: '/$locale',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppRoute = AppRouteImport.update({
+  id: '/app',
+  path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -326,14 +332,14 @@ const InviteParentRoute = InviteParentRouteImport.update({
   path: '/invite/parent',
   getParentRoute: () => rootRouteImport,
 } as any)
-const InviteStudentRoute = InviteStudentRouteImport.update({
-  id: '/invite/student',
-  path: '/invite/student',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const InviteSchoolRoute = InviteSchoolRouteImport.update({
   id: '/invite/school',
   path: '/invite/school',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InviteStudentRoute = InviteStudentRouteImport.update({
+  id: '/invite/student',
+  path: '/invite/student',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InviteTeacherRoute = InviteTeacherRouteImport.update({
@@ -561,6 +567,7 @@ const StudyQuranSessionIdRoute = StudyQuranSessionIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$locale': typeof LocaleRouteWithChildren
+  '/app': typeof AppRoute
   '/auth': typeof AuthRouteWithChildren
   '/blog': typeof BlogRouteWithChildren
   '/complaints': typeof ComplaintsRoute
@@ -601,8 +608,8 @@ export interface FileRoutesByFullPath {
   '/fees/pay': typeof FeesPayRoute
   '/h5p/lab': typeof H5pLabRoute
   '/invite/parent': typeof InviteParentRoute
-  '/invite/student': typeof InviteStudentRoute
   '/invite/school': typeof InviteSchoolRoute
+  '/invite/student': typeof InviteStudentRoute
   '/invite/teacher': typeof InviteTeacherRoute
   '/join/$code': typeof JoinCodeRoute
   '/marketplace/pay': typeof MarketplacePayRoute
@@ -653,6 +660,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/app': typeof AppRoute
   '/auth': typeof AuthRouteWithChildren
   '/blog': typeof BlogRouteWithChildren
   '/complaints': typeof ComplaintsRoute
@@ -690,8 +698,8 @@ export interface FileRoutesByTo {
   '/fees/pay': typeof FeesPayRoute
   '/h5p/lab': typeof H5pLabRoute
   '/invite/parent': typeof InviteParentRoute
-  '/invite/student': typeof InviteStudentRoute
   '/invite/school': typeof InviteSchoolRoute
+  '/invite/student': typeof InviteStudentRoute
   '/invite/teacher': typeof InviteTeacherRoute
   '/join/$code': typeof JoinCodeRoute
   '/marketplace/pay': typeof MarketplacePayRoute
@@ -742,6 +750,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$locale': typeof LocaleRouteWithChildren
+  '/app': typeof AppRoute
   '/auth': typeof AuthRouteWithChildren
   '/blog': typeof BlogRouteWithChildren
   '/complaints': typeof ComplaintsRoute
@@ -782,8 +791,8 @@ export interface FileRoutesById {
   '/fees/pay': typeof FeesPayRoute
   '/h5p/lab': typeof H5pLabRoute
   '/invite/parent': typeof InviteParentRoute
-  '/invite/student': typeof InviteStudentRoute
   '/invite/school': typeof InviteSchoolRoute
+  '/invite/student': typeof InviteStudentRoute
   '/invite/teacher': typeof InviteTeacherRoute
   '/join/$code': typeof JoinCodeRoute
   '/marketplace/pay': typeof MarketplacePayRoute
@@ -837,6 +846,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$locale'
+    | '/app'
     | '/auth'
     | '/blog'
     | '/complaints'
@@ -877,8 +887,8 @@ export interface FileRouteTypes {
     | '/fees/pay'
     | '/h5p/lab'
     | '/invite/parent'
-    | '/invite/student'
     | '/invite/school'
+    | '/invite/student'
     | '/invite/teacher'
     | '/join/$code'
     | '/marketplace/pay'
@@ -929,6 +939,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/app'
     | '/auth'
     | '/blog'
     | '/complaints'
@@ -966,8 +977,8 @@ export interface FileRouteTypes {
     | '/fees/pay'
     | '/h5p/lab'
     | '/invite/parent'
-    | '/invite/student'
     | '/invite/school'
+    | '/invite/student'
     | '/invite/teacher'
     | '/join/$code'
     | '/marketplace/pay'
@@ -1017,6 +1028,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/$locale'
+    | '/app'
     | '/auth'
     | '/blog'
     | '/complaints'
@@ -1057,8 +1069,8 @@ export interface FileRouteTypes {
     | '/fees/pay'
     | '/h5p/lab'
     | '/invite/parent'
-    | '/invite/student'
     | '/invite/school'
+    | '/invite/student'
     | '/invite/teacher'
     | '/join/$code'
     | '/marketplace/pay'
@@ -1111,6 +1123,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LocaleRoute: typeof LocaleRouteWithChildren
+  AppRoute: typeof AppRoute
   AuthRoute: typeof AuthRouteWithChildren
   BlogRoute: typeof BlogRouteWithChildren
   ComplaintsRoute: typeof ComplaintsRoute
@@ -1134,8 +1147,8 @@ export interface RootRouteChildren {
   FeesPayRoute: typeof FeesPayRoute
   H5pLabRoute: typeof H5pLabRoute
   InviteParentRoute: typeof InviteParentRoute
-  InviteStudentRoute: typeof InviteStudentRoute
   InviteSchoolRoute: typeof InviteSchoolRoute
+  InviteStudentRoute: typeof InviteStudentRoute
   InviteTeacherRoute: typeof InviteTeacherRoute
   JoinCodeRoute: typeof JoinCodeRoute
   RegisterSchoolRoute: typeof RegisterSchoolRoute
@@ -1163,6 +1176,13 @@ declare module '@tanstack/react-router' {
       path: '/$locale'
       fullPath: '/$locale'
       preLoaderRoute: typeof LocaleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app': {
+      id: '/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -1466,18 +1486,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InviteParentRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/invite/student': {
-      id: '/invite/student'
-      path: '/invite/student'
-      fullPath: '/invite/student'
-      preLoaderRoute: typeof InviteStudentRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/invite/school': {
       id: '/invite/school'
       path: '/invite/school'
       fullPath: '/invite/school'
       preLoaderRoute: typeof InviteSchoolRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invite/student': {
+      id: '/invite/student'
+      path: '/invite/student'
+      fullPath: '/invite/student'
+      preLoaderRoute: typeof InviteStudentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/invite/teacher': {
@@ -2002,6 +2022,7 @@ const StudyRouteWithChildren = StudyRoute._addFileChildren(StudyRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LocaleRoute: LocaleRouteWithChildren,
+  AppRoute: AppRoute,
   AuthRoute: AuthRouteWithChildren,
   BlogRoute: BlogRouteWithChildren,
   ComplaintsRoute: ComplaintsRoute,
@@ -2025,8 +2046,8 @@ const rootRouteChildren: RootRouteChildren = {
   FeesPayRoute: FeesPayRoute,
   H5pLabRoute: H5pLabRoute,
   InviteParentRoute: InviteParentRoute,
-  InviteStudentRoute: InviteStudentRoute,
   InviteSchoolRoute: InviteSchoolRoute,
+  InviteStudentRoute: InviteStudentRoute,
   InviteTeacherRoute: InviteTeacherRoute,
   JoinCodeRoute: JoinCodeRoute,
   RegisterSchoolRoute: RegisterSchoolRoute,

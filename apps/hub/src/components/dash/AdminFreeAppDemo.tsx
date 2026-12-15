@@ -154,6 +154,13 @@ export function AdminFreeAppDemo() {
       <GuideDrawer open={guideOpen} onOpenChange={setGuideOpen} title="Free app demo" description="What a guest can open before an account.">
         <p>Turn on the Arabic lessons a guest may read. The order here is the order of Next after the result.</p>
         <p>Turn on a surah for the whole chapter, or type a first and last ayah to open only that range. Next moves to the following surah you turned on.</p>
+        <p>
+          Guests open these items with no login at{" "}
+          <a href="https://madrasti.online/app" className="font-semibold text-primary underline-offset-2 hover:underline">
+            https://madrasti.online/app
+          </a>
+          .
+        </p>
       </GuideDrawer>
 
       <section className="rounded-2xl border bg-card p-4">
