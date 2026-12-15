@@ -1,0 +1,16 @@
+[Unit]
+Description=Madrasti Lovable design MCP (read-only)
+After=network.target mysql.service mariadb.service madrasti-api.service
+
+[Service]
+User=qusay
+WorkingDirectory=/www/madrasti/apps/mcp-lovable
+EnvironmentFile=/www/madrasti/apps/mcp-lovable/mcp-lovable.env
+ExecStart=/usr/bin/node /www/madrasti/apps/mcp-lovable/dist/index.js
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
