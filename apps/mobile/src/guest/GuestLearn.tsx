@@ -314,13 +314,16 @@ export function GuestLearn() {
             </Pressable>
             {taskIndex < lesson.activities.length - 1 ? (
               <Pressable
+                disabled={mark !== "yes" && mark !== "no"}
                 onPress={() => {
+                  // Require Check first — skipping unanswered must not reach a fake perfect score.
+                  if (mark !== "yes" && mark !== "no") return;
                   setTaskIndex(taskIndex + 1);
                   setPicked(null);
                   setOrder([]);
                   setMark("");
                 }}
-                style={styles.line}
+                style={[styles.line, mark !== "yes" && mark !== "no" ? { opacity: 0.45 } : null]}
               >
                 <Text style={styles.lineText}>{t("guest.next_page")}</Text>
               </Pressable>

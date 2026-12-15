@@ -51,6 +51,31 @@ type FlowStep = {
   activity?: Record<string, unknown>;
 };
 
+/** Best-effort max score for an activity when no attempt was recorded yet. */
+function estimateActivityMaxScore(step: FlowStep): number {
+  const act = (step.activity || {}) as Record<string, unknown>;
+  const type = String(act.activity_type || "");
+  // Practice-only types never contribute to quiz totals.
+  if (type === "flashcard" || type === "tracing" || type === "hotspot" || type === "pending_media") return 0;
+  const payload = (act.payload || {}) as Record<string, unknown>;
+  const questions = Array.isArray(payload.questions) ? payload.questions.length : 0;
+  const pairs = Array.isArray(payload.pairs) ? payload.pairs.length : 0;
+  const items = Array.isArray(payload.items) ? payload.items.length : 0;
+  const cards = Array.isArray(payload.cards) ? payload.cards.length : 0;
+  const zones = Array.isArray(payload.zones) ? payload.zones.length : 0;
+  if (questions > 0) return questions;
+  if (pairs > 0) return pairs;
+  if (items > 0) return items;
+  if (type === "memory" && cards > 0) return Math.floor(cards / 2);
+  if (type === "flashcard") return 0;
+  if (zones > 0) return zones;
+  if (type === "letter_order" || type === "read_record") return 1;
+  // Avoid the DB default max_score=100 when we have no real question count.
+  const fromField = Number(act.max_score);
+  if (Number.isFinite(fromField) && fromField > 0 && fromField < 100) return fromField;
+  return 0;
+}
+
 /** Exit target for players opened from school / homework / studio — never dump teachers into studio allowlist. */
 function resolveLessonExitHref(): string {
   if (typeof window === "undefined") return "/dashboard/ilLibrary";
@@ -443,7 +468,21 @@ function LessonPlayerPage() {
     setPlayIndex(next);
     const arriving = playSteps[next];
     if (arriving?.kind === "results") {
-      await persist({ completedFlag: true, percent: 100, idx: next, doneMap: nextCompleted });
+      const acts = playSteps.filter((s) => s.kind === "activity");
+      const scoredMax = acts.reduce((n, s) => {
+        const sc = scores[s.key];
+        const max = sc != null ? Number(sc.maxScore) || 0 : estimateActivityMaxScore(s);
+        return n + Math.max(0, max);
+      }, 0);
+      const scoredGot = acts.reduce((n, s) => {
+        const sc = scores[s.key];
+        if (sc == null) return n;
+        const max = Number(sc.maxScore) || 0;
+        return n + (max > 0 ? Number(sc.score) || 0 : 0);
+      }, 0);
+      const honestPercent =
+        scoredMax > 0 ? Math.round((scoredGot / scoredMax) * 100) : acts.every((s) => nextCompleted[s.key]) ? 100 : 0;
+      await persist({ completedFlag: true, percent: honestPercent, idx: next, doneMap: nextCompleted });
       void markSelfStudyDone();
     } else {
       await persist({ idx: next, doneMap: nextCompleted });
@@ -561,9 +600,30 @@ function LessonPlayerPage() {
   const progressPct = playSteps.length
     ? Math.round(((playIndex + 1) / playSteps.length) * 100)
     : 0;
-  const scoreEntries = Object.entries(scores);
-  const totalScore = scoreEntries.reduce((s, [, v]) => s + (v.score || 0), 0);
-  const totalMax = scoreEntries.reduce((s, [, v]) => s + (v.maxScore || 0), 0);
+  // Score every activity step: unanswered / never attempted count as 0 against their max.
+  // Do not sum only recorded scores (that inflated ratios like 4/4 when others were skipped).
+  const activityStepsForScore = playSteps.filter((s) => s.kind === "activity");
+  const scoredActivities = activityStepsForScore.map((s) => {
+    const sc = scores[s.key];
+    // If an attempt exists, trust its maxScore (including 0 for practice). Otherwise estimate.
+    const expectedMax = Math.max(
+      0,
+      sc != null ? Number(sc.maxScore) || 0 : estimateActivityMaxScore(s),
+    );
+    const answered = sc != null;
+    const score = sc != null ? Number(sc.score) || 0 : 0;
+    return {
+      key: s.key,
+      title: s.title || s.kind,
+      score,
+      maxScore: expectedMax,
+      answered,
+      completed: Boolean(completed[s.key]),
+      practisedOnly: sc != null && expectedMax === 0,
+    };
+  });
+  const totalScore = scoredActivities.reduce((n, a) => n + (a.maxScore > 0 ? a.score : 0), 0);
+  const totalMax = scoredActivities.reduce((n, a) => n + a.maxScore, 0);
 
   const storyPageSteps = storySteps.filter((s) => s.kind === "page");
   const stepMetaLabel =
@@ -1054,7 +1114,11 @@ function LessonPlayerPage() {
             <section className="kid-results" dir={rtl ? "rtl" : "ltr"}>
               <div className="kid-results-hero">
                 <Star className="kid-results-star" />
-                <h2>{ui("أحسنت! أنهيت الألعاب", "Well done! You finished the activities")}</h2>
+                <h2>
+                  {totalMax > 0 && totalScore >= totalMax
+                    ? ui("أحسنت! أنهيت الألعاب", "Well done! You finished the activities")
+                    : ui("انتهيت من الدرس", "You finished the lesson")}
+                </h2>
                 <p>{ui("يمكنك إعادة قراءة القصة أعلاه في أي وقت", "You can re-read the story above at any time")}</p>
               </div>
               {totalMax > 0 ? (
@@ -1063,24 +1127,22 @@ function LessonPlayerPage() {
                 </div>
               ) : null}
               <ul className="kid-results-list">
-                {playSteps
-                  .filter((s) => s.kind === "activity")
-                  .map((s) => {
-                    const sc = scores[s.key];
-                    const status =
-                      !completed[s.key] && !sc
-                        ? "—"
-                        : sc && sc.maxScore > 0 && sc.score >= sc.maxScore
+                {scoredActivities.map((a) => {
+                    const status = a.practisedOnly
+                      ? ui("تمرين · بلا درجة", "Practice · no score")
+                      : !a.answered && !a.completed
+                        ? ui("لم يُجَب", "Not answered")
+                        : a.maxScore > 0 && a.score >= a.maxScore
                           ? ui("صحيح", "Correct")
-                          : sc
+                          : a.maxScore > 0
                             ? ui("خطأ · في التقرير", "Wrong · in your report")
                             : ui("مكتمل", "Done");
                     return (
-                    <li key={s.key} className={completed[s.key] ? "done" : ""}>
-                      <span>{s.title || s.kind}</span>
+                    <li key={a.key} className={a.completed ? "done" : ""}>
+                      <span>{a.title}</span>
                       <span>
                         {status}
-                        {sc ? ` · ${sc.score}/${sc.maxScore}` : ""}
+                        {a.maxScore > 0 ? ` · ${a.score}/${a.maxScore}` : ""}
                       </span>
                     </li>
                     );

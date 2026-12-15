@@ -590,14 +590,15 @@ export function FlashcardGame({
     setDone(true);
     sound.playWin();
     try {
+      // Flashcards are practice/viewing — never award quiz marks (avoids fake N/N on results).
       await saveGameAttempt({
         lessonId,
         activityId,
         lessonVersion,
-        score: cards.length,
-        maxScore: cards.length,
+        score: 0,
+        maxScore: 0,
         source: "kid-flashcard",
-        result: { viewed: cards.length },
+        result: { viewed: cards.length, practised: true },
       });
       toast.success(ui("أكملت البطاقات", "You finished the cards"));
     } catch (e) {
