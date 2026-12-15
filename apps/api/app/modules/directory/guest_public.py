@@ -570,3 +570,135 @@ async def guest_quran_translation(
         "edition": {"id": picked["id"], "language": picked["language"], "name": picked["name"]},
         "meanings": meanings,
     }
+
+
+_DEMO_GUEST_PLANS = [
+    {
+        "id": "school",
+        "tag": "Free",
+        "tag_tone": "good",
+        "title_en": "School student",
+        "title_ar": "طالب مدرسة",
+        "body_en": "Join with your school code. Lessons, homework and Quran activities come from your school.",
+        "body_ar": "انضم برمز المدرسة. الدروس والواجبات وأنشطة القرآن تأتي من مدرستك.",
+        "price_en": "",
+        "price_ar": "",
+    },
+    {
+        "id": "arabic",
+        "tag": "Monthly",
+        "tag_tone": "saffron",
+        "title_en": "Arabic self-study",
+        "title_ar": "دراسة العربية الذاتية",
+        "body_en": "Level check first, then your own Arabic journey.",
+        "body_ar": "اختبار المستوى أولاً، ثم رحلتك العربية.",
+        "price_en": "£7 a month",
+        "price_ar": "٧ جنيهات شهرياً",
+    },
+    {
+        "id": "quran",
+        "tag": "Free",
+        "tag_tone": "good",
+        "title_en": "Quran memorisation",
+        "title_ar": "تحفيظ القرآن",
+        "body_en": "Personal schedule and progress tracking.",
+        "body_ar": "جدول شخصي ومتابعة التقدّم.",
+        "price_en": "",
+        "price_ar": "",
+    },
+    {
+        "id": "tutor-recording",
+        "tag": "Optional",
+        "tag_tone": "sky",
+        "title_en": "Tutor correction by recording",
+        "title_ar": "تصحيح المعلّم بالتسجيل",
+        "body_en": "Record your recitation and a tutor corrects it.",
+        "body_ar": "سجّل تلاوتك ويصحّحها معلّم.",
+        "price_en": "",
+        "price_ar": "",
+        "packs": [
+            {"label_en": "60 min", "label_ar": "٦٠ دقيقة", "price": "£4.99"},
+            {"label_en": "120 min", "label_ar": "١٢٠ دقيقة", "price": "£8.99"},
+            {"label_en": "180 min", "label_ar": "١٨٠ دقيقة", "price": "£11.99"},
+        ],
+    },
+    {
+        "id": "live-quran",
+        "tag": "Optional",
+        "tag_tone": "sky",
+        "title_en": "1:1 live Quran class",
+        "title_ar": "حصة قرآن مباشرة فردية",
+        "body_en": "£7 a class · 4 classes a month",
+        "body_ar": "٧ جنيهات للحصة · ٤ حصص شهرياً",
+        "price_en": "£28 a month",
+        "price_ar": "٢٨ جنيهاً شهرياً",
+    },
+]
+
+
+def _money_label(amount: object, currency: str, period: str) -> tuple[str, str]:
+    try:
+        value = float(amount or 0)
+    except (TypeError, ValueError):
+        value = 0.0
+    symbol = "£" if (currency or "gbp").lower() == "gbp" else f"{(currency or 'GBP').upper()} "
+    period_en = "a month" if period == "monthly" else "a year" if period == "yearly" else period
+    period_ar = "شهرياً" if period == "monthly" else "سنوياً" if period == "yearly" else period
+    if value <= 0:
+        return "Free", "مجاني"
+    pretty = f"{symbol}{value:g}"
+    return f"{pretty} {period_en}", f"{pretty} {period_ar}"
+
+
+@router.get("/guest-plans")
+async def guest_plans(db: AsyncSession = Depends(get_db)) -> dict:
+    """Plans & prices for guest: admin Self Study plans when active, else demo packages."""
+    from app.models.self_study import SelfStudyPlan
+    from app.modules.self_study import entitlements as ss_ent
+
+    await ss_ent.ensure_default_plans(db)
+    await db.commit()
+    rows = (
+        await db.execute(
+            select(SelfStudyPlan)
+            .where(SelfStudyPlan.is_active.is_(True))
+            .order_by(SelfStudyPlan.sort_order, SelfStudyPlan.id)
+        )
+    ).scalars().all()
+
+    if not rows:
+        return {"plans": _DEMO_GUEST_PLANS, "source": "demo"}
+
+    plans: list[dict] = [
+        {
+            "id": "school",
+            "tag": "Free",
+            "tag_tone": "good",
+            "title_en": "School student",
+            "title_ar": "طالب مدرسة",
+            "body_en": "Join with a school code for lessons, homework, and Quran activities.",
+            "body_ar": "انضم برمز المدرسة للدروس والواجبات وأنشطة القرآن.",
+            "price_en": "Free",
+            "price_ar": "مجاني",
+        }
+    ]
+    for plan in rows:
+        price_en, price_ar = _money_label(plan.price_amount, plan.currency, plan.billing_period)
+        tag = "Free" if float(plan.price_amount or 0) <= 0 else ("Monthly" if plan.billing_period == "monthly" else "Yearly")
+        tone = "good" if tag == "Free" else "saffron"
+        plans.append(
+            {
+                "id": plan.code,
+                "tag": tag,
+                "tag_tone": tone,
+                "title_en": plan.name_en,
+                "title_ar": plan.name_ar,
+                "body_en": plan.description_en or "",
+                "body_ar": plan.description_ar or "",
+                "price_en": price_en,
+                "price_ar": price_ar,
+            }
+        )
+    # Keep optional tutor / live cards from the approved guest UI.
+    plans.extend([row for row in _DEMO_GUEST_PLANS if row["id"] in {"tutor-recording", "live-quran"}])
+    return {"plans": plans, "source": "admin"}

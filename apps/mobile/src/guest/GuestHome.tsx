@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, ChevronRight, Compass, MapPin, QrCode, Sparkles } from "lucide-react-native";
+import { ArrowRight, BookOpen, ChevronRight, Compass, CreditCard, MapPin, QrCode, Sparkles } from "lucide-react-native";
 import React, { useEffect, useRef } from "react";
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
@@ -7,9 +7,9 @@ import { useI18n } from "../i18n";
 import { lightTokens } from "../theme/designTokens";
 import type { GuestTab } from "./GuestShell";
 
-type Props = { onTab: (tab: GuestTab) => void };
+type Props = { onTab: (tab: GuestTab) => void; onPlans: () => void };
 
-export function GuestHome({ onTab }: Props) {
+export function GuestHome({ onTab, onPlans }: Props) {
   const { t, isRtl } = useI18n();
   const float = useRef(new Animated.Value(0)).current;
   const spin = useRef(new Animated.Value(0)).current;
@@ -42,10 +42,22 @@ export function GuestHome({ onTab }: Props) {
   const turn = spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
   const Chev = isRtl ? ChevronRight : ChevronRight;
 
-  const doors: { tab: GuestTab; tag: string; title: string; sub: string; letter: string; icon: typeof MapPin; tint: string; ink: string }[] = [
-    { tab: "search", tag: t("guest.schools_tag"), title: t("guest.schools_title"), sub: t("guest.schools_sub"), letter: "م", icon: MapPin, tint: lightTokens.brandSoft, ink: lightTokens.brand },
-    { tab: "learn", tag: t("guest.arabic_tag"), title: t("guest.arabic_title"), sub: t("guest.arabic_sub"), letter: "ع", icon: BookOpen, tint: lightTokens.saffronSoft, ink: lightTokens.saffronInk },
-    { tab: "quran", tag: t("guest.quran_tag"), title: t("guest.quran_title"), sub: t("guest.quran_sub"), letter: "ق", icon: Sparkles, tint: lightTokens.goodSoft, ink: lightTokens.good },
+  const doors: {
+    key: string;
+    tab?: GuestTab;
+    plans?: boolean;
+    tag: string;
+    title: string;
+    sub: string;
+    letter: string;
+    icon: typeof MapPin;
+    tint: string;
+    ink: string;
+  }[] = [
+    { key: "search", tab: "search", tag: t("guest.schools_tag"), title: t("guest.schools_title"), sub: t("guest.schools_sub"), letter: "م", icon: MapPin, tint: lightTokens.brandSoft, ink: lightTokens.brand },
+    { key: "learn", tab: "learn", tag: t("guest.arabic_tag"), title: t("guest.arabic_title"), sub: t("guest.arabic_sub"), letter: "ع", icon: BookOpen, tint: lightTokens.saffronSoft, ink: lightTokens.saffronInk },
+    { key: "quran", tab: "quran", tag: t("guest.quran_tag"), title: t("guest.quran_title"), sub: t("guest.quran_sub"), letter: "ق", icon: Sparkles, tint: lightTokens.goodSoft, ink: lightTokens.good },
+    { key: "plans", plans: true, tag: t("guest.plans_tag"), title: t("guest.plans_title"), sub: t("guest.plans_sub"), letter: "£", icon: CreditCard, tint: lightTokens.skySoft, ink: lightTokens.sky },
   ];
 
   return (
@@ -94,15 +106,21 @@ export function GuestHome({ onTab }: Props) {
       {doors.map((door) => {
         const Icon = door.icon;
         return (
-          <Pressable key={door.tab} onPress={() => onTab(door.tab)} style={styles.card}>
-            <Text style={styles.watermark}>{door.letter}</Text>
+          <Pressable
+            key={door.key}
+            onPress={() => {
+              if (door.plans) onPlans();
+              else if (door.tab) onTab(door.tab);
+            }}
+            style={styles.card}
+          >
             <View style={[styles.cardIcon, { backgroundColor: door.tint }]}>
               <Icon size={20} color={door.ink} />
             </View>
             <View style={styles.cardCopy}>
               <Text style={styles.cardTag}>{door.tag}</Text>
               <Text style={styles.cardTitle}>{door.title}</Text>
-              <Text style={styles.cardSub} numberOfLines={1}>{door.sub}</Text>
+              <Text style={styles.cardSub} numberOfLines={2}>{door.sub}</Text>
             </View>
             <View style={styles.chev}>
               <Chev size={16} color={lightTokens.onBrand} style={isRtl ? { transform: [{ scaleX: -1 }] } : undefined} />

@@ -132,6 +132,19 @@ export type GuestQuran = {
 
 export type GuestTranslation = { id: number; language: string; name: string };
 
+export type GuestPlanCard = {
+  id: string;
+  tag: string;
+  tag_tone: "good" | "saffron" | "sky";
+  title_en: string;
+  title_ar: string;
+  body_en: string;
+  body_ar: string;
+  price_en: string;
+  price_ar: string;
+  packs?: Array<{ label_en: string; label_ar: string; price: string }>;
+};
+
 export function mediaUrl(raw?: string | null): string {
   if (!raw) return "";
   if (raw.startsWith("http://") || raw.startsWith("https://")) return raw;
@@ -199,6 +212,9 @@ export const directoryApi = {
       `/modules/directory/guest-quran/translations/${editionId}${query({ chapter: chapter ? String(chapter) : undefined })}`,
       { auth: false },
     );
+  },
+  guestPlans() {
+    return api<{ plans: GuestPlanCard[]; source: "admin" | "demo" }>("/modules/directory/guest-plans", { auth: false });
   },
 };
 

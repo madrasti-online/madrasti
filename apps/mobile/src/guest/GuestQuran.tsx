@@ -19,6 +19,7 @@ import {
   Languages,
   RefreshCcw,
   Repeat2,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react-native";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -39,6 +40,9 @@ const STEPS: { id: string; labelKey: string; Icon: LucideIcon }[] = [
   { id: "assess", labelKey: "guest.assess", Icon: ClipboardCheck },
   { id: "done", labelKey: "guest.done_step", Icon: CheckCircle2 },
 ];
+
+const SURAH_PAGE = 3;
+const AYAH_PAGE = 3;
 
 const RTL_LANGUAGE = /arabic|urdu|persian|farsi|hebrew|divehi|pashto|sindhi|uyghur|uighur|dari|kurdish/i;
 
@@ -101,8 +105,12 @@ export function GuestQuran() {
   const [meaningLoading, setMeaningLoading] = useState(false);
   const [langQuery, setLangQuery] = useState("");
   const [part, setPart] = useState<{ chapter: number; from: number | null; to: number | null }>({ chapter: 1, from: null, to: null });
+  const [listPage, setListPage] = useState(0);
+  const [ayahPage, setAyahPage] = useState(0);
   const playerRef = useRef<AudioPlayer | null>(null);
   const alive = useRef(true);
+  const ayahPageRef = useRef(0);
+  const verseCountRef = useRef(0);
 
   useEffect(() => {
     alive.current = true;
@@ -171,6 +179,15 @@ export function GuestQuran() {
     setNow(0);
   };
 
+  const advanceAyahPage = () => {
+    const total = verseCountRef.current;
+    if (!total) return;
+    const pages = Math.max(1, Math.ceil(total / AYAH_PAGE));
+    const next = Math.min(ayahPageRef.current + 1, pages - 1);
+    ayahPageRef.current = next;
+    setAyahPage(next);
+  };
+
   const playUri = async (uri: string, nextSource: "" | "reciter" | "mine" = "") => {
     stop();
     try {
@@ -194,6 +211,7 @@ export function GuestQuran() {
           setPlaying(false);
           setSource("");
           setNow(0);
+          if (nextSource === "reciter") advanceAyahPage();
         }
       });
       playerRef.current = player;
@@ -328,12 +346,18 @@ export function GuestQuran() {
     stop();
     setErr("");
     setData(null);
-    setStep("revision");
+    setStep("listen");
+    setAyahPage(0);
+    ayahPageRef.current = 0;
     setPart({ chapter: item.chapter, from: item.verse_from ?? null, to: item.verse_to ?? null });
     setOpened(true);
   };
 
   if (!opened) {
+    const all = parts || [];
+    const listPages = Math.max(1, Math.ceil(all.length / SURAH_PAGE));
+    const safeList = Math.min(listPage, listPages - 1);
+    const slice = all.slice(safeList * SURAH_PAGE, safeList * SURAH_PAGE + SURAH_PAGE);
     return (
       <View style={styles.wrap}>
         <Pressable onPress={() => router.push("/(auth)/login")} style={styles.notice}>
@@ -341,12 +365,15 @@ export function GuestQuran() {
         </Pressable>
         {err ? <Text style={styles.err}>{err}</Text> : null}
         {parts === null && !err ? <ActivityIndicator color={lightTokens.brand} /> : null}
-        {(parts || []).map((item) => {
+        {slice.map((item) => {
           const place = placeName(item.revelation_place, t);
           const ayahs = item.verses_count ? t("guest.ayahs").replace("{n}", String(item.verses_count)) : "";
           const detail = [ayahs, place].filter(Boolean).join(" · ");
           return (
             <Pressable key={`${item.chapter}-${item.verse_from || 0}-${item.verse_to || 0}`} onPress={() => openPart(item)} style={styles.quranCard} accessibilityRole="button">
+              <View style={styles.surahIcon}>
+                <Sparkles size={18} color={lightTokens.brand} />
+              </View>
               <View style={styles.quranEn}>
                 {item.name_simple ? <Text style={styles.titleEn}>{item.name_simple}</Text> : null}
                 {detail ? <Text style={styles.meta}>{detail}</Text> : null}
@@ -355,6 +382,17 @@ export function GuestQuran() {
             </Pressable>
           );
         })}
+        {all.length > SURAH_PAGE ? (
+          <View style={styles.pager}>
+            <Pressable disabled={safeList === 0} onPress={() => setListPage(safeList - 1)} style={[styles.pageBtn, safeList === 0 && styles.pageOff]}>
+              <Text style={styles.pageText}>{t("guest.previous")}</Text>
+            </Pressable>
+            <Text style={styles.meta}>{t("guest.page")} {safeList + 1} / {listPages}</Text>
+            <Pressable disabled={safeList >= listPages - 1} onPress={() => setListPage(safeList + 1)} style={[styles.pageBtn, safeList >= listPages - 1 && styles.pageOff]}>
+              <Text style={styles.pageText}>{t("guest.next_page")}</Text>
+            </Pressable>
+          </View>
+        ) : null}
         {!err && parts && parts.length === 0 ? <Text style={styles.err}>{t("guest.could_not_load")}</Text> : null}
       </View>
     );
@@ -367,6 +405,12 @@ export function GuestQuran() {
   const arabicTitle = data.name_arabic || t("guest.fatiha");
   const englishTitle = data.name_simple || "";
   const meaningRtl = Boolean(edition && RTL_LANGUAGE.test(edition.language));
+  verseCountRef.current = data.verses.length;
+  const ayahPages = Math.max(1, Math.ceil(data.verses.length / AYAH_PAGE));
+  const safeAyah = Math.min(ayahPage, ayahPages - 1);
+  ayahPageRef.current = safeAyah;
+  const verseSlice = data.verses.slice(safeAyah * AYAH_PAGE, safeAyah * AYAH_PAGE + AYAH_PAGE);
+  const canListen = (step === "listen" || step === "repeat" || step === "revision") && Boolean(data.audio_url);
 
   return (
     <View style={styles.wrap}>
@@ -389,37 +433,46 @@ export function GuestQuran() {
         {englishTitle ? <Text style={styles.titleEn}>{englishTitle}</Text> : null}
         <Text style={styles.title}>{arabicTitle}</Text>
       </View>
+      <View style={styles.topActions}>
+        {canListen ? (
+          <Pressable onPress={() => (playing && source === "reciter" ? stop() : void playUri(data.audio_url || "", "reciter"))} style={styles.listenTop}>
+            <Headphones size={18} color={lightTokens.onSelect} />
+            <Text style={styles.listenTopText}>{playing && source === "reciter" ? t("guest.stop") : t("guest.listen")}</Text>
+          </Pressable>
+        ) : null}
+        <Pressable onPress={openLanguages} style={[styles.translateTop, edition && styles.translateOn]} accessibilityRole="button">
+          <Languages size={18} color={edition ? lightTokens.onSelect : lightTokens.brandDeep} />
+          <Text style={[styles.listenTopText, !edition && { color: lightTokens.brandDeep }]}>
+            {edition ? edition.language : t("guest.translate")}
+          </Text>
+        </Pressable>
+      </View>
+      {edition ? (
+        <Text style={styles.credit} numberOfLines={1}>
+          {t("guest.translation")}: {edition.name}
+        </Text>
+      ) : meaningLoading ? (
+        <Text style={styles.credit} numberOfLines={1}>{t("guest.translation_loading")}</Text>
+      ) : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.steps}>
         {STEPS.map((item) => {
           const on = step === item.id;
           return (
-            <Pressable key={item.id} onPress={() => setStep(item.id)} style={[styles.step, on && styles.stepOn]}>
-              <item.Icon size={16} color={on ? lightTokens.onSelect : lightTokens.brandDeep} />
+            <Pressable key={item.id} onPress={() => { setStep(item.id); setAyahPage(0); ayahPageRef.current = 0; }} style={[styles.step, on && styles.stepOn]}>
+              <item.Icon size={18} color={on ? lightTokens.onSelect : lightTokens.brandDeep} />
               <Text style={[styles.stepText, on && styles.stepTextOn]}>{t(item.labelKey)}</Text>
             </Pressable>
           );
         })}
       </ScrollView>
-      <View style={styles.translateRow}>
-        <Pressable onPress={openLanguages} style={[styles.translate, edition && styles.translateOn]}>
-          <Languages size={14} color={edition ? lightTokens.onSelect : lightTokens.brandDeep} />
-          <Text style={[styles.stepText, edition && styles.stepTextOn]}>
-            {edition ? edition.language : t("guest.translate")}
-          </Text>
-        </Pressable>
-        {edition ? (
-          <Text style={styles.credit} numberOfLines={1}>
-            {t("guest.translation")}: {edition.name}
-          </Text>
-        ) : meaningLoading ? (
-          <Text style={styles.credit} numberOfLines={1}>{t("guest.translation_loading")}</Text>
-        ) : null}
-      </View>
       {err ? <Text style={styles.err}>{err}</Text> : null}
 
       {step !== "done" ? (
         <View style={styles.card}>
-          {data.verses.map((verse, index) => (
+          <Text style={styles.meta}>{t("guest.page")} {safeAyah + 1} / {ayahPages}</Text>
+          {verseSlice.map((verse) => {
+            const index = data.verses.findIndex((item) => item.verse_key === verse.verse_key);
+            return (
             <View key={verse.verse_key} style={[styles.verse, playing && index === active.verse && styles.verseOn]}>
               <Text style={styles.meta}>{verse.verse_key}</Text>
               {!hideText ? (
@@ -442,7 +495,34 @@ export function GuestQuran() {
                 </Text>
               ) : null}
             </View>
-          ))}
+            );
+          })}
+          <View style={styles.pager}>
+            <Pressable
+              disabled={safeAyah === 0}
+              onPress={() => {
+                stop();
+                const next = safeAyah - 1;
+                ayahPageRef.current = next;
+                setAyahPage(next);
+              }}
+              style={[styles.pageBtn, safeAyah === 0 && styles.pageOff]}
+            >
+              <Text style={styles.pageText}>{t("guest.previous")}</Text>
+            </Pressable>
+            <Pressable
+              disabled={safeAyah >= ayahPages - 1}
+              onPress={() => {
+                stop();
+                const next = safeAyah + 1;
+                ayahPageRef.current = next;
+                setAyahPage(next);
+              }}
+              style={[styles.pageBtn, safeAyah >= ayahPages - 1 && styles.pageOff]}
+            >
+              <Text style={styles.pageText}>{t("guest.next_page")}</Text>
+            </Pressable>
+          </View>
         </View>
       ) : (
         <View style={styles.card}>
@@ -475,11 +555,6 @@ export function GuestQuran() {
         </View>
       )}
 
-      {(step === "listen" || step === "repeat" || step === "revision") && data.audio_url ? (
-        <Pressable onPress={() => (playing && source === "reciter" ? stop() : void playUri(data.audio_url || "", "reciter"))} style={styles.gold}>
-          <Text style={styles.goldText}>{playing && source === "reciter" ? t("guest.stop") : t("guest.listen")}</Text>
-        </Pressable>
-      ) : null}
       {step === "record" ? (
         <Pressable onPress={() => void (recState.isRecording ? stopRec() : startRec())} style={styles.gold}>
           <Text style={styles.goldText}>{recState.isRecording ? t("guest.stop") : t("guest.record")}</Text>
@@ -560,6 +635,7 @@ const styles = StyleSheet.create({
   backPill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: lightTokens.solid, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 },
   backPillText: { color: lightTokens.onSolid, fontWeight: "700", fontSize: 13 },
   quranCard: { flexDirection: "row", direction: "ltr", alignItems: "center", justifyContent: "space-between", gap: 12, borderRadius: 24, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, paddingHorizontal: 16, paddingVertical: 14 },
+  surahIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: lightTokens.brandSoft, alignItems: "center", justifyContent: "center" },
   quranEn: { flex: 1, gap: 4 },
   quranAr: { flexShrink: 1, textAlign: "right", writingDirection: "rtl", fontSize: 22, lineHeight: 32, fontWeight: "800", color: lightTokens.ink, fontFamily: "IBMPlexSansArabic_700Bold" },
   notice: { alignSelf: "center", maxWidth: "100%", backgroundColor: lightTokens.saffronSoft, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 },
@@ -572,9 +648,21 @@ const styles = StyleSheet.create({
   stepOn: { backgroundColor: lightTokens.select, borderColor: lightTokens.select },
   stepText: { fontSize: 10, fontWeight: "700", color: lightTokens.brandDeep },
   stepTextOn: { color: lightTokens.onSelect },
-  translateRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  translate: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: lightTokens.line, paddingHorizontal: 12, paddingVertical: 8 },
-  credit: { flex: 1, color: lightTokens.muted, fontSize: 13 },
+  topActions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  translateTop: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: lightTokens.line,
+    backgroundColor: lightTokens.panel,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+  },
+  credit: { color: lightTokens.muted, fontSize: 13 },
   translateOn: { backgroundColor: lightTokens.select, borderColor: lightTokens.select },
   card: { borderRadius: 22, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, padding: 14, gap: 12 },
   verse: { gap: 4, borderRadius: 14, padding: 4 },
@@ -589,6 +677,22 @@ const styles = StyleSheet.create({
   pair: { gap: 8 },
   gold: { borderRadius: 16, backgroundColor: lightTokens.select, alignItems: "center", paddingVertical: 12 },
   goldText: { fontWeight: "800", color: lightTokens.onSelect },
+  listenTop: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: 16,
+    backgroundColor: lightTokens.select,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+  },
+  listenTopText: { fontWeight: "800", color: lightTokens.onSelect, fontSize: 13 },
+  pager: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  pageBtn: { borderRadius: 999, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.bg, paddingHorizontal: 12, paddingVertical: 8 },
+  pageOff: { opacity: 0.4 },
+  pageText: { fontWeight: "700", color: lightTokens.ink, fontSize: 12 },
   err: { color: lightTokens.rose, fontSize: 13 },
   backdrop: { flex: 1, backgroundColor: "rgba(7,35,42,0.45)", justifyContent: "flex-end" },
   sheet: { maxHeight: "78%", backgroundColor: lightTokens.panel, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 18, gap: 12 },

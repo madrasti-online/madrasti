@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Link, Redirect, router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useState } from "react";
@@ -24,9 +25,15 @@ const SAVED_PASSWORD_KEY = "madrasti_saved_password";
 
 export default function LoginScreen() {
   const { login, user } = useAuth();
-  const params = useLocalSearchParams<{ next?: string | string[] }>();
+  const params = useLocalSearchParams<{ next?: string | string[]; tutor?: string | string[] }>();
   const next = Array.isArray(params.next) ? params.next[0] : params.next;
-  const afterLogin = next === "school" ? "/(auth)/connect-school" : "/(app)";
+  const tutor = Array.isArray(params.tutor) ? params.tutor[0] : params.tutor;
+  const afterLogin =
+    next === "school"
+      ? "/(auth)/connect-school"
+      : next === "message"
+        ? "/(app)"
+        : "/(app)";
   const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -54,6 +61,9 @@ export default function LoginScreen() {
     setErr("");
     setLoading(true);
     try {
+      if (next === "message" && tutor) {
+        await AsyncStorage.setItem("madrasti_pending_tutor_message", tutor);
+      }
       await login(email, password);
       await SecureStore.setItemAsync(SAVED_EMAIL_KEY, email.trim());
       await SecureStore.setItemAsync(SAVED_PASSWORD_KEY, password);

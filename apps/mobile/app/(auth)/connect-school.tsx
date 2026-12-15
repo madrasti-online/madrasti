@@ -133,7 +133,7 @@ export default function ConnectSchoolScreen() {
       <Title>{mode === "parent_invite" ? "Parent invite" : t("auth.connect_school")}</Title>
       <Text style={styles.sub}>
         {mode === "parent_invite"
-          ? "Use the invite code from your school email, or scan the invite QR."
+          ? "Use the invite code from your school email, or scan the school QR."
           : t("auth.connect_school_hint")}
       </Text>
 
