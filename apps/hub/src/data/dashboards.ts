@@ -52,6 +52,7 @@ const student: PageSpec[] = [
   // Visibility is decided at runtime from /modules/self_study/menu-access (see lib/student-menu.ts).
   P("Self-study learning", "quran", "Quran", "img:quran", { desc: "Your own Quran memorisation plan." }),
   P("Self-study learning", "arabic", "Arabic", "img:arabic", { desc: "Your own Arabic learning path." }),
+  P("Self-study learning", "worksheets", "Worksheets", "FileText", { desc: "Download branded practice worksheets." }),
   P("School learning", "homework", "School homework", "ClipboardList", { desc: "Interactive homework from your school." }),
   P("Overview", "live", "Live classes", "Radio"),
   P("Safety", "reportSafety", "Tell us if you feel unsafe", "ShieldAlert"),
@@ -185,6 +186,7 @@ const school_accountant: PageSpec[] = [
 const admin: PageSpec[] = [
   P("Overview", "dashboard", "Dashboard", "LayoutDashboard", { desc: "Platform health." }),
   P("Learning", "studyStudio", "Learning Studio", "BookOpen", { desc: "Interactive Learning Studio." }),
+  P("Learning", "createWorksheets", "Create worksheets", "FileUp", { desc: "Batch rebrand and split printable worksheets." }),
   P("Learning", "quranOverview", "Quran", "BookMarked", { desc: "Quran Foundation integration and memorisation." }),
   P("Self Study", "ssOverview", "Overview", "LayoutDashboard", { desc: "Self Study module overview." }),
   P("Self Study", "ssSkillsMap", "Skills Map", "BookOpen", { desc: "Approved lesson–skill mappings." }),

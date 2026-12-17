@@ -23,6 +23,8 @@ import { ParentUpdates } from "@/components/dash/ParentUpdates";
 import { AdminPlatformSettings } from "@/components/dash/AdminPlatformSettings";
 import { AdminFreeQuran } from "@/components/dash/AdminFreeQuran";
 import { AdminFreeAppDemo } from "@/components/dash/AdminFreeAppDemo";
+import { AdminCreateWorksheets } from "@/components/dash/AdminCreateWorksheets";
+import { StudentWorksheets } from "@/components/dash/StudentWorksheets";
 import { AdminSeo } from "@/components/dash/AdminSeo";
 import { AdminBlog } from "@/components/dash/AdminBlog";
 import { AdminOps } from "@/components/dash/AdminOps";
@@ -162,6 +164,7 @@ function PageView() {
     if (page === "settings") return <AdminPlatformSettings />;
     if (page === "freeQuran") return <AdminFreeQuran />;
     if (page === "freeAppDemo") return <AdminFreeAppDemo />;
+    if (page === "createWorksheets") return <AdminCreateWorksheets />;
     if (page === "frappe") return <AdminFrappe />;
     if (page.startsWith("ce")) return <AdminEngagement page={page} />;
     if (page === "hrFinanceAdmin") return <AdminHrFinance />;
@@ -295,6 +298,7 @@ function PageView() {
       return <StudentMenuLocked page={page} />;
     }
     if (page === "tutorWork") return <FamilyTutorWork />;
+    if (page === "worksheets") return <StudentWorksheets />;
     if (page === "arabic") return <StudentArabic />;
     if (page === "quran") {
       return (

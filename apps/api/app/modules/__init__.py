@@ -22,6 +22,7 @@ from app.modules import (  # noqa: F401
     self_study,
     study,
     tutor_tools,
+    worksheets,
 )
 from app.modules.registry import mount_modules
 

@@ -149,6 +149,7 @@ from app.models.quran import (
 )
 from app.models.tutor import TutorProfile
 from app.models.user import AccountDocument, GlobalRole, User
+from app.models.worksheets import WorksheetAsset, WorksheetJob
 
 __all__ = [
     "User",
@@ -298,4 +299,6 @@ __all__ = [
     "QuranReciter",
     "QuranReciterCoverage",
     "QuranJob",
+    "WorksheetJob",
+    "WorksheetAsset",
 ]

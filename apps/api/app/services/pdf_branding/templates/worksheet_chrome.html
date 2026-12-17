@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"/>
+  <title>Madrasti worksheet chrome</title>
+  <style>
+    :root {
+      --brand: #157987;
+      --brand-dark: #0b6874;
+      --soft: #e7f4f6;
+      --ink: #1f2937;
+      --muted: #6b7280;
+    }
+    body { margin: 0; font-family: Tahoma, "Segoe UI", sans-serif; }
+    .chrome-header {
+      background: var(--soft);
+      border-bottom: 2px solid var(--brand);
+      padding: 12px 16px 10px;
+      position: relative;
+    }
+    .star-dot {
+      position: absolute; width: 4px; height: 4px; border-radius: 50%;
+      background: var(--brand); opacity: 0.35;
+    }
+    .badge {
+      display: inline-block; background: var(--brand-dark); color: #fff;
+      font-size: 10px; padding: 3px 10px; border-radius: 999px;
+    }
+    .stars { color: var(--brand); letter-spacing: 4px; font-size: 16px; }
+    .chrome-footer {
+      border-top: 1px solid #e5edf0; text-align: center;
+      font-size: 11px; color: var(--muted); padding: 8px;
+    }
+    .chrome-footer a { color: var(--brand); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <!-- Reference markup for admin preview; PDF stamping uses overlays.py -->
+  <header class="chrome-header">
+    <span class="star-dot" style="left:8%;top:20%"></span>
+    <span class="star-dot" style="left:22%;top:55%"></span>
+    <span class="star-dot" style="left:70%;top:18%"></span>
+    <div style="display:flex;justify-content:space-between;gap:12px">
+      <img src="https://madrasti.online/madrasti-logo.png?v=4" alt="Madrasti" height="40"/>
+      <div style="text-align:right">
+        <div style="font-size:15px;font-weight:700;color:var(--ink)">{{title_ar}}</div>
+        <div style="font-size:11px;color:var(--muted)">{{title_en}}</div>
+        <span class="badge">ورقة عمل | WORKSHEET</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:16px;margin-top:12px;font-size:11px;color:var(--muted);align-items:center">
+      <span>الاسم / Name ________</span>
+      <span>التاريخ / Date ________</span>
+      <span>تقييمي / Rating <span class="stars">☆ ☆ ☆</span></span>
+    </div>
+  </header>
+  <footer class="chrome-footer">
+    <div>{{footer_ar}}</div>
+    <div><a href="https://madrasti.online">madrasti.online</a> · {{footer_en}}</div>
+  </footer>
+</body>
+</html>
