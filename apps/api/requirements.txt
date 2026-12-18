@@ -14,7 +14,7 @@ httpx==0.28.1
 python-multipart==0.0.20
 Pillow==11.1.0
 pillow-heif==0.21.0
-pymupdf==1.25.5
+pymupdf==1.28.2
 pytesseract==0.3.13
 arabic-reshaper==3.0.0
 python-bidi==0.6.3
