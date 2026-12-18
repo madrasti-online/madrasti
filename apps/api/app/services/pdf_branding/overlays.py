@@ -114,22 +114,22 @@ def stamp_hero_header(
         color=muted,
         align=pymupdf.TEXT_ALIGN_LEFT,
     )
-    star_y = under.y0 + 32
+    # Same line: stars on the left, الاسم + dots on the right
+    meta_y = hero.y1 - 22
     if cfg.show_stars:
-        _draw_rating_stars(page, under.x0 + 1, star_y, orange, count=5, size=10)
-    name_top = star_y + (16 if cfg.show_stars else 2)
+        _draw_rating_stars(page, hero.x0 + 10, meta_y, orange, count=5, size=10)
     insert_arabic(
         page,
-        pymupdf.Rect(under.x0, name_top, under.x1, name_top + 18),
-        f"{cfg.student_name_label} ..............",
-        fontsize=11,
+        pymupdf.Rect(hero.x0 + 200, meta_y - 2, hero.x1 - 12, meta_y + 16),
+        f"{cfg.student_name_label} ........................",
+        fontsize=12,
         color=_rgb_css(ink),
         weight=700,
-        align="left",
+        align="right",
     )
 
     # RIGHT: big kids title
-    right = pymupdf.Rect(hero.x0 + 200, hero.y0 + 16, hero.x1 - 14, hero.y1 - 12)
+    right = pymupdf.Rect(hero.x0 + 200, hero.y0 + 12, hero.x1 - 14, meta_y - 4)
     lesson_ar = (title_ar or "").strip() or cfg.brand_name_ar
     lesson_en = (title_en or "").strip()
     _insert_kids_title(page, right, lesson_ar, lesson_en, cfg)
@@ -138,10 +138,7 @@ def stamp_hero_header(
     rule_y = hero.y1 + 2
     rshape = page.new_shape()
     rshape.draw_line(pymupdf.Point(hero.x0, rule_y), pymupdf.Point(hero.x1, rule_y))
-    rshape.finish(color=orange, width=1.6)
-    # Thin teal companion line
-    rshape.draw_line(pymupdf.Point(hero.x0, rule_y + 2.2), pymupdf.Point(hero.x1, rule_y + 2.2))
-    rshape.finish(color=teal, width=0.7)
+    rshape.finish(color=orange, width=1.1)
     rshape.commit()
 
 
@@ -345,8 +342,9 @@ def template_preview_html(cfg: BrandingConfig | None = None) -> str:
   body{{margin:0;background:#eef3f5;font-family:Tahoma,'Segoe UI',sans-serif}}
   .sheet{{width:440px;min-height:600px;margin:16px auto;background:#fff;border:3px solid {c.brand_primary};
     border-radius:14px;box-sizing:border-box;padding:14px}}
-  .hero{{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;
+  .hero{{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px 14px;
     background:{c.brand_soft};border-radius:10px;padding:10px 12px}}
+  .meta{{width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:4px}}
   .brand{{width:150px;text-align:left}}
   .logo{{height:48px;max-width:120px;object-fit:contain}}
   .info{{flex:1;text-align:right}}
@@ -367,16 +365,18 @@ def template_preview_html(cfg: BrandingConfig | None = None) -> str:
       <img class="logo" alt="Madrasti" src="https://madrasti.online/madrasti-logo.png?v=4"
         onerror="this.style.display='none'"/>
       <p class="subject">ورقة عمل<br/>WORKSHEET</p>
-      <div class="stars">☆ ☆ ☆ ☆ ☆</div>
-      <div class="student">الاسم : ..............</div>
     </div>
     <div class="info">
       <p class="lesson">الحروف المتشابهة</p>
       <p class="letters">د ، ذ</p>
       <p class="subject">Similar letters: Dal and Dhal</p>
     </div>
+    <div class="meta">
+      <div class="stars">☆ ☆ ☆ ☆ ☆</div>
+      <div class="student">........................ : الاسم</div>
+    </div>
   </div>
-  <div class="rule"></div>
+  <div class="rule" style="border-bottom:none"></div>
   <div class="body">Kids worksheet body<br/>Logo + ورقة عمل under it · big title on the right</div>
   <div class="foot">madrasti.online | مدرستي</div>
 </div>

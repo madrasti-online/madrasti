@@ -67,6 +67,28 @@ def _rule(page: pymupdf.Page, x0: float, x1: float, y: float, color: tuple[float
     shape.commit()
 
 
+def _dot_rule(
+    page: pymupdf.Page,
+    x0: float,
+    x1: float,
+    y: float,
+    color: tuple[float, float, float] = (0.62, 0.74, 0.77),
+    *,
+    radius: float = 0.62,
+    step: float = 4.2,
+) -> None:
+    """Very light dotted writing guide."""
+    if x1 <= x0:
+        return
+    shape = page.new_shape()
+    x = x0
+    while x <= x1:
+        shape.draw_circle(pymupdf.Point(x, y), radius)
+        shape.finish(color=color, fill=color, width=0)
+        x += step
+    shape.commit()
+
+
 def _write_lines(
     page: pymupdf.Page,
     box: pymupdf.Rect,
@@ -82,7 +104,7 @@ def _write_lines(
         yy = top + i * gap
         if yy > box.y1 - 8:
             break
-        _rule(page, box.x0 + 14, box.x1 - 14, yy, color, 1.2)
+        _dot_rule(page, box.x0 + 14, box.x1 - 14, yy)
 
 
 def _dotted_on_line(
@@ -115,9 +137,9 @@ def _activity_height(act: dict[str, Any], letters: list[str]) -> float:
         return 118
     if kind == "trace":
         n = max(1, len(_trace_letters(act, letters)))
-        return 46 + n * 62
+        return 50 + n * 68
     if kind in {"write", "prompt", "circle", "match", "read"}:
-        return 58 + max(lines, 2) * 24
+        return 62 + max(lines, 2) * 26
     if kind == "think":
         return 78
     return 72
@@ -307,19 +329,17 @@ def _draw_activity(
 
     act_letters = list(act.get("letters") or letters or [])
     lines = int(act.get("lines") or 0)
-    teal = _hex(cfg.brand_primary)
-
     if kind == "meet":
         cards = act_letters or letters
         if not cards:
             return
         n = len(cards)
-        card_w = 118.0
-        card_h = min(70.0, max(60.0, box.y1 - box.y0 - 56))
+        card_w = 132.0
+        card_h = min(68.0, max(60.0, box.y1 - box.y0 - 56))
         gap = 14.0
         total_w = n * card_w + (n - 1) * gap
-        # Keep the pair compact and centered, outlined — not two wide bars.
-        start_right = box.x0 + (box.width + total_w) / 2
+        # Compact outlined pair, starting on the right.
+        start_right = box.x1 - 12
         top = box.y0 + 50
         for i, ch in enumerate(cards):
             right = start_right - i * (card_w + gap)
@@ -360,14 +380,15 @@ def _draw_activity(
     cursor = box.y0 + 50
     if kind == "trace":
         rows = _trace_letters(act, letters)
-        row_h = max(64.0, (box.y1 - cursor - 8) / max(len(rows), 1))
-        for ch in rows:
-            row_bottom = min(box.y1 - 6, cursor + row_h)
+        row_h = (box.y1 - cursor - 6) / max(len(rows), 1)
+        for i, ch in enumerate(rows):
+            row_top = cursor + i * row_h
+            row_bottom = min(box.y1 - 4, row_top + row_h)
             note = next((n for n in notes if n.get("letter") == ch), {})
             hint_w = 118
             insert_arabic(
                 page,
-                pymupdf.Rect(box.x1 - hint_w, cursor + 4, box.x1 - 12, cursor + 24),
+                pymupdf.Rect(box.x1 - hint_w, row_top + 2, box.x1 - 12, row_top + 20),
                 str(note.get("ar") or ch),
                 fontsize=11,
                 color=cfg.brand_primary,
@@ -376,13 +397,12 @@ def _draw_activity(
             )
             insert_english(
                 page,
-                pymupdf.Rect(box.x1 - hint_w, cursor + 22, box.x1 - 12, cursor + 40),
+                pymupdf.Rect(box.x1 - hint_w, row_top + 18, box.x1 - 12, row_top + 34),
                 str(note.get("en") or ""),
                 fontsize=9,
                 color=_hex(cfg.muted),
             )
-            trace_base = cursor + 40
-            _rule(page, box.x0 + 14, box.x1 - hint_w - 8, trace_base, teal, 1.05)
+            trace_base = row_top + 28
             if act.get("show_dots", True):
                 _dotted_on_line(
                     page,
@@ -390,38 +410,30 @@ def _draw_activity(
                     box.x0 + 18,
                     trace_base,
                     ch,
-                    (0.62, 0.74, 0.78),
-                    size=24,
+                    (0.68, 0.78, 0.81),
+                    size=22,
                 )
-            write_y = min(row_bottom - 10, trace_base + 24)
-            _rule(page, box.x0 + 14, box.x1 - 14, write_y, teal, 1.25)
-            cursor = row_bottom
+            write_y = row_bottom - 10
+            if write_y > trace_base + 12:
+                _dot_rule(page, box.x0 + 16, box.x1 - 16, write_y)
         return
 
     starter = str(act.get("starter") or "").strip()
-    if starter and kind == "write":
-        insert_arabic(
-            page,
-            pymupdf.Rect(box.x0 + 16, cursor, box.x1 - 16, cursor + 20),
-            starter,
-            fontsize=16,
-            color="#9bb8be",
-            weight=600,
-            align="right",
-        )
-        cursor += 20
-
     count = max(lines, 1 if kind == "think" else 2)
-    remain_top = cursor + 4
-    remain_bot = box.y1 - 14
     if count > 0:
-        last = box.y1 - 12
-        first_min = cursor + 8
-        gap_y = 20.0 if count == 1 else min(20.0, max(14.0, (last - first_min) / (count - 1)))
-        first = last - (count - 1) * gap_y
-        if first < first_min:
-            first = first_min
-            gap_y = (last - first) / max(count - 1, 1)
+        gap_y = 22.0
+        last = box.y1 - 16
         for i in range(count):
-            yy = first + i * gap_y
-            _rule(page, box.x0 + 16, box.x1 - 16, yy, teal, 1.25)
+            yy = last - (count - 1 - i) * gap_y
+            if yy >= box.y0 + 50:
+                _dot_rule(page, box.x0 + 16, box.x1 - 16, yy)
+                if starter and kind == "write" and i == 0:
+                    insert_arabic(
+                        page,
+                        pymupdf.Rect(box.x0 + 16, yy - 18, box.x1 - 16, yy - 2),
+                        starter,
+                        fontsize=14,
+                        color="#b7c9cd",
+                        weight=600,
+                        align="right",
+                    )
