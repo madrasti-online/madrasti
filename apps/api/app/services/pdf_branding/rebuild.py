@@ -338,8 +338,8 @@ def _draw_activity(
         card_h = min(68.0, max(60.0, box.y1 - box.y0 - 56))
         gap = 14.0
         total_w = n * card_w + (n - 1) * gap
-        # Compact outlined pair, starting on the right.
-        start_right = box.x1 - 12
+        # Compact outlined pair, centered in the meet card.
+        start_right = box.x0 + (box.width + total_w) / 2
         top = box.y0 + 50
         for i, ch in enumerate(cards):
             right = start_right - i * (card_w + gap)

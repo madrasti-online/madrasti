@@ -123,18 +123,23 @@ def insert_arabic(
     raw = (text or "").strip()
     if not raw:
         return
-    # htmlbox flex is LTR: flex-end = visual right, flex-start = visual left.
-    # direction:rtl is kept so Arabic shaping/order stays correct.
-    justify = {"right": "flex-end", "center": "center", "left": "flex-start"}.get(align, "flex-end")
-    html = (
-        f'<div style="display:flex;justify-content:{justify};direction:rtl;'
-        f'font-size:{fontsize}px;font-weight:{weight};color:{color};line-height:1.35">'
-        f"{_html.escape(raw)}</div>"
-    )
-    # Left-column labels (under the logo) must sit on the visual left.
-    if align == "left":
+    # htmlbox ignores flex justify-content, so "center" must use text-align.
+    # direction:rtl keeps Arabic shaping. flex-end still places right-aligned labels.
+    if align == "center":
+        html = (
+            f'<div style="width:100%;text-align:center;direction:rtl;'
+            f'font-size:{fontsize}px;font-weight:{weight};color:{color};line-height:1.35">'
+            f"{_html.escape(raw)}</div>"
+        )
+    elif align == "left":
         html = (
             f'<div style="display:flex;justify-content:flex-start;direction:ltr;text-align:left;'
+            f'font-size:{fontsize}px;font-weight:{weight};color:{color};line-height:1.35">'
+            f"{_html.escape(raw)}</div>"
+        )
+    else:
+        html = (
+            f'<div style="display:flex;justify-content:flex-end;direction:rtl;'
             f'font-size:{fontsize}px;font-weight:{weight};color:{color};line-height:1.35">'
             f"{_html.escape(raw)}</div>"
         )

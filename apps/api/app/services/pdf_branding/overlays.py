@@ -134,13 +134,6 @@ def stamp_hero_header(
     lesson_en = (title_en or "").strip()
     _insert_kids_title(page, right, lesson_ar, lesson_en, cfg)
 
-    # Orange accent rule under hero (saves a clear split before lesson body)
-    rule_y = hero.y1 + 2
-    rshape = page.new_shape()
-    rshape.draw_line(pymupdf.Point(hero.x0, rule_y), pymupdf.Point(hero.x1, rule_y))
-    rshape.finish(color=orange, width=1.1)
-    rshape.commit()
-
 
 def _insert_kids_title(
     page: pymupdf.Page,
@@ -353,7 +346,7 @@ def template_preview_html(cfg: BrandingConfig | None = None) -> str:
   .subject{{margin:6px 0 0;font-size:12px;color:{c.brand_primary};font-weight:700}}
   .stars{{color:{c.brand_orange};letter-spacing:2px;font-size:14px;margin-top:4px}}
   .student{{font-size:12px;color:{c.ink};margin-top:6px}}
-  .rule{{height:0;border-top:2px solid {c.brand_orange};border-bottom:1px solid {c.brand_primary};margin:8px 0 12px}}
+  .rule{{height:0;border:none;margin:8px 0 12px}}
   .body{{min-height:380px;border:1px dashed #d5e3e6;border-radius:8px;color:{c.muted};
     display:flex;align-items:center;justify-content:center;font-size:12px;text-align:center;padding:16px}}
   .foot{{margin-top:12px;text-align:center;font-size:12px;color:{c.brand_primary}}}
