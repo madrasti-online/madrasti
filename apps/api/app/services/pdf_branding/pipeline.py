@@ -212,16 +212,20 @@ async def _rebuild_page(
     fallback = stem or f"worksheet {page_index + 1}"
     title_hint = title_from_text(extracted.get("raw_text") or "", fallback=fallback)
 
-    cache_key = (extracted.get("raw_text") or title_hint)[:500]
+    cache_key = f"{source_name}:{page_index}:{(extracted.get('raw_text') or title_hint)[:400]}"
     if cache_key in cache:
         content = cache[cache_key]
     else:
+        raw_text = extracted.get("raw_text") or ""
+        if not raw_text.strip():
+            raw_text = f"filename: {source_name}"
         content = await build_worksheet_content(
             title_hint=title_hint,
-            raw_text=extracted.get("raw_text") or "",
+            raw_text=raw_text,
             letters=list(extracted.get("letters") or []),
             use_deepseek=cfg.use_deepseek,
             cfg=cfg,
+            source_name=source_name,
         )
         cache[cache_key] = content
         await asyncio.sleep(0)

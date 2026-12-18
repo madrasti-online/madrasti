@@ -43,7 +43,7 @@ export function AdminCreateWorksheets() {
   const [guideOpen, setGuideOpen] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [logo, setLogo] = useState<File | null>(null);
-  const [useDeepseek, setUseDeepseek] = useState(false);
+  const [useDeepseek, setUseDeepseek] = useState(true);
   const [splitPages, setSplitPages] = useState(true);
   const [showStars, setShowStars] = useState(true);
   const [showStarDots, setShowStarDots] = useState(true);
@@ -193,7 +193,7 @@ export function AdminCreateWorksheets() {
           We do not cover or paste the original page. A brand-new PDF is created: Madrasti header/footer + rewritten
           instructions + dotted tracing letters, using Playpen Sans Arabic. Arabic and English sit on the right.
         </p>
-        <p>Turn on DeepSeek rewrite for better paraphrasing. Use Dry-run first (5–10 pages) before the full batch.</p>
+        <p>DeepSeek designs each page’s worksheet concept and keeps writing lines. Use Dry-run first (5–10 pages) before the full batch.</p>
         <p>Publish sends the new PDFs to the student Worksheets download list. Admin can always download the zip.</p>
       </GuideDrawer>
 

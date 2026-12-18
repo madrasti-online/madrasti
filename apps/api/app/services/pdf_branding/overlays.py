@@ -57,9 +57,8 @@ def stamp_hero_header(
     subject_en: str = "",
 ) -> None:
     """
-    Compact hero: logo on the LEFT; lesson name, subject, stars, student name on the RIGHT
-    at the same level — teal / orange / black — so the body keeps maximum lesson area.
-    Arabic RTL on top; English under it, also RTL (right-aligned).
+    Kids hero: logo on the LEFT with ورقة عمل / WORKSHEET / stars / student name underneath.
+    Big playful lesson title sits on the RIGHT. Arabic RTL; English under it.
     """
     import html as _html
 
@@ -83,10 +82,10 @@ def stamp_hero_header(
     shape.finish(color=soft, fill=soft, width=0)
     shape.commit()
 
-    # LEFT: logo
+    # LEFT: logo, then worksheet badge / stars / name underneath
     logo = cfg.logo_path or default_logo_path()
-    logo_w, logo_h = 112.0, 56.0
-    logo_rect = pymupdf.Rect(hero.x0 + 8, hero.y0 + 10, hero.x0 + 8 + logo_w, hero.y0 + 10 + logo_h)
+    logo_w, logo_h = 112.0, 48.0
+    logo_rect = pymupdf.Rect(hero.x0 + 10, hero.y0 + 8, hero.x0 + 10 + logo_w, hero.y0 + 8 + logo_h)
     if logo and Path(logo).is_file():
         try:
             page.insert_image(logo_rect, filename=str(logo), keep_proportion=True)
@@ -95,55 +94,52 @@ def stamp_hero_header(
     else:
         _draw_logo_fallback(page, logo_rect, cfg)
 
-    # RIGHT column only: Arabic then English under it (both on the right)
-    right = pymupdf.Rect(hero.x1 - 280, hero.y0 + 8, hero.x1 - 12, hero.y1 - 8)
-    lesson_ar = (title_ar or "").strip() or cfg.brand_name_ar
-    lesson_en = (title_en or "").strip()
     sub_ar = (subject or "").strip() or cfg.worksheet_badge_ar
     sub_en = (subject_en or "").strip() or cfg.worksheet_badge_en
-
+    under = pymupdf.Rect(hero.x0 + 10, logo_rect.y1 + 4, hero.x0 + 188, hero.y1 - 6)
     insert_arabic(
         page,
-        pymupdf.Rect(right.x0, right.y0, right.x1, right.y0 + 28),
-        lesson_ar,
-        fontsize=16,
-        color=_rgb_css(ink),
-        weight=700,
-        align="right",
-    )
-    if lesson_en:
-        insert_english(
-            page,
-            pymupdf.Rect(right.x0, right.y0 + 26, right.x1, right.y0 + 46),
-            lesson_en,
-            fontsize=11,
-            color=muted,
-        )
-    insert_arabic(
-        page,
-        pymupdf.Rect(right.x0, right.y0 + 46, right.x1, right.y0 + 64),
+        pymupdf.Rect(under.x0, under.y0, under.x0 + 120, under.y0 + 18),
         sub_ar,
-        fontsize=11,
+        fontsize=12,
         color=_rgb_css(teal),
         weight=700,
-        align="right",
+        align="left",
     )
-    if sub_en:
-        insert_english(
-            page,
-            pymupdf.Rect(right.x0, right.y0 + 62, right.x1, right.y0 + 80),
-            sub_en,
-            fontsize=10,
-            color=muted,
-        )
-
-    row_y = right.y0 + 82
+    insert_english(
+        page,
+        pymupdf.Rect(under.x0, under.y0 + 15, under.x1, under.y0 + 30),
+        sub_en,
+        fontsize=9,
+        color=muted,
+        align=pymupdf.TEXT_ALIGN_LEFT,
+    )
+    star_y = under.y0 + 32
     if cfg.show_stars:
-        _draw_rating_stars(page, right.x0 + 2, row_y, orange, count=5, size=10)
+        _draw_rating_stars(page, under.x0 + 1, star_y, orange, count=5, size=10)
+    name_top = star_y + (16 if cfg.show_stars else 2)
+    insert_arabic(
+        page,
+        pymupdf.Rect(under.x0, name_top, under.x0 + 52, name_top + 16),
+        cfg.student_name_label,
+        fontsize=11,
+        color=_rgb_css(ink),
+        weight=700,
+        align="left",
+    )
+    name_line = page.new_shape()
+    name_line.draw_line(
+        pymupdf.Point(under.x0 + 54, name_top + 13),
+        pymupdf.Point(under.x1 - 4, name_top + 13),
+    )
+    name_line.finish(color=teal, width=1.0)
+    name_line.commit()
 
-    name_label = cfg.student_name_label
-    field = pymupdf.Rect(right.x1 - 150, row_y - 2, right.x1, row_y + 16)
-    _insert_naskh(page, field, f"{name_label} .........", fontsize=11, color=ink, align="right", weight=500)
+    # RIGHT: big kids title
+    right = pymupdf.Rect(hero.x0 + 200, hero.y0 + 16, hero.x1 - 14, hero.y1 - 12)
+    lesson_ar = (title_ar or "").strip() or cfg.brand_name_ar
+    lesson_en = (title_en or "").strip()
+    _insert_kids_title(page, right, lesson_ar, lesson_en, cfg)
 
     # Orange accent rule under hero (saves a clear split before lesson body)
     rule_y = hero.y1 + 2
@@ -154,6 +150,54 @@ def stamp_hero_header(
     rshape.draw_line(pymupdf.Point(hero.x0, rule_y + 2.2), pymupdf.Point(hero.x1, rule_y + 2.2))
     rshape.finish(color=teal, width=0.7)
     rshape.commit()
+
+
+def _insert_kids_title(
+    page: pymupdf.Page,
+    rect: pymupdf.Rect,
+    title_ar: str,
+    title_en: str,
+    cfg: BrandingConfig,
+) -> None:
+    import html as _html
+
+    head, letters = title_ar, ""
+    for sep in (":", "："):
+        if sep in title_ar:
+            left, right = title_ar.split(sep, 1)
+            if right.strip():
+                head, letters = left.strip(), right.strip()
+            break
+    if letters:
+        html = (
+            f'<div style="display:flex;flex-direction:column;align-items:flex-end;direction:rtl;'
+            f'line-height:1.15">'
+            f'<div style="font-size:18px;font-weight:700;color:{cfg.brand_primary}">'
+            f"{_html.escape(head)}</div>"
+            f'<div style="font-size:30px;font-weight:700;color:{cfg.brand_orange};margin-top:2px">'
+            f"{_html.escape(letters)}</div></div>"
+        )
+        insert_naskh_html(page, pymupdf.Rect(rect.x0, rect.y0, rect.x1, rect.y0 + 62), html)
+        en_top = rect.y0 + 64
+    else:
+        insert_arabic(
+            page,
+            pymupdf.Rect(rect.x0, rect.y0 + 6, rect.x1, rect.y0 + 52),
+            title_ar,
+            fontsize=26,
+            color=cfg.ink,
+            weight=700,
+            align="right",
+        )
+        en_top = rect.y0 + 56
+    if title_en:
+        insert_english(
+            page,
+            pymupdf.Rect(rect.x0, en_top, rect.x1, min(rect.y1, en_top + 22)),
+            title_en,
+            fontsize=13,
+            color=_hex_rgb(cfg.muted),
+        )
 
 
 def write_lesson_name(
@@ -310,13 +354,14 @@ def template_preview_html(cfg: BrandingConfig | None = None) -> str:
     border-radius:14px;box-sizing:border-box;padding:14px}}
   .hero{{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;
     background:{c.brand_soft};border-radius:10px;padding:10px 12px}}
+  .brand{{width:150px;text-align:left}}
   .logo{{height:48px;max-width:120px;object-fit:contain}}
   .info{{flex:1;text-align:right}}
-  .lesson{{margin:0;font-size:15px;font-weight:800;color:{c.ink}}}
-  .subject{{margin:3px 0 0;font-size:12px;color:{c.brand_primary}}}
-  .meta{{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:10px}}
-  .stars{{color:{c.brand_orange};letter-spacing:2px;font-size:14px}}
-  .student{{font-size:12px;color:{c.ink}}}
+  .lesson{{margin:0;font-size:15px;font-weight:800;color:{c.brand_primary}}}
+  .letters{{margin:2px 0 0;font-size:26px;font-weight:800;color:{c.brand_orange}}}
+  .subject{{margin:6px 0 0;font-size:12px;color:{c.brand_primary};font-weight:700}}
+  .stars{{color:{c.brand_orange};letter-spacing:2px;font-size:14px;margin-top:4px}}
+  .student{{font-size:12px;color:{c.ink};margin-top:6px}}
   .rule{{height:0;border-top:2px solid {c.brand_orange};border-bottom:1px solid {c.brand_primary};margin:8px 0 12px}}
   .body{{min-height:380px;border:1px dashed #d5e3e6;border-radius:8px;color:{c.muted};
     display:flex;align-items:center;justify-content:center;font-size:12px;text-align:center;padding:16px}}
@@ -325,19 +370,21 @@ def template_preview_html(cfg: BrandingConfig | None = None) -> str:
 <body>
 <div class="sheet">
   <div class="hero">
-    <img class="logo" alt="Madrasti" src="https://madrasti.online/madrasti-logo.png?v=4"
-      onerror="this.style.display='none'"/>
+    <div class="brand">
+      <img class="logo" alt="Madrasti" src="https://madrasti.online/madrasti-logo.png?v=4"
+        onerror="this.style.display='none'"/>
+      <p class="subject">ورقة عمل<br/>WORKSHEET</p>
+      <div class="stars">☆ ☆ ☆ ☆ ☆</div>
+      <div class="student">الاسم : ……………</div>
+    </div>
     <div class="info">
-      <p class="lesson">اسم الدرس / Lesson name</p>
-      <p class="subject">المادة · Subject · ورقة عمل</p>
-      <div class="meta">
-        <span class="stars">☆ ☆ ☆ ☆ ☆</span>
-        <span class="student">الاسم : ……………</span>
-      </div>
+      <p class="lesson">الحروف المتشابهة</p>
+      <p class="letters">د ، ذ</p>
+      <p class="subject">Similar letters: Dal and Dhal</p>
     </div>
   </div>
   <div class="rule"></div>
-  <div class="body">Lesson body keeps maximum space<br/>Logo left · name / subject / stars / student on the right</div>
+  <div class="body">Kids worksheet body<br/>Logo + ورقة عمل under it · big title on the right</div>
   <div class="foot">madrasti.online | مدرستي</div>
 </div>
 </body></html>"""

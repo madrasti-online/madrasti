@@ -17,8 +17,8 @@ class BrandingConfig:
     frame_content_bottom_pt: float = 48.0
     frame_content_side_pt: float = 22.0
     # Hero header band (logo left + info right)
-    hero_top_pt: float = 18.0
-    hero_height_pt: float = 118.0
+    hero_top_pt: float = 16.0
+    hero_height_pt: float = 138.0
     brand_primary: str = "#157987"
     brand_dark: str = "#0b6874"
     brand_soft: str = "#e7f4f6"
@@ -33,7 +33,7 @@ class BrandingConfig:
     student_name_label: str = "الاسم :"
     ocr_lang: str = "ara+eng"
     dry_run_pages: int = 8
-    use_deepseek: bool = False
+    use_deepseek: bool = True
     split_pages: bool = True
     show_stars: bool = True
     show_star_dots: bool = False

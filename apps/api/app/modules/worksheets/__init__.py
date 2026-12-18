@@ -109,7 +109,7 @@ async def run_job(job_id: int) -> None:
         cfg = BrandingConfig(
             header_height_pt=float(payload.get("header_height_pt") or 72),
             footer_height_pt=float(payload.get("footer_height_pt") or 48),
-            use_deepseek=bool(payload.get("use_deepseek")),
+            use_deepseek=bool(payload.get("use_deepseek", True)),
             split_pages=bool(payload.get("split_pages", True)),
             show_stars=bool(payload.get("show_stars", True)),
             show_star_dots=bool(payload.get("show_star_dots", True)),
@@ -209,7 +209,7 @@ def register(router: APIRouter) -> None:
         background: BackgroundTasks,
         files: list[UploadFile] = File(...),
         logo: UploadFile | None = File(None),
-        use_deepseek: bool = Form(False),
+        use_deepseek: bool = Form(True),
         split_pages: bool = Form(True),
         dry_run: bool = Form(False),
         dry_run_pages: int = Form(8),
