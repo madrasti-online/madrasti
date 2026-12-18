@@ -33,6 +33,8 @@ class TutorBooking(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     offering_id: Mapped[int] = mapped_column(ForeignKey("tutor_offerings.id"), index=True)
     parent_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    family_child_id: Mapped[int | None] = mapped_column(ForeignKey("family_children.id"), nullable=True, index=True)
+    student_id: Mapped[int | None] = mapped_column(ForeignKey("student_profiles.id"), nullable=True, index=True)
     student_name: Mapped[str] = mapped_column(String(200))
     parent_email: Mapped[str] = mapped_column(String(255), index=True)
     requested_slot: Mapped[str | None] = mapped_column(String(120), nullable=True)

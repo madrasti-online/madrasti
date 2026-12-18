@@ -886,6 +886,17 @@ async def _create_student_invite(
     }
 
 
+class FamilyChildCreateBody(BaseModel):
+    full_name: str = Field(min_length=2, max_length=200)
+    username: str = Field(min_length=3, max_length=32)
+    password: str = Field(min_length=8, max_length=128)
+
+
+class ChildLoginBody(BaseModel):
+    username: str = Field(min_length=3, max_length=32)
+    password: str = Field(min_length=8, max_length=128)
+
+
 def register(router: APIRouter) -> None:
     @router.get("/me/organisation")
     async def my_organisation(
@@ -1287,6 +1298,8 @@ def register(router: APIRouter) -> None:
         tid, tname = await _resolve_teacher_assignment(
             db, org.id, payload.teacher_user_id, payload.teacher_name
         )
+        if tid is None:
+            raise HTTPException(status_code=400, detail="Assign a teacher from the school staff list")
         aid, aname = await _resolve_assistant_assignment(
             db, org.id, payload.assistant_user_id, payload.assistant_name
         )
@@ -1378,11 +1391,11 @@ def register(router: APIRouter) -> None:
             )
             # Explicit null clears assignment
             if "teacher_user_id" in data and data["teacher_user_id"] is None:
-                row.teacher_user_id = None
-                row.teacher_name = data.get("teacher_name") or None
-            else:
-                row.teacher_user_id = tid
-                row.teacher_name = tname
+                raise HTTPException(status_code=400, detail="Assign a teacher from the school staff list")
+            if tid is None:
+                raise HTTPException(status_code=400, detail="Assign a teacher from the school staff list")
+            row.teacher_user_id = tid
+            row.teacher_name = tname
         if "assistant_user_id" in data or "assistant_name" in data:
             if "assistant_user_id" in data and data["assistant_user_id"] is None:
                 row.assistant_user_id = None
@@ -1494,6 +1507,8 @@ def register(router: APIRouter) -> None:
         if not first and not last and not (payload.full_name or "").strip():
             raise HTTPException(status_code=400, detail="First name or last name is required")
         full = _compose_full_name(first, last, payload.full_name)
+        if not payload.guardian_email:
+            raise HTTPException(status_code=400, detail="Parent email is required")
         if (payload.status or "Active").strip().lower() == "active":
             await require_student_capacity(db, org)
         row = StudentProfile(
@@ -1514,6 +1529,9 @@ def register(router: APIRouter) -> None:
         )
         db.add(row)
         await db.flush()
+        from app.services.family import attach_parent_by_guardian_email
+
+        await attach_parent_by_guardian_email(db, row)
         class_name = None
         if payload.class_group_id:
             cg = (
@@ -1780,8 +1798,16 @@ def register(router: APIRouter) -> None:
             row.country = payload.country.strip() or None
         row.year_label = payload.year_label
         row.guardian_name = payload.guardian_name
-        row.guardian_email = str(payload.guardian_email).lower() if payload.guardian_email else None
+        next_guardian = (
+            str(payload.guardian_email).lower() if payload.guardian_email else (row.guardian_email or None)
+        )
+        if not next_guardian:
+            raise HTTPException(status_code=400, detail="Parent email is required")
+        row.guardian_email = next_guardian
         row.guardian_phone = payload.guardian_phone
+        from app.services.family import attach_parent_by_guardian_email
+
+        await attach_parent_by_guardian_email(db, row)
         row.status = payload.status or row.status
         row.notes = payload.notes
         if payload.photo_url is not None:
@@ -2302,6 +2328,9 @@ def register(router: APIRouter) -> None:
             )
         invite.status = "accepted"
         invite.accepted_at = datetime.now(timezone.utc)
+        from app.services.family import link_parent_students
+
+        await link_parent_students(db, user, invite.organisation_id)
         await db.commit()
         extra = {"role": user.global_role.value, "lang": user.preferred_language}
         return {
@@ -2602,8 +2631,9 @@ def register(router: APIRouter) -> None:
         ).scalar_one_or_none()
         if student is None:
             raise HTTPException(status_code=404, detail="Student not found")
-        guardian = (student.guardian_email or "").strip().lower()
-        if not guardian or guardian != user.email.lower():
+        from app.services.family import parent_owns_student
+
+        if not await parent_owns_student(db, user, student):
             raise HTTPException(status_code=403, detail="Only the linked parent can create this login")
         org = await db.get(Organisation, student.organisation_id)
         if org is None:
@@ -3140,9 +3170,16 @@ def register(router: APIRouter) -> None:
                 if email in ("", "unassigned", "pending@link.madrasti", "open@link.local") or email == user.email.lower():
                     s.guardian_email = user.email.lower()
                     s.guardian_name = user.full_name
+                    s.parent_user_id = user.id
                     linked_children += 1
                 elif s.guardian_email and s.guardian_email.lower() == user.email.lower():
+                    s.parent_user_id = user.id
                     linked_children += 1
+            from app.services.family import ensure_family_child_for_student
+
+            for s in students:
+                if s.parent_user_id == user.id:
+                    await ensure_family_child_for_student(db, user, s)
 
         await db.commit()
         return {
@@ -3161,11 +3198,14 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> list[dict]:
-        # Children are linked by guardian email (school sets guardian on student record).
+        from app.services.family import load_parent_students, parent_owns_student_clause
+
+        await load_parent_students(db, user)
+        await db.commit()
         stmt = (
             select(StudentProfile, Organisation)
             .join(Organisation, Organisation.id == StudentProfile.organisation_id)
-            .where(StudentProfile.guardian_email == user.email.lower())
+            .where(parent_owns_student_clause(user))
         )
 
         rows = (await db.execute(stmt.order_by(StudentProfile.full_name))).all()
@@ -3246,6 +3286,113 @@ def register(router: APIRouter) -> None:
             }
             for mark, sess, cg, student in rows
         ]
+
+    @router.get("/parent/family-children")
+    async def parent_family_children(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> list[dict]:
+        from app.models import FamilyChild
+        from app.services.family import load_parent_students
+
+        await load_parent_students(db, user)
+        await db.commit()
+        rows = (
+            await db.execute(
+                select(FamilyChild)
+                .where(FamilyChild.parent_user_id == user.id)
+                .order_by(FamilyChild.full_name)
+            )
+        ).scalars().all()
+        out = []
+        for child in rows:
+            login = await db.get(User, child.user_id) if child.user_id else None
+            out.append(
+                {
+                    "id": child.id,
+                    "full_name": child.full_name,
+                    "user_id": child.user_id,
+                    "username": login.username if login else None,
+                    "has_login": bool(child.user_id),
+                }
+            )
+        return out
+
+    @router.post("/parent/family-children", status_code=201)
+    async def parent_create_family_child(
+        payload: FamilyChildCreateBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        from app.models import FamilyChild
+        from app.services.family import create_child_login, is_child_login
+
+        if is_child_login(user):
+            raise HTTPException(status_code=403, detail="A child login cannot add children")
+        if not (user.email or "").strip() or "@" not in user.email:
+            raise HTTPException(status_code=400, detail="Parent email is required")
+        name = payload.full_name.strip()
+        if len(name) < 2:
+            raise HTTPException(status_code=400, detail="Enter the child name")
+        child = FamilyChild(parent_user_id=user.id, full_name=name)
+        db.add(child)
+        await db.flush()
+        login = await create_child_login(
+            db,
+            parent=user,
+            child=child,
+            username=payload.username,
+            password=payload.password,
+        )
+        await db.commit()
+        return {
+            "id": child.id,
+            "full_name": child.full_name,
+            "username": login.username,
+            "has_login": True,
+        }
+
+    @router.post("/parent/children/{student_id}/login", status_code=201)
+    async def parent_create_student_login(
+        student_id: int,
+        payload: ChildLoginBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        from app.services.family import (
+            create_child_login,
+            ensure_family_child_for_student,
+            parent_owns_student,
+        )
+
+        student = await db.get(StudentProfile, student_id)
+        if student is None:
+            raise HTTPException(status_code=404, detail="Student not found")
+        if not await parent_owns_student(db, user, student):
+            raise HTTPException(status_code=403, detail="Only the linked parent can create this login")
+        if student.user_id:
+            raise HTTPException(status_code=400, detail="This child already has a login")
+        org = await db.get(Organisation, student.organisation_id)
+        if org is None:
+            raise HTTPException(status_code=404, detail="School not found")
+        if not await management_open(db, org):
+            raise HTTPException(status_code=403, detail=LOCKED_DETAIL)
+        child = await ensure_family_child_for_student(db, user, student)
+        login = await create_child_login(
+            db,
+            parent=user,
+            child=child,
+            username=payload.username,
+            password=payload.password,
+            organisation_id=student.organisation_id,
+        )
+        await db.commit()
+        return {
+            "student_id": student.id,
+            "family_child_id": child.id,
+            "username": login.username,
+            "has_login": True,
+        }
 
 
 register_module(

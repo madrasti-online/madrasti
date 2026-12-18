@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import GlobalRole, MembershipRole, Organisation, User
 from app.models.academic import Enrollment, StudentProfile
+from app.services.family import parent_owns_student_clause
 from app.modules.quran import settings_service as qsettings
 
 SCHOOL_STAFF_ROLES = {
@@ -110,7 +111,7 @@ async def student_profile_for_user(db: AsyncSession, user: User) -> StudentProfi
 async def parent_student_ids(db: AsyncSession, user: User) -> list[int]:
     rows = (
         await db.execute(
-            select(StudentProfile.id).where(StudentProfile.guardian_email == user.email.lower())
+            select(StudentProfile.id).where(parent_owns_student_clause(user))
         )
     ).scalars().all()
     return list(rows)

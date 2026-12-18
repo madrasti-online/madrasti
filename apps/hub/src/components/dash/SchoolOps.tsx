@@ -399,6 +399,10 @@ export function SchoolOps({ page }: { page: Page }) {
 
   const saveClassAssignment = async () => {
     if (!classDetail) return;
+    if (!classEdit.teacher_user_id) {
+      toast.error("Assign a teacher from the school staff list");
+      return;
+    }
     setBusy(true);
     try {
       const res = await fetch(`${API_BASE}/modules/academic/classes/${classDetail.id}`, {
@@ -437,6 +441,10 @@ export function SchoolOps({ page }: { page: Page }) {
 
   const createClass = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!classForm.teacher_user_id) {
+      toast.error("Assign a teacher from the school staff list");
+      return;
+    }
     setBusy(true);
     try {
       const res = await fetch(`${API_BASE}/modules/academic/classes`, {
@@ -453,7 +461,6 @@ export function SchoolOps({ page }: { page: Page }) {
           teacher_user_id: classForm.teacher_user_id ? Number(classForm.teacher_user_id) : null,
           teacher_name:
             teachers.find((t) => String(t.user_id) === classForm.teacher_user_id)?.full_name ||
-            classForm.teacher_name.trim() ||
             undefined,
           assistant_user_id: classForm.assistant_user_id ? Number(classForm.assistant_user_id) : null,
           assistant_name: classForm.assistant_user_id

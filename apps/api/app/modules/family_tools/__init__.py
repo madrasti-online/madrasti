@@ -167,12 +167,13 @@ async def _notify(db: AsyncSession, user_id: int | None, *, title: str, body: st
 
 
 async def _my_children(db: AsyncSession, user: User) -> list[StudentProfile]:
-    email = (user.email or "").lower()
+    from app.services.family import parent_owns_student_clause
+
     return list(
         (
             await db.execute(
                 select(StudentProfile)
-                .where(or_(func.lower(StudentProfile.guardian_email) == email, StudentProfile.user_id == user.id))
+                .where(parent_owns_student_clause(user))
                 .order_by(StudentProfile.full_name)
             )
         )

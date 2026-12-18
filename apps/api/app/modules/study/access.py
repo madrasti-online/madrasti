@@ -172,13 +172,11 @@ async def _user_assigned_lesson(db: AsyncSession, user: User, lesson_id: int) ->
     ).scalars().all()
     if not profiles:
         # Parent may open assigned lessons read-only for linked children
-        email = (user.email or "").strip().lower()
-        if email:
-            profiles = (
-                await db.execute(
-                    select(StudentProfile).where(StudentProfile.guardian_email == email)
-                )
-            ).scalars().all()
+        from app.services.family import parent_owns_student_clause
+
+        profiles = (
+            await db.execute(select(StudentProfile).where(parent_owns_student_clause(user)))
+        ).scalars().all()
     if not profiles:
         return False
 

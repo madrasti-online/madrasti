@@ -52,8 +52,8 @@ export async function getDashboardUser(): Promise<DashboardUser | null> {
         email: apiUser.email,
         role,
         name: apiUser.full_name,
-        initials: initialsFrom(apiUser.full_name || apiUser.email),
-        org: apiUser.email,
+        initials: initialsFrom(apiUser.full_name || apiUser.username || apiUser.email),
+        org: apiUser.username || apiUser.email,
         availableRoles: available,
         apiUser,
       };

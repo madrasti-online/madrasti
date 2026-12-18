@@ -117,7 +117,10 @@ export function AuthPage() {
     e.preventDefault();
     const schema = z.object({
       name: mode === "register" ? z.string().trim().min(2, "Enter your name").max(100) : z.string(),
-      email: z.string().trim().email("Enter a valid email").max(255),
+      email:
+        mode === "signin"
+          ? z.string().trim().min(3, "Enter your email or username").max(255)
+          : z.string().trim().email("Enter a valid email").max(255),
       password: mode === "forgot" ? z.string() : z.string().min(8, "At least 8 characters").max(128),
       terms: mode === "register" ? z.literal(true, { message: "Please accept the terms" }) : z.boolean(),
     });
@@ -318,7 +321,7 @@ export function AuthPage() {
               {mode === "register" && (role === "School" || role === "Tutor" || role === "Student") ? null : (
               <form onSubmit={submit} className="space-y-4" noValidate>
                 {mode === "register" && <Input icon={User} placeholder="Full name" value={form.name} onChange={(v) => set("name", v)} error={err["name"]} />}
-                <Input icon={Mail} type="email" placeholder="Email address" value={form.email} onChange={(v) => set("email", v)} error={err["email"]} />
+                <Input icon={Mail} type={mode === "signin" ? "text" : "email"} placeholder={mode === "signin" ? "Email or username" : "Email address"} value={form.email} onChange={(v) => set("email", v)} error={err["email"]} />
                 {mode !== "forgot" && (
                   <div className="relative">
                     <Input icon={Lock} type={show ? "text" : "password"} placeholder="Password" value={form.password} onChange={(v) => set("password", v)} error={err["password"]} />

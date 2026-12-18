@@ -32,6 +32,7 @@ class SelfStudyLearner(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True, index=True)
+    family_child_id: Mapped[int | None] = mapped_column(ForeignKey("family_children.id"), nullable=True, index=True)
     display_name: Mapped[str] = mapped_column(String(200))
     learner_kind: Mapped[str] = mapped_column(String(16), default="child")  # child | adult
     date_of_birth: Mapped[date | None] = mapped_column(Date, nullable=True)

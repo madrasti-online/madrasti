@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.deps import get_current_user
+from app.services.family import parent_owns_student_clause
 from app.db.session import get_db
 from app.models import (
     ClassGroup,
@@ -113,10 +114,10 @@ async def _org_for_staff(db: AsyncSession, user: User, organisation_id: int | No
 
 
 async def _parent_student_ids(db: AsyncSession, user: User) -> list[int]:
+    from app.services.family import parent_owns_student_clause
+
     rows = (
-        await db.execute(
-            select(StudentProfile.id).where(StudentProfile.guardian_email == user.email.lower())
-        )
+        await db.execute(select(StudentProfile.id).where(parent_owns_student_clause(user)))
     ).scalars().all()
     return list(rows)
 
@@ -868,7 +869,7 @@ def register(router: APIRouter) -> None:
                     await db.execute(
                         select(StudentProfile).where(
                             StudentProfile.id == payload.student_id,
-                            func.lower(StudentProfile.guardian_email) == (user.email or "").lower(),
+                            parent_owns_student_clause(user),
                         )
                     )
                 ).scalar_one_or_none()

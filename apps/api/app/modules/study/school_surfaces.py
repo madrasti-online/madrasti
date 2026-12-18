@@ -17,6 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_current_user, get_db
+from app.services.family import parent_owns_student_clause
 from app.core.management_access import interactive_learning_status
 from app.models import (
     ClassGroup,
@@ -687,7 +688,7 @@ def register_school_routes(router: APIRouter) -> None:
             # Parent: view linked children homework via guardian email — progress POST still blocked
             profiles = (
                 await db.execute(
-                    select(StudentProfile).where(StudentProfile.guardian_email == (user.email or "").lower())
+                    select(StudentProfile).where(parent_owns_student_clause(user))
                 )
             ).scalars().all()
             is_parent_view = bool(profiles)

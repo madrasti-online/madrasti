@@ -18,6 +18,14 @@ type Child = {
   status: string;
   user_id?: number | null;
   has_login?: boolean;
+  username?: string | null;
+};
+
+type FamilyChild = {
+  id: number;
+  full_name: string;
+  username?: string | null;
+  has_login?: boolean;
 };
 
 type AttRow = {
@@ -31,10 +39,12 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
   useLang();
   const [children, setChildren] = useState<Child[]>([]);
   const [attendance, setAttendance] = useState<AttRow[]>([]);
+  const [familyChildren, setFamilyChildren] = useState<FamilyChild[]>([]);
   const [mintFor, setMintFor] = useState<number | null>(null);
-  const [mintEmail, setMintEmail] = useState("");
+  const [mintUsername, setMintUsername] = useState("");
+  const [mintPassword, setMintPassword] = useState("");
+  const [newChild, setNewChild] = useState({ full_name: "", username: "", password: "" });
   const [busy, setBusy] = useState(false);
-  const [lastInviteUrl, setLastInviteUrl] = useState<string | null>(null);
   const [absence, setAbsence] = useState({ student_id: "", class_group_id: "", title: "", reason: "" });
   const [classOptions, setClassOptions] = useState<{ student_id: number; class_group_id: number; label: string }[]>([]);
 
@@ -46,14 +56,17 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
   };
 
   const load = async () => {
-    const [cRes, aRes] = await Promise.all([
+    const [cRes, aRes, fRes] = await Promise.all([
       fetch(`${API_BASE}/modules/academic/parent/children`, { headers: headers() }),
       fetch(`${API_BASE}/modules/academic/parent/attendance`, { headers: headers() }),
+      fetch(`${API_BASE}/modules/academic/parent/family-children`, { headers: headers() }),
     ]);
     if (!cRes.ok) throw new Error(`Children failed (${cRes.status}) — sign in as parent`);
     if (!aRes.ok) throw new Error(`Attendance failed (${aRes.status})`);
+    if (!fRes.ok) throw new Error(`Family children failed (${fRes.status})`);
     const kids = (await cRes.json()) as Child[];
     setChildren(kids);
+    setFamilyChildren((await fRes.json()) as FamilyChild[]);
     setAttendance((await aRes.json()) as AttRow[]);
     const opts = kids
       .filter((kid) => kid.class_group_id)
@@ -106,27 +119,55 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
   }, [page]);
 
   const mintLogin = async (studentId: number) => {
-    const email = mintEmail.trim().toLowerCase();
-    if (!email || !email.includes("@")) {
-      toast.error(tx("Enter the student email", "أدخل بريد الطالب"));
+    const username = mintUsername.trim().toLowerCase();
+    if (username.length < 3 || mintPassword.length < 8) {
+      toast.error(tx("Enter a username and a password of at least 8 characters", "أدخل اسم مستخدم وكلمة مرور من 8 أحرف على الأقل"));
       return;
     }
     setBusy(true);
     try {
-      const res = await fetch(`${API_BASE}/modules/academic/parent/children/${studentId}/student-invite`, {
+      const res = await fetch(`${API_BASE}/modules/academic/parent/children/${studentId}/login`, {
         method: "POST",
         headers: { ...headers(), "Content-Type": "application/json" },
-        body: JSON.stringify({ email, send_email: true }),
+        body: JSON.stringify({ username, password: mintPassword }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `Invite failed (${res.status})`);
-      setLastInviteUrl(String(data.invite_url || ""));
+      if (!res.ok) throw new Error(data.detail || `Login failed (${res.status})`);
       setMintFor(null);
-      setMintEmail("");
-      toast.success(tx("Student login invite sent", "تم إرسال دعوة دخول الطالب"));
+      setMintUsername("");
+      setMintPassword("");
+      toast.success(tx("Child login created", "تم إنشاء دخول الطفل"));
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Invite failed");
+      toast.error(e instanceof Error ? e.message : "Login failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const addChild = async () => {
+    if (newChild.full_name.trim().length < 2 || newChild.username.trim().length < 3 || newChild.password.length < 8) {
+      toast.error(tx("Enter the child name, username and password", "أدخل اسم الطفل واسم المستخدم وكلمة المرور"));
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/academic/parent/family-children`, {
+        method: "POST",
+        headers: { ...headers(), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          full_name: newChild.full_name.trim(),
+          username: newChild.username.trim(),
+          password: newChild.password,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `Could not add child (${res.status})`);
+      setNewChild({ full_name: "", username: "", password: "" });
+      toast.success(tx("Child added", "تمت إضافة الطفل"));
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not add child");
     } finally {
       setBusy(false);
     }
@@ -187,8 +228,8 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
                           disabled={busy}
                           onClick={() => {
                             setMintFor(c.id);
-                            setMintEmail("");
-                            setLastInviteUrl(null);
+                            setMintUsername("");
+                            setMintPassword("");
                           }}
                         >
                           <Send className="h-3.5 w-3.5" /> {tx("Create login", "إنشاء دخول")}
@@ -211,24 +252,30 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
           {mintFor != null ? (
             <div className="rounded-2xl border bg-card p-4 space-y-3">
               <h2 className="text-sm font-semibold">
-                {tx("Send student login invite", "أرسل دعوة دخول الطالب")}
+                {tx("Create child login", "إنشاء دخول الطفل")}
               </h2>
               <p className="text-xs text-muted-foreground">
                 {tx(
-                  "Use the pupil’s own email when possible. They will open homework and live classes with that login.",
-                  "استخدم بريد الطالب إن أمكن. سيفتح الواجبات والحصص المباشرة بهذا الحساب.",
+                  "The child signs in with this username and password. No child email is needed.",
+                  "يدخل الطفل باسم المستخدم وكلمة المرور. لا حاجة لبريد الطفل.",
                 )}
               </p>
               <input
                 className="w-full max-w-md rounded-md border bg-background px-3 py-2 text-sm"
-                type="email"
-                placeholder="student@email.com"
-                value={mintEmail}
-                onChange={(e) => setMintEmail(e.target.value)}
+                placeholder={tx("Username", "اسم المستخدم")}
+                value={mintUsername}
+                onChange={(e) => setMintUsername(e.target.value)}
+              />
+              <input
+                className="w-full max-w-md rounded-md border bg-background px-3 py-2 text-sm"
+                type="password"
+                placeholder={tx("Password", "كلمة المرور")}
+                value={mintPassword}
+                onChange={(e) => setMintPassword(e.target.value)}
               />
               <div className="flex flex-wrap gap-2">
                 <Button disabled={busy} onClick={() => void mintLogin(mintFor)}>
-                  <Send className="h-4 w-4" /> {busy ? tx("Sending…", "جارٍ الإرسال…") : tx("Send invite", "أرسل الدعوة")}
+                  <Send className="h-4 w-4" /> {busy ? tx("Saving…", "جارٍ الحفظ…") : tx("Create login", "إنشاء دخول")}
                 </Button>
                 <Button variant="ghost" disabled={busy} onClick={() => setMintFor(null)}>
                   {tx("Cancel", "إلغاء")}
@@ -237,11 +284,51 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
             </div>
           ) : null}
 
-          {lastInviteUrl ? (
-            <p className="break-all text-xs text-muted-foreground">
-              {tx("Invite link:", "رابط الدعوة:")} {lastInviteUrl}
+          <div className="rounded-2xl border bg-card p-4 space-y-3">
+            <h2 className="text-sm font-semibold">{tx("Add a child", "إضافة طفل")}</h2>
+            <p className="text-xs text-muted-foreground">
+              {tx(
+                "Your parent email stays on the account. The child gets a username and password.",
+                "يبقى بريد ولي الأمر على الحساب. يحصل الطفل على اسم مستخدم وكلمة مرور.",
+              )}
             </p>
-          ) : null}
+            <div className="grid gap-2 md:grid-cols-3">
+              <input
+                className="rounded-md border bg-background px-3 py-2 text-sm"
+                placeholder={tx("Child name", "اسم الطفل")}
+                value={newChild.full_name}
+                onChange={(e) => setNewChild((prev) => ({ ...prev, full_name: e.target.value }))}
+              />
+              <input
+                className="rounded-md border bg-background px-3 py-2 text-sm"
+                placeholder={tx("Username", "اسم المستخدم")}
+                value={newChild.username}
+                onChange={(e) => setNewChild((prev) => ({ ...prev, username: e.target.value }))}
+              />
+              <input
+                className="rounded-md border bg-background px-3 py-2 text-sm"
+                type="password"
+                placeholder={tx("Password", "كلمة المرور")}
+                value={newChild.password}
+                onChange={(e) => setNewChild((prev) => ({ ...prev, password: e.target.value }))}
+              />
+            </div>
+            <Button disabled={busy} onClick={() => void addChild()}>
+              {tx("Add child", "إضافة طفل")}
+            </Button>
+            {familyChildren.filter((child) => !children.some((kid) => kid.full_name === child.full_name)).length > 0 ? (
+              <ul className="text-sm text-muted-foreground">
+                {familyChildren
+                  .filter((child) => !children.some((kid) => kid.full_name === child.full_name))
+                  .map((child) => (
+                    <li key={child.id}>
+                      {child.full_name}
+                      {child.username ? ` · ${child.username}` : ""}
+                    </li>
+                  ))}
+              </ul>
+            ) : null}
+          </div>
         </div>
       ) : (
         <div className="space-y-4">

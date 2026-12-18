@@ -9,7 +9,8 @@ class RegisterRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    # Parents and staff use email. Children use the username their parent created.
+    email: str = Field(min_length=3, max_length=255)
     password: str
 
 
@@ -26,6 +27,7 @@ class TokenResponse(BaseModel):
 class UserOut(BaseModel):
     id: int
     email: EmailStr
+    username: str | None = None
     full_name: str
     preferred_language: str
     phone: str | None = None

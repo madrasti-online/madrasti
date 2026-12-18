@@ -86,7 +86,7 @@ export default function LoginScreen() {
         </LinearGradient>
 
         <View style={styles.form}>
-          <Field label={t("auth.email")} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
+          <Field label="Email or username" autoCapitalize="none" keyboardType="default" value={email} onChangeText={setEmail} />
           <Field label={t("auth.password")} secureTextEntry value={password} onChangeText={setPassword} />
 
           {err ? <Text style={styles.err}>{err}</Text> : null}

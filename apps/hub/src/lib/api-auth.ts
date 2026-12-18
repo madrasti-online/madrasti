@@ -7,6 +7,7 @@ const REFRESH_KEY = "madrasti.api.refresh";
 export type ApiAuthUser = {
   id: number;
   email: string;
+  username?: string | null;
   full_name: string;
   preferred_language: string;
   global_role: string;

@@ -1377,6 +1377,10 @@ def send_template(
 
     if not to or "@" not in str(to):
         return {"ok": False, "channel": "skipped", "detail": "No recipient"}
+    from app.services.family import is_child_login_email
+
+    if is_child_login_email(str(to)):
+        return {"ok": False, "channel": "skipped", "detail": "Child login has no mailbox"}
     try:
         msg = render(key, values, lang=lang)
     except Exception as exc:  # noqa: BLE001

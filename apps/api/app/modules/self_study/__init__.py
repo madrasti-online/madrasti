@@ -374,6 +374,11 @@ def register(router: APIRouter) -> None:
         child_user = await db.get(User, body.child_user_id)
         if child_user is None or not child_user.is_active:
             raise HTTPException(status_code=404, detail="Child user not found")
+        from app.services.family import parent_owns_child_user
+
+        family_child = await parent_owns_child_user(db, user, body.child_user_id)
+        if family_child is None:
+            raise HTTPException(status_code=403, detail="This child is not linked to your parent account")
 
         existing = await ss_access.learner_for_user(db, body.child_user_id)
         if existing is not None:
@@ -403,6 +408,7 @@ def register(router: APIRouter) -> None:
 
         learner = SelfStudyLearner(
             user_id=body.child_user_id,
+            family_child_id=family_child.id,
             display_name=body.display_name.strip(),
             learner_kind="child",
             date_of_birth=body.date_of_birth,

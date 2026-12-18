@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -46,24 +46,37 @@ def _teacher_kind(user: User) -> tuple[str | None, bool]:
 
 def _user_out(user: User) -> UserOut:
     teacher_kind, account_conflict = _teacher_kind(user)
+    memberships = [
+        {
+            "organisation_id": m.organisation_id,
+            "role": m.role.value,
+            "organisation_name": getattr(getattr(m, "organisation", None), "name", None),
+            "status": "active",
+        }
+        for m in (user.memberships or [])
+    ]
+    from app.services.family import is_child_login
+
+    if is_child_login(user) and not any(m["role"] == "student" for m in memberships):
+        memberships.append(
+            {
+                "organisation_id": 0,
+                "role": "student",
+                "organisation_name": "Family",
+                "status": "active",
+            }
+        )
     return UserOut(
         id=user.id,
         email=user.email,
+        username=getattr(user, "username", None),
         full_name=user.full_name,
         preferred_language=user.preferred_language,
         phone=getattr(user, "phone", None),
         country_code=getattr(user, "country_code", None),
         avatar_url=account_photo(user.avatar_url, getattr(user.tutor_profile, "photo_url", None)),
         global_role=user.global_role.value,
-        memberships=[
-            {
-                "organisation_id": m.organisation_id,
-                "role": m.role.value,
-                "organisation_name": getattr(getattr(m, "organisation", None), "name", None),
-                "status": "active",
-            }
-            for m in (user.memberships or [])
-        ],
+        memberships=memberships,
         tutor_profile=(
             {
                 "id": user.tutor_profile.id,
@@ -107,9 +120,11 @@ async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_db))
 
 @router.post("/login", response_model=TokenResponse)
 async def login(payload: LoginRequest, db: AsyncSession = Depends(get_db)) -> TokenResponse:
+    ident = payload.email.strip().lower()
+    lookup = User.email == ident if "@" in ident else func.lower(User.username) == ident
     result = await db.execute(
         select(User)
-        .where(User.email == payload.email.lower())
+        .where(lookup)
         .options(
             selectinload(User.memberships).selectinload(Membership.organisation),
             selectinload(User.tutor_profile),

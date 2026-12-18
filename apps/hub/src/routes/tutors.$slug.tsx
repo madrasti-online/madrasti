@@ -58,8 +58,8 @@ function TutorPage({ data }: { data: TutorPageData }) {
   const { lang } = useLang();
   const [ar, setAr] = useState<{ display_name_ar?: string | null; bio_ar?: string | null; subjects_ar?: string | null } | null>(null);
   const [offerings, setOfferings] = useState<Offering[]>([]);
-  const [studentName, setStudentName] = useState("");
-  const [parentEmail, setParentEmail] = useState("");
+  const [familyChildren, setFamilyChildren] = useState<{ id: number; full_name: string }[]>([]);
+  const [familyChildId, setFamilyChildId] = useState<number | "">("");
   const [slot, setSlot] = useState("");
   const [offeringId, setOfferingId] = useState<number | "">("");
   const [busy, setBusy] = useState(false);
@@ -121,9 +121,24 @@ function TutorPage({ data }: { data: TutorPageData }) {
       .catch(() => undefined);
   }, [isApi, data.api]);
 
+  useEffect(() => {
+    const token = getAccessToken();
+    if (!token || !isApi) return;
+    void fetch(`${API_BASE}/modules/academic/parent/family-children`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(async (r) => {
+        if (!r.ok) return;
+        const list = (await r.json()) as { id: number; full_name: string }[];
+        setFamilyChildren(list);
+        if (list[0]) setFamilyChildId(list[0].id);
+      })
+      .catch(() => undefined);
+  }, [isApi]);
+
   const book = async () => {
-    if (!offeringId || !studentName.trim() || !parentEmail.trim()) {
-      toast.error("Choose a class and enter student + email");
+    if (!offeringId || !familyChildId) {
+      toast.error("Choose a class and a child from your family list");
       return;
     }
     setBusy(true);
@@ -137,8 +152,7 @@ function TutorPage({ data }: { data: TutorPageData }) {
         },
         body: JSON.stringify({
           offering_id: offeringId,
-          student_name: studentName.trim(),
-          parent_email: parentEmail.trim(),
+          family_child_id: familyChildId,
           requested_slot: slot || null,
         }),
       });
@@ -148,7 +162,6 @@ function TutorPage({ data }: { data: TutorPageData }) {
       }
       if (!res.ok) throw new Error((await res.json()).detail || `Booking failed (${res.status})`);
       toast.success("Booking requested — tutor will confirm");
-      setStudentName("");
       setSlot("");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Booking failed");
@@ -277,8 +290,23 @@ function TutorPage({ data }: { data: TutorPageData }) {
             )}
             {isApi ? (
               <div className="mt-5 space-y-2">
-                <input className="w-full rounded-md border px-3 py-2 text-sm" placeholder={tx("Student name", "اسم الطالب")} value={studentName} onChange={(e) => setStudentName(e.target.value)} />
-                <input className="w-full rounded-md border px-3 py-2 text-sm" type="email" placeholder={tx("Your email", "بريدك الإلكتروني")} value={parentEmail} onChange={(e) => setParentEmail(e.target.value)} />
+                <select
+                  className="w-full rounded-md border px-3 py-2 text-sm"
+                  value={familyChildId}
+                  onChange={(e) => setFamilyChildId(e.target.value ? Number(e.target.value) : "")}
+                >
+                  <option value="">{tx("Choose your child", "اختر طفلك")}</option>
+                  {familyChildren.map((child) => (
+                    <option key={child.id} value={child.id}>
+                      {child.full_name}
+                    </option>
+                  ))}
+                </select>
+                {familyChildren.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    {tx("Sign in as a parent and add the child on My children first.", "سجّل الدخول كولي أمر وأضف الطفل من صفحة أطفالي أولاً.")}
+                  </p>
+                ) : null}
                 <input className="w-full rounded-md border px-3 py-2 text-sm" placeholder={tx("Preferred time", "الوقت المفضل")} value={slot} onChange={(e) => setSlot(e.target.value)} />
                 <button
                   type="button"

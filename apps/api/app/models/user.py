@@ -17,6 +17,8 @@ class User(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    # Child logins use a username. Parent, staff and tutor accounts sign in with email.
+    username: Mapped[str | None] = mapped_column(String(32), unique=True, index=True, nullable=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     full_name: Mapped[str] = mapped_column(String(200))
     preferred_language: Mapped[str] = mapped_column(String(8), default="en")

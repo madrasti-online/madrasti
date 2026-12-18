@@ -9,6 +9,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_current_user
+from app.services.family import parent_owns_student_clause
 from app.db.session import get_db
 from app.models import (
     AcademicYear, AttendanceMark, AttendanceSession, ClassGroup, DirectMessage, Enrollment, HomeworkAssignment, HomeworkSubmission,
@@ -139,7 +140,7 @@ async def report_download(report_id: int, db: AsyncSession = Depends(get_db), us
     row = (await db.execute(select(ProgressEntry, StudentProfile).join(
         StudentProfile, StudentProfile.id == ProgressEntry.student_id,
     ).where(ProgressEntry.id == report_id, ProgressEntry.published.is_(True), or_(
-        StudentProfile.user_id == user.id, func.lower(StudentProfile.guardian_email) == user.email.lower(),
+        parent_owns_student_clause(user),
     )))).one_or_none()
     if not row:
         raise HTTPException(404, "Published report not found")

@@ -351,6 +351,10 @@ def send_email(
     to = (to or "").strip()
     if not to or "@" not in to:
         return {"ok": False, "channel": "skipped", "to": to, "detail": "No recipient"}
+    from app.services.family import is_child_login_email
+
+    if is_child_login_email(to):
+        return {"ok": False, "channel": "skipped", "to": to, "detail": "Child login has no mailbox"}
     _maybe_refresh()
 
     if html is None:

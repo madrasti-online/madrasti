@@ -39,8 +39,10 @@ def active_roster(org, group):
 
 
 def pupil_or_guardian(user, role=None):
+    from app.services.family import parent_owns_student_clause
+
     pupil = StudentProfile.user_id == user.id
-    guardian = func.lower(StudentProfile.guardian_email) == user.email.lower()
+    guardian = parent_owns_student_clause(user)
     return pupil if role == "student" else guardian if role == "parent" else or_(pupil, guardian)
 
 

@@ -447,6 +447,9 @@ def register_people(router: APIRouter) -> None:
             if e and ("@" not in e or "." not in e.split("@")[-1]):
                 raise HTTPException(status_code=400, detail="Parent email looks wrong")
             s.guardian_email = e
+            from app.services.family import attach_parent_by_guardian_email
+
+            await attach_parent_by_guardian_email(db, s)
         if "guardian_name" in data:
             s.guardian_name = (data["guardian_name"] or "").strip() or None
         if "guardian_phone" in data:

@@ -17,6 +17,55 @@ async def _existing_columns(conn: AsyncConnection, table: str) -> set[str]:
     return {row[0] for row in checks.fetchall()}
 
 
+async def ensure_family_links(conn: AsyncConnection) -> None:
+    """Parent-owned children, username logins, and tutor booking child links."""
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS family_children (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              parent_user_id INT NOT NULL,
+              full_name VARCHAR(200) NOT NULL,
+              user_id INT NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_family_child_user (user_id),
+              INDEX ix_family_children_parent (parent_user_id)
+            )
+            """
+        )
+    )
+    user_cols = await _existing_columns(conn, "users")
+    if user_cols and "username" not in user_cols:
+        await conn.execute(text("ALTER TABLE users ADD COLUMN username VARCHAR(32) NULL UNIQUE"))
+    student_cols = await _existing_columns(conn, "student_profiles")
+    if student_cols:
+        if "parent_user_id" not in student_cols:
+            await conn.execute(text("ALTER TABLE student_profiles ADD COLUMN parent_user_id INT NULL"))
+        if "family_child_id" not in student_cols:
+            await conn.execute(text("ALTER TABLE student_profiles ADD COLUMN family_child_id INT NULL"))
+        await conn.execute(
+            text(
+                """
+                UPDATE student_profiles s
+                JOIN users u ON LOWER(u.email) = LOWER(s.guardian_email)
+                SET s.parent_user_id = u.id
+                WHERE s.parent_user_id IS NULL
+                  AND s.guardian_email IS NOT NULL
+                  AND s.guardian_email <> ''
+                """
+            )
+        )
+    booking_cols = await _existing_columns(conn, "tutor_bookings")
+    if booking_cols:
+        if "family_child_id" not in booking_cols:
+            await conn.execute(text("ALTER TABLE tutor_bookings ADD COLUMN family_child_id INT NULL"))
+        if "student_id" not in booking_cols:
+            await conn.execute(text("ALTER TABLE tutor_bookings ADD COLUMN student_id INT NULL"))
+    learner_cols = await _existing_columns(conn, "self_study_learners")
+    if learner_cols and "family_child_id" not in learner_cols:
+        await conn.execute(text("ALTER TABLE self_study_learners ADD COLUMN family_child_id INT NULL"))
+
+
 async def ensure_invite_columns(conn: AsyncConnection) -> None:
     existing = await _existing_columns(conn, "school_invites")
     alters: list[str] = []

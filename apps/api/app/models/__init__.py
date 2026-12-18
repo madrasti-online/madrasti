@@ -148,11 +148,13 @@ from app.models.quran import (
     QuranWord,
 )
 from app.models.tutor import TutorProfile
+from app.models.family import FamilyChild
 from app.models.user import AccountDocument, GlobalRole, User
 from app.models.worksheets import WorksheetAsset, WorksheetJob
 
 __all__ = [
     "User",
+    "FamilyChild",
     "AccountDocument",
     "GlobalRole",
     "Organisation",

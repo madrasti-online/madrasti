@@ -245,11 +245,12 @@ async def build_report(
 
 
 async def _parent_children(db: AsyncSession, user: User) -> list[StudentProfile]:
-    email = (user.email or "").lower()
+    from app.services.family import parent_owns_student_clause
+
     return (
         await db.execute(
             select(StudentProfile).where(
-                or_(func.lower(StudentProfile.guardian_email) == email, StudentProfile.user_id == user.id),
+                parent_owns_student_clause(user),
                 StudentProfile.status == "Active",
             )
         )

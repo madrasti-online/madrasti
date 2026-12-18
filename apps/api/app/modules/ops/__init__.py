@@ -677,8 +677,7 @@ class BookingPatch(BaseModel):
 
 class BookingCreate(BaseModel):
     offering_id: int
-    student_name: str = Field(min_length=2, max_length=200)
-    parent_email: EmailStr
+    family_child_id: int
     requested_slot: str | None = None
     note: str | None = None
 
@@ -1190,6 +1189,7 @@ def register(router: APIRouter) -> None:
             await db.execute(
                 select(func.count()).select_from(StudentProfile).where(
                     or_(
+                        StudentProfile.parent_user_id == user.id,
                         StudentProfile.guardian_email == user.email,
                         StudentProfile.user_id == user.id,
                     )
@@ -4833,7 +4833,11 @@ def register(router: APIRouter) -> None:
         students = (
             await db.execute(
                 select(StudentProfile).where(
-                    or_(StudentProfile.guardian_email == user.email, StudentProfile.user_id == user.id)
+                    or_(
+                        StudentProfile.parent_user_id == user.id,
+                        StudentProfile.guardian_email == user.email,
+                        StudentProfile.user_id == user.id,
+                    )
                 )
             )
         ).scalars().all()
@@ -4866,33 +4870,56 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> list[dict]:
-        students = (
-            await db.execute(
-                select(StudentProfile).where(
-                    or_(StudentProfile.guardian_email == user.email, StudentProfile.user_id == user.id)
+        from app.services.family import load_parent_students
+
+        students = await load_parent_students(db, user)
+        await db.commit()
+        out: list[dict] = []
+        if students:
+            sid_map = {s.id: s for s in students}
+            enrollments = (
+                await db.execute(
+                    select(Enrollment, ClassGroup)
+                    .join(ClassGroup, ClassGroup.id == Enrollment.class_group_id)
+                    .where(Enrollment.student_id.in_(list(sid_map.keys())), Enrollment.status == "Active")
                 )
+            ).all()
+            out.extend(
+                {
+                    "student": sid_map[e.student_id].full_name,
+                    "class_name": c.name,
+                    "year_label": c.year_label,
+                    "teacher_name": c.teacher_name,
+                    "status": e.status,
+                }
+                for e, c in enrollments
             )
-        ).scalars().all()
-        if not students:
-            return []
-        sid_map = {s.id: s for s in students}
-        enrollments = (
+        bookings = (
             await db.execute(
-                select(Enrollment, ClassGroup)
-                .join(ClassGroup, ClassGroup.id == Enrollment.class_group_id)
-                .where(Enrollment.student_id.in_(list(sid_map.keys())), Enrollment.status == "Active")
+                select(TutorBooking, TutorOffering, TutorProfile)
+                .join(TutorOffering, TutorOffering.id == TutorBooking.offering_id)
+                .join(TutorProfile, TutorProfile.id == TutorOffering.tutor_profile_id)
+                .where(
+                    or_(
+                        TutorBooking.parent_user_id == user.id,
+                        TutorBooking.parent_email == user.email.lower(),
+                    )
+                )
+                .order_by(TutorBooking.created_at.desc())
+                .limit(50)
             )
         ).all()
-        return [
+        out.extend(
             {
-                "student": sid_map[e.student_id].full_name,
-                "class_name": c.name,
-                "year_label": c.year_label,
-                "teacher_name": c.teacher_name,
-                "status": e.status,
+                "student": b.student_name,
+                "class_name": o.title,
+                "year_label": "Tutor",
+                "teacher_name": tp.display_name,
+                "status": b.status,
             }
-            for e, c in enrollments
-        ]
+            for b, o, tp in bookings
+        )
+        return out
 
     @router.post("/parent/bookings", status_code=201)
     async def parent_create_booking(
@@ -4900,20 +4927,36 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
+        from app.modules.tutor_tools import TutorBookingMember
+        from app.services.family import family_child_for_parent, load_parent_students, school_student_for_child
+
+        from app.services.family import is_child_login
+
+        if is_child_login(user):
+            raise HTTPException(status_code=403, detail="A parent account must book the lesson")
+        if not (user.email or "").strip() or "@" not in user.email:
+            raise HTTPException(status_code=400, detail="Parent email is required")
+        await load_parent_students(db, user)
+        child = await family_child_for_parent(db, user, payload.family_child_id)
         o = await db.get(TutorOffering, payload.offering_id)
         if not o or o.status != "Live":
             raise HTTPException(status_code=404, detail="Offering not available")
+        school_student = await school_student_for_child(db, child)
         b = TutorBooking(
             offering_id=o.id,
             parent_user_id=user.id,
-            student_name=payload.student_name,
-            parent_email=payload.parent_email.lower(),
+            family_child_id=child.id,
+            student_id=school_student.id if school_student else None,
+            student_name=child.full_name,
+            parent_email=user.email.lower(),
             requested_slot=payload.requested_slot,
             note=payload.note,
             status="Pending",
         )
         db.add(b)
         await db.flush()
+        if child.user_id:
+            db.add(TutorBookingMember(booking_id=b.id, user_id=child.user_id))
         await _notify_parent_booking(
             db,
             parent_user_id=user.id,

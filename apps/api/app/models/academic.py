@@ -91,6 +91,9 @@ class StudentProfile(Base):
     guardian_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     guardian_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     guardian_phone: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Stable parent link. guardian_email stays the contact address.
+    parent_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
+    family_child_id: Mapped[int | None] = mapped_column(ForeignKey("family_children.id"), nullable=True, index=True)
     status: Mapped[str] = mapped_column(String(32), default="Active")
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     photo_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
