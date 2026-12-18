@@ -161,6 +161,7 @@ def rebuild_worksheet_pdf(
         title_en=str(content.get("title_en") or ""),
         subject=str(content.get("subject_ar") or cfg.worksheet_badge_ar),
         subject_en=str(content.get("subject_en") or cfg.worksheet_badge_en),
+        letters=[str(ch) for ch in (content.get("letters") or []) if str(ch).strip()],
     )
 
     r = page.rect

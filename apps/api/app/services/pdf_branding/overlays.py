@@ -8,7 +8,7 @@ from pathlib import Path
 import pymupdf
 
 from app.services.pdf_branding.config import BrandingConfig, default_frame_path, default_logo_path
-from app.services.pdf_branding.fonts_util import insert_arabic, insert_english, insert_naskh_html
+from app.services.pdf_branding.fonts_util import insert_arabic, insert_english
 
 
 def _rgb_css(rgb: tuple[float, float, float]) -> str:
@@ -55,13 +55,12 @@ def stamp_hero_header(
     title_en: str = "",
     subject: str = "",
     subject_en: str = "",
+    letters: list[str] | None = None,
 ) -> None:
     """
-    Kids hero: logo on the LEFT with ورقة عمل / WORKSHEET / stars / student name underneath.
-    Big playful lesson title sits on the RIGHT. Arabic RTL; English under it.
+    Kids hero: logo on the LEFT, lesson name on the RIGHT, and the lesson
+    letter(s) large in the CENTER so a child sees ز / د ذ first.
     """
-    import html as _html
-
     r = page.rect
     m = float(cfg.border_margin_pt) + 6
     hero_top = r.y0 + float(cfg.hero_top_pt)
@@ -128,11 +127,78 @@ def stamp_hero_header(
         align="right",
     )
 
-    # RIGHT: big kids title
-    right = pymupdf.Rect(hero.x0 + 200, hero.y0 + 12, hero.x1 - 14, meta_y - 4)
+    # RIGHT: lesson name. CENTER: big lesson letter(s), always on the page center.
     lesson_ar = (title_ar or "").strip() or cfg.brand_name_ar
     lesson_en = (title_en or "").strip()
-    _insert_kids_title(page, right, lesson_ar, lesson_en, cfg)
+    shown_letters = _header_letters(lesson_ar, letters)
+    title_left = hero.x0 + 200
+    if shown_letters:
+        letter_right = _insert_hero_letters(page, hero, shown_letters, cfg, meta_y)
+        title_left = max(title_left, letter_right + 10)
+    right = pymupdf.Rect(title_left, hero.y0 + 12, hero.x1 - 14, meta_y - 4)
+    _insert_kids_title(page, right, lesson_ar, lesson_en, cfg, hide_letters=bool(shown_letters))
+
+
+def _letter_token(raw: str) -> str:
+    token = (raw or "").strip()
+    if not token or len(token) > 3:
+        return ""
+    arabic = [ch for ch in token if "\u0600" <= ch <= "\u06FF"]
+    if 1 <= len(arabic) <= 2 and len(arabic) == len([ch for ch in token if not ch.isspace()]):
+        return token
+    return ""
+
+
+def _header_letters(title_ar: str, letters: list[str] | None) -> list[str]:
+    picked = [_letter_token(str(ch)) for ch in (letters or [])]
+    picked = [ch for ch in picked if ch]
+    if picked:
+        return picked[:4]
+    for sep in (":", "："):
+        if sep in (title_ar or ""):
+            tail = title_ar.split(sep, 1)[1]
+            found = [_letter_token(part) for part in tail.replace(",", "،").split("،")]
+            if found and all(found):
+                return found[:4]
+            break
+    return []
+
+
+def _insert_hero_letters(
+    page: pymupdf.Page,
+    hero: pymupdf.Rect,
+    letters: list[str],
+    cfg: BrandingConfig,
+    meta_y: float,
+) -> float:
+    """Draw lesson letters on the page center. Returns the right edge of the letter box."""
+    label = "   ".join(letters)
+    n = max(len(letters), 1)
+    size = 64 if n == 1 else (50 if n == 2 else 38)
+    desired_w = 96 if n == 1 else (128 if n == 2 else (176 if n == 3 else 196))
+    page_cx = page.rect.width / 2
+    logo_limit = hero.x0 + 150
+    title_min = 156
+    letter_right_limit = hero.x1 - 14 - title_min - 10
+    half = min(page_cx - logo_limit, letter_right_limit - page_cx)
+    box_w = min(desired_w, max(72.0, half * 2))
+    x0 = page_cx - box_w / 2
+    x1 = page_cx + box_w / 2
+    band_top = hero.y0 + 10
+    band_bottom = meta_y - 6
+    box_h = size + 16
+    top = band_top + max(0, (band_bottom - band_top - box_h) / 2)
+    bottom = min(band_bottom, top + box_h)
+    insert_arabic(
+        page,
+        pymupdf.Rect(x0, top, x1, bottom),
+        label,
+        fontsize=size,
+        color=cfg.brand_orange,
+        weight=700,
+        align="center",
+    )
+    return x1
 
 
 def _insert_kids_title(
@@ -141,44 +207,33 @@ def _insert_kids_title(
     title_ar: str,
     title_en: str,
     cfg: BrandingConfig,
+    *,
+    hide_letters: bool = False,
 ) -> None:
-    import html as _html
-
-    head, letters = title_ar, ""
-    for sep in (":", "："):
-        if sep in title_ar:
-            left, right = title_ar.split(sep, 1)
-            if right.strip():
-                head, letters = left.strip(), right.strip()
-            break
-    if letters:
-        html = (
-            f'<div style="display:flex;flex-direction:column;align-items:flex-end;direction:rtl;'
-            f'line-height:1.15">'
-            f'<div style="font-size:18px;font-weight:700;color:{cfg.brand_primary}">'
-            f"{_html.escape(head)}</div>"
-            f'<div style="font-size:30px;font-weight:700;color:{cfg.brand_orange};margin-top:2px">'
-            f"{_html.escape(letters)}</div></div>"
-        )
-        insert_naskh_html(page, pymupdf.Rect(rect.x0, rect.y0, rect.x1, rect.y0 + 62), html)
-        en_top = rect.y0 + 64
-    else:
-        insert_arabic(
-            page,
-            pymupdf.Rect(rect.x0, rect.y0 + 6, rect.x1, rect.y0 + 52),
-            title_ar,
-            fontsize=26,
-            color=cfg.ink,
-            weight=700,
-            align="right",
-        )
-        en_top = rect.y0 + 56
+    head = title_ar
+    if hide_letters:
+        for sep in (":", "："):
+            if sep in title_ar:
+                left, right = title_ar.split(sep, 1)
+                if right.strip():
+                    head = left.strip()
+                break
+    insert_arabic(
+        page,
+        pymupdf.Rect(rect.x0, rect.y0 + 4, rect.x1, rect.y0 + 36),
+        head,
+        fontsize=20,
+        color=cfg.brand_primary,
+        weight=700,
+        align="right",
+    )
+    en_top = rect.y0 + 38
     if title_en:
         insert_english(
             page,
             pymupdf.Rect(rect.x0, en_top, rect.x1, min(rect.y1, en_top + 22)),
             title_en,
-            fontsize=13,
+            fontsize=12,
             color=_hex_rgb(cfg.muted),
         )
 
@@ -336,7 +391,9 @@ def template_preview_html(cfg: BrandingConfig | None = None) -> str:
   .sheet{{width:440px;min-height:600px;margin:16px auto;background:#fff;border:3px solid {c.brand_primary};
     border-radius:14px;box-sizing:border-box;padding:14px}}
   .hero{{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px 14px;
-    background:{c.brand_soft};border-radius:10px;padding:10px 12px}}
+    background:{c.brand_soft};border-radius:10px;padding:10px 12px;position:relative}}
+  .hero-letter{{position:absolute;left:50%;top:22px;transform:translateX(-50%);
+    font-size:52px;font-weight:800;color:{c.brand_orange};line-height:1;direction:rtl}}
   .meta{{width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:4px}}
   .brand{{width:150px;text-align:left}}
   .logo{{height:48px;max-width:120px;object-fit:contain}}
@@ -359,9 +416,9 @@ def template_preview_html(cfg: BrandingConfig | None = None) -> str:
         onerror="this.style.display='none'"/>
       <p class="subject">ورقة عمل<br/>WORKSHEET</p>
     </div>
+    <div class="hero-letter">د   ذ</div>
     <div class="info">
       <p class="lesson">الحروف المتشابهة</p>
-      <p class="letters">د ، ذ</p>
       <p class="subject">Similar letters: Dal and Dhal</p>
     </div>
     <div class="meta">
