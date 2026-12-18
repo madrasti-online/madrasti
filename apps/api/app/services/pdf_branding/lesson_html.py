@@ -131,7 +131,7 @@ async def _deepseek_copy_lesson(detected: dict[str, Any]) -> dict[str, Any]:
         "Do not use flex, grid, script, or external images. "
         "Tables must use style=\"width:100%\". Do not use width, cellspacing, or cellpadding attributes. "
         "Put a first-letter blank on the same line as the remaining letters. "
-        "Table cells render left to right. Put the leftmost picture of each source row in the first cell. "
+        "Table cells render left to right. The first cell is on the left. Copy each source row from left to right. "
         "Each image id belongs to the picture label in the inventory. Use that exact image id beside that label."
     )
     user_text = json.dumps(
@@ -214,6 +214,12 @@ def _sanitize_html(html: str, allowed: set[str]) -> str:
         text = re.sub(r"^```(?:html)?", "", text).strip()
         text = re.sub(r"```$", "", text).strip()
     text = _SCRIPT.sub("", text)
+    text = re.sub(
+        r'<span\b[^>]*border-radius:\s*50%[^>]*>\s*</span>',
+        "•",
+        text,
+        flags=re.I,
+    )
     text = re.sub(r"<h1\b[^>]*>.*?</h1>", "", text, flags=re.I | re.S)
     text = re.sub(
         r"<table\b[^>]*>[\s\S]{0,500}?(?:الاسم|التاريخ|Name|Date)[\s\S]{0,500}?</table>",
