@@ -1,4 +1,4 @@
-"""Batch worksheet rebuild pipeline — content recreated in Madrasti template."""
+"""Batch worksheet rebuild pipeline — detect the source lesson, copy it, then print a Madrasti PDF."""
 
 from __future__ import annotations
 
@@ -14,9 +14,9 @@ import pymupdf
 
 from app.services.pdf_branding.assets import ensure_job_dirs, list_source_pdfs, resolve_logo
 from app.services.pdf_branding.config import BrandingConfig, default_frame_path
-from app.services.pdf_branding.deepseek_copy import build_worksheet_content
-from app.services.pdf_branding.extract_content import extract_page_content
-from app.services.pdf_branding.rebuild import rebuild_worksheet_pdf
+from app.services.pdf_branding.detect_lesson import detect_page_lesson
+from app.services.pdf_branding.html_pdf import render_lesson_pdf
+from app.services.pdf_branding.lesson_html import build_lesson_html
 from app.services.pdf_branding.redact import save_compressed
 from app.services.pdf_branding.split_name import sanitize_filename, title_from_text, unique_name
 
@@ -84,6 +84,7 @@ async def process_job_dir(
             used_names=used_names,
             max_pages=(page_budget - done) if page_budget is not None else None,
             copy_cache=copy_cache,
+            asset_root=paths.get("root", job_dir) / "assets",
             progress=lambda info: _emit(
                 progress,
                 {
@@ -137,6 +138,7 @@ async def process_pdf_file(
     used_names: set[str] | None = None,
     max_pages: int | None = None,
     copy_cache: dict[str, dict[str, Any]] | None = None,
+    asset_root: Path | None = None,
     progress: ProgressCb | None = None,
 ) -> list[PageResult]:
     pdf_path = Path(pdf_path)
@@ -153,7 +155,14 @@ async def process_pdf_file(
         pages_out: list[tuple[str, pymupdf.Document]] = []
 
         for i in range(limit):
-            meta = await _rebuild_page(src, i, cfg, cache=cache, source_name=pdf_path.name)
+            meta = await _rebuild_page(
+                src,
+                i,
+                cfg,
+                cache=cache,
+                source_name=pdf_path.name,
+                asset_root=asset_root or (out_dir / "assets"),
+            )
             pages_out.append((meta["title"], meta["doc"]))
             _emit(progress, {"phase": "page", "source": pdf_path.name, "page_index": i, "title": meta["title"]})
 
@@ -205,34 +214,26 @@ async def _rebuild_page(
     *,
     cache: dict[str, dict[str, Any]],
     source_name: str,
+    asset_root: Path,
 ) -> dict[str, Any]:
     page = src[page_index]
-    extracted = extract_page_content(page, cfg, source_name=source_name)
     stem = Path(source_name).stem.replace("_", " ").replace("-", " ").strip()
     fallback = stem or f"worksheet {page_index + 1}"
-    title_hint = title_from_text(extracted.get("raw_text") or "", fallback=fallback)
+    asset_dir = Path(asset_root) / f"{Path(source_name).stem}-p{page_index + 1:03d}"
+    detected = detect_page_lesson(page, source_name=source_name, asset_dir=asset_dir)
+    title_hint = title_from_text(detected.get("raw_text") or "", fallback=fallback)
 
-    cache_key = f"{source_name}:{page_index}:{(extracted.get('raw_text') or title_hint)[:400]}"
+    cache_key = f"{source_name}:{page_index}:{(detected.get('raw_text') or title_hint)[:400]}"
     if cache_key in cache:
-        content = cache[cache_key]
+        lesson = cache[cache_key]
     else:
-        raw_text = extracted.get("raw_text") or ""
-        if not raw_text.strip():
-            raw_text = f"filename: {source_name}"
-        content = await build_worksheet_content(
-            title_hint=title_hint,
-            raw_text=raw_text,
-            letters=list(extracted.get("letters") or []),
-            use_deepseek=cfg.use_deepseek,
-            cfg=cfg,
-            source_name=source_name,
-        )
-        cache[cache_key] = content
+        lesson = await build_lesson_html(detected, use_deepseek=cfg.use_deepseek)
+        cache[cache_key] = lesson
         await asyncio.sleep(0)
 
-    doc = rebuild_worksheet_pdf(cfg, content)
-    title = str(content.get("title_ar") or content.get("title_en") or title_hint)
-    return {"title": title, "title_en": content.get("title_en") or "", "doc": doc}
+    doc = render_lesson_pdf(cfg, lesson)
+    title = str(lesson.get("title_ar") or lesson.get("title_en") or title_hint)
+    return {"title": title, "title_en": lesson.get("title_en") or "", "doc": doc}
 
 
 def _zip_outputs(out_dir: Path, zip_path: Path, files: list[Path]) -> None:

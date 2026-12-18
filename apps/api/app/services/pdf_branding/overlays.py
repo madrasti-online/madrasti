@@ -153,13 +153,13 @@ def _header_letters(title_ar: str, letters: list[str] | None) -> list[str]:
     picked = [_letter_token(str(ch)) for ch in (letters or [])]
     picked = [ch for ch in picked if ch]
     if picked:
-        return picked[:4]
+        return picked[:5]
     for sep in (":", "："):
         if sep in (title_ar or ""):
             tail = title_ar.split(sep, 1)[1]
             found = [_letter_token(part) for part in tail.replace(",", "،").split("،")]
             if found and all(found):
-                return found[:4]
+                return found[:5]
             break
     return []
 
@@ -174,8 +174,8 @@ def _insert_hero_letters(
     """Draw lesson letters on the page center. Returns the right edge of the letter box."""
     label = "   ".join(letters)
     n = max(len(letters), 1)
-    size = 64 if n == 1 else (50 if n == 2 else 38)
-    desired_w = 96 if n == 1 else (128 if n == 2 else (176 if n == 3 else 196))
+    size = 64 if n == 1 else (50 if n == 2 else (38 if n <= 4 else 32))
+    desired_w = 96 if n == 1 else (128 if n == 2 else (176 if n == 3 else (196 if n == 4 else 210)))
     page_cx = page.rect.width / 2
     logo_limit = hero.x0 + 150
     title_min = 156

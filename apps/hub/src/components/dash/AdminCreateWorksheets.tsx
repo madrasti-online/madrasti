@@ -188,12 +188,12 @@ export function AdminCreateWorksheets() {
         title="Create worksheets"
         description="Create new Madrasti worksheets from pack content (not a stamp of the old PDF)."
       >
-        <p>Upload up to 40 multi-page PDF packs. Each source page is read for content only (OCR when needed).</p>
+        <p>Upload up to 40 multi-page PDF packs. Each source page is detected and copied: title, activities, words, and pictures.</p>
         <p>
-          We do not cover or paste the original page. A brand-new PDF is created: Madrasti header/footer + rewritten
-          instructions + dotted tracing letters, using Playpen Sans Arabic. Arabic and English sit on the right.
+          DeepSeek reads the page and writes the same lesson as HTML. The system then converts that HTML into a new
+          Madrasti PDF with Playpen Sans Arabic. The lesson stays the same. The old page is not pasted in.
         </p>
-        <p>DeepSeek designs each page’s worksheet concept and keeps writing lines. Use Dry-run first (5–10 pages) before the full batch.</p>
+        <p>Use Dry-run first (5–10 pages) before the full batch.</p>
         <p>Publish sends the new PDFs to the student Worksheets download list. Admin can always download the zip.</p>
       </GuideDrawer>
 
