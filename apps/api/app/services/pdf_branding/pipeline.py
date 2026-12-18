@@ -13,10 +13,10 @@ from typing import Any
 import pymupdf
 
 from app.services.pdf_branding.assets import ensure_job_dirs, list_source_pdfs, resolve_logo
-from app.services.pdf_branding.config import BrandingConfig
+from app.services.pdf_branding.config import BrandingConfig, default_frame_path
 from app.services.pdf_branding.deepseek_copy import rewrite_copy
 from app.services.pdf_branding.ocr import extract_page_title
-from app.services.pdf_branding.overlays import stamp_chrome
+from app.services.pdf_branding.overlays import apply_frame_with_body, stamp_chrome
 from app.services.pdf_branding.redact import cover_chrome, save_compressed
 from app.services.pdf_branding.split_name import sanitize_filename, title_from_text, unique_name
 
@@ -49,6 +49,11 @@ async def process_job_dir(
     job_dir = Path(job_dir)
     paths = ensure_job_dirs(job_dir)
     cfg.logo_path = resolve_logo(job_dir, cfg)
+    if cfg.frame_path is None:
+        cfg.frame_path = default_frame_path()
+    # Admin form still sends header/footer pt → source crop (logo/footer only)
+    cfg.source_top_crop_pt = float(cfg.header_height_pt or cfg.source_top_crop_pt)
+    cfg.source_bottom_crop_pt = float(cfg.footer_height_pt or cfg.source_bottom_crop_pt)
     sources = list_source_pdfs(job_dir)
     if not sources:
         raise FileNotFoundError("No source PDFs found in job directory")
@@ -211,11 +216,7 @@ async def _brand_page_into_new_doc(
     cache: dict[str, dict[str, str]],
     source_name: str,
 ) -> dict[str, str]:
-    # Copy single page into a temp doc so we can mutate freely
-    tmp = pymupdf.open()
-    tmp.insert_pdf(src, from_page=page_index, to_page=page_index)
-    page = tmp[0]
-
+    page = src[page_index]
     raw_title = extract_page_title(page, cfg)
     stem = Path(source_name).stem.replace("_", " ").replace("-", " ").strip()
     fallback = stem if stem else f"worksheet {page_index + 1}"
@@ -223,7 +224,12 @@ async def _brand_page_into_new_doc(
         fallback = f"{stem} {page_index + 1}".strip()
     title = title_from_text(raw_title, fallback=fallback)
 
-    captured = cover_chrome(page, cfg)
+    # Capture text hints from logo/footer bands without wiping the body yet
+    cfg.header_height_pt = cfg.source_top_crop_pt
+    cfg.footer_height_pt = cfg.source_bottom_crop_pt
+    from app.services.pdf_branding.ocr import extract_instruction_bands
+
+    captured = extract_instruction_bands(page, cfg)
 
     cache_key = (captured.get("header") or "")[:200] + "|" + (captured.get("footer") or "")[:120]
     if cache_key in cache:
@@ -236,27 +242,40 @@ async def _brand_page_into_new_doc(
             cfg=cfg,
         )
         cache[cache_key] = copy
-        # Small yield so long batches stay responsive in async workers
         await asyncio.sleep(0)
 
     title_ar = copy.get("title_ar") or title
     title_en = copy.get("title_en") or ""
-    # If OCR title looks English-only, put it in title_en
     if title and not title_ar:
         title_ar = title
 
-    stamp_chrome(
-        page,
-        cfg,
-        title_ar=title_ar,
-        title_en=title_en,
-        footer_ar=copy.get("footer_ar") or "",
-        footer_en=copy.get("footer_en") or "",
-        page_label=None,
-    )
+    use_frame = bool(cfg.use_frame_template and (cfg.frame_path or default_frame_path()))
+    if use_frame:
+        framed = apply_frame_with_body(
+            src,
+            page_index,
+            cfg,
+            title_ar=title_ar,
+            title_en=title_en,
+        )
+        out_doc.insert_pdf(framed)
+        framed.close()
+    else:
+        tmp = pymupdf.open()
+        tmp.insert_pdf(src, from_page=page_index, to_page=page_index)
+        cover_chrome(tmp[0], cfg)
+        stamp_chrome(
+            tmp[0],
+            cfg,
+            title_ar=title_ar,
+            title_en=title_en,
+            footer_ar=copy.get("footer_ar") or "",
+            footer_en=copy.get("footer_en") or "",
+            page_label=None,
+        )
+        out_doc.insert_pdf(tmp)
+        tmp.close()
 
-    out_doc.insert_pdf(tmp)
-    tmp.close()
     return {"title": title_ar or title, "title_en": title_en}
 
 

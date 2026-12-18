@@ -8,10 +8,17 @@ from pathlib import Path
 
 @dataclass
 class BrandingConfig:
-    header_height_pt: float = 155.0
-    footer_height_pt: float = 52.0
-    border_margin_pt: float = 14.0
-    border_width_pt: float = 1.6
+    # Source crop: only strip old logo strip + footer; keep all exercise data
+    source_top_crop_pt: float = 72.0
+    source_bottom_crop_pt: float = 48.0
+    source_side_crop_pt: float = 18.0
+    # Where body lands inside the frame template (below logo/name row, above footer)
+    frame_content_top_pt: float = 108.0
+    frame_content_bottom_pt: float = 52.0
+    frame_content_side_pt: float = 22.0
+    # Lesson-name slot on the frame (under header chrome, above body)
+    title_band_top_pt: float = 78.0
+    title_band_height_pt: float = 28.0
     brand_primary: str = "#157987"
     brand_dark: str = "#0b6874"
     brand_soft: str = "#e7f4f6"
@@ -28,17 +35,21 @@ class BrandingConfig:
     split_pages: bool = True
     show_stars: bool = True
     show_star_dots: bool = True
+    use_frame_template: bool = True
     logo_path: Path | None = None
-    # Extra relative paths resolved later
+    frame_path: Path | None = None
+    # Legacy aliases used by older admin form fields
+    header_height_pt: float = 72.0
+    footer_height_pt: float = 48.0
+    border_margin_pt: float = 14.0
+    border_width_pt: float = 1.6
     extra: dict = field(default_factory=dict)
 
 
 DEFAULT_CONFIG = BrandingConfig()
 
-# Bundled templates live next to this package
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 
-# Prefer hub public logo when running from monorepo checkout
 _REPO_LOGO_CANDIDATES = [
     Path(__file__).resolve().parents[5] / "apps" / "hub" / "public" / "madrasti-logo.png",
     Path(__file__).resolve().parents[4] / "hub" / "public" / "madrasti-logo.png",
@@ -51,3 +62,8 @@ def default_logo_path() -> Path | None:
             return p
     bundled = TEMPLATES_DIR / "madrasti-logo.png"
     return bundled if bundled.is_file() else None
+
+
+def default_frame_path() -> Path | None:
+    frame = TEMPLATES_DIR / "worksheet_frame.pdf"
+    return frame if frame.is_file() else None

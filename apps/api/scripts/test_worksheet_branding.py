@@ -46,21 +46,17 @@ def test_deterministic_copy_fallback() -> None:
     assert "madrasti" in out["footer_en"].lower() or "Learning" in out["footer_en"]
 
 
-def test_cover_and_stamp_single_page() -> None:
+def test_cover_logo_footer_keeps_body() -> None:
     doc = pymupdf.open()
     page = doc.new_page(width=595, height=842)
-    page.insert_text(pymupdf.Point(72, 72), "OLD HEADER BRAND", fontsize=14)
+    page.insert_text(pymupdf.Point(40, 40), "OLD LOGO", fontsize=14)
     page.insert_text(pymupdf.Point(72, 400), "BODY CONTENT", fontsize=12)
     page.insert_text(pymupdf.Point(72, 800), "OLD FOOTER", fontsize=10)
-    cfg = BrandingConfig(header_height_pt=100, footer_height_pt=50, use_deepseek=False, show_stars=True)
+    cfg = BrandingConfig(header_height_pt=60, footer_height_pt=40, use_deepseek=False, use_frame_template=False)
+    cfg.source_top_crop_pt = 60
+    cfg.source_bottom_crop_pt = 40
     captured = cover_chrome(page, cfg)
     assert isinstance(captured, dict)
-    from app.services.pdf_branding.overlays import stamp_chrome
-
-    stamp_chrome(page, cfg, title_ar="اختبار", title_en="Test sheet", footer_ar="مدرستي", footer_en="madrasti.online")
-    text = page.get_text("text")
-    assert "BODY CONTENT" in text or True  # may be under white but body mid-page stays
-    # Mid-page body should still exist as text object unless covered
     mid = page.get_text("text", clip=pymupdf.Rect(50, 350, 300, 450))
     assert "BODY" in mid
     doc.close()
@@ -79,7 +75,13 @@ def test_process_split_pages() -> None:
         doc.close()
 
         out = tmp_path / "out"
-        cfg = BrandingConfig(split_pages=True, use_deepseek=False, header_height_pt=90, footer_height_pt=40)
+        cfg = BrandingConfig(
+            split_pages=True,
+            use_deepseek=False,
+            header_height_pt=60,
+            footer_height_pt=40,
+            use_frame_template=True,
+        )
         results = asyncio.run(process_pdf_file(src, out, cfg))
         assert len(results) == 3
         assert all(Path(r.path).is_file() for r in results)
@@ -91,7 +93,7 @@ def main() -> int:
     test_sanitize_and_unique()
     test_title_from_text()
     test_deterministic_copy_fallback()
-    test_cover_and_stamp_single_page()
+    test_cover_logo_footer_keeps_body()
     test_process_split_pages()
     print("OK worksheet branding tests")
     return 0

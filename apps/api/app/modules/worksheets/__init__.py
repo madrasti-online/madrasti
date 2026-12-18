@@ -107,13 +107,14 @@ async def run_job(job_id: int) -> None:
         payload = json.loads(job.payload_json or "{}")
         job_dir = Path(job.job_dir or "")
         cfg = BrandingConfig(
-            header_height_pt=float(payload.get("header_height_pt") or 155),
-            footer_height_pt=float(payload.get("footer_height_pt") or 52),
+            header_height_pt=float(payload.get("header_height_pt") or 72),
+            footer_height_pt=float(payload.get("footer_height_pt") or 48),
             use_deepseek=bool(payload.get("use_deepseek")),
             split_pages=bool(payload.get("split_pages", True)),
             show_stars=bool(payload.get("show_stars", True)),
             show_star_dots=bool(payload.get("show_star_dots", True)),
             dry_run_pages=int(payload.get("dry_run_pages") or 8),
+            use_frame_template=bool(payload.get("use_frame_template", True)),
         )
         dry_run = bool(job.dry_run)
         last_pct = {"v": 0}
@@ -212,10 +213,11 @@ def register(router: APIRouter) -> None:
         split_pages: bool = Form(True),
         dry_run: bool = Form(False),
         dry_run_pages: int = Form(8),
-        header_height_pt: float = Form(155),
-        footer_height_pt: float = Form(52),
+        header_height_pt: float = Form(72),
+        footer_height_pt: float = Form(48),
         show_stars: bool = Form(True),
         show_star_dots: bool = Form(True),
+        use_frame_template: bool = Form(True),
         user: User = Depends(get_current_user),
         db: AsyncSession = Depends(get_db),
     ) -> dict:
@@ -260,6 +262,7 @@ def register(router: APIRouter) -> None:
             "footer_height_pt": footer_height_pt,
             "show_stars": show_stars,
             "show_star_dots": show_star_dots,
+            "use_frame_template": use_frame_template,
             "file_count": saved,
         }
         job = WorksheetJob(
