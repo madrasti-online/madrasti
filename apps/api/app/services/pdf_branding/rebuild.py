@@ -17,11 +17,16 @@ def _esc(s: object) -> str:
     return _html.escape("" if s is None else str(s), quote=True)
 
 
-def _en(s: object) -> str:
+def _en(s: object, *, align: str = "right") -> str:
+    """English under Arabic: right-aligned like RTL, letters still read LTR."""
     t = _esc(s)
     if not t:
         return ""
-    return f'<div dir="ltr" style="font-size:10px;color:#5a6a6e;text-align:left;margin-top:2px">{t}</div>'
+    return (
+        f'<div style="text-align:{align};margin-top:2px">'
+        f'<span dir="ltr" style="unicode-bidi:isolate;font-size:10px;color:#5a6a6e">{t}</span>'
+        f"</div>"
+    )
 
 
 def _practice_row_html(letters: list[str], *, highlight: str, faint: str) -> str:
@@ -61,11 +66,17 @@ def rebuild_worksheet_pdf(
     page = out[0]
     title_ar = str(content.get("title_ar") or "")
     title_en = str(content.get("title_en") or "")
-    subject = str(content.get("subject_ar") or cfg.worksheet_badge_ar)
-    if content.get("subject_en"):
-        subject = f"{subject} | {content.get('subject_en')}"
+    subject_ar = str(content.get("subject_ar") or cfg.worksheet_badge_ar)
+    subject_en = str(content.get("subject_en") or cfg.worksheet_badge_en)
 
-    stamp_hero_header(page, cfg, title_ar=title_ar, title_en=title_en, subject=subject)
+    stamp_hero_header(
+        page,
+        cfg,
+        title_ar=title_ar,
+        title_en=title_en,
+        subject=subject_ar,
+        subject_en=subject_en,
+    )
 
     r = page.rect
     m = float(cfg.frame_content_side_pt)
@@ -98,8 +109,8 @@ def rebuild_worksheet_pdf(
         <td style="width:{100 / max(len(letters), 1):.0f}%;padding:6px;vertical-align:top">
           <div style="border:1.5px solid {teal};background:{soft};border-radius:10px;padding:10px 8px;text-align:center">
             <div style="font-size:36px;font-weight:700;color:{teal};line-height:1.1">{_esc(ch)}</div>
-            <div style="font-size:11px;color:{ink};margin-top:6px">{_esc(note.get("ar") or "")}</div>
-            {_en(note.get("en") or "")}
+            <div style="font-size:11px;color:{ink};margin-top:6px;text-align:center;direction:rtl">{_esc(note.get("ar") or "")}</div>
+            {_en(note.get("en") or "", align="center")}
           </div>
         </td>"""
 

@@ -50,11 +50,15 @@ def stamp_hero_header(
     title_ar: str = "",
     title_en: str = "",
     subject: str = "",
+    subject_en: str = "",
 ) -> None:
     """
     Compact hero: logo on the LEFT; lesson name, subject, stars, student name on the RIGHT
     at the same level — teal / orange / black — so the body keeps maximum lesson area.
+    Arabic RTL on top; English under it, also RTL (right-aligned).
     """
+    import html as _html
+
     r = page.rect
     m = float(cfg.border_margin_pt) + 6
     hero_top = r.y0 + float(cfg.hero_top_pt)
@@ -89,21 +93,42 @@ def stamp_hero_header(
     else:
         _draw_logo_fallback(page, logo_rect, cfg)
 
-    # RIGHT column (same vertical band as logo)
-    right = pymupdf.Rect(logo_rect.x1 + 14, hero.y0 + 4, hero.x1 - 4, hero.y1 - 6)
-    lesson = (title_ar or "").strip() or (title_en or "").strip() or cfg.brand_name_ar
-    sub = (subject or "").strip() or (title_en if title_ar and title_en else "") or f"{cfg.worksheet_badge_ar} | {cfg.worksheet_badge_en}"
+    # RIGHT column (same vertical band as logo) — Arabic then English under, both RTL
+    right = pymupdf.Rect(logo_rect.x1 + 14, hero.y0 + 2, hero.x1 - 4, hero.y1 - 4)
+    lesson_ar = (title_ar or "").strip() or cfg.brand_name_ar
+    lesson_en = (title_en or "").strip()
+    sub_ar = (subject or "").strip() or cfg.worksheet_badge_ar
+    sub_en = (subject_en or "").strip() or cfg.worksheet_badge_en
 
-    # Lesson name (black) — Noto Naskh via htmlbox (readable Arabic)
-    name_box = pymupdf.Rect(right.x0, right.y0, right.x1, right.y0 + 20)
-    _insert_naskh(page, name_box, lesson, fontsize=13, color=ink, align="right", weight=700)
+    stack = pymupdf.Rect(right.x0, right.y0, right.x1, right.y0 + 42)
+    ar_safe = _html.escape(lesson_ar, quote=True)
+    en_line = ""
+    if lesson_en:
+        en_line = (
+            f'<div style="text-align:right;margin-top:1px">'
+            f'<span dir="ltr" style="unicode-bidi:isolate;font-size:9px;font-weight:500;'
+            f'color:{_rgb_css(muted)}">{_html.escape(lesson_en, quote=True)}</span></div>'
+        )
+    sub_html = (
+        f'<div dir="rtl" style="font-size:9px;font-weight:600;color:{_rgb_css(teal)};'
+        f'text-align:right;margin-top:3px">{_html.escape(sub_ar, quote=True)}</div>'
+    )
+    if sub_en:
+        sub_html += (
+            f'<div style="text-align:right;margin-top:1px">'
+            f'<span dir="ltr" style="unicode-bidi:isolate;font-size:8px;font-weight:500;'
+            f'color:{_rgb_css(muted)}">{_html.escape(sub_en, quote=True)}</span></div>'
+        )
+    insert_naskh_html(
+        page,
+        stack,
+        f'<div dir="rtl" style="text-align:right">'
+        f'<div style="font-size:13px;font-weight:700;color:{_rgb_css(ink)};text-align:right">{ar_safe}</div>'
+        f"{en_line}{sub_html}</div>",
+    )
 
-    # Subject (teal)
-    sub_box = pymupdf.Rect(right.x0, name_box.y1, right.x1, name_box.y1 + 15)
-    _insert_naskh(page, sub_box, sub, fontsize=9, color=teal, align="right", weight=600)
-
-    # Stars (orange) + student name on one row
-    row_y = sub_box.y1 + 3
+    # Stars (orange) + student name on one row under the title stack
+    row_y = stack.y1 + 2
     if cfg.show_stars:
         _draw_rating_stars(page, right.x0 + 4, row_y, orange, count=5, size=9)
 
