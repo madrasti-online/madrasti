@@ -60,27 +60,89 @@ def _insert_textbox(
     page.insert_textbox(rect, shaped, **kwargs)
 
 
-def _insert_text(
-    page: pymupdf.Page,
-    point: pymupdf.Point,
-    text: str,
-    *,
-    fontsize: float,
-    color: tuple[float, float, float],
-) -> None:
-    fontfile = _arabic_fontfile()
-    shaped = _shape_arabic(text)
-    if fontfile:
-        page.insert_text(
-            point, shaped, fontsize=fontsize, color=color, fontfile=fontfile, fontname="madrasti-ar"
-        )
-    else:
-        page.insert_text(point, shaped, fontsize=fontsize, color=color, fontname="helv")
-
-
 def _hex_rgb(hex_color: str) -> tuple[float, float, float]:
     h = hex_color.lstrip("#")
     return tuple(int(h[i : i + 2], 16) / 255.0 for i in (0, 2, 4))  # type: ignore[return-value]
+
+
+def stamp_hero_header(
+    page: pymupdf.Page,
+    cfg: BrandingConfig,
+    *,
+    title_ar: str = "",
+    title_en: str = "",
+    subject: str = "",
+) -> None:
+    """
+    Compact hero: logo on the LEFT; lesson name, subject, stars, student name on the RIGHT
+    at the same level — teal / orange / black — so the body keeps maximum lesson area.
+    """
+    r = page.rect
+    m = float(cfg.border_margin_pt) + 6
+    hero_top = r.y0 + float(cfg.hero_top_pt)
+    hero_h = float(cfg.hero_height_pt)
+    hero = pymupdf.Rect(r.x0 + m, hero_top, r.x1 - m, hero_top + hero_h)
+
+    teal = _hex_rgb(cfg.brand_primary)
+    orange = _hex_rgb(cfg.brand_orange)
+    soft = _hex_rgb(cfg.brand_soft)
+    ink = _hex_rgb(cfg.ink)
+    muted = _hex_rgb(cfg.muted)
+    white = (1, 1, 1)
+
+    # Clear frame's baked header chrome so we own the hero layout
+    shape = page.new_shape()
+    shape.draw_rect(hero)
+    shape.finish(color=white, fill=white, width=0)
+    # Soft wash
+    shape.draw_rect(hero, radius=0.04)
+    shape.finish(color=soft, fill=soft, width=0)
+    shape.commit()
+
+    # LEFT: logo
+    logo = cfg.logo_path or default_logo_path()
+    logo_w, logo_h = 108.0, 52.0
+    logo_rect = pymupdf.Rect(hero.x0 + 6, hero.y0 + 8, hero.x0 + 6 + logo_w, hero.y0 + 8 + logo_h)
+    if logo and Path(logo).is_file():
+        try:
+            page.insert_image(logo_rect, filename=str(logo), keep_proportion=True)
+        except Exception:
+            _draw_logo_fallback(page, logo_rect, cfg)
+    else:
+        _draw_logo_fallback(page, logo_rect, cfg)
+
+    # RIGHT column (same vertical band as logo)
+    right = pymupdf.Rect(logo_rect.x1 + 14, hero.y0 + 4, hero.x1 - 4, hero.y1 - 6)
+    lesson = (title_ar or "").strip() or (title_en or "").strip() or cfg.brand_name_ar
+    sub = (subject or "").strip() or (title_en if title_ar and title_en else "") or f"{cfg.worksheet_badge_ar} | {cfg.worksheet_badge_en}"
+
+    # Lesson name (black)
+    name_box = pymupdf.Rect(right.x0, right.y0, right.x1, right.y0 + 18)
+    _insert_textbox(page, name_box, lesson, fontsize=12, color=ink, align=pymupdf.TEXT_ALIGN_RIGHT)
+
+    # Subject (teal)
+    sub_box = pymupdf.Rect(right.x0, name_box.y1, right.x1, name_box.y1 + 14)
+    _insert_textbox(page, sub_box, sub, fontsize=8.5, color=teal, align=pymupdf.TEXT_ALIGN_RIGHT)
+
+    # Stars (orange) + student name on one row
+    row_y = sub_box.y1 + 4
+    if cfg.show_stars:
+        _draw_rating_stars(page, right.x0 + 4, row_y, orange, count=5, size=9)
+
+    # Student name field on the far right of the row
+    name_label = cfg.student_name_label
+    field = pymupdf.Rect(right.x1 - 150, row_y - 1, right.x1, row_y + 14)
+    _insert_textbox(page, field, f"{name_label} ……………", fontsize=9, color=ink, align=pymupdf.TEXT_ALIGN_RIGHT)
+
+    # Orange accent rule under hero (saves a clear split before lesson body)
+    rule_y = hero.y1 + 2
+    rshape = page.new_shape()
+    rshape.draw_line(pymupdf.Point(hero.x0, rule_y), pymupdf.Point(hero.x1, rule_y))
+    rshape.finish(color=orange, width=1.6)
+    # Thin teal companion line
+    rshape.draw_line(pymupdf.Point(hero.x0, rule_y + 2.2), pymupdf.Point(hero.x1, rule_y + 2.2))
+    rshape.finish(color=teal, width=0.7)
+    rshape.commit()
 
 
 def write_lesson_name(
@@ -89,44 +151,10 @@ def write_lesson_name(
     *,
     title_ar: str = "",
     title_en: str = "",
+    subject: str = "",
 ) -> None:
-    """Write the lesson / worksheet name under the frame header chrome."""
-    r = page.rect
-    ink = _hex_rgb(cfg.ink)
-    muted = _hex_rgb(cfg.muted)
-    top = float(cfg.title_band_top_pt)
-    height = float(cfg.title_band_height_pt)
-    side = float(cfg.frame_content_side_pt)
-    box = pymupdf.Rect(r.x0 + side, r.y0 + top, r.x1 - side, r.y0 + top + height)
-    ar = (title_ar or "").strip()
-    en = (title_en or "").strip()
-    if ar and en:
-        mid = (box.y0 + box.y1) / 2
-        _insert_textbox(
-            page,
-            pymupdf.Rect(box.x0, box.y0, box.x1, mid),
-            ar,
-            fontsize=12,
-            color=ink,
-            align=pymupdf.TEXT_ALIGN_CENTER,
-        )
-        _insert_textbox(
-            page,
-            pymupdf.Rect(box.x0, mid - 1, box.x1, box.y1),
-            en,
-            fontsize=8.5,
-            color=muted,
-            align=pymupdf.TEXT_ALIGN_CENTER,
-        )
-    elif ar or en:
-        _insert_textbox(
-            page,
-            box,
-            ar or en,
-            fontsize=12,
-            color=ink,
-            align=pymupdf.TEXT_ALIGN_CENTER,
-        )
+    """Back-compat wrapper → compact hero header."""
+    stamp_hero_header(page, cfg, title_ar=title_ar, title_en=title_en, subject=subject)
 
 
 def apply_frame_with_body(
@@ -136,10 +164,11 @@ def apply_frame_with_body(
     *,
     title_ar: str = "",
     title_en: str = "",
+    subject: str = "",
 ) -> pymupdf.Document:
     """
-    Build one branded page: template frame + lesson name on top + source body
-    (logo/footer cropped out of the source so only exercise data remains).
+    Build one branded page: template frame + compact hero (logo | lesson info)
+    + source body (logo/footer cropped out).
     """
     frame_path = cfg.frame_path or default_frame_path()
     out = pymupdf.open()
@@ -147,33 +176,28 @@ def apply_frame_with_body(
         with pymupdf.open(frame_path) as frame:
             out.insert_pdf(frame, from_page=0, to_page=0)
     else:
-        # Fallback blank A4 if frame missing
         out.new_page(width=595, height=842)
 
     page = out[0]
-    write_lesson_name(page, cfg, title_ar=title_ar, title_en=title_en)
+    stamp_hero_header(page, cfg, title_ar=title_ar, title_en=title_en, subject=subject)
 
     src_page = src_doc[page_index]
     sr = src_page.rect
     top = float(cfg.source_top_crop_pt)
     bot = float(cfg.source_bottom_crop_pt)
     side = float(cfg.source_side_crop_pt)
-    clip = pymupdf.Rect(
-        sr.x0 + side,
-        sr.y0 + top,
-        sr.x1 - side,
-        sr.y1 - bot,
-    )
+    clip = pymupdf.Rect(sr.x0 + side, sr.y0 + top, sr.x1 - side, sr.y1 - bot)
     if clip.width < 40 or clip.height < 40:
         clip = sr
 
+    # Body starts just under the orange/teal rule
+    content_top = float(cfg.hero_top_pt) + float(cfg.hero_height_pt) + 10
     dest = pymupdf.Rect(
         page.rect.x0 + float(cfg.frame_content_side_pt),
-        page.rect.y0 + float(cfg.frame_content_top_pt),
+        page.rect.y0 + content_top,
         page.rect.x1 - float(cfg.frame_content_side_pt),
         page.rect.y1 - float(cfg.frame_content_bottom_pt),
     )
-    # Keep aspect: fit body into dest without stretching oddly
     page.show_pdf_page(dest, src_doc, page_index, clip=clip, keep_proportion=True)
     return out
 
@@ -187,28 +211,12 @@ def stamp_chrome(
     footer_ar: str = "",
     footer_en: str = "",
     page_label: str | None = None,
+    subject: str = "",
 ) -> None:
-    """
-    Lite in-place stamp used when frame template is disabled:
-    cover only logo+footer regions, then stamp logo, lesson name, footer.
-    """
+    """Lite in-place stamp when frame template is disabled."""
+    stamp_hero_header(page, cfg, title_ar=title_ar, title_en=title_en, subject=subject or title_en)
     r = page.rect
     primary = _hex_rgb(cfg.brand_primary)
-    muted = _hex_rgb(cfg.muted)
-    ink = _hex_rgb(cfg.ink)
-
-    # Logo only
-    logo = cfg.logo_path or default_logo_path()
-    logo_w, logo_h = 96.0, 48.0
-    logo_rect = pymupdf.Rect(r.x0 + 18, r.y0 + 14, r.x0 + 18 + logo_w, r.y0 + 14 + logo_h)
-    if logo and Path(logo).is_file():
-        try:
-            page.insert_image(logo_rect, filename=str(logo), keep_proportion=True)
-        except Exception:
-            _draw_logo_fallback(page, logo_rect, cfg)
-
-    write_lesson_name(page, cfg, title_ar=title_ar, title_en=title_en)
-
     foot_top = r.y1 - max(36.0, float(cfg.source_bottom_crop_pt))
     line = (footer_en or "").strip() or f"{cfg.site_url} | {cfg.brand_name_ar}"
     if footer_ar and footer_ar.strip():
@@ -223,8 +231,6 @@ def stamp_chrome(
         color=primary,
         align=pymupdf.TEXT_ALIGN_CENTER,
     )
-    # silence unused in lite mode
-    _ = (muted, ink)
 
 
 def _draw_logo_fallback(page: pymupdf.Page, rect: pymupdf.Rect, cfg: BrandingConfig) -> None:
@@ -248,11 +254,11 @@ def _draw_rating_stars(
     y: float,
     color: tuple[float, float, float],
     *,
-    count: int = 3,
+    count: int = 5,
     size: float = 10,
 ) -> None:
     for i in range(count):
-        cx = x + i * (size + 6) + size / 2
+        cx = x + i * (size + 5) + size / 2
         cy = y + size / 2
         _star(page, cx, cy, size / 2, color, fill=False)
 
@@ -276,44 +282,49 @@ def _star(
     if fill:
         shape.finish(color=color, fill=color, width=0.8, closePath=True)
     else:
-        shape.finish(color=color, width=1.1, closePath=True)
+        shape.finish(color=color, width=1.15, closePath=True)
     shape.commit()
 
 
 def template_preview_html(cfg: BrandingConfig | None = None) -> str:
-    """Admin live preview describing the frame template behavior."""
     c = cfg or BrandingConfig()
     return f"""<!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><meta charset="utf-8"/><title>Worksheet frame preview</title>
+<head><meta charset="utf-8"/><title>Worksheet hero preview</title>
 <style>
   body{{margin:0;background:#eef3f5;font-family:Tahoma,'Segoe UI',sans-serif}}
-  .sheet{{width:420px;min-height:594px;margin:16px auto;background:#fff;border:3px solid {c.brand_primary};
-    border-radius:14px;position:relative;box-sizing:border-box;padding:14px}}
-  .top{{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}}
-  .logo{{height:42px;max-width:110px;object-fit:contain}}
-  .name{{font-size:12px;color:{c.ink}}}
-  .stars{{color:{c.brand_primary};letter-spacing:3px;font-size:14px;margin-top:6px}}
-  .rule{{border-top:1px dotted #9bb8be;margin:10px 0 8px}}
-  .lesson{{text-align:center;font-weight:700;color:{c.ink};font-size:14px;margin:6px 0 10px}}
-  .lesson small{{display:block;font-weight:500;color:{c.muted};font-size:11px;margin-top:2px}}
-  .body{{min-height:360px;border:1px dashed #d5e3e6;border-radius:8px;color:{c.muted};
+  .sheet{{width:440px;min-height:600px;margin:16px auto;background:#fff;border:3px solid {c.brand_primary};
+    border-radius:14px;box-sizing:border-box;padding:14px}}
+  .hero{{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;
+    background:{c.brand_soft};border-radius:10px;padding:10px 12px}}
+  .logo{{height:48px;max-width:120px;object-fit:contain}}
+  .info{{flex:1;text-align:right}}
+  .lesson{{margin:0;font-size:15px;font-weight:800;color:{c.ink}}}
+  .subject{{margin:3px 0 0;font-size:12px;color:{c.brand_primary}}}
+  .meta{{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:10px}}
+  .stars{{color:{c.brand_orange};letter-spacing:2px;font-size:14px}}
+  .student{{font-size:12px;color:{c.ink}}}
+  .rule{{height:0;border-top:2px solid {c.brand_orange};border-bottom:1px solid {c.brand_primary};margin:8px 0 12px}}
+  .body{{min-height:380px;border:1px dashed #d5e3e6;border-radius:8px;color:{c.muted};
     display:flex;align-items:center;justify-content:center;font-size:12px;text-align:center;padding:16px}}
   .foot{{margin-top:12px;text-align:center;font-size:12px;color:{c.brand_primary}}}
 </style></head>
 <body>
 <div class="sheet">
-  <div class="top">
-    <div>
-      <img class="logo" alt="Madrasti" src="https://madrasti.online/madrasti-logo.png?v=4"
-        onerror="this.style.display='none'"/>
-      <div class="stars">☆☆☆☆☆</div>
+  <div class="hero">
+    <img class="logo" alt="Madrasti" src="https://madrasti.online/madrasti-logo.png?v=4"
+      onerror="this.style.display='none'"/>
+    <div class="info">
+      <p class="lesson">اسم الدرس / Lesson name</p>
+      <p class="subject">المادة · Subject · ورقة عمل</p>
+      <div class="meta">
+        <span class="stars">☆ ☆ ☆ ☆ ☆</span>
+        <span class="student">الاسم : ……………</span>
+      </div>
     </div>
-    <div class="name">الاسم : ................</div>
   </div>
   <div class="rule"></div>
-  <div class="lesson">اسم الدرس / Lesson name<small>Only logo + footer are replaced on source pages</small></div>
-  <div class="body">All worksheet data stays here<br/>(body from the source PDF)</div>
+  <div class="body">Lesson body keeps maximum space<br/>Logo left · name / subject / stars / student on the right</div>
   <div class="foot">madrasti.online | مدرستي</div>
 </div>
 </body></html>"""

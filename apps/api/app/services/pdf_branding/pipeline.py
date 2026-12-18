@@ -249,6 +249,10 @@ async def _brand_page_into_new_doc(
     if title and not title_ar:
         title_ar = title
 
+    subject = (copy.get("instructions_en") or copy.get("instructions_ar") or title_en or "").strip()
+    if subject == title_ar:
+        subject = f"{cfg.worksheet_badge_ar} | {cfg.worksheet_badge_en}"
+
     use_frame = bool(cfg.use_frame_template and (cfg.frame_path or default_frame_path()))
     if use_frame:
         framed = apply_frame_with_body(
@@ -257,6 +261,7 @@ async def _brand_page_into_new_doc(
             cfg,
             title_ar=title_ar,
             title_en=title_en,
+            subject=subject,
         )
         out_doc.insert_pdf(framed)
         framed.close()
@@ -272,6 +277,7 @@ async def _brand_page_into_new_doc(
             footer_ar=copy.get("footer_ar") or "",
             footer_en=copy.get("footer_en") or "",
             page_label=None,
+            subject=subject,
         )
         out_doc.insert_pdf(tmp)
         tmp.close()
