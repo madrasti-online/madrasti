@@ -47,9 +47,6 @@ export function AdminCreateWorksheets() {
   const [splitPages, setSplitPages] = useState(true);
   const [showStars, setShowStars] = useState(true);
   const [showStarDots, setShowStarDots] = useState(true);
-  const [headerPt, setHeaderPt] = useState(72);
-  const [footerPt, setFooterPt] = useState(48);
-  const [useFrame, setUseFrame] = useState(true);
   const [dryRunPages, setDryRunPages] = useState(8);
   const [busy, setBusy] = useState(false);
   const [job, setJob] = useState<Job | null>(null);
@@ -119,11 +116,12 @@ export function AdminCreateWorksheets() {
       fd.append("split_pages", String(splitPages));
       fd.append("dry_run", String(dryRun));
       fd.append("dry_run_pages", String(dryRunPages));
-      fd.append("header_height_pt", String(headerPt));
-      fd.append("footer_height_pt", String(footerPt));
       fd.append("show_stars", String(showStars));
       fd.append("show_star_dots", String(showStarDots));
-      fd.append("use_frame_template", String(useFrame));
+      // Always content-rebuild into a blank Madrasti page (never stamp/crop the source PDF).
+      fd.append("use_frame_template", "false");
+      fd.append("header_height_pt", "72");
+      fd.append("footer_height_pt", "48");
       const res = await fetch(`${API_BASE}/modules/worksheets/jobs`, {
         method: "POST",
         headers: authHeaders(true),
@@ -188,19 +186,15 @@ export function AdminCreateWorksheets() {
         open={guideOpen}
         onOpenChange={setGuideOpen}
         title="Create worksheets"
-        description="Rebrand and split printable Arabic worksheet packs."
+        description="Create new Madrasti worksheets from pack content (not a stamp of the old PDF)."
       >
-        <p>Upload up to 40 multi-page PDF packs (your ~32 files). Each page becomes one worksheet when Split is on.</p>
+        <p>Upload up to 40 multi-page PDF packs. Each source page is read for content only (OCR when needed).</p>
         <p>
-          Scanned/image PDFs need OCR for titles. If OCR is missing on the server, files are named from the pack name
-          and page number.
+          We do not cover or paste the original page. A brand-new PDF is created: Madrasti header/footer + rewritten
+          instructions + practice layout, in a readable Arabic font.
         </p>
-        <p>
-          The main frame template keeps Madrasti logo, stars, name line, and footer. Only the source logo corner and
-          footer are cropped out — all worksheet exercises stay. Lesson name is written on top of the frame.
-        </p>
-        <p>Use Dry-run first (5–10 pages) to tune logo/footer crop heights before the full batch.</p>
-        <p>Publish sends branded PDFs to the student Worksheets download list. Admin can always download the zip.</p>
+        <p>Turn on DeepSeek rewrite for better paraphrasing. Use Dry-run first (5–10 pages) before the full batch.</p>
+        <p>Publish sends the new PDFs to the student Worksheets download list. Admin can always download the zip.</p>
       </GuideDrawer>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -243,32 +237,7 @@ export function AdminCreateWorksheets() {
               <span>Header star-dots</span>
               <Switch checked={showStarDots} onCheckedChange={setShowStarDots} />
             </label>
-            <label className="flex items-center justify-between gap-2 text-sm">
-              <span>Use frame template</span>
-              <Switch checked={useFrame} onCheckedChange={setUseFrame} />
-            </label>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3 text-sm">
-            <label>
-              <span className="text-muted-foreground">Logo crop pt</span>
-              <input
-                type="number"
-                className="mt-1 w-full rounded-md border px-2 py-1.5"
-                value={headerPt}
-                onChange={(e) => setHeaderPt(Number(e.target.value) || 72)}
-              />
-            </label>
-            <label>
-              <span className="text-muted-foreground">Footer crop pt</span>
-              <input
-                type="number"
-                className="mt-1 w-full rounded-md border px-2 py-1.5"
-                value={footerPt}
-                onChange={(e) => setFooterPt(Number(e.target.value) || 48)}
-              />
-            </label>
-            <label>
+            <label className="text-sm">
               <span className="text-muted-foreground">Dry-run pages</span>
               <input
                 type="number"

@@ -1,14 +1,13 @@
-"""Rebuild worksheet content inside the Madrasti frame (never paste the old page)."""
+"""Create a brand-new Madrasti worksheet from content only (never paste the source PDF)."""
 
 from __future__ import annotations
 
 import html as _html
-from pathlib import Path
 from typing import Any
 
 import pymupdf
 
-from app.services.pdf_branding.config import BrandingConfig, default_frame_path
+from app.services.pdf_branding.config import BrandingConfig
 from app.services.pdf_branding.fonts_util import arabic_regular, insert_naskh_html
 from app.services.pdf_branding.overlays import stamp_hero_header
 
@@ -47,23 +46,57 @@ def _write_lines_html(teal: str, n: int = 3) -> str:
     return f"<div style='margin-top:6px'>{rows}</div>"
 
 
+def _hex(c: str) -> tuple[float, float, float]:
+    h = c.lstrip("#")
+    return tuple(int(h[i : i + 2], 16) / 255.0 for i in (0, 2, 4))  # type: ignore[return-value]
+
+
+def _draw_blank_sheet(page: pymupdf.Page, cfg: BrandingConfig) -> None:
+    """Draw only Madrasti chrome on a blank page — no source/frame PDF pixels."""
+    r = page.rect
+    teal = _hex(cfg.brand_primary)
+    m = float(cfg.border_margin_pt)
+    shape = page.new_shape()
+    # Soft page wash
+    shape.draw_rect(r)
+    shape.finish(color=(1, 1, 1), fill=(1, 1, 1), width=0)
+    # Outer border
+    shape.draw_rect(pymupdf.Rect(r.x0 + m, r.y0 + m, r.x1 - m, r.y1 - m), radius=0.02)
+    shape.finish(color=teal, fill=None, width=float(cfg.border_width_pt))
+    shape.commit()
+
+    # Footer line + site text
+    foot_y = r.y1 - float(cfg.frame_content_bottom_pt) + 8
+    line = page.new_shape()
+    line.draw_line(pymupdf.Point(r.x0 + m + 8, foot_y), pymupdf.Point(r.x1 - m - 8, foot_y))
+    line.finish(color=teal, width=0.8)
+    line.commit()
+    footer = f"{cfg.site_url} | {cfg.brand_name_ar}"
+    insert_naskh_html(
+        page,
+        pymupdf.Rect(r.x0 + 40, foot_y + 4, r.x1 - 40, r.y1 - m - 4),
+        (
+            f'<div dir="rtl" style="text-align:center;font-size:10px;font-weight:600;'
+            f'color:{cfg.brand_primary}">{_esc(footer)}</div>'
+        ),
+    )
+
+
 def rebuild_worksheet_pdf(
     cfg: BrandingConfig,
     content: dict[str, Any],
 ) -> pymupdf.Document:
     """
-    Brand-new page from the frame template + rebuilt bilingual content.
-    Source PDF artwork (old logos) is never stamped.
-    """
-    frame_path = cfg.frame_path or default_frame_path()
-    out = pymupdf.open()
-    if frame_path and Path(frame_path).is_file():
-        with pymupdf.open(frame_path) as frame:
-            out.insert_pdf(frame, from_page=0, to_page=0)
-    else:
-        out.new_page(width=595, height=842)
+    Create a brand-new A4 worksheet.
 
+    Source PDF is used only as text/OCR input elsewhere — never pasted, cropped,
+    or stamped onto this page. Only rewritten content + Madrasti chrome appear.
+    """
+    out = pymupdf.open()
+    out.new_page(width=595, height=842)  # blank A4 — never insert_pdf(source/frame)
     page = out[0]
+    _draw_blank_sheet(page, cfg)
+
     title_ar = str(content.get("title_ar") or "")
     title_en = str(content.get("title_en") or "")
     subject_ar = str(content.get("subject_ar") or cfg.worksheet_badge_ar)
@@ -84,17 +117,10 @@ def rebuild_worksheet_pdf(
     bottom = r.y1 - float(cfg.frame_content_bottom_pt)
     body = pymupdf.Rect(r.x0 + m, r.y0 + top, r.x1 - m, bottom)
 
-    # Wipe template body noise
-    shape = page.new_shape()
-    shape.draw_rect(body)
-    shape.finish(color=(1, 1, 1), fill=(1, 1, 1), width=0)
-    shape.commit()
-
     teal = cfg.brand_primary
     orange = cfg.brand_orange
     soft = cfg.brand_soft
     ink = cfg.ink
-    muted = cfg.muted
     faint = "#9bb8be"
 
     letters = list(content.get("letters") or [])
@@ -146,7 +172,5 @@ def rebuild_worksheet_pdf(
     </div>
     """
     insert_naskh_html(page, body, html)
-
-    # Ensure Noto is registered even if Story fell back (hero already embeds via htmlbox)
     _ = arabic_regular()
     return out

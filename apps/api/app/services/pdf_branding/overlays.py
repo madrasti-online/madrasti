@@ -100,7 +100,7 @@ def stamp_hero_header(
     sub_ar = (subject or "").strip() or cfg.worksheet_badge_ar
     sub_en = (subject_en or "").strip() or cfg.worksheet_badge_en
 
-    stack = pymupdf.Rect(right.x0, right.y0, right.x1, right.y0 + 42)
+    stack = pymupdf.Rect(right.x0, right.y0, right.x1, min(right.y1 - 18, right.y0 + 48))
     ar_safe = _html.escape(lesson_ar, quote=True)
     en_line = ""
     if lesson_en:
