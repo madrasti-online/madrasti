@@ -38,6 +38,8 @@ class BrandingConfig:
     show_stars: bool = True
     show_star_dots: bool = False
     use_frame_template: bool = True
+    # Rebuild content into template (never stamp old page/logo)
+    rebuild_content: bool = True
     logo_path: Path | None = None
     frame_path: Path | None = None
     # Legacy aliases used by older admin form fields

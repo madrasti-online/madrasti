@@ -15,8 +15,10 @@ if str(ROOT) not in sys.path:
 import pymupdf  # noqa: E402
 
 from app.services.pdf_branding.config import BrandingConfig  # noqa: E402
-from app.services.pdf_branding.deepseek_copy import deterministic_copy  # noqa: E402
+from app.services.pdf_branding.deepseek_copy import deterministic_copy, deterministic_worksheet  # noqa: E402
+from app.services.pdf_branding.fonts_util import arabic_regular  # noqa: E402
 from app.services.pdf_branding.pipeline import process_pdf_file  # noqa: E402
+from app.services.pdf_branding.rebuild import rebuild_worksheet_pdf  # noqa: E402
 from app.services.pdf_branding.redact import cover_chrome  # noqa: E402
 from app.services.pdf_branding.split_name import sanitize_filename, title_from_text, unique_name  # noqa: E402
 
@@ -44,6 +46,13 @@ def test_deterministic_copy_fallback() -> None:
     )
     assert out["footer_en"]
     assert "madrasti" in out["footer_en"].lower() or "Learning" in out["footer_en"]
+    assert arabic_regular(), "Noto Naskh Arabic font must be bundled"
+    ws = deterministic_worksheet(title_hint="similar letters dal dhal", letters=["د", "ذ"])
+    doc = rebuild_worksheet_pdf(BrandingConfig(), ws)
+    assert doc.page_count == 1
+    text = doc[0].get_text("text")
+    assert "د" in text or "ذ" in text or "حرف" in text or len(text) > 20
+    doc.close()
 
 
 def test_cover_logo_footer_keeps_body() -> None:

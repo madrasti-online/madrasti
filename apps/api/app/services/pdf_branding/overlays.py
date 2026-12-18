@@ -3,61 +3,39 @@
 from __future__ import annotations
 
 import math
-from functools import lru_cache
 from pathlib import Path
 
 import pymupdf
 
 from app.services.pdf_branding.config import BrandingConfig, default_frame_path, default_logo_path
-
-_FONT_CANDIDATES = [
-    Path(r"C:\Windows\Fonts\tahoma.ttf"),
-    Path(r"C:\Windows\Fonts\arial.ttf"),
-    Path(r"C:\Windows\Fonts\arabtype.ttf"),
-    Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
-    Path("/usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf"),
-    Path("/usr/share/fonts/truetype/freefont/FreeSans.ttf"),
-]
+from app.services.pdf_branding.fonts_util import insert_naskh_html
 
 
-@lru_cache(maxsize=1)
-def _arabic_fontfile() -> str | None:
-    for p in _FONT_CANDIDATES:
-        if p.is_file():
-            return str(p)
-    return None
+def _rgb_css(rgb: tuple[float, float, float]) -> str:
+    return f"rgb({int(rgb[0] * 255)},{int(rgb[1] * 255)},{int(rgb[2] * 255)})"
 
 
-def _shape_arabic(text: str) -> str:
-    if not text or not any("\u0600" <= ch <= "\u06FF" for ch in text):
-        return text
-    try:
-        import arabic_reshaper
-        from bidi.algorithm import get_display
-
-        return get_display(arabic_reshaper.reshape(text))
-    except Exception:
-        return text
-
-
-def _insert_textbox(
+def _insert_naskh(
     page: pymupdf.Page,
     rect: pymupdf.Rect,
     text: str,
     *,
     fontsize: float,
     color: tuple[float, float, float],
-    align: int,
+    align: str = "right",
+    weight: int = 700,
 ) -> None:
-    fontfile = _arabic_fontfile()
-    shaped = _shape_arabic(text)
-    kwargs: dict = {"fontsize": fontsize, "color": color, "align": align}
-    if fontfile:
-        kwargs["fontfile"] = fontfile
-        kwargs["fontname"] = "madrasti-ar"
-    else:
-        kwargs["fontname"] = "helv"
-    page.insert_textbox(rect, shaped, **kwargs)
+    if not (text or "").strip():
+        return
+    import html as _html
+
+    safe = _html.escape(text.strip(), quote=True)
+    # Mixed AR/EN: keep readable Arabic via Story; English bits stay LTR inside.
+    html = (
+        f'<div style="direction:rtl;text-align:{align};font-size:{fontsize}px;'
+        f'font-weight:{weight};color:{_rgb_css(color)};line-height:1.25">{safe}</div>'
+    )
+    insert_naskh_html(page, rect, html)
 
 
 def _hex_rgb(hex_color: str) -> tuple[float, float, float]:
@@ -116,23 +94,23 @@ def stamp_hero_header(
     lesson = (title_ar or "").strip() or (title_en or "").strip() or cfg.brand_name_ar
     sub = (subject or "").strip() or (title_en if title_ar and title_en else "") or f"{cfg.worksheet_badge_ar} | {cfg.worksheet_badge_en}"
 
-    # Lesson name (black)
-    name_box = pymupdf.Rect(right.x0, right.y0, right.x1, right.y0 + 18)
-    _insert_textbox(page, name_box, lesson, fontsize=12, color=ink, align=pymupdf.TEXT_ALIGN_RIGHT)
+    # Lesson name (black) — Noto Naskh via htmlbox (readable Arabic)
+    name_box = pymupdf.Rect(right.x0, right.y0, right.x1, right.y0 + 20)
+    _insert_naskh(page, name_box, lesson, fontsize=13, color=ink, align="right", weight=700)
 
     # Subject (teal)
-    sub_box = pymupdf.Rect(right.x0, name_box.y1, right.x1, name_box.y1 + 14)
-    _insert_textbox(page, sub_box, sub, fontsize=8.5, color=teal, align=pymupdf.TEXT_ALIGN_RIGHT)
+    sub_box = pymupdf.Rect(right.x0, name_box.y1, right.x1, name_box.y1 + 15)
+    _insert_naskh(page, sub_box, sub, fontsize=9, color=teal, align="right", weight=600)
 
     # Stars (orange) + student name on one row
-    row_y = sub_box.y1 + 4
+    row_y = sub_box.y1 + 3
     if cfg.show_stars:
         _draw_rating_stars(page, right.x0 + 4, row_y, orange, count=5, size=9)
 
     # Student name field on the far right of the row
     name_label = cfg.student_name_label
-    field = pymupdf.Rect(right.x1 - 150, row_y - 1, right.x1, row_y + 14)
-    _insert_textbox(page, field, f"{name_label} ……………", fontsize=9, color=ink, align=pymupdf.TEXT_ALIGN_RIGHT)
+    field = pymupdf.Rect(right.x1 - 160, row_y - 1, right.x1, row_y + 16)
+    _insert_naskh(page, field, f"{name_label} .........", fontsize=10, color=ink, align="right", weight=500)
 
     # Orange accent rule under hero (saves a clear split before lesson body)
     rule_y = hero.y1 + 2
@@ -223,13 +201,14 @@ def stamp_chrome(
         line = f"{footer_ar.strip()}  ·  {line}"
     if page_label:
         line = f"{line}  ·  {page_label}"
-    _insert_textbox(
+    _insert_naskh(
         page,
         pymupdf.Rect(r.x0 + 24, foot_top + 10, r.x1 - 24, r.y1 - 10),
         line,
         fontsize=9,
         color=primary,
-        align=pymupdf.TEXT_ALIGN_CENTER,
+        align="center",
+        weight=500,
     )
 
 
@@ -238,13 +217,14 @@ def _draw_logo_fallback(page: pymupdf.Page, rect: pymupdf.Rect, cfg: BrandingCon
     shape.draw_rect(rect, radius=0.2)
     shape.finish(color=_hex_rgb(cfg.brand_primary), fill=_hex_rgb(cfg.brand_primary), width=0)
     shape.commit()
-    _insert_textbox(
+    _insert_naskh(
         page,
         rect,
         cfg.brand_name_en,
         fontsize=11,
         color=(1, 1, 1),
-        align=pymupdf.TEXT_ALIGN_CENTER,
+        align="center",
+        weight=700,
     )
 
 
