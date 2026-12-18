@@ -42,6 +42,22 @@ def arabic_bold() -> str | None:
     return arabic_regular()
 
 
+def _archive_add(arch: Any, file_path: str, virtual_name: str) -> None:
+    """Add a font file to a MuPDF Archive (works across pymupdf 1.25–1.28)."""
+    data = Path(file_path).read_bytes()
+    # Prefer (bytes, name) — older pymupdf mishandles add(path, name) for TTFs.
+    try:
+        arch.add((data, virtual_name))
+        return
+    except Exception:
+        pass
+    try:
+        arch.add(data, path=virtual_name)
+        return
+    except TypeError:
+        arch.add(file_path)
+
+
 def naskh_css_and_archive() -> tuple[str, Any | None]:
     """CSS + MuPDF Archive for insert_htmlbox (Noto Naskh Arabic)."""
     reg = arabic_regular()
@@ -51,9 +67,9 @@ def naskh_css_and_archive() -> tuple[str, Any | None]:
     reg_name = Path(reg).name
     bold_name = Path(bold).name if bold else reg_name
     arch = pymupdf.Archive()
-    arch.add(reg, reg_name)
+    _archive_add(arch, reg, reg_name)
     if bold and bold != reg:
-        arch.add(bold, bold_name)
+        _archive_add(arch, bold, bold_name)
     css = f"""
 @font-face {{ font-family: MadrastiNaskh; src: url({reg_name}); font-weight: 400; }}
 @font-face {{ font-family: MadrastiNaskh; src: url({bold_name}); font-weight: 700; }}
