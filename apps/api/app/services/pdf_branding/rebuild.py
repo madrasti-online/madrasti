@@ -8,7 +8,7 @@ from typing import Any
 import pymupdf
 
 from app.services.pdf_branding.config import BrandingConfig
-from app.services.pdf_branding.fonts_util import insert_english, insert_naskh_html
+from app.services.pdf_branding.fonts_util import insert_arabic, insert_english, insert_naskh_html
 from app.services.pdf_branding.overlays import stamp_hero_header
 from app.services.pdf_branding.trace_dots import draw_dotted_letter
 
@@ -33,21 +33,16 @@ def _hex(c: str) -> tuple[float, float, float]:
     return tuple(int(h[i : i + 2], 16) / 255.0 for i in (0, 2, 4))  # type: ignore[return-value]
 
 
-def _ar_html(ar: str, *, ink: str, ar_size: int = 14, weight: int = 700) -> str:
-    return (
-        f'<div dir="rtl" style="text-align:right;color:{ink};width:100%">'
-        f'<div style="font-size:{ar_size}px;font-weight:{weight};line-height:1.35;text-align:right">'
-        f"{_ar_text(ar)}</div></div>"
-    )
-
-
 def _muted_rgb(muted: str) -> tuple[float, float, float]:
     return _hex(muted)
 
 
-def _en_right(box: pymupdf.Rect, y0: float, y1: float) -> pymupdf.Rect:
-    """English sits on the right half, under the Arabic line."""
-    return pymupdf.Rect(box.x0 + box.width * 0.22, y0, box.x1 - 12, y1)
+def _line_ar(page: pymupdf.Page, box: pymupdf.Rect, text: str, *, ink: str, size: float = 14) -> None:
+    insert_arabic(page, box, str(text or ""), fontsize=size, color=ink, weight=700, align="right")
+
+
+def _line_en(page: pymupdf.Page, box: pymupdf.Rect, text: str, *, muted: str) -> None:
+    insert_english(page, box, str(text or ""), fontsize=11, color=_muted_rgb(muted))
 
 
 def _draw_blank_sheet(page: pymupdf.Page, cfg: BrandingConfig) -> None:
@@ -119,17 +114,17 @@ def rebuild_worksheet_pdf(
     # Intro
     intro = pymupdf.Rect(x0, y, x1, y + 52)
     _card(page, intro, soft)
-    insert_naskh_html(
+    _line_ar(
         page,
         pymupdf.Rect(intro.x0 + 12, intro.y0 + 6, intro.x1 - 12, intro.y0 + 28),
-        _ar_html(str(content.get("intro_ar") or ""), ink=ink),
+        str(content.get("intro_ar") or ""),
+        ink=ink,
     )
-    insert_english(
+    _line_en(
         page,
-        _en_right(intro, intro.y0 + 28, intro.y1 - 2),
+        pymupdf.Rect(intro.x0 + 12, intro.y0 + 28, intro.x1 - 12, intro.y1 - 2),
         str(content.get("intro_en") or ""),
-        fontsize=11,
-        color=_muted_rgb(muted),
+        muted=muted,
     )
     y = intro.y1 + 10
 
@@ -138,28 +133,33 @@ def rebuild_worksheet_pdf(
         gap = 10
         n = len(letters)
         card_w = (x1 - x0 - gap * (n - 1)) / n
-        card_h = 92
+        card_h = 104
         for i, ch in enumerate(letters):
             right = x1 - i * (card_w + gap)
             box = pymupdf.Rect(right - card_w, y, right, y + card_h)
             _card(page, box, "#ffffff", teal)
             note = notes[i] if i < len(notes) else {}
-            insert_naskh_html(
+            insert_arabic(
                 page,
-                pymupdf.Rect(box.x0 + 6, box.y0 + 4, box.x1 - 6, box.y0 + 48),
-                f'<div style="text-align:center;font-size:34px;font-weight:700;color:{teal}">{_esc(ch)}</div>',
+                pymupdf.Rect(box.x0 + 6, box.y0 + 6, box.x1 - 6, box.y0 + 56),
+                ch,
+                fontsize=34,
+                color=teal,
+                weight=700,
+                align="center",
             )
-            insert_naskh_html(
+            insert_arabic(
                 page,
-                pymupdf.Rect(box.x0 + 8, box.y0 + 48, box.x1 - 8, box.y0 + 68),
-                (
-                    f'<div dir="rtl" style="text-align:center;color:{ink};font-size:11px;font-weight:600">'
-                    f'{_ar_text(note.get("ar") or ch)}</div>'
-                ),
+                pymupdf.Rect(box.x0 + 8, box.y0 + 56, box.x1 - 8, box.y0 + 78),
+                str(note.get("ar") or ch),
+                fontsize=11,
+                color=ink,
+                weight=600,
+                align="center",
             )
             insert_english(
                 page,
-                pymupdf.Rect(box.x0 + 8, box.y0 + 68, box.x1 - 8, box.y1 - 6),
+                pymupdf.Rect(box.x0 + 8, box.y0 + 78, box.x1 - 8, box.y1 - 6),
                 str(note.get("en") or ""),
                 fontsize=10,
                 color=_muted_rgb(muted),
@@ -172,17 +172,18 @@ def rebuild_worksheet_pdf(
     trace = pymupdf.Rect(x0, y, x1, y + trace_h)
     _card(page, trace, soft)
     step0 = extra[0] if extra else {"ar": "تتبّع كل حرف على السطر.", "en": "Trace each letter on the line."}
-    insert_naskh_html(
+    _line_ar(
         page,
         pymupdf.Rect(trace.x0 + 12, trace.y0 + 6, trace.x1 - 12, trace.y0 + 26),
-        _ar_html(str(step0.get("ar") or ""), ink=ink, ar_size=13),
+        str(step0.get("ar") or ""),
+        ink=ink,
+        size=13,
     )
-    insert_english(
+    _line_en(
         page,
-        _en_right(trace, trace.y0 + 26, trace.y0 + 46),
+        pymupdf.Rect(trace.x0 + 12, trace.y0 + 26, trace.x1 - 12, trace.y0 + 46),
         str(step0.get("en") or ""),
-        fontsize=11,
-        color=_muted_rgb(muted),
+        muted=muted,
     )
     if letters:
         _dotted_row(page, trace, letters, y=trace.y0 + 78, highlight=_hex(orange), faint=(0.55, 0.68, 0.72), size=30)
@@ -202,17 +203,18 @@ def rebuild_worksheet_pdf(
         box_h = 118
         box = pymupdf.Rect(x0, y, x1, y + box_h)
         _card(page, box, soft)
-        insert_naskh_html(
+        _line_ar(
             page,
             pymupdf.Rect(box.x0 + 12, box.y0 + 6, box.x1 - 12, box.y0 + 26),
-            _ar_html(str(step.get("ar") or ""), ink=ink, ar_size=13),
+            str(step.get("ar") or ""),
+            ink=ink,
+            size=13,
         )
-        insert_english(
+        _line_en(
             page,
-            _en_right(box, box.y0 + 26, box.y0 + 46),
+            pymupdf.Rect(box.x0 + 12, box.y0 + 26, box.x1 - 12, box.y0 + 46),
             str(step.get("en") or ""),
-            fontsize=11,
-            color=_muted_rgb(muted),
+            muted=muted,
         )
         if letters:
             _dotted_row(
@@ -228,21 +230,22 @@ def rebuild_worksheet_pdf(
         y = box.y1 + 10
 
     # Think
-    think = pymupdf.Rect(x0, y, x1, min(y + 88, r.y1 - float(cfg.frame_content_bottom_pt) - 4))
+    think = pymupdf.Rect(x0, y, x1, min(y + 96, r.y1 - float(cfg.frame_content_bottom_pt) - 4))
     _card(page, think, "#fff8ee", orange)
-    insert_naskh_html(
+    _line_ar(
         page,
         pymupdf.Rect(think.x0 + 12, think.y0 + 8, think.x1 - 12, think.y0 + 30),
-        _ar_html(str(content.get("think_ar") or ""), ink=ink, ar_size=13),
+        str(content.get("think_ar") or ""),
+        ink=ink,
+        size=13,
     )
-    insert_english(
+    _line_en(
         page,
-        _en_right(think, think.y0 + 30, think.y0 + 52),
+        pymupdf.Rect(think.x0 + 12, think.y0 + 32, think.x1 - 12, think.y0 + 54),
         str(content.get("think_en") or ""),
-        fontsize=11,
-        color=_muted_rgb(muted),
+        muted=muted,
     )
-    _write_lines(page, think, _hex(teal), top=think.y1 - 22, count=1)
+    _write_lines(page, think, _hex(teal), top=think.y1 - 14, count=1)
     return out
 
 

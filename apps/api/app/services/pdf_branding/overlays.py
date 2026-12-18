@@ -8,7 +8,7 @@ from pathlib import Path
 import pymupdf
 
 from app.services.pdf_branding.config import BrandingConfig, default_frame_path, default_logo_path
-from app.services.pdf_branding.fonts_util import insert_english, insert_naskh_html
+from app.services.pdf_branding.fonts_util import insert_arabic, insert_english, insert_naskh_html
 
 
 def _rgb_css(rgb: tuple[float, float, float]) -> str:
@@ -31,11 +31,15 @@ def _insert_naskh(
 
     safe = _html.escape(text.strip(), quote=True)
     # Mixed AR/EN: keep readable Arabic via Story; English bits stay LTR inside.
-    html = (
-        f'<div style="direction:rtl;text-align:{align};font-size:{fontsize}px;'
-        f'font-weight:{weight};color:{_rgb_css(color)};line-height:1.25">{safe}</div>'
+    insert_arabic(
+        page,
+        rect,
+        text.strip(),
+        fontsize=fontsize,
+        color=_rgb_css(color),
+        weight=weight,
+        align=align if align in ("right", "center", "left") else "right",
     )
-    insert_naskh_html(page, rect, html)
 
 
 def _hex_rgb(hex_color: str) -> tuple[float, float, float]:
@@ -98,40 +102,42 @@ def stamp_hero_header(
     sub_ar = (subject or "").strip() or cfg.worksheet_badge_ar
     sub_en = (subject_en or "").strip() or cfg.worksheet_badge_en
 
-    insert_naskh_html(
+    insert_arabic(
         page,
-        pymupdf.Rect(right.x0, right.y0, right.x1, right.y0 + 22),
-        (
-            f'<div dir="rtl" style="font-size:16px;font-weight:700;color:{_rgb_css(ink)};'
-            f'text-align:right;line-height:1.3">{_html.escape(lesson_ar, quote=True)}</div>'
-        ),
+        pymupdf.Rect(right.x0, right.y0, right.x1, right.y0 + 28),
+        lesson_ar,
+        fontsize=16,
+        color=_rgb_css(ink),
+        weight=700,
+        align="right",
     )
     if lesson_en:
         insert_english(
             page,
-            pymupdf.Rect(right.x0, right.y0 + 20, right.x1, right.y0 + 40),
+            pymupdf.Rect(right.x0, right.y0 + 26, right.x1, right.y0 + 46),
             lesson_en,
             fontsize=11,
             color=muted,
         )
-    insert_naskh_html(
+    insert_arabic(
         page,
-        pymupdf.Rect(right.x0, right.y0 + 38, right.x1, right.y0 + 54),
-        (
-            f'<div dir="rtl" style="text-align:right;font-size:11px;font-weight:700;color:{_rgb_css(teal)}">'
-            f"{_html.escape(sub_ar, quote=True)}</div>"
-        ),
+        pymupdf.Rect(right.x0, right.y0 + 46, right.x1, right.y0 + 64),
+        sub_ar,
+        fontsize=11,
+        color=_rgb_css(teal),
+        weight=700,
+        align="right",
     )
     if sub_en:
         insert_english(
             page,
-            pymupdf.Rect(right.x0, right.y0 + 52, right.x1, right.y0 + 70),
+            pymupdf.Rect(right.x0, right.y0 + 62, right.x1, right.y0 + 80),
             sub_en,
             fontsize=10,
             color=muted,
         )
 
-    row_y = right.y0 + 70
+    row_y = right.y0 + 82
     if cfg.show_stars:
         _draw_rating_stars(page, right.x0 + 2, row_y, orange, count=5, size=10)
 

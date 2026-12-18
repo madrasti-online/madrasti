@@ -99,19 +99,48 @@ def insert_english(
         kwargs["fontname"] = "playpen-en"
     # Playpen needs extra leading; grow the box if the first try overflows.
     box = pymupdf.Rect(rect)
+    if box.height < fontsize * 2.0:
+        box.y1 = box.y0 + fontsize * 2.0
     rc = page.insert_textbox(box, text.strip(), **kwargs)
     if rc < 0:
-        box.y1 = box.y0 + max(box.height + abs(rc) + 6, fontsize * 2.2)
+        box.y1 = min(page.rect.y1 - 8, box.y0 + max(box.height + abs(rc) + 4, fontsize * 2.4))
         page.insert_textbox(box, text.strip(), **kwargs)
+
+
+def insert_arabic(
+    page: pymupdf.Page,
+    rect: pymupdf.Rect,
+    text: str,
+    *,
+    fontsize: float = 14,
+    color: str = "#111111",
+    weight: int = 700,
+    align: str = "right",
+) -> None:
+    """Shaped Arabic that starts on the right (htmlbox ignores text-align:right)."""
+    import html as _html
+
+    raw = (text or "").strip()
+    if not raw:
+        return
+    justify = {"right": "flex-end", "center": "center", "left": "flex-start"}.get(align, "flex-end")
+    html = (
+        f'<div style="display:flex;justify-content:{justify};direction:rtl;'
+        f'font-size:{fontsize}px;font-weight:{weight};color:{color};line-height:1.35">'
+        f"{_html.escape(raw)}</div>"
+    )
+    insert_naskh_html(page, rect, html)
 
 
 def insert_naskh_html(page: pymupdf.Page, rect: pymupdf.Rect, html: str) -> None:
     css, archive = naskh_css_and_archive()
-    kwargs: dict[str, Any] = {"css": css, "scale_low": 1}
+    kwargs: dict[str, Any] = {"css": css, "scale_low": 0}
     if archive is not None:
         kwargs["archive"] = archive
     try:
-        page.insert_htmlbox(rect, html, **kwargs)
+        spare, _scale = page.insert_htmlbox(rect, html, **kwargs)
+        if spare < 0:
+            page.insert_htmlbox(rect, html, css=css, archive=archive)
     except TypeError:
         kwargs.pop("scale_low", None)
         page.insert_htmlbox(rect, html, **kwargs)

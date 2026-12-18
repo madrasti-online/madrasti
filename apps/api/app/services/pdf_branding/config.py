@@ -18,7 +18,7 @@ class BrandingConfig:
     frame_content_side_pt: float = 22.0
     # Hero header band (logo left + info right)
     hero_top_pt: float = 18.0
-    hero_height_pt: float = 112.0
+    hero_height_pt: float = 118.0
     brand_primary: str = "#157987"
     brand_dark: str = "#0b6874"
     brand_soft: str = "#e7f4f6"
