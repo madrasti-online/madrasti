@@ -191,7 +191,7 @@ export function AdminCreateWorksheets() {
         <p>Upload up to 40 multi-page PDF packs. Each source page is read for content only (OCR when needed).</p>
         <p>
           We do not cover or paste the original page. A brand-new PDF is created: Madrasti header/footer + rewritten
-          instructions + practice layout, in a readable Arabic font.
+          instructions + dotted tracing letters, using Playpen Sans Arabic. Arabic and English sit on the right.
         </p>
         <p>Turn on DeepSeek rewrite for better paraphrasing. Use Dry-run first (5–10 pages) before the full batch.</p>
         <p>Publish sends the new PDFs to the student Worksheets download list. Admin can always download the zip.</p>

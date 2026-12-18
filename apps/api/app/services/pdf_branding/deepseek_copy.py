@@ -26,18 +26,11 @@ def deterministic_worksheet(
     c = cfg or BrandingConfig()
     letters = letters or []
     letter_join = "، ".join(letters) if letters else "…"
-    title_ar = ""
-    title_en = ""
-    if title_hint:
-        if _arabic_ratio(title_hint) >= 0.4:
-            title_ar = title_hint[:120]
-        else:
-            title_en = title_hint[:120]
-            title_ar = f"الحروف المتشابهة: {letter_join}" if letters else "ورقة عمل"
-    if not title_ar:
-        title_ar = f"الحروف المتشابهة: {letter_join}" if letters else "ورقة عمل عربية"
-    if not title_en:
-        title_en = title_hint[:120] if title_hint and _arabic_ratio(title_hint) < 0.4 else "Similar Arabic letters worksheet"
+    names_en = " and ".join(_letter_en(ch) for ch in letters) if letters else ""
+    title_ar = f"الحروف المتشابهة: {letter_join}" if letters else "ورقة عمل عربية"
+    title_en = f"Similar letters: {names_en}" if names_en else "Arabic letters worksheet"
+    if title_hint and _arabic_ratio(title_hint) >= 0.4 and not letters:
+        title_ar = title_hint[:120]
 
     # Paraphrased instructions (not a paste of the source)
     intro_ar = "تعرّف إلى الحرفين، ثم تتبّع أشكالهما بخط واضح."
@@ -59,7 +52,7 @@ def deterministic_worksheet(
     think_en = "Think and answer: what makes one letter different from the other?"
     if len(letters) >= 2 and letters[1] in "ذزغةخجئ":
         think_ar = f"فكّر ثم أجب: أي الحرفين فوقه نقطة؟ ({letters[0]} أم {letters[1]})"
-        think_en = f"Think and answer: which letter has a dot above it? ({letters[0]} or {letters[1]})"
+        think_en = f"Think and answer: which letter has a dot above it? ({_letter_en(letters[0])} or {_letter_en(letters[1])})"
 
     # Light paraphrase from OCR lines if present
     raw_lines = [ln.strip() for ln in (raw_text or "").splitlines() if ln.strip()]
@@ -85,6 +78,42 @@ def deterministic_worksheet(
     }
 
 
+_LETTER_EN = {
+    "ا": "Alif",
+    "ب": "Ba",
+    "ت": "Ta",
+    "ث": "Tha",
+    "ج": "Jeem",
+    "ح": "Ha",
+    "خ": "Kha",
+    "د": "Dal",
+    "ذ": "Dhal",
+    "ر": "Ra",
+    "ز": "Zay",
+    "س": "Seen",
+    "ش": "Sheen",
+    "ص": "Sad",
+    "ض": "Dad",
+    "ط": "Taa",
+    "ظ": "Zha",
+    "ع": "Ayn",
+    "غ": "Ghayn",
+    "ف": "Fa",
+    "ق": "Qaf",
+    "ك": "Kaf",
+    "ل": "Lam",
+    "م": "Meem",
+    "ن": "Noon",
+    "ه": "Ha",
+    "و": "Waw",
+    "ي": "Ya",
+}
+
+
+def _letter_en(ch: str) -> str:
+    return _LETTER_EN.get(ch, ch)
+
+
 def _letter_notes(letters: list[str]) -> list[dict[str, str]]:
     notes = {
         "د": {"ar": "د: من دون نقطة", "en": "Dal: no dot"},
@@ -97,7 +126,7 @@ def _letter_notes(letters: list[str]) -> list[dict[str, str]]:
         if ch in notes:
             out.append({"letter": ch, **notes[ch]})
         else:
-            out.append({"letter": ch, "ar": ch, "en": ch})
+            out.append({"letter": ch, "ar": ch, "en": _letter_en(ch)})
     return out
 
 
@@ -122,7 +151,12 @@ async def build_worksheet_content(
             letters=letters,
             seed=base,
         )
-        return _merge_worksheet(base, rewritten)
+        merged = _merge_worksheet(base, rewritten)
+        # Keep a readable bilingual title even if the model echoes the filename.
+        if letters:
+            merged["title_ar"] = base["title_ar"]
+            merged["title_en"] = base["title_en"]
+        return merged
     except Exception as exc:  # noqa: BLE001
         log.warning("DeepSeek worksheet rebuild failed, using fallback: %s", exc)
         return base

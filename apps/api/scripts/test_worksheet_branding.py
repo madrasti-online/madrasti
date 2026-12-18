@@ -46,7 +46,8 @@ def test_deterministic_copy_fallback() -> None:
     )
     assert out["footer_en"]
     assert "madrasti" in out["footer_en"].lower() or "Learning" in out["footer_en"]
-    assert arabic_regular(), "Noto Naskh Arabic font must be bundled"
+    assert arabic_regular(), "Playpen Sans Arabic font must be bundled"
+    assert "Playpen" in (arabic_regular() or "")
     ws = deterministic_worksheet(title_hint="similar letters dal dhal", letters=["د", "ذ"])
     doc = rebuild_worksheet_pdf(BrandingConfig(), ws)
     assert doc.page_count == 1

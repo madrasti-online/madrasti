@@ -8,7 +8,7 @@ from pathlib import Path
 import pymupdf
 
 from app.services.pdf_branding.config import BrandingConfig, default_frame_path, default_logo_path
-from app.services.pdf_branding.fonts_util import insert_naskh_html
+from app.services.pdf_branding.fonts_util import insert_english, insert_naskh_html
 
 
 def _rgb_css(rgb: tuple[float, float, float]) -> str:
@@ -72,19 +72,17 @@ def stamp_hero_header(
     muted = _hex_rgb(cfg.muted)
     white = (1, 1, 1)
 
-    # Clear frame's baked header chrome so we own the hero layout
     shape = page.new_shape()
     shape.draw_rect(hero)
     shape.finish(color=white, fill=white, width=0)
-    # Soft wash
-    shape.draw_rect(hero, radius=0.04)
+    shape.draw_rect(hero, radius=0.06)
     shape.finish(color=soft, fill=soft, width=0)
     shape.commit()
 
     # LEFT: logo
     logo = cfg.logo_path or default_logo_path()
-    logo_w, logo_h = 108.0, 52.0
-    logo_rect = pymupdf.Rect(hero.x0 + 6, hero.y0 + 8, hero.x0 + 6 + logo_w, hero.y0 + 8 + logo_h)
+    logo_w, logo_h = 112.0, 56.0
+    logo_rect = pymupdf.Rect(hero.x0 + 8, hero.y0 + 10, hero.x0 + 8 + logo_w, hero.y0 + 10 + logo_h)
     if logo and Path(logo).is_file():
         try:
             page.insert_image(logo_rect, filename=str(logo), keep_proportion=True)
@@ -93,49 +91,53 @@ def stamp_hero_header(
     else:
         _draw_logo_fallback(page, logo_rect, cfg)
 
-    # RIGHT column (same vertical band as logo) — Arabic then English under, both RTL
-    right = pymupdf.Rect(logo_rect.x1 + 14, hero.y0 + 2, hero.x1 - 4, hero.y1 - 4)
+    # RIGHT column only: Arabic then English under it (both on the right)
+    right = pymupdf.Rect(hero.x1 - 280, hero.y0 + 8, hero.x1 - 12, hero.y1 - 8)
     lesson_ar = (title_ar or "").strip() or cfg.brand_name_ar
     lesson_en = (title_en or "").strip()
     sub_ar = (subject or "").strip() or cfg.worksheet_badge_ar
     sub_en = (subject_en or "").strip() or cfg.worksheet_badge_en
 
-    stack = pymupdf.Rect(right.x0, right.y0, right.x1, min(right.y1 - 18, right.y0 + 48))
-    ar_safe = _html.escape(lesson_ar, quote=True)
-    en_line = ""
-    if lesson_en:
-        en_line = (
-            f'<div style="text-align:right;margin-top:1px">'
-            f'<span dir="ltr" style="unicode-bidi:isolate;font-size:9px;font-weight:500;'
-            f'color:{_rgb_css(muted)}">{_html.escape(lesson_en, quote=True)}</span></div>'
-        )
-    sub_html = (
-        f'<div dir="rtl" style="font-size:9px;font-weight:600;color:{_rgb_css(teal)};'
-        f'text-align:right;margin-top:3px">{_html.escape(sub_ar, quote=True)}</div>'
+    insert_naskh_html(
+        page,
+        pymupdf.Rect(right.x0, right.y0, right.x1, right.y0 + 22),
+        (
+            f'<div dir="rtl" style="font-size:16px;font-weight:700;color:{_rgb_css(ink)};'
+            f'text-align:right;line-height:1.3">{_html.escape(lesson_ar, quote=True)}</div>'
+        ),
     )
-    if sub_en:
-        sub_html += (
-            f'<div style="text-align:right;margin-top:1px">'
-            f'<span dir="ltr" style="unicode-bidi:isolate;font-size:8px;font-weight:500;'
-            f'color:{_rgb_css(muted)}">{_html.escape(sub_en, quote=True)}</span></div>'
+    if lesson_en:
+        insert_english(
+            page,
+            pymupdf.Rect(right.x0, right.y0 + 20, right.x1, right.y0 + 40),
+            lesson_en,
+            fontsize=11,
+            color=muted,
         )
     insert_naskh_html(
         page,
-        stack,
-        f'<div dir="rtl" style="text-align:right">'
-        f'<div style="font-size:13px;font-weight:700;color:{_rgb_css(ink)};text-align:right">{ar_safe}</div>'
-        f"{en_line}{sub_html}</div>",
+        pymupdf.Rect(right.x0, right.y0 + 38, right.x1, right.y0 + 54),
+        (
+            f'<div dir="rtl" style="text-align:right;font-size:11px;font-weight:700;color:{_rgb_css(teal)}">'
+            f"{_html.escape(sub_ar, quote=True)}</div>"
+        ),
     )
+    if sub_en:
+        insert_english(
+            page,
+            pymupdf.Rect(right.x0, right.y0 + 52, right.x1, right.y0 + 70),
+            sub_en,
+            fontsize=10,
+            color=muted,
+        )
 
-    # Stars (orange) + student name on one row under the title stack
-    row_y = stack.y1 + 2
+    row_y = right.y0 + 70
     if cfg.show_stars:
-        _draw_rating_stars(page, right.x0 + 4, row_y, orange, count=5, size=9)
+        _draw_rating_stars(page, right.x0 + 2, row_y, orange, count=5, size=10)
 
-    # Student name field on the far right of the row
     name_label = cfg.student_name_label
-    field = pymupdf.Rect(right.x1 - 160, row_y - 1, right.x1, row_y + 16)
-    _insert_naskh(page, field, f"{name_label} .........", fontsize=10, color=ink, align="right", weight=500)
+    field = pymupdf.Rect(right.x1 - 150, row_y - 2, right.x1, row_y + 16)
+    _insert_naskh(page, field, f"{name_label} .........", fontsize=11, color=ink, align="right", weight=500)
 
     # Orange accent rule under hero (saves a clear split before lesson body)
     rule_y = hero.y1 + 2
