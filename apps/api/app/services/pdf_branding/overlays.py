@@ -120,20 +120,13 @@ def stamp_hero_header(
     name_top = star_y + (16 if cfg.show_stars else 2)
     insert_arabic(
         page,
-        pymupdf.Rect(under.x0, name_top, under.x0 + 52, name_top + 16),
-        cfg.student_name_label,
+        pymupdf.Rect(under.x0, name_top, under.x1, name_top + 18),
+        f"{cfg.student_name_label} ..............",
         fontsize=11,
         color=_rgb_css(ink),
         weight=700,
         align="left",
     )
-    name_line = page.new_shape()
-    name_line.draw_line(
-        pymupdf.Point(under.x0 + 54, name_top + 13),
-        pymupdf.Point(under.x1 - 4, name_top + 13),
-    )
-    name_line.finish(color=teal, width=1.0)
-    name_line.commit()
 
     # RIGHT: big kids title
     right = pymupdf.Rect(hero.x0 + 200, hero.y0 + 16, hero.x1 - 14, hero.y1 - 12)
@@ -375,7 +368,7 @@ def template_preview_html(cfg: BrandingConfig | None = None) -> str:
         onerror="this.style.display='none'"/>
       <p class="subject">ورقة عمل<br/>WORKSHEET</p>
       <div class="stars">☆ ☆ ☆ ☆ ☆</div>
-      <div class="student">الاسم : ……………</div>
+      <div class="student">الاسم : ..............</div>
     </div>
     <div class="info">
       <p class="lesson">الحروف المتشابهة</p>

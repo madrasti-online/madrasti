@@ -112,7 +112,7 @@ def _activity_height(act: dict[str, Any], letters: list[str]) -> float:
     kind = str(act.get("type") or "prompt")
     lines = int(act.get("lines") or 0)
     if kind == "meet":
-        return 114
+        return 118
     if kind == "trace":
         n = max(1, len(_trace_letters(act, letters)))
         return 46 + n * 62
@@ -211,33 +211,64 @@ def rebuild_worksheet_pdf(
     return out
 
 
-def _badge_label(label: str) -> str:
-    trans = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
-    return (label or "").translate(trans).strip() or label
-
-
-def _step_badge(page: pymupdf.Page, box: pymupdf.Rect, label: str, cfg: BrandingConfig) -> float:
-    if not label:
+def _step_icon(page: pymupdf.Page, box: pymupdf.Rect, kind: str, cfg: BrandingConfig) -> float:
+    """Small activity icon on the right — no step numbers."""
+    if kind == "meet":
         return box.x1 - 12
-    r = 11.0
-    cx = box.x1 - 16
+    cx = box.x1 - 18
     cy = box.y0 + 18
+    color = _hex(cfg.brand_orange if kind == "think" else cfg.brand_primary)
     shape = page.new_shape()
-    shape.draw_circle(pymupdf.Point(cx, cy), r)
-    shape.finish(color=_hex(cfg.brand_orange), fill=_hex(cfg.brand_orange), width=0)
+    if kind == "trace":
+        _draw_pencil(shape, cx, cy, color)
+    elif kind == "think":
+        _draw_bulb(shape, cx, cy, color)
+    elif kind in {"write", "prompt", "read"}:
+        _draw_pencil(shape, cx, cy, color)
+        shape.draw_line(pymupdf.Point(cx - 7, cy + 8), pymupdf.Point(cx + 6, cy + 8))
+        shape.finish(color=color, width=1.2)
+    else:
+        _mini_star(shape, cx, cy, 6.0, color)
     shape.commit()
-    shown = _badge_label(label)
-    from app.services.pdf_branding.fonts_util import arabic_bold
+    return cx - 12
 
-    fontfile = arabic_bold()
-    kwargs = {"fontsize": 11, "color": (1, 1, 1)}
-    if fontfile:
-        kwargs["fontfile"] = fontfile
-        kwargs["fontname"] = "playpen-badge"
-    # Center the digit in the orange circle.
-    tw = 6.2 * max(len(shown), 1)
-    page.insert_text(pymupdf.Point(cx - tw / 2, cy + 4), shown, **kwargs)
-    return cx - r - 8
+
+def _draw_pencil(shape: pymupdf.Shape, cx: float, cy: float, color: tuple[float, float, float]) -> None:
+    shape.draw_line(pymupdf.Point(cx - 6.5, cy + 6.5), pymupdf.Point(cx + 4.5, cy - 4.5))
+    shape.finish(color=color, width=2.0)
+    shape.draw_line(pymupdf.Point(cx + 2.5, cy - 6.5), pymupdf.Point(cx + 6.5, cy - 2.5))
+    shape.finish(color=color, width=2.0)
+    shape.draw_polyline(
+        [
+            pymupdf.Point(cx - 7.5, cy + 7.5),
+            pymupdf.Point(cx - 4.2, cy + 6.2),
+            pymupdf.Point(cx - 6.2, cy + 4.2),
+        ]
+    )
+    shape.finish(color=color, fill=color, width=0.6, closePath=True)
+
+
+def _draw_bulb(shape: pymupdf.Shape, cx: float, cy: float, color: tuple[float, float, float]) -> None:
+    shape.draw_circle(pymupdf.Point(cx, cy - 1.5), 5.0)
+    shape.finish(color=color, width=1.5)
+    shape.draw_line(pymupdf.Point(cx - 2.6, cy + 4.2), pymupdf.Point(cx + 2.6, cy + 4.2))
+    shape.finish(color=color, width=1.4)
+    shape.draw_line(pymupdf.Point(cx - 1.8, cy + 6.4), pymupdf.Point(cx + 1.8, cy + 6.4))
+    shape.finish(color=color, width=1.4)
+    shape.draw_line(pymupdf.Point(cx, cy - 8.2), pymupdf.Point(cx, cy - 6.6))
+    shape.finish(color=color, width=1.2)
+
+
+def _mini_star(shape: pymupdf.Shape, cx: float, cy: float, radius: float, color: tuple[float, float, float]) -> None:
+    import math
+
+    pts = []
+    for i in range(10):
+        ang = math.pi / 2 + i * math.pi / 5
+        rad = radius if i % 2 == 0 else radius * 0.45
+        pts.append(pymupdf.Point(cx + rad * math.cos(ang), cy - rad * math.sin(ang)))
+    shape.draw_polyline(pts)
+    shape.finish(color=color, width=1.2, closePath=True)
 
 
 def _draw_activity(
@@ -256,7 +287,7 @@ def _draw_activity(
         border = cfg.brand_primary
     _card(page, box, fill, border)
 
-    text_right = _step_badge(page, box, str(act.get("n") or ""), cfg)
+    text_right = _step_icon(page, box, kind, cfg)
     insert_arabic(
         page,
         pymupdf.Rect(box.x0 + 12, box.y0 + 6, text_right - 4, box.y0 + 26),
@@ -282,19 +313,26 @@ def _draw_activity(
         cards = act_letters or letters
         if not cards:
             return
-        gap = 10
         n = len(cards)
-        card_w = (box.width - 24 - gap * (n - 1)) / n
+        card_w = 118.0
+        card_h = min(70.0, max(60.0, box.y1 - box.y0 - 56))
+        gap = 14.0
+        total_w = n * card_w + (n - 1) * gap
+        # Keep the pair compact and centered, outlined — not two wide bars.
+        start_right = box.x0 + (box.width + total_w) / 2
         top = box.y0 + 50
         for i, ch in enumerate(cards):
-            right = box.x1 - 12 - i * (card_w + gap)
-            cbox = pymupdf.Rect(right - card_w, top, right, min(box.y1 - 10, top + 68))
-            _card(page, cbox, "#ffffff", cfg.brand_primary)
+            right = start_right - i * (card_w + gap)
+            cbox = pymupdf.Rect(right - card_w, top, right, top + card_h)
+            shape = page.new_shape()
+            shape.draw_rect(cbox, radius=0.14)
+            shape.finish(color=_hex(cfg.brand_primary), fill=(1, 1, 1), width=1.35)
+            shape.commit()
             insert_arabic(
                 page,
-                pymupdf.Rect(cbox.x1 - 58, cbox.y0 + 8, cbox.x1 - 8, cbox.y1 - 8),
+                pymupdf.Rect(cbox.x0 + 6, cbox.y0 + 4, cbox.x1 - 6, cbox.y0 + 36),
                 ch,
-                fontsize=30,
+                fontsize=26,
                 color=cfg.brand_primary,
                 weight=700,
                 align="center",
@@ -302,20 +340,20 @@ def _draw_activity(
             note = next((n for n in notes if n.get("letter") == ch), {})
             insert_arabic(
                 page,
-                pymupdf.Rect(cbox.x0 + 8, cbox.y0 + 10, cbox.x1 - 62, cbox.y0 + 36),
+                pymupdf.Rect(cbox.x0 + 6, cbox.y0 + 34, cbox.x1 - 6, cbox.y0 + 52),
                 str(note.get("ar") or ch),
-                fontsize=12,
+                fontsize=9,
                 color=cfg.ink,
                 weight=700,
-                align="right",
+                align="center",
             )
             insert_english(
                 page,
-                pymupdf.Rect(cbox.x0 + 8, cbox.y0 + 36, cbox.x1 - 62, cbox.y1 - 8),
+                pymupdf.Rect(cbox.x0 + 6, cbox.y0 + 50, cbox.x1 - 6, cbox.y1 - 4),
                 str(note.get("en") or ""),
-                fontsize=10,
+                fontsize=8,
                 color=_hex(cfg.muted),
-                align=pymupdf.TEXT_ALIGN_RIGHT,
+                align=pymupdf.TEXT_ALIGN_CENTER,
             )
         return
 
@@ -378,12 +416,12 @@ def _draw_activity(
     remain_bot = box.y1 - 14
     if count > 0:
         last = box.y1 - 12
-        gap_y = 20.0
+        first_min = cursor + 8
+        gap_y = 20.0 if count == 1 else min(20.0, max(14.0, (last - first_min) / (count - 1)))
         first = last - (count - 1) * gap_y
-        if first < cursor + 10:
-            first = cursor + 12
-            gap_y = max(16.0, (last - first) / max(count - 1, 1))
+        if first < first_min:
+            first = first_min
+            gap_y = (last - first) / max(count - 1, 1)
         for i in range(count):
             yy = first + i * gap_y
-            if yy <= box.y1 - 8:
-                _rule(page, box.x0 + 16, box.x1 - 16, yy, teal, 1.25)
+            _rule(page, box.x0 + 16, box.x1 - 16, yy, teal, 1.25)
