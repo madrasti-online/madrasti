@@ -113,6 +113,7 @@ def register_inbox(router: APIRouter) -> None:
     @router.get("/inbox")
     async def school_inbox(db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
         ctx = await staff_ctx(db, user)
+        ctx.require_scope("parent_messages")
         staff_ids, office = await office_emails(db, ctx)
         rows = (
             await db.execute(
@@ -281,6 +282,7 @@ def register_inbox(router: APIRouter) -> None:
     @router.post("/messages/broadcast", status_code=201)
     async def broadcast(body: BroadcastBody, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
         ctx = await staff_ctx(db, user)
+        ctx.require_scope("announcements")
         if body.target == "all":
             ctx.require_manager()
         else:

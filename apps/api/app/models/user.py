@@ -1,7 +1,7 @@
 import enum
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, String, UniqueConstraint, func
+from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -29,6 +29,11 @@ class User(Base):
         Enum(GlobalRole), default=GlobalRole.user, nullable=False
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # parent | adult_learner | child. Null until backfill or onboarding.
+    account_kind: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # JSON list: school | self_study | quran | tutor_student
+    active_journeys_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    parent_pin_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

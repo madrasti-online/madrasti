@@ -357,6 +357,7 @@ def register_people(router: APIRouter) -> None:
     @router.get("/roster")
     async def roster(db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
         ctx = await staff_ctx(db, user)
+        ctx.require_scope("students")
         org = ctx.org
         classes = (
             await db.execute(select(ClassGroup).where(ClassGroup.organisation_id == org.id).order_by(ClassGroup.name))

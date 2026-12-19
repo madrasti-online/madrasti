@@ -12,6 +12,8 @@ from app.services.account_photo import account_photo
 from app.schemas.auth import (
     LoginRequest,
     RefreshRequest,
+    OnboardingRequest,
+    ParentPinRequest,
     RegisterRequest,
     TokenResponse,
     UserOut,
@@ -49,6 +51,7 @@ def _user_out(user: User) -> UserOut:
     memberships = [
         {
             "organisation_id": m.organisation_id,
+            "org_id": m.organisation_id,
             "role": m.role.value,
             "organisation_name": getattr(getattr(m, "organisation", None), "name", None),
             "status": "active",
@@ -61,6 +64,7 @@ def _user_out(user: User) -> UserOut:
         memberships.append(
             {
                 "organisation_id": 0,
+                "org_id": 0,
                 "role": "student",
                 "organisation_name": "Family",
                 "status": "active",
@@ -82,12 +86,18 @@ def _user_out(user: User) -> UserOut:
                 "id": user.tutor_profile.id,
                 "slug": user.tutor_profile.slug,
                 "is_verified": user.tutor_profile.is_verified,
+                "status": "verified" if user.tutor_profile.is_verified else "pending",
+                "specialties": getattr(user.tutor_profile, "specialties", None),
             }
             if user.tutor_profile
             else None
         ),
         teacher_kind=teacher_kind,
         account_conflict=account_conflict,
+        account_kind=getattr(user, "account_kind", None),
+        active_journeys=[],
+        entitlements={},
+        has_parent_pin=bool(getattr(user, "parent_pin_hash", None)),
     )
 
 
@@ -155,8 +165,97 @@ async def refresh(payload: RefreshRequest, db: AsyncSession = Depends(get_db)) -
 
 
 @router.get("/me", response_model=UserOut)
-async def me(user: User = Depends(get_current_user)) -> UserOut:
-    return _user_out(user)
+async def me(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> UserOut:
+    from app.services.account_identity import ensure_user_identity, entitlement_payload, parse_journeys
+    from app.services.assistant_access import assistant_permissions_for
+
+    await ensure_user_identity(db, user)
+    out = _user_out(user)
+    out.active_journeys = parse_journeys(getattr(user, "active_journeys_json", None))
+    out.entitlements = await entitlement_payload(db, user)
+    memberships = []
+    for row in out.memberships:
+        item = dict(row)
+        if item.get("role") == "assistant" and item.get("organisation_id"):
+            item["assistant_permissions"] = await assistant_permissions_for(db, user, int(item["organisation_id"]))
+        memberships.append(item)
+    out.memberships = memberships
+    return out
+
+
+@router.post("/onboarding", response_model=UserOut)
+async def save_onboarding(
+    payload: OnboardingRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> UserOut:
+    from app.services.account_identity import ACCOUNT_KINDS, dump_journeys, parse_journeys
+    from app.services.family import is_child_login
+
+    if is_child_login(user):
+        raise HTTPException(status_code=403, detail="A child login cannot change account kind")
+    if payload.account_kind not in ACCOUNT_KINDS or payload.account_kind == "child":
+        raise HTTPException(status_code=400, detail="Choose parent or adult learner")
+    journeys = parse_journeys(None)
+    if payload.active_journeys:
+        journeys = [j for j in payload.active_journeys if j]
+    elif payload.starting_journey:
+        journeys = [payload.starting_journey]
+    user.account_kind = payload.account_kind
+    user.active_journeys_json = dump_journeys(journeys)
+    await db.commit()
+    await db.refresh(user)
+    return await me(user, db)
+
+
+_pin_attempts: dict[int, list[float]] = {}
+
+
+def _pin_rate_limited(user_id: int) -> bool:
+    import time
+
+    now = time.monotonic()
+    recent = [t for t in _pin_attempts.get(user_id, []) if now - t < 900]
+    limited = len(recent) >= 5
+    _pin_attempts[user_id] = recent
+    return limited
+
+
+@router.post("/parent-pin")
+async def set_parent_pin(
+    payload: ParentPinRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    from app.services.family import is_child_login
+
+    if is_child_login(user):
+        raise HTTPException(status_code=403, detail="A child login cannot set a parent PIN")
+    if not payload.pin.isdigit():
+        raise HTTPException(status_code=400, detail="PIN must be 4 digits")
+    user.parent_pin_hash = hash_password(payload.pin)
+    if not user.account_kind:
+        user.account_kind = "parent"
+    await db.commit()
+    return {"ok": True, "has_parent_pin": True}
+
+
+@router.post("/parent-pin/verify")
+async def verify_parent_pin(
+    payload: ParentPinRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    if _pin_rate_limited(user.id):
+        raise HTTPException(status_code=429, detail="Too many PIN attempts. Try again later.")
+    if not user.parent_pin_hash or not payload.pin.isdigit() or not verify_password(payload.pin, user.parent_pin_hash):
+        import time
+
+        attempts = _pin_attempts.setdefault(user.id, [])
+        attempts.append(time.monotonic())
+        raise HTTPException(status_code=403, detail="Incorrect PIN")
+    _pin_attempts[user.id] = []
+    return {"ok": True}
 
 
 _reset_requests: dict[str, list[float]] = {}

@@ -27,6 +27,7 @@ async def lifespan(_app: FastAPI):
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
         from app.db.migrate_lite import (
+            ensure_account_identity,
             ensure_engagement_kb_columns,
             ensure_family_links,
             ensure_invite_columns,
@@ -35,6 +36,7 @@ async def lifespan(_app: FastAPI):
 
         await ensure_invite_columns(conn)
         await ensure_family_links(conn)
+        await ensure_account_identity(conn)
         await ensure_safeguarding_tables(conn)
         await ensure_engagement_kb_columns(conn)
 
@@ -89,6 +91,24 @@ _PRIVATE_UPLOAD_PREFIXES = (
     "/uploads/homework/",
 )
 _PRIVATE_DOC_KINDS = ("id-", "dbs-", "cert-", "security-", "other-", "reg-", "charity-")
+
+
+@app.middleware("http")
+async def _staff_organisation_query(request, call_next):
+    from app.services.staff_org import reset_request_organisation_id, set_request_organisation_id
+
+    raw = request.query_params.get("organisation_id")
+    organisation_id = None
+    if raw:
+        try:
+            organisation_id = int(raw)
+        except ValueError:
+            organisation_id = None
+    token = set_request_organisation_id(organisation_id)
+    try:
+        return await call_next(request)
+    finally:
+        reset_request_organisation_id(token)
 
 
 @app.middleware("http")

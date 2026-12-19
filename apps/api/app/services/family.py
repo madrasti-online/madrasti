@@ -70,7 +70,11 @@ async def load_parent_students(db: AsyncSession, user: User) -> list[StudentProf
             student.parent_user_id = user.id
             changed = True
         before = student.family_child_id
-        await ensure_family_child_for_student(db, user, student)
+        try:
+            await ensure_family_child_for_student(db, user, student)
+        except HTTPException as exc:
+            if exc.status_code != 409:
+                raise
         if student.family_child_id != before:
             changed = True
     if changed:
@@ -78,9 +82,57 @@ async def load_parent_students(db: AsyncSession, user: User) -> list[StudentProf
     return list(rows)
 
 
-async def ensure_family_child_for_student(
-    db: AsyncSession, parent: User, student: StudentProfile
+async def unmatched_family_children(db: AsyncSession, parent: User) -> list[FamilyChild]:
+    children = (
+        await db.execute(select(FamilyChild).where(FamilyChild.parent_user_id == parent.id))
+    ).scalars().all()
+    linked_ids = {
+        row[0]
+        for row in (
+            await db.execute(
+                select(StudentProfile.family_child_id).where(
+                    StudentProfile.family_child_id.is_not(None),
+                    parent_owns_student_clause(parent),
+                )
+            )
+        ).all()
+        if row[0] is not None
+    }
+    return [child for child in children if child.id not in linked_ids]
+
+
+async def link_student_to_family_child(
+    db: AsyncSession, parent: User, student: StudentProfile, child: FamilyChild
 ) -> FamilyChild:
+    if child.parent_user_id != parent.id:
+        raise HTTPException(status_code=403, detail="That child does not belong to this parent")
+    if student.family_child_id and student.family_child_id != child.id:
+        raise HTTPException(status_code=400, detail="This student is already linked to another child")
+    if child.user_id and student.user_id and child.user_id != student.user_id:
+        raise HTTPException(status_code=400, detail="This child already has a different login")
+    student.family_child_id = child.id
+    student.parent_user_id = parent.id
+    if student.user_id and child.user_id is None:
+        child.user_id = student.user_id
+    elif child.user_id and student.user_id is None:
+        student.user_id = child.user_id
+    if not student.guardian_email:
+        student.guardian_email = parent.email.lower()
+    return child
+
+
+async def ensure_family_child_for_student(
+    db: AsyncSession,
+    parent: User,
+    student: StudentProfile,
+    *,
+    family_child_id: int | None = None,
+    allow_create: bool = True,
+    force_create: bool = False,
+) -> FamilyChild:
+    if family_child_id is not None:
+        child = await family_child_for_parent(db, parent, family_child_id)
+        return await link_student_to_family_child(db, parent, student, child)
     if student.family_child_id:
         child = await db.get(FamilyChild, student.family_child_id)
         if child is not None and child.parent_user_id == parent.id:
@@ -100,6 +152,21 @@ async def ensure_family_child_for_student(
             student.family_child_id = existing.id
             student.parent_user_id = parent.id
             return existing
+    pending = await unmatched_family_children(db, parent)
+    if pending and not force_create:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "needs_child_link_confirmation",
+                "student_id": student.id,
+                "candidates": [{"id": c.id, "full_name": c.full_name, "user_id": c.user_id} for c in pending],
+            },
+        )
+    if not allow_create and not force_create:
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "needs_child_link_confirmation", "student_id": student.id, "candidates": []},
+        )
     child = FamilyChild(
         parent_user_id=parent.id,
         full_name=student.full_name,
@@ -122,7 +189,11 @@ async def attach_parent_by_guardian_email(db: AsyncSession, student: StudentProf
     if parent is None or is_child_login(parent):
         return
     student.parent_user_id = parent.id
-    await ensure_family_child_for_student(db, parent, student)
+    try:
+        await ensure_family_child_for_student(db, parent, student)
+    except HTTPException as exc:
+        if exc.status_code != 409:
+            raise
 
 
 async def link_parent_students(db: AsyncSession, parent: User, organisation_id: int | None = None) -> int:
@@ -135,7 +206,11 @@ async def link_parent_students(db: AsyncSession, parent: User, organisation_id: 
     rows = (await db.execute(stmt)).scalars().all()
     for student in rows:
         student.parent_user_id = parent.id
-        await ensure_family_child_for_student(db, parent, student)
+        try:
+            await ensure_family_child_for_student(db, parent, student)
+        except HTTPException as exc:
+            if exc.status_code != 409:
+                raise
     return len(rows)
 
 
@@ -190,6 +265,8 @@ async def create_child_login(
         full_name=child.full_name,
         preferred_language=parent.preferred_language or "en",
         global_role=GlobalRole.user,
+        account_kind="child",
+        active_journeys_json='["school"]' if organisation_id is not None else "[]",
     )
     db.add(user)
     await db.flush()

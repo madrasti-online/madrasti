@@ -43,11 +43,19 @@ TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 class Ctx:
     """Who is asking, for which school, and which classes they may touch (None = all)."""
 
-    def __init__(self, org: Organisation, user: User, roles: set[MembershipRole], class_ids: set[int] | None):
+    def __init__(
+        self,
+        org: Organisation,
+        user: User,
+        roles: set[MembershipRole],
+        class_ids: set[int] | None,
+        assistant_permissions: dict | None = None,
+    ):
         self.org = org
         self.user = user
         self.roles = roles
         self.class_ids = class_ids
+        self.assistant_permissions = assistant_permissions
 
     @property
     def manager(self) -> bool:
@@ -65,15 +73,35 @@ class Ctx:
             raise HTTPException(status_code=403, detail="School administrators only")
 
     def require_fees(self) -> None:
-        if not self.fees:
-            raise HTTPException(status_code=403, detail="School administrators or accountants only")
+        if self.fees:
+            return
+        if self.assistant_scope("fees_finance"):
+            return
+        raise HTTPException(status_code=403, detail="School administrators or accountants only")
+
+    def assistant_scope(self, scope: str) -> bool:
+        if MembershipRole.assistant not in self.roles:
+            return False
+        if self.roles & set(MANAGE_ROLES) or MembershipRole.teacher in self.roles or MembershipRole.accountant in self.roles:
+            return True
+        perms = (self.assistant_permissions or {}).get("permissions") or {}
+        return bool(perms.get(scope))
+
+    def require_scope(self, scope: str) -> None:
+        if self.manager or MembershipRole.teacher in self.roles or MembershipRole.accountant in self.roles:
+            return
+        if not self.assistant_scope(scope):
+            raise HTTPException(status_code=403, detail=f"Assistant is not allowed to manage {scope}")
 
     def require_class(self, class_id: int | None) -> None:
         if not self.can_class(class_id):
             raise HTTPException(status_code=403, detail="This class is not assigned to you")
 
 
-async def staff_ctx(db: AsyncSession, user: User) -> Ctx:
+async def staff_ctx(db: AsyncSession, user: User, organisation_id: int | None = None) -> Ctx:
+    from app.services.assistant_access import assistant_permissions_for, is_assistant_only
+    from app.services.staff_org import resolve_staff_organisation_id
+
     rows = (
         await db.execute(
             select(Membership).where(Membership.user_id == user.id, Membership.role.in_(list(STAFF_ROLES)))
@@ -81,15 +109,16 @@ async def staff_ctx(db: AsyncSession, user: User) -> Ctx:
     ).scalars().all()
     if not rows:
         raise HTTPException(status_code=403, detail="School staff only")
-    # Prefer the school where the user is an administrator.
-    rows = sorted(rows, key=lambda m: 0 if m.role in MANAGE_ROLES else 1)
-    org_id = rows[0].organisation_id
+    if not user.memberships:
+        user.memberships = rows
+    org_id = resolve_staff_organisation_id(user, organisation_id, STAFF_ROLES)
     roles = {m.role for m in rows if m.organisation_id == org_id}
     org = await db.get(Organisation, org_id)
     if org is None:
         raise HTTPException(status_code=404, detail="School not found")
     await require_management(db, org)
     class_ids: set[int] | None = None
+    assistant_permissions = None
     if not (roles & set(MANAGE_ROLES)) and roles & set(TEACH_ROLES):
         mine = (
             await db.execute(
@@ -100,9 +129,14 @@ async def staff_ctx(db: AsyncSession, user: User) -> Ctx:
             )
         ).scalars().all()
         class_ids = set(mine)
+        if is_assistant_only(user, org.id):
+            assistant_permissions = await assistant_permissions_for(db, user, org.id)
+            allowed = (assistant_permissions or {}).get("allowed_class_ids")
+            if allowed is not None:
+                class_ids = set(allowed) if class_ids is None else class_ids & set(allowed)
     elif not (roles & set(MANAGE_ROLES)):
         class_ids = set()
-    return Ctx(org, user, roles, class_ids)
+    return Ctx(org, user, roles, class_ids, assistant_permissions)
 
 
 def money(org: Organisation, amount: float | Decimal | int) -> str:

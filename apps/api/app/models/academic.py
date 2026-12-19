@@ -123,8 +123,10 @@ class SchoolStaffProfile(Base):
     docs_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Assistant → supervising teacher (for delegated tasks later)
     linked_teacher_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
-    # JSON list e.g. ["attendance","homework_check"]
+    # JSON list e.g. ["attendance","homework_check"] or permission object
     assistant_tasks_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # JSON list of class ids; null = assigned classes / all for admin assistant
+    assistant_class_ids_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

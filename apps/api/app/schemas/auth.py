@@ -39,5 +39,19 @@ class UserOut(BaseModel):
     # "school" = school-linked teacher only; "private" = freelancer TutorProfile only; null = neither / conflict
     teacher_kind: str | None = None
     account_conflict: bool = False
+    account_kind: str | None = None
+    active_journeys: list[str] = []
+    entitlements: dict = {}
+    has_parent_pin: bool = False
 
     model_config = {"from_attributes": True}
+
+
+class OnboardingRequest(BaseModel):
+    account_kind: str = Field(pattern="^(parent|adult_learner)$")
+    starting_journey: str | None = Field(default=None, pattern="^(school|self_study|quran|tutor_student)$")
+    active_journeys: list[str] | None = None
+
+
+class ParentPinRequest(BaseModel):
+    pin: str = Field(min_length=4, max_length=4)

@@ -135,7 +135,7 @@ async def run() -> None:
             f"/modules/academic/parent/children/{ids['pupil']}/login",
             uid=ids["parent"],
             code=201,
-            json={"username": "school.child", "password": "password123"},
+            json={"username": "school.child", "password": "password123", "create_new": True},
         )
         assert school_login["username"] == "school.child"
 

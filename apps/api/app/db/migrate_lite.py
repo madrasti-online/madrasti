@@ -66,6 +66,21 @@ async def ensure_family_links(conn: AsyncConnection) -> None:
         await conn.execute(text("ALTER TABLE self_study_learners ADD COLUMN family_child_id INT NULL"))
 
 
+async def ensure_account_identity(conn: AsyncConnection) -> None:
+    """Account kind, journeys, parent PIN, and assistant class scope."""
+    user_cols = await _existing_columns(conn, "users")
+    if user_cols:
+        if "account_kind" not in user_cols:
+            await conn.execute(text("ALTER TABLE users ADD COLUMN account_kind VARCHAR(32) NULL"))
+        if "active_journeys_json" not in user_cols:
+            await conn.execute(text("ALTER TABLE users ADD COLUMN active_journeys_json TEXT NULL"))
+        if "parent_pin_hash" not in user_cols:
+            await conn.execute(text("ALTER TABLE users ADD COLUMN parent_pin_hash VARCHAR(255) NULL"))
+    staff_cols = await _existing_columns(conn, "school_staff_profiles")
+    if staff_cols and "assistant_class_ids_json" not in staff_cols:
+        await conn.execute(text("ALTER TABLE school_staff_profiles ADD COLUMN assistant_class_ids_json TEXT NULL"))
+
+
 async def ensure_invite_columns(conn: AsyncConnection) -> None:
     existing = await _existing_columns(conn, "school_invites")
     alters: list[str] = []

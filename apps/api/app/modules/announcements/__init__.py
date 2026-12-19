@@ -18,6 +18,7 @@ STAFF_ROLES = {
     MembershipRole.school_admin,
     MembershipRole.school_manager,
     MembershipRole.teacher,
+    MembershipRole.assistant,
 }
 
 VISIBLE_STATUS = "Published"
@@ -68,15 +69,14 @@ async def _org_for_staff(db: AsyncSession, user: User, organisation_id: int | No
         if org is None:
             raise HTTPException(status_code=404, detail="Organisation not found")
         return org
-    staff = [m for m in (user.memberships or []) if m.role in STAFF_ROLES]
-    if not staff:
-        raise HTTPException(status_code=403, detail="School staff only")
-    oid = organisation_id or staff[0].organisation_id
-    if not any(m.organisation_id == oid for m in staff):
-        raise HTTPException(status_code=403, detail="Not a member of this organisation")
+    from app.services.assistant_access import require_assistant_scope
+    from app.services.staff_org import resolve_staff_organisation_id
+
+    oid = resolve_staff_organisation_id(user, organisation_id, STAFF_ROLES)
     org = (await db.execute(select(Organisation).where(Organisation.id == oid))).scalar_one_or_none()
     if org is None:
         raise HTTPException(status_code=404, detail="Organisation not found")
+    await require_assistant_scope(db, user, org.id, "announcements")
     return org
 
 
