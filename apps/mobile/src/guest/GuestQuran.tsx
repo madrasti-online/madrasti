@@ -42,7 +42,17 @@ const STEPS: { id: string; labelKey: string; Icon: LucideIcon }[] = [
 ];
 
 const SURAH_PAGE = 3;
-const AYAH_PAGE = 3;
+/** Smaller default so more ayahs fit one screen without scrolling. */
+const FONT_SIZES = [16, 18, 20, 22, 26] as const;
+const DEFAULT_FONT = 18;
+const FONT_KEY = "guest-quran-font-size";
+
+function ayahsPerPage(fontSize: number): number {
+  if (fontSize <= 16) return 5;
+  if (fontSize <= 18) return 4;
+  if (fontSize <= 22) return 3;
+  return 2;
+}
 
 const RTL_LANGUAGE = /arabic|urdu|persian|farsi|hebrew|divehi|pashto|sindhi|uyghur|uighur|dari|kurdish/i;
 
@@ -107,19 +117,34 @@ export function GuestQuran() {
   const [part, setPart] = useState<{ chapter: number; from: number | null; to: number | null }>({ chapter: 1, from: null, to: null });
   const [listPage, setListPage] = useState(0);
   const [ayahPage, setAyahPage] = useState(0);
+  const [fontSize, setFontSize] = useState<number>(DEFAULT_FONT);
+  const [continueListen, setContinueListen] = useState(false);
   const playerRef = useRef<AudioPlayer | null>(null);
   const alive = useRef(true);
   const ayahPageRef = useRef(0);
   const verseCountRef = useRef(0);
+  const ayahPageSizeRef = useRef(ayahsPerPage(DEFAULT_FONT));
+  const autoAdvanceRef = useRef(false);
+  const nextPartRef = useRef<{ chapter: number; from: number | null; to: number | null } | null>(null);
 
   useEffect(() => {
     alive.current = true;
+    void AsyncStorage.getItem(FONT_KEY)
+      .then((raw) => {
+        const n = Number(raw);
+        if (FONT_SIZES.includes(n as (typeof FONT_SIZES)[number])) setFontSize(n);
+      })
+      .catch(() => undefined);
     return () => {
       alive.current = false;
       releasePlayer(playerRef.current);
       playerRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    ayahPageSizeRef.current = ayahsPerPage(fontSize);
+  }, [fontSize]);
 
   useEffect(() => {
     let cancelled = false;
@@ -172,6 +197,8 @@ export function GuestQuran() {
   }, [part, t]);
 
   const stop = () => {
+    autoAdvanceRef.current = false;
+    setContinueListen(false);
     releasePlayer(playerRef.current);
     playerRef.current = null;
     setPlaying(false);
@@ -179,17 +206,28 @@ export function GuestQuran() {
     setNow(0);
   };
 
+  const goAyahPage = (page: number) => {
+    ayahPageRef.current = page;
+    setAyahPage(page);
+  };
+
   const advanceAyahPage = () => {
     const total = verseCountRef.current;
-    if (!total) return;
-    const pages = Math.max(1, Math.ceil(total / AYAH_PAGE));
-    const next = Math.min(ayahPageRef.current + 1, pages - 1);
-    ayahPageRef.current = next;
-    setAyahPage(next);
+    if (!total) return false;
+    const per = ayahPageSizeRef.current;
+    const pages = Math.max(1, Math.ceil(total / per));
+    if (ayahPageRef.current >= pages - 1) return false;
+    goAyahPage(ayahPageRef.current + 1);
+    return true;
   };
 
   const playUri = async (uri: string, nextSource: "" | "reciter" | "mine" = "") => {
-    stop();
+    releasePlayer(playerRef.current);
+    playerRef.current = null;
+    setPlaying(false);
+    setSource("");
+    setNow(0);
+    if (nextSource === "reciter") autoAdvanceRef.current = true;
     try {
       await setAudioModeAsync({
         playsInSilentMode: true,
@@ -211,7 +249,17 @@ export function GuestQuran() {
           setPlaying(false);
           setSource("");
           setNow(0);
-          if (nextSource === "reciter") advanceAyahPage();
+          if (nextSource !== "reciter" || !autoAdvanceRef.current) return;
+          if (advanceAyahPage()) return;
+          const nxt = nextPartRef.current;
+          if (nxt) {
+            setContinueListen(true);
+            setAyahPage(0);
+            ayahPageRef.current = 0;
+            setPart(nxt);
+          } else {
+            autoAdvanceRef.current = false;
+          }
         }
       });
       playerRef.current = player;
@@ -220,6 +268,20 @@ export function GuestQuran() {
     } catch {
       if (alive.current) setErr(t("guest.play_failed"));
     }
+  };
+
+  const changeFont = (delta: -1 | 1) => {
+    setFontSize((cur) => {
+      const idx = FONT_SIZES.indexOf(cur as (typeof FONT_SIZES)[number]);
+      const at = idx >= 0 ? idx : FONT_SIZES.indexOf(DEFAULT_FONT);
+      const next = FONT_SIZES[Math.max(0, Math.min(FONT_SIZES.length - 1, at + delta))];
+      void AsyncStorage.setItem(FONT_KEY, String(next));
+      const per = ayahsPerPage(next);
+      ayahPageSizeRef.current = per;
+      const verse = Math.max(0, ayahPageRef.current * ayahsPerPage(cur));
+      goAyahPage(Math.floor(verse / per));
+      return next;
+    });
   };
 
   const openLanguages = () => {
@@ -302,6 +364,33 @@ export function GuestQuran() {
     }
     return { verse: -1, word: -1 };
   }, [data, now, playing]);
+
+  // Follow the recited ayah onto the next screen while Listen is running (unless Stop).
+  useEffect(() => {
+    if (!playing || !autoAdvanceRef.current || active.verse < 0) return;
+    const per = ayahPageSizeRef.current;
+    const page = Math.floor(active.verse / per);
+    if (page !== ayahPageRef.current) goAyahPage(page);
+  }, [active.verse, playing]);
+
+  useEffect(() => {
+    if (!data) {
+      nextPartRef.current = null;
+      return;
+    }
+    nextPartRef.current = data.next_chapter
+      ? { chapter: data.next_chapter, from: data.next_verse_from ?? null, to: data.next_verse_to ?? null }
+      : null;
+  }, [data]);
+
+  useEffect(() => {
+    if (!continueListen || !data?.audio_url || loading) return;
+    setContinueListen(false);
+    if (!autoAdvanceRef.current) return;
+    void playUri(data.audio_url, "reciter");
+    // playUri is stable enough for this auto-continue path
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [continueListen, data, loading]);
 
   const startRec = async () => {
     setErr("");
@@ -406,11 +495,18 @@ export function GuestQuran() {
   const englishTitle = data.name_simple || "";
   const meaningRtl = Boolean(edition && RTL_LANGUAGE.test(edition.language));
   verseCountRef.current = data.verses.length;
-  const ayahPages = Math.max(1, Math.ceil(data.verses.length / AYAH_PAGE));
+  const perPage = ayahsPerPage(fontSize);
+  ayahPageSizeRef.current = perPage;
+  const ayahPages = Math.max(1, Math.ceil(data.verses.length / perPage));
   const safeAyah = Math.min(ayahPage, ayahPages - 1);
   ayahPageRef.current = safeAyah;
-  const verseSlice = data.verses.slice(safeAyah * AYAH_PAGE, safeAyah * AYAH_PAGE + AYAH_PAGE);
+  const verseSlice = data.verses.slice(safeAyah * perPage, safeAyah * perPage + perPage);
   const canListen = (step === "listen" || step === "repeat" || step === "revision") && Boolean(data.audio_url);
+  const arabicStyle = { fontSize, lineHeight: Math.round(fontSize * 1.7) };
+  const meaningStyle = { fontSize: Math.max(12, fontSize - 4), lineHeight: Math.round(Math.max(12, fontSize - 4) * 1.45) };
+  const fontIdx = FONT_SIZES.indexOf(fontSize as (typeof FONT_SIZES)[number]);
+  const canSmaller = fontIdx > 0;
+  const canBigger = fontIdx >= 0 && fontIdx < FONT_SIZES.length - 1;
 
   return (
     <View style={styles.wrap}>
@@ -435,7 +531,17 @@ export function GuestQuran() {
       </View>
       <View style={styles.topActions}>
         {canListen ? (
-          <Pressable onPress={() => (playing && source === "reciter" ? stop() : void playUri(data.audio_url || "", "reciter"))} style={styles.listenTop}>
+          <Pressable
+            onPress={() => {
+              if (playing && source === "reciter") {
+                stop();
+                return;
+              }
+              autoAdvanceRef.current = true;
+              void playUri(data.audio_url || "", "reciter");
+            }}
+            style={styles.listenTop}
+          >
             <Headphones size={18} color={lightTokens.onSelect} />
             <Text style={styles.listenTopText}>{playing && source === "reciter" ? t("guest.stop") : t("guest.listen")}</Text>
           </Pressable>
@@ -469,14 +575,36 @@ export function GuestQuran() {
 
       {step !== "done" ? (
         <View style={styles.card}>
-          <Text style={styles.meta}>{t("guest.page")} {safeAyah + 1} / {ayahPages}</Text>
+          <View style={styles.cardHead}>
+            <Text style={styles.meta}>{t("guest.page")} {safeAyah + 1} / {ayahPages}</Text>
+            <View style={styles.fontRow} accessibilityLabel={t("guest.text_size")}>
+              <Pressable
+                disabled={!canSmaller}
+                onPress={() => changeFont(-1)}
+                style={[styles.fontBtn, !canSmaller && styles.pageOff]}
+                accessibilityRole="button"
+                accessibilityLabel={t("guest.smaller_text")}
+              >
+                <Text style={styles.fontBtnText}>A−</Text>
+              </Pressable>
+              <Pressable
+                disabled={!canBigger}
+                onPress={() => changeFont(1)}
+                style={[styles.fontBtn, !canBigger && styles.pageOff]}
+                accessibilityRole="button"
+                accessibilityLabel={t("guest.bigger_text")}
+              >
+                <Text style={styles.fontBtnText}>A+</Text>
+              </Pressable>
+            </View>
+          </View>
           {verseSlice.map((verse) => {
             const index = data.verses.findIndex((item) => item.verse_key === verse.verse_key);
             return (
             <View key={verse.verse_key} style={[styles.verse, playing && index === active.verse && styles.verseOn]}>
               <Text style={styles.meta}>{verse.verse_key}</Text>
               {!hideText ? (
-                <Text style={styles.arabic}>
+                <Text style={[styles.arabic, arabicStyle]}>
                   {(verse.words.length ? verse.words : [{ text: verse.text_uthmani }]).map((word, wordIndex) => (
                     <Text
                       key={`${verse.verse_key}-${word.position ?? wordIndex}`}
@@ -490,7 +618,7 @@ export function GuestQuran() {
                 <Text style={styles.meta}>{t("guest.memorise")}</Text>
               )}
               {!hideText && meanings?.[verse.verse_key] ? (
-                <Text style={[styles.meaning, meaningRtl ? styles.meaningRtl : styles.meaningLtr]}>
+                <Text style={[styles.meaning, meaningStyle, meaningRtl ? styles.meaningRtl : styles.meaningLtr]}>
                   {meanings[verse.verse_key]}
                 </Text>
               ) : null}
@@ -502,9 +630,7 @@ export function GuestQuran() {
               disabled={safeAyah === 0}
               onPress={() => {
                 stop();
-                const next = safeAyah - 1;
-                ayahPageRef.current = next;
-                setAyahPage(next);
+                goAyahPage(safeAyah - 1);
               }}
               style={[styles.pageBtn, safeAyah === 0 && styles.pageOff]}
             >
@@ -514,9 +640,7 @@ export function GuestQuran() {
               disabled={safeAyah >= ayahPages - 1}
               onPress={() => {
                 stop();
-                const next = safeAyah + 1;
-                ayahPageRef.current = next;
-                setAyahPage(next);
+                goAyahPage(safeAyah + 1);
               }}
               style={[styles.pageBtn, safeAyah >= ayahPages - 1 && styles.pageOff]}
             >
@@ -664,13 +788,17 @@ const styles = StyleSheet.create({
   },
   credit: { color: lightTokens.muted, fontSize: 13 },
   translateOn: { backgroundColor: lightTokens.select, borderColor: lightTokens.select },
-  card: { borderRadius: 22, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, padding: 14, gap: 12 },
-  verse: { gap: 4, borderRadius: 14, padding: 4 },
+  card: { borderRadius: 22, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, padding: 14, gap: 10 },
+  cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  fontRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  fontBtn: { borderRadius: 999, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.bg, paddingHorizontal: 10, paddingVertical: 4 },
+  fontBtnText: { fontWeight: "800", color: lightTokens.ink, fontSize: 13 },
+  verse: { gap: 2, borderRadius: 14, padding: 2 },
   verseOn: { backgroundColor: lightTokens.brandSoft },
   meta: { color: lightTokens.muted, fontSize: 12 },
-  arabic: { fontSize: 22, lineHeight: 40, textAlign: "right", color: lightTokens.ink, fontFamily: "IBMPlexSansArabic_600SemiBold" },
+  arabic: { fontSize: 18, lineHeight: 30, textAlign: "right", color: lightTokens.ink, fontFamily: "IBMPlexSansArabic_600SemiBold" },
   wordOn: { backgroundColor: lightTokens.select, color: lightTokens.onSelect },
-  meaning: { fontSize: 14, lineHeight: 22, color: lightTokens.ink },
+  meaning: { fontSize: 13, lineHeight: 20, color: lightTokens.ink },
   meaningRtl: { textAlign: "right", writingDirection: "rtl" },
   meaningLtr: { textAlign: "left", writingDirection: "ltr" },
   prompt: { fontSize: 18, fontWeight: "700", color: lightTokens.ink },

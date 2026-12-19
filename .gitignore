@@ -23,6 +23,12 @@ build/
 .env.*
 !.env.example
 apps/hub/.env
+apps/api/secrets/
+secrets/
+*.key
+*.pem
+apps/api/uploads/
+.tmp/
 
 # Logs & OS
 logs/

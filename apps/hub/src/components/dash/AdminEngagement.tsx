@@ -798,8 +798,16 @@ function Settings({ focus }: { focus: PageId }) {
           <input className="w-full rounded-md border px-3 py-2 text-sm" placeholder="Account ID" value={String(s.account_id || "")} onChange={(e) => setS({ ...s, account_id: e.target.value })} />
           <p className="text-xs text-muted-foreground">API token: {s.api_access_token_set ? "set" : "missing"} · Bot secret: {s.agent_bot_secret_set ? "set" : "missing"}</p>
           <input className="w-full rounded-md border px-3 py-2 text-sm" type="password" placeholder="Account API token" value={token} onChange={(e) => setToken(e.target.value)} />
-          <input className="w-full rounded-md border px-3 py-2 text-sm" type="password" placeholder="Agent bot secret" value={bot} onChange={(e) => setBot(e.target.value)} />
-          <p className="text-xs text-muted-foreground">Webhook {String(s.webhook_path)}</p>
+          <input
+            className="w-full rounded-md border px-3 py-2 text-sm"
+            type="password"
+            placeholder="Agent bot HMAC secret (Chatwoot AgentBot.secret — not the access token)"
+            value={bot}
+            onChange={(e) => setBot(e.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">
+            Webhook {String(s.webhook_path)}. If webhooks return 401, the HMAC secret is wrong — use the Agent Bot <em>secret</em>, not the access token.
+          </p>
           <p className="text-xs text-muted-foreground">
             Last check: {String(s.last_check_at || "never")} {s.last_check_ok ? "OK" : s.last_check_error ? String(s.last_check_error) : ""}
           </p>

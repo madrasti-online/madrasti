@@ -1,10 +1,13 @@
 # Stage exactly one committed mobile tree on the dedicated Android builder; do not build or publish.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Commit)
+param(
+    [Parameter(Mandatory)][string]$Commit,
+    [string]$Target = 'ubuntu@198.244.213.43'
+)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$target = 'ubuntu@51.81.92.162'
+$target = $Target
 $sha = git -C $root rev-parse --verify --end-of-options "${Commit}^{commit}"
 if ($LASTEXITCODE -ne 0 -or $sha -notmatch '^[0-9a-f]{40}$') { throw 'Expected a Git commit.' }
 $nonce = [guid]::NewGuid().ToString('N')

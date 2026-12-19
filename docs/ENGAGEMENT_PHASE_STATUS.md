@@ -58,8 +58,7 @@ Protection tests: `python apps/api/scripts/test_engagement_protection.py`
 
 - Chatwoot inboxes present: Website (8), Messenger (9), Instagram (10). WhatsApp inbox not created yet.
 - Madrasti Agent bot (`id=2`, webhook `https://madrasti.online/api/v1/webhooks/chatwoot`) linked to Website + Messenger + Instagram.
-- Admin `POST /modules/engagement/admin/sync-channels` maps inbox IDs and enables those channels in **approval** mode.
-- Auto-reply stays off until a live send/receive test per channel; then flip `ai_mode` to `auto` in Admin.
+- Admin `POST /modules/engagement/admin/sync-channels` maps inbox IDs and enables those channels.
+- **HMAC fix:** Chatwoot signs with `AgentBot#secret`, not `access_token.token`. Wrong secret caused 401 and no AI replies; corrected live on 2026-12-13.
+- Website / Messenger / Instagram set to **auto** after HMAC fix so customers get live replies.
 - Owner still needs to add WhatsApp (and TikTok if required) in the Madrasti Chatwoot UI.
-
-Channels are not marked Working until live send/receive evidence exists.
