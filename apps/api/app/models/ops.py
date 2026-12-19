@@ -220,6 +220,9 @@ class SchoolSubscription(Base):
     amount_gbp: Mapped[float] = mapped_column(Numeric(10, 2), default=0)
     renews_on: Mapped[str | None] = mapped_column(String(32), nullable=True)  # ISO date string
     status: Mapped[str] = mapped_column(String(32), default="Active")  # Active | Trial | Past due | Cancelled
+    grandfather_modules_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    stripe_subscription_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    stripe_customer_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

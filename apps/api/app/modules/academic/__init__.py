@@ -274,6 +274,9 @@ async def _org_for_user(
     if org is None:
         raise HTTPException(status_code=404, detail="Organisation not found")
     await require_management(db, org)
+    from app.services.school_packages import require_school_module
+
+    await require_school_module(db, org, "academic")
     if scope:
         await require_assistant_scope(db, user, org.id, scope, class_id=class_id)
     return org

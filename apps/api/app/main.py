@@ -32,6 +32,7 @@ async def lifespan(_app: FastAPI):
             ensure_family_links,
             ensure_invite_columns,
             ensure_safeguarding_tables,
+            ensure_school_subscription_billing,
         )
 
         await ensure_invite_columns(conn)
@@ -39,12 +40,16 @@ async def lifespan(_app: FastAPI):
         await ensure_account_identity(conn)
         await ensure_safeguarding_tables(conn)
         await ensure_engagement_kb_columns(conn)
+        await ensure_school_subscription_billing(conn)
 
     from app.db.session import AsyncSessionLocal
     from app.services.templates import ensure_default_templates
 
     async with AsyncSessionLocal() as session:
         await ensure_default_templates(session)
+        from app.services.school_packages import ensure_school_packages
+
+        await ensure_school_packages(session)
 
     from app.services.email import refresh_email_runtime
 

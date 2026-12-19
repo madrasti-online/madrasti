@@ -110,6 +110,11 @@ async def _org_for_staff(db: AsyncSession, user: User, organisation_id: int | No
     if org is None:
         raise HTTPException(status_code=404, detail="Organisation not found")
     await require_assistant_scope(db, user, org.id, "homework")
+    from app.core.management_access import require_management
+    from app.services.school_packages import require_school_module
+
+    await require_management(db, org)
+    await require_school_module(db, org, "learning")
     return org
 
 
@@ -247,6 +252,9 @@ def register(router: APIRouter) -> None:
         else:
             ctx = await staff_ctx(db, user, organisation_id)
             ctx.require_scope("homework")
+            from app.services.school_packages import require_school_module
+
+            await require_school_module(db, ctx.org, "learning")
             org = ctx.org
             class_ids = ctx.class_ids
             if class_group_id is not None:
@@ -289,6 +297,9 @@ def register(router: APIRouter) -> None:
         else:
             ctx = await staff_ctx(db, user, organisation_id)
             ctx.require_scope("homework")
+            from app.services.school_packages import require_school_module
+
+            await require_school_module(db, ctx.org, "learning")
             org = ctx.org
             ctx.require_class(payload.class_group_id)
         cg = (

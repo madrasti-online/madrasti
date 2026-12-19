@@ -134,6 +134,7 @@ class ImportBody(BaseModel):
     rows: list[ImportRow] = Field(min_length=1, max_length=1000)
     create_missing_classes: bool = True
     send_invites: bool = False
+    allow_partial: bool = False
 
 
 class EnquiryToStudentBody(BaseModel):
@@ -527,6 +528,16 @@ def register_people(router: APIRouter) -> None:
         }
         year = await current_year(db, org.id)
         cap = await student_capacity(db, org)
+        incoming = len(body.rows)
+        if (
+            not body.allow_partial
+            and cap["limit"] is not None
+            and cap["used"] + incoming > cap["limit"]
+        ):
+            raise HTTPException(
+                status_code=403,
+                detail={"code": "student_cap_reached", "used": cap["used"], "limit": cap["limit"]},
+            )
         created: list[StudentProfile] = []
         skipped: list[dict[str, Any]] = []
         errors: list[dict[str, Any]] = []

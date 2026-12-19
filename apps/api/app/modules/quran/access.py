@@ -99,6 +99,9 @@ async def require_school_quran_access(
     org = await resolve_school_org(db, user, organisation_id)
     if status["mode"] != "open" and not allow_locked_status:
         raise HTTPException(status_code=403, detail=status["reason"] or "Quran school access locked")
+    from app.services.school_packages import require_school_module
+
+    await require_school_module(db, org, "quran")
     return org, status
 
 

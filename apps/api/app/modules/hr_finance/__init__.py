@@ -103,12 +103,9 @@ async def _org_for_hr(
             raise HTTPException(status_code=404, detail="Organisation not found")
         status = await hr_finance_status(db, org)
         return org, status
-    staff = [m for m in (user.memberships or []) if m.role in STAFF_ROLES]
-    if not staff:
-        raise HTTPException(status_code=403, detail="School staff only")
-    oid = organisation_id or staff[0].organisation_id
-    if not any(m.organisation_id == oid for m in staff):
-        raise HTTPException(status_code=403, detail="Not a member of this organisation")
+    from app.services.staff_org import resolve_staff_organisation_id
+
+    oid = resolve_staff_organisation_id(user, organisation_id, STAFF_ROLES)
     org = await db.get(Organisation, oid)
     if org is None:
         raise HTTPException(status_code=404, detail="Organisation not found")

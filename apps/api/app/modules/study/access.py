@@ -123,7 +123,11 @@ async def require_school_study_access(
             detail="School Interactive Learning surfaces are disabled (STUDY_SCHOOL_SURFACES_ENABLED)",
         )
     org = await resolve_school_org(db, user, organisation_id)
+    from app.services.school_packages import school_has_module
+
     status = await require_interactive_learning(db, org, allow_export=allow_export)
+    if not allow_export and not await school_has_module(db, org, "study"):
+        raise HTTPException(status_code=403, detail={"code": "module_not_in_package", "module": "study"})
     return org, status
 
 

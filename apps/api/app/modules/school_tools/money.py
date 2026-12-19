@@ -149,6 +149,9 @@ def register_money(router: APIRouter) -> None:
     async def fees_board(db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
         ctx = await staff_ctx(db, user)
         ctx.require_fees()
+        from app.services.school_packages import require_school_module
+
+        await require_school_module(db, ctx.org, "fees")
         org = ctx.org
         invoices = (
             await db.execute(select(FeeInvoice).where(FeeInvoice.organisation_id == org.id).order_by(FeeInvoice.created_at.desc()))
@@ -242,6 +245,9 @@ def register_money(router: APIRouter) -> None:
     async def create_invoices(body: CreateInvoicesBody, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
         ctx = await staff_ctx(db, user)
         ctx.require_fees()
+        from app.services.school_packages import require_school_module
+
+        await require_school_module(db, ctx.org, "fees")
         org = ctx.org
         enrolled = await active_enrollments(db, org.id)
         if body.mode == "class":
@@ -350,6 +356,9 @@ def register_money(router: APIRouter) -> None:
     ) -> dict:
         ctx = await staff_ctx(db, user)
         ctx.require_fees()
+        from app.services.school_packages import require_school_module
+
+        await require_school_module(db, ctx.org, "fees")
         inv = await _invoice(db, ctx, invoice_id)
         if inv.status not in OPEN:
             raise HTTPException(status_code=400, detail="Only unpaid invoices can be edited")
@@ -371,6 +380,9 @@ def register_money(router: APIRouter) -> None:
     ) -> dict:
         ctx = await staff_ctx(db, user)
         ctx.require_fees()
+        from app.services.school_packages import require_school_module
+
+        await require_school_module(db, ctx.org, "fees")
         inv = await _invoice(db, ctx, invoice_id)
         if inv.status not in OPEN:
             raise HTTPException(status_code=400, detail=f"Invoice is {inv.status}")
@@ -407,6 +419,9 @@ def register_money(router: APIRouter) -> None:
     ) -> dict:
         ctx = await staff_ctx(db, user)
         ctx.require_fees()
+        from app.services.school_packages import require_school_module
+
+        await require_school_module(db, ctx.org, "fees")
         inv = await _invoice(db, ctx, invoice_id)
         if inv.status not in OPEN:
             raise HTTPException(status_code=400, detail=f"Invoice is {inv.status}")
@@ -421,6 +436,9 @@ def register_money(router: APIRouter) -> None:
     async def remind_invoice(invoice_id: int, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
         ctx = await staff_ctx(db, user)
         ctx.require_fees()
+        from app.services.school_packages import require_school_module
+
+        await require_school_module(db, ctx.org, "fees")
         inv = await _invoice(db, ctx, invoice_id)
         if inv.status not in ("Due", "Overdue"):
             raise HTTPException(status_code=400, detail=f"Invoice is {inv.status}")
@@ -433,6 +451,9 @@ def register_money(router: APIRouter) -> None:
     async def remind_overdue(db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
         ctx = await staff_ctx(db, user)
         ctx.require_fees()
+        from app.services.school_packages import require_school_module
+
+        await require_school_module(db, ctx.org, "fees")
         today = date.today()
         rows = (
             await db.execute(

@@ -66,6 +66,18 @@ async def ensure_family_links(conn: AsyncConnection) -> None:
         await conn.execute(text("ALTER TABLE self_study_learners ADD COLUMN family_child_id INT NULL"))
 
 
+async def ensure_school_subscription_billing(conn: AsyncConnection) -> None:
+    cols = await _existing_columns(conn, "school_subscriptions")
+    if not cols:
+        return
+    if "grandfather_modules_json" not in cols:
+        await conn.execute(text("ALTER TABLE school_subscriptions ADD COLUMN grandfather_modules_json TEXT NULL"))
+    if "stripe_subscription_id" not in cols:
+        await conn.execute(text("ALTER TABLE school_subscriptions ADD COLUMN stripe_subscription_id VARCHAR(128) NULL"))
+    if "stripe_customer_id" not in cols:
+        await conn.execute(text("ALTER TABLE school_subscriptions ADD COLUMN stripe_customer_id VARCHAR(128) NULL"))
+
+
 async def ensure_account_identity(conn: AsyncConnection) -> None:
     """Account kind, journeys, parent PIN, and assistant class scope."""
     user_cols = await _existing_columns(conn, "users")

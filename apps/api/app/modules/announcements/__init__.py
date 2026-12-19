@@ -77,6 +77,11 @@ async def _org_for_staff(db: AsyncSession, user: User, organisation_id: int | No
     if org is None:
         raise HTTPException(status_code=404, detail="Organisation not found")
     await require_assistant_scope(db, user, org.id, "announcements")
+    from app.core.management_access import require_management
+    from app.services.school_packages import require_school_module
+
+    await require_management(db, org)
+    await require_school_module(db, org, "announcements")
     return org
 
 

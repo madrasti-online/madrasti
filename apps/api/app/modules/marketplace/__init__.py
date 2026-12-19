@@ -312,12 +312,54 @@ def register(router: APIRouter) -> None:
         except Exception as exc:
             raise HTTPException(status_code=400, detail=f"Webhook error: {exc}") from exc
 
+        if event["type"] in {"customer.subscription.deleted", "customer.subscription.updated"}:
+            from app.models import SchoolSubscription
+
+            obj = event["data"]["object"]
+            sub_id = obj.get("id")
+            if sub_id:
+                row = (
+                    await db.execute(
+                        select(SchoolSubscription).where(SchoolSubscription.stripe_subscription_id == sub_id)
+                    )
+                ).scalar_one_or_none()
+                if row is not None:
+                    status = str(obj.get("status") or "")
+                    if event["type"] == "customer.subscription.deleted" or status in {"canceled", "unpaid", "incomplete_expired"}:
+                        row.status = "Cancelled"
+                    elif status in {"active", "trialing"}:
+                        row.status = "Trial" if status == "trialing" else "Active"
+                    await db.commit()
+            return {"ok": True}
+
         if event["type"] != "checkout.session.completed":
             return {"ok": True, "ignored": event["type"]}
         session = event["data"]["object"]
+        meta = session.get("metadata") or {}
+        if session.get("mode") == "subscription" or meta.get("madrasti_kind") == "school_subscription":
+            from app.models import Organisation, SubscriptionPackage
+            from app.services.school_packages import activate_school_package
+
+            org_id = meta.get("organisation_id")
+            package_code = meta.get("package_code")
+            if org_id and str(org_id).isdigit() and package_code:
+                org = await db.get(Organisation, int(org_id))
+                pkg = (
+                    await db.execute(select(SubscriptionPackage).where(SubscriptionPackage.code == package_code))
+                ).scalar_one_or_none()
+                if org is not None and pkg is not None:
+                    await activate_school_package(
+                        db,
+                        org,
+                        pkg,
+                        status="Active",
+                        stripe_subscription_id=session.get("subscription"),
+                        stripe_customer_id=session.get("customer"),
+                    )
+                    await db.commit()
+            return {"ok": True}
         if session.get("payment_status") != "paid":
             return {"ok": True, "ignored": "not paid"}
-        meta = session.get("metadata") or {}
         kind, _, ref_id = str(session.get("client_reference_id") or "").partition(":")
         fee_id = meta.get("madrasti_fee_id") or (ref_id if kind == "fee" else None)
         order_id = meta.get("madrasti_order_id") or (ref_id if kind == "marketplace" else None)

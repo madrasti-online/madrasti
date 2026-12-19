@@ -1747,6 +1747,72 @@ def register(router: APIRouter) -> None:
         await db.refresh(org)
         return await _school_detail_payload(db, org)
 
+    class SchoolCheckoutBody(BaseModel):
+        package_code: str = Field(min_length=3, max_length=64)
+        organisation_id: int | None = None
+
+    @router.post("/school/subscription/checkout")
+    async def school_subscription_checkout(
+        payload: SchoolCheckoutBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        from app.services.platform_settings import payment_config_dict
+        from app.services.school_packages import catalog_by_code
+
+        if payload.package_code not in catalog_by_code() or payload.package_code == "free_listing":
+            raise HTTPException(status_code=400, detail="Choose a paid school package")
+        staff = [
+            m
+            for m in (user.memberships or [])
+            if m.role in (MembershipRole.school_admin, MembershipRole.school_manager)
+        ]
+        if not staff and user.global_role != GlobalRole.platform_admin:
+            raise HTTPException(status_code=403, detail="School administrators only")
+        org_id = payload.organisation_id or (staff[0].organisation_id if len({m.organisation_id for m in staff}) == 1 else None)
+        if org_id is None:
+            raise HTTPException(status_code=400, detail="organisation_id required")
+        if user.global_role != GlobalRole.platform_admin and not any(m.organisation_id == org_id for m in staff):
+            raise HTTPException(status_code=403, detail="Not a member of this organisation")
+        org = await db.get(Organisation, org_id)
+        pkg = (
+            await db.execute(select(SubscriptionPackage).where(SubscriptionPackage.code == payload.package_code))
+        ).scalar_one_or_none()
+        if org is None or pkg is None:
+            raise HTTPException(status_code=404, detail="School or package not found")
+        cfg = await payment_config_dict(db)
+        key = (cfg.get("stripe_secret_key") or "").strip()
+        if not key:
+            raise HTTPException(status_code=503, detail="Stripe is not configured")
+        import stripe
+
+        stripe.api_key = key
+        unit_amount = int(Decimal(str(pkg.price_gbp or 0)) * 100)
+        session = stripe.checkout.Session.create(
+            mode="subscription",
+            customer_email=user.email,
+            line_items=[
+                {
+                    "quantity": 1,
+                    "price_data": {
+                        "currency": "gbp",
+                        "unit_amount": unit_amount,
+                        "recurring": {"interval": "month"},
+                        "product_data": {"name": pkg.name},
+                    },
+                }
+            ],
+            success_url=f"{settings.hub_public_url.rstrip('/')}/dashboard/billing?status=success",
+            cancel_url=f"{settings.hub_public_url.rstrip('/')}/dashboard/billing?status=cancel",
+            metadata={
+                "madrasti_kind": "school_subscription",
+                "organisation_id": str(org.id),
+                "package_code": pkg.code,
+            },
+            client_reference_id=f"school_subscription:{org.id}",
+        )
+        return {"provider": "stripe", "pay_url": session.url, "session_id": session.id}
+
     @router.post("/admin/schools/{org_id}/join-code/rotate")
     async def admin_school_join_rotate(
         org_id: int,

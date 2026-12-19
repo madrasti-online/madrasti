@@ -74,8 +74,7 @@ def _is_hr_finance_package(pkg: SubscriptionPackage | None) -> bool:
     opts = _package_options(pkg)
     if "hr_finance" in opts:
         return True
-    # Paid management packages include HR & Finance until packages are split.
-    return _is_management_package(pkg)
+    return (pkg.code or "").strip().lower() == "pro_unlimited"
 
 
 def _subscription_current(sub: SchoolSubscription, today: date) -> bool:
@@ -163,7 +162,14 @@ async def hr_finance_status(db: AsyncSession, org: Organisation) -> dict:
     if sub is None:
         return {"mode": "locked", "open": False, "export_only": False, "days_left": None, "demo": False}
     pkg = await db.get(SubscriptionPackage, sub.package_id) if sub.package_id else None
-    if not _is_hr_finance_package(pkg) and not (sub.package_id is None and float(sub.amount_gbp or 0) > 0):
+    from app.services.school_packages import parse_grandfather
+
+    grandfathered = "hr_finance" in parse_grandfather(getattr(sub, "grandfather_modules_json", None))
+    if (
+        not grandfathered
+        and not _is_hr_finance_package(pkg)
+        and not (sub.package_id is None and float(sub.amount_gbp or 0) > 0)
+    ):
         return {"mode": "locked", "open": False, "export_only": False, "days_left": None, "demo": False}
     days = _days_until_renewal(sub, today)
     if _subscription_current(sub, today):
@@ -327,5 +333,10 @@ async def require_student_capacity(db: AsyncSession, org: Organisation, adding: 
     if cap["limit"] is not None and cap["used"] + adding > cap["limit"]:
         raise HTTPException(
             status_code=403,
-            detail=STUDENT_LIMIT_DETAIL.format(used=cap["used"], limit=cap["limit"]),
+            detail={
+                "code": "student_cap_reached",
+                "used": cap["used"],
+                "limit": cap["limit"],
+                "message": STUDENT_LIMIT_DETAIL.format(used=cap["used"], limit=cap["limit"]),
+            },
         )

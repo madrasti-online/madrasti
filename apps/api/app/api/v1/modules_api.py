@@ -59,14 +59,9 @@ def _staff_org_id(user: User, organisation_id: int | None) -> int:
         if organisation_id is None:
             raise HTTPException(status_code=400, detail="organisation_id required")
         return organisation_id
-    staff = [m for m in (user.memberships or []) if m.role in STAFF_ROLES]
-    if not staff:
-        raise HTTPException(status_code=403, detail="School staff only")
-    if organisation_id is not None:
-        if not any(m.organisation_id == organisation_id for m in staff):
-            raise HTTPException(status_code=403, detail="Not a member of this organisation")
-        return organisation_id
-    return staff[0].organisation_id
+    from app.services.staff_org import resolve_staff_organisation_id
+
+    return resolve_staff_organisation_id(user, organisation_id, STAFF_ROLES)
 
 
 @router.get("/catalog")
@@ -104,13 +99,33 @@ async def module_catalog(db: AsyncSession = Depends(get_db)) -> list[dict]:
 
 @router.get("/me")
 async def my_modules(
+    organisation_id: int | None = None,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    org_id = user.memberships[0].organisation_id if user.memberships else None
+    from app.services.staff_org import staff_organisation_ids
+
     tutor_id = user.tutor_profile.id if user.tutor_profile else None
+    org_id = None
+    staff_ids = staff_organisation_ids(user, STAFF_ROLES)
+    if organisation_id is not None:
+        if not any(m.organisation_id == organisation_id for m in (user.memberships or [])):
+            raise HTTPException(status_code=403, detail="Not a member of this organisation")
+        org_id = organisation_id
+    elif len(staff_ids) > 1:
+        raise HTTPException(status_code=400, detail="organisation_id required")
+    elif len(staff_ids) == 1:
+        org_id = staff_ids[0]
+    elif user.memberships:
+        org_id = user.memberships[0].organisation_id
     codes = await list_active_module_codes(db, organisation_id=org_id, tutor_profile_id=tutor_id)
-    return {"user_id": user.id, "modules": codes}
+    if org_id is not None:
+        org = await db.get(Organisation, org_id)
+        if org is not None:
+            from app.services.school_packages import school_module_codes
+
+            codes = sorted(set(codes) | await school_module_codes(db, org))
+    return {"user_id": user.id, "modules": codes, "organisation_id": org_id}
 
 
 @router.get("/org")

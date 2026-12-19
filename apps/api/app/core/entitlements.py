@@ -27,7 +27,7 @@ async def list_active_module_codes(
     if filters:
         result = await db.execute(
             select(Entitlement.module_code).where(
-                Entitlement.status == EntitlementStatus.active,
+                Entitlement.status.in_((EntitlementStatus.active, EntitlementStatus.trial)),
                 or_(*filters),
             )
         )
