@@ -41,6 +41,8 @@ class SelfStudyLearner(Base):
     country_code: Mapped[str | None] = mapped_column(String(2), nullable=True)
     preferred_language: Mapped[str] = mapped_column(String(8), default="ar")
     profile_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    level_override: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    progression_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     parental_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     status: Mapped[str] = mapped_column(String(32), default="active")  # active | suspended | archived
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -298,6 +300,21 @@ class SelfStudyNotificationPreference(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class SelfStudyMistake(Base):
+    """Queued lesson mistakes for later review. Does not rewrite lesson bodies."""
+
+    __tablename__ = "self_study_mistakes"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    learner_id: Mapped[int] = mapped_column(ForeignKey("self_study_learners.id"), index=True)
+    lesson_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    prompt: Mapped[str] = mapped_column(String(500))
+    expected: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    given_answer: Mapped[str | None] = mapped_column("given_answer", String(500), nullable=True)
+    resolved: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class SelfStudyAnalyticsEvent(Base):

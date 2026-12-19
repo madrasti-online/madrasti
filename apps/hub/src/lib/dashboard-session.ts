@@ -31,9 +31,13 @@ export async function getDashboardUser(): Promise<DashboardUser | null> {
     if (apiUser) {
       let role: Role = mapApiUserToRole(apiUser);
       const available = listAvailableRoles(apiUser);
-      // An account with no school/tutor link falls back to "parent". If it owns a Self Study
-      // learner profile (adult independent learner) it is a self-study student, not a parent.
-      if (role === "parent" && !(apiUser.memberships || []).length && !apiUser.tutor_profile) {
+      if (apiUser.account_kind === "adult_learner" || apiUser.account_kind === "child") {
+        role = "student";
+        if (!available.includes("student")) available.push("student");
+      } else if (apiUser.account_kind === "parent") {
+        if (!available.includes("parent")) available.push("parent");
+        if (!(apiUser.memberships || []).some((m) => m.role !== "parent")) role = available.includes("parent") ? "parent" : role;
+      } else if (role === "parent" && !(apiUser.memberships || []).length && !apiUser.tutor_profile) {
         try {
           const access = await fetchStudentMenuAccess();
           if (access.learner_id) {

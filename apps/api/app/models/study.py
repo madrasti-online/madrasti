@@ -66,6 +66,8 @@ class StudyLesson(Base):
     # draft | review | approved | published | archived
     # Teachers/schools only see published lessons that are explicitly distributed.
     school_distributed: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    # Free Arabic sample for signed-in learners without a paid Self Study plan.
+    is_free_sample: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     # Curriculum pilot / central library identity (e.g. MAD-AR-0001)
     external_id: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True, index=True)
     external_revision: Mapped[int | None] = mapped_column(Integer, nullable=True)

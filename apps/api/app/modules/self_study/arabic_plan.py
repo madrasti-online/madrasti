@@ -309,6 +309,8 @@ async def _materialise(
 
 class LessonDoneIn(BaseModel):
     lesson_id: int
+    score_pct: int | None = None
+    mistakes: list[dict] | None = None
 
 
 def _session_lesson_ids(s: SelfStudySession) -> list[int]:
@@ -345,12 +347,27 @@ def register_arabic_plan_routes(router: APIRouter) -> None:
                 sess.continue_position_json = json.dumps(pos, ensure_ascii=False)
             else:
                 await cur_eng.complete_session(db, sess, continue_position=pos)
+        progression = None
+        if body.score_pct is not None:
+            from app.models.self_study import SelfStudyLearner
+            from app.services.self_study_progression import record_progress
+
+            learner = await db.get(SelfStudyLearner, sess.learner_id)
+            if learner is not None:
+                progression = await record_progress(
+                    db,
+                    learner,
+                    score_pct=body.score_pct,
+                    lesson_id=body.lesson_id,
+                    mistakes=body.mistakes,
+                )
         await db.commit()
         return {
             "session_id": sess.id,
             "status": sess.status,
             "session_complete": sess.status == "completed",
             "next_lesson_id": remaining[0] if remaining else None,
+            "progression": progression,
         }
 
     @router.post("/arabic-plan/link-assessment")

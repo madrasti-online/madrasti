@@ -427,6 +427,8 @@ async def assert_can_play_lesson(db: AsyncSession, user: User, lesson_id: int) -
         raise HTTPException(status_code=404, detail="Published lesson not found")
     if is_tech_demo_lesson(slug=lesson.slug, title=lesson.title):
         raise HTTPException(status_code=404, detail="Published lesson not found")
+    if lesson.status == "published" and bool(getattr(lesson, "is_free_sample", False)):
+        return
 
     # Assigned Self Study / homework must work for curriculum drafts still in
     # review/approved — do NOT require catalog "published" for those paths.

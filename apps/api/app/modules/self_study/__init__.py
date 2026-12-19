@@ -100,6 +100,7 @@ def _learner_out(learner: SelfStudyLearner) -> dict:
         "preferred_language": learner.preferred_language,
         "parental_consent_at": learner.parental_consent_at.isoformat() if learner.parental_consent_at else None,
         "status": learner.status,
+        "level_override": getattr(learner, "level_override", None),
         "created_at": learner.created_at.isoformat() if learner.created_at else None,
     }
 
@@ -729,6 +730,38 @@ def register(router: APIRouter) -> None:
         link.status = "revoked"
         await db.commit()
         return {"ok": True, "id": link_id, "status": "revoked"}
+
+    @router.get("/progression-policy")
+    async def progression_policy() -> dict:
+        from app.services.self_study_progression import policy
+
+        return policy()
+
+    @router.get("/learners/{learner_id}/mistakes")
+    async def learner_mistakes(
+        learner_id: int,
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ) -> dict:
+        await ss_access.require_learner_access(db, user, learner_id, need_view_progress=True)
+        from app.services.self_study_progression import mistake_queue
+
+        return {"items": await mistake_queue(db, learner_id)}
+
+    @router.post("/parent/children/{learner_id}/level")
+    async def parent_override_level(
+        learner_id: int,
+        payload: dict,
+        user: User = Depends(ss_access.require_self_study_access),
+        db: AsyncSession = Depends(get_db),
+    ) -> dict:
+        learner = await ss_access.require_learner_access(db, user, learner_id)
+        level = str((payload or {}).get("level") or "").strip()
+        if not level:
+            raise HTTPException(status_code=400, detail="Choose a level")
+        learner.level_override = level[:64]
+        await db.commit()
+        return {"learner_id": learner.id, "level_override": learner.level_override}
 
 
 register_module(

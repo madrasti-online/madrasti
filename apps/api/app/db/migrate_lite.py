@@ -2099,3 +2099,34 @@ async def ensure_safeguarding_tables(conn: AsyncConnection) -> None:
     )
 
 
+async def ensure_self_study_boundary(conn: AsyncConnection) -> None:
+    """Free Arabic samples, provisional progression, and the mistake queue."""
+    lesson_cols = await _existing_columns(conn, "study_lessons")
+    if lesson_cols and "is_free_sample" not in lesson_cols:
+        await conn.execute(text("ALTER TABLE study_lessons ADD COLUMN is_free_sample TINYINT(1) NOT NULL DEFAULT 0"))
+    learner_cols = await _existing_columns(conn, "self_study_learners")
+    if learner_cols:
+        if "level_override" not in learner_cols:
+            await conn.execute(text("ALTER TABLE self_study_learners ADD COLUMN level_override VARCHAR(64) NULL"))
+        if "progression_json" not in learner_cols:
+            await conn.execute(text("ALTER TABLE self_study_learners ADD COLUMN progression_json TEXT NULL"))
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS self_study_mistakes (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              learner_id INT NOT NULL,
+              lesson_id INT NULL,
+              prompt VARCHAR(500) NOT NULL,
+              expected VARCHAR(500) NULL,
+              given_answer VARCHAR(500) NULL,
+              resolved TINYINT(1) NOT NULL DEFAULT 0,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              INDEX ix_ss_mistakes_learner (learner_id),
+              INDEX ix_ss_mistakes_lesson (lesson_id)
+            )
+            """
+        )
+    )
+
+

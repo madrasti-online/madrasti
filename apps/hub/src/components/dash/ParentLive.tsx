@@ -19,6 +19,12 @@ type Child = {
   user_id?: number | null;
   has_login?: boolean;
   username?: string | null;
+  family_child_id?: number | null;
+};
+
+type LinkPrompt = {
+  student_id: number;
+  candidates: { id: number; full_name: string }[];
 };
 
 type FamilyChild = {
@@ -26,6 +32,7 @@ type FamilyChild = {
   full_name: string;
   username?: string | null;
   has_login?: boolean;
+  is_active?: boolean;
 };
 
 type AttRow = {
@@ -45,6 +52,9 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
   const [mintPassword, setMintPassword] = useState("");
   const [newChild, setNewChild] = useState({ full_name: "", username: "", password: "" });
   const [busy, setBusy] = useState(false);
+  const [linkPrompt, setLinkPrompt] = useState<LinkPrompt | null>(null);
+  const [resetFor, setResetFor] = useState<number | null>(null);
+  const [resetPassword, setResetPassword] = useState("");
   const [absence, setAbsence] = useState({ student_id: "", class_group_id: "", title: "", reason: "" });
   const [classOptions, setClassOptions] = useState<{ student_id: number; class_group_id: number; label: string }[]>([]);
 
@@ -118,7 +128,7 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
     void load().catch((e) => toast.error(e instanceof Error ? e.message : "Load failed"));
   }, [page]);
 
-  const mintLogin = async (studentId: number) => {
+  const mintLogin = async (studentId: number, extra: { family_child_id?: number; create_new?: boolean } = {}) => {
     const username = mintUsername.trim().toLowerCase();
     if (username.length < 3 || mintPassword.length < 8) {
       toast.error(tx("Enter a username and a password of at least 8 characters", "أدخل اسم مستخدم وكلمة مرور من 8 أحرف على الأقل"));
@@ -129,17 +139,65 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
       const res = await fetch(`${API_BASE}/modules/academic/parent/children/${studentId}/login`, {
         method: "POST",
         headers: { ...headers(), "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password: mintPassword }),
+        body: JSON.stringify({ username, password: mintPassword, ...extra }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `Login failed (${res.status})`);
+      if (res.status === 409 && data.detail?.code === "needs_child_link_confirmation") {
+        setLinkPrompt({ student_id: studentId, candidates: data.detail.candidates || [] });
+        return;
+      }
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : `Login failed (${res.status})`);
       setMintFor(null);
+      setLinkPrompt(null);
       setMintUsername("");
       setMintPassword("");
       toast.success(tx("Child login created", "تم إنشاء دخول الطفل"));
       await load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Login failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resetLogin = async (familyChildId: number) => {
+    if (resetPassword.length < 8) {
+      toast.error(tx("Enter a password of at least 8 characters", "أدخل كلمة مرور من 8 أحرف على الأقل"));
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/academic/parent/child-login/reset-password`, {
+        method: "POST",
+        headers: { ...headers(), "Content-Type": "application/json" },
+        body: JSON.stringify({ family_child_id: familyChildId, password: resetPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Reset failed");
+      setResetFor(null);
+      setResetPassword("");
+      toast.success(tx("Password updated", "تم تحديث كلمة المرور"));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Reset failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const disableLogin = async (familyChildId: number) => {
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/academic/parent/child-login/disable`, {
+        method: "POST",
+        headers: { ...headers(), "Content-Type": "application/json" },
+        body: JSON.stringify({ family_child_id: familyChildId }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Disable failed");
+      toast.success(tx("Child login disabled", "تم إيقاف دخول الطفل"));
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Disable failed");
     } finally {
       setBusy(false);
     }
@@ -234,6 +292,15 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
                         >
                           <Send className="h-3.5 w-3.5" /> {tx("Create login", "إنشاء دخول")}
                         </Button>
+                      ) : c.family_child_id ? (
+                        <div className="flex justify-end gap-2">
+                          <Button size="sm" variant="outline" disabled={busy} onClick={() => { setResetFor(c.family_child_id!); setResetPassword(""); }}>
+                            {tx("Reset password", "إعادة كلمة المرور")}
+                          </Button>
+                          <Button size="sm" variant="ghost" disabled={busy} onClick={() => void disableLogin(c.family_child_id!)}>
+                            {tx("Disable", "إيقاف")}
+                          </Button>
+                        </div>
                       ) : null}
                     </td>
                   </tr>
@@ -248,6 +315,33 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
               </tbody>
             </table>
           </div>
+
+          {linkPrompt ? (
+            <div className="rounded-2xl border bg-card p-4 space-y-3">
+              <h2 className="text-sm font-semibold">{tx("Confirm which child this is", "أكد أي طفل هذا")}</h2>
+              <div className="flex flex-wrap gap-2">
+                {linkPrompt.candidates.map((candidate) => (
+                  <Button key={candidate.id} size="sm" disabled={busy} onClick={() => void mintLogin(linkPrompt.student_id, { family_child_id: candidate.id })}>
+                    {candidate.full_name}
+                  </Button>
+                ))}
+                <Button size="sm" variant="outline" disabled={busy} onClick={() => void mintLogin(linkPrompt.student_id, { create_new: true })}>
+                  {tx("Create a new child", "إنشاء طفل جديد")}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
+          {resetFor != null ? (
+            <div className="rounded-2xl border bg-card p-4 space-y-3">
+              <h2 className="text-sm font-semibold">{tx("Reset child password", "إعادة كلمة مرور الطفل")}</h2>
+              <input className="rounded-md border bg-background px-3 py-2 text-sm" type="password" value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} />
+              <div className="flex gap-2">
+                <Button disabled={busy} onClick={() => void resetLogin(resetFor)}>{tx("Save password", "حفظ كلمة المرور")}</Button>
+                <Button variant="ghost" onClick={() => setResetFor(null)}>{tx("Cancel", "إلغاء")}</Button>
+              </div>
+            </div>
+          ) : null}
 
           {mintFor != null ? (
             <div className="rounded-2xl border bg-card p-4 space-y-3">
@@ -321,9 +415,22 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
                 {familyChildren
                   .filter((child) => !children.some((kid) => kid.full_name === child.full_name))
                   .map((child) => (
-                    <li key={child.id}>
-                      {child.full_name}
-                      {child.username ? ` · ${child.username}` : ""}
+                    <li key={child.id} className="flex flex-wrap items-center gap-2">
+                      <span>
+                        {child.full_name}
+                        {child.username ? ` · ${child.username}` : ""}
+                        {child.has_login && child.is_active === false ? ` · ${tx("disabled", "موقوف")}` : ""}
+                      </span>
+                      {child.has_login ? (
+                        <>
+                          <Button size="sm" variant="outline" disabled={busy} onClick={() => { setResetFor(child.id); setResetPassword(""); }}>
+                            {tx("Reset password", "إعادة كلمة المرور")}
+                          </Button>
+                          <Button size="sm" variant="ghost" disabled={busy} onClick={() => void disableLogin(child.id)}>
+                            {tx("Disable", "إيقاف")}
+                          </Button>
+                        </>
+                      ) : null}
                     </li>
                   ))}
               </ul>

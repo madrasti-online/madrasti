@@ -190,6 +190,13 @@ export function AuthPage() {
         preferred_language: "en",
       });
       setTokens(tokens);
+      const accountKind = role === "Student" ? "adult_learner" : "parent";
+      const startingJourney = role === "Student" ? "self_study" : "school";
+      await fetch(`${API_BASE}/auth/onboarding`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokens.access_token}` },
+        body: JSON.stringify({ account_kind: accountKind, starting_journey: startingJourney }),
+      });
       await claimAssessmentIfPresent(search.claim, form.reference.trim() || search.ref);
       await claimEngagementIfPresent(search.engagement);
       toast.success(`Welcome! Your ${role} account is ready.`);

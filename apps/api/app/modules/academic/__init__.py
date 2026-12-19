@@ -916,6 +916,11 @@ class ChildPasswordBody(BaseModel):
     student_id: int | None = None
 
 
+class ChildLoginRefBody(BaseModel):
+    family_child_id: int | None = None
+    student_id: int | None = None
+
+
 def register(router: APIRouter) -> None:
     @router.get("/me/organisation")
     async def my_organisation(
@@ -3362,6 +3367,7 @@ def register(router: APIRouter) -> None:
                     "user_id": child.user_id,
                     "username": login.username if login else None,
                     "has_login": bool(child.user_id),
+                    "is_active": bool(login.is_active) if login else False,
                 }
             )
         return out
@@ -3550,6 +3556,32 @@ def register(router: APIRouter) -> None:
             "family_child_id": child.id,
             "student_id": student.id if student is not None else None,
             "username": login.username,
+        }
+
+    @router.post("/parent/child-login/disable")
+    async def parent_disable_child_login(
+        payload: ChildLoginRefBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        from app.services.family import is_child_login
+
+        child, student = await _resolve_parent_child(
+            db, user, family_child_id=payload.family_child_id, student_id=payload.student_id
+        )
+        if not child.user_id:
+            raise HTTPException(status_code=400, detail="This child does not have a login yet")
+        login = await db.get(User, child.user_id)
+        if login is None or not is_child_login(login):
+            raise HTTPException(status_code=400, detail="This child login cannot be disabled here")
+        login.is_active = False
+        await db.commit()
+        return {
+            "ok": True,
+            "family_child_id": child.id,
+            "student_id": student.id if student is not None else None,
+            "username": login.username,
+            "is_active": False,
         }
 
 

@@ -15,6 +15,8 @@ export type ApiAuthUser = {
   tutor_profile: { id: number; slug: string; is_verified: boolean } | null;
   teacher_kind?: "school" | "private" | null;
   account_conflict?: boolean;
+  account_kind?: string | null;
+  active_journeys?: string[];
 };
 
 export type TokenPair = {
@@ -60,7 +62,9 @@ export function listAvailableRoles(user: ApiAuthUser): Role[] {
   if (user.tutor_profile && !roles.has("teacher") && !roles.has("assistant")) out.push("tutor");
   if (roles.has("student")) out.push("student");
   if (roles.has("parent")) out.push("parent");
-  if (!out.length) out.push("parent");
+  if (user.account_kind === "adult_learner" && !out.includes("student")) out.push("student");
+  if (user.account_kind === "child" && !out.includes("student")) out.push("student");
+  if (!out.length) out.push(user.account_kind === "adult_learner" || user.account_kind === "child" ? "student" : "parent");
   return out;
 }
 

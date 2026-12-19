@@ -18,7 +18,7 @@ async function ssGet<T>(path: string): Promise<T> {
 }
 
 type ChildRow = {
-  learner: { id: number; display_name: string };
+  learner: { id: number; display_name: string; level_override?: string | null };
   entitlements: { has_active_subscription: boolean; arabic_access: boolean; quran_access: boolean };
 };
 
@@ -117,6 +117,28 @@ export function ParentSelfStudy() {
               <>
                 <section className="rounded-lg border border-border p-4">
                   <h2 className="font-semibold">{tx("This child’s plan", "خطة هذا الطفل")}</h2>
+                  <form
+                    className="mt-3 flex flex-wrap items-end gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const level = String(new FormData(e.currentTarget).get("level") || "").trim();
+                      if (!level || !activeId) return;
+                      const token = getAccessToken();
+                      void fetch(`${API_BASE}/modules/self_study/parent/children/${activeId}/level`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+                        body: JSON.stringify({ level }),
+                      }).then(async (res) => {
+                        if (!res.ok) throw new Error("Could not save level");
+                      }).catch(() => undefined);
+                    }}
+                  >
+                    <label className="text-xs text-muted-foreground">
+                      {tx("Parent level override", "تعديل المستوى من ولي الأمر")}
+                      <input name="level" defaultValue={children.find((c) => c.learner.id === activeId)?.learner.level_override || ""} className="mt-1 block rounded-md border bg-background px-3 py-2 text-sm" />
+                    </label>
+                    <Button type="submit" size="sm">{tx("Save level", "حفظ المستوى")}</Button>
+                  </form>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {tx("Parent support profile:", "ملف دعم ولي الأمر:")} {guideQ.data.parent_ability_profile}
                   </p>
