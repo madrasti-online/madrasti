@@ -2,7 +2,7 @@
   "expo": {
     "name": "مدرستي Madrasti",
     "slug": "madrasti-mobile",
-    "version": "1.0.26",
+    "version": "1.0.27",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "madrasti",
@@ -125,7 +125,7 @@
       },
       "package": "online.madrasti.app",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 27,
+      "versionCode": 28,
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.CAMERA",
