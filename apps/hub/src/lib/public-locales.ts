@@ -169,7 +169,6 @@ export function withPublicLocale(locale: PublicLocale, path = "/"): string {
 export const NON_PUBLIC_ROOT_SEGMENTS = new Set([
   "dashboard",
   "study",
-  "parent-app",
   "recorder",
   "h5p",
   "fees",

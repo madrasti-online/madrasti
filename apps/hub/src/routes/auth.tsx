@@ -159,39 +159,20 @@ export function AuthPage() {
           try {
             await supabase.auth.signOut();
           } catch {
-            /* optional */
+            /* optional leftover cloud session */
           }
           await getDashboardUser();
           await claimAssessmentIfPresent(search.claim, form.reference.trim() || search.ref);
           await claimEngagementIfPresent(search.engagement);
           toast.success("Welcome back");
           void navigate({ to: "/dashboard" });
-          return;
         } catch (apiErr) {
-          // Legacy Supabase fallback
-          const { error } = await supabase.auth.signInWithPassword({
-            email: form.email.trim(),
-            password: form.password,
+          setErr({
+            password:
+              apiErr instanceof Error
+                ? apiErr.message
+                : "Unable to sign in. Check your email and password.",
           });
-          if (error) {
-            setErr({
-              password:
-                apiErr instanceof Error
-                  ? apiErr.message
-                  : "Unable to sign in. Check your email and password.",
-            });
-            return;
-          }
-          clearDemoUser();
-          try {
-            await getDashboardUser();
-          } catch (error) {
-            await supabase.auth.signOut();
-            setErr({ password: error instanceof Error ? error.message : "Account permissions unavailable" });
-            return;
-          }
-          toast.success("Welcome back");
-          void navigate({ to: "/dashboard" });
         }
       } finally {
         setBusy(false);

@@ -40,7 +40,7 @@ export function HomeHero() {
             ) : (
               <Button asChild size="lg" className="h-12 rounded-full px-6 font-semibold shadow-[var(--shadow-soft)]"><a href="#search">{t("home.hero_cta")} <ArrowRight /></a></Button>
             )}
-            <Button asChild variant="outline" size="lg" className="h-12 rounded-full border-primary/20 bg-card/80 px-5"><Link to="/parent-app"><Smartphone /> {t("home.parent_app")}</Link></Button>
+            <Button asChild variant="outline" size="lg" className="h-12 rounded-full border-primary/20 bg-card/80 px-5"><Link to="/auth"><Smartphone /> {t("home.parent_app")}</Link></Button>
           </div>
           <div className="hero-enter mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-primary">
             <span className="flex items-center gap-1.5"><BookOpen className="h-4 w-4" /> {t("home.quran_arabic")}</span>

@@ -1,4 +1,3 @@
-import { supabase } from "@/integrations/supabase/client";
 import { getDemoUser, type DemoUser, type Role } from "@/lib/demo-accounts";
 import {
   apiMe,
@@ -27,7 +26,6 @@ function initialsFrom(name: string) {
 }
 
 export async function getDashboardUser(): Promise<DashboardUser | null> {
-  // Prefer MariaDB JWT (Phase 2)
   try {
     const apiUser = await apiMe();
     if (apiUser) {
@@ -59,34 +57,7 @@ export async function getDashboardUser(): Promise<DashboardUser | null> {
       };
     }
   } catch {
-    // API down — fall through to demo / legacy cloud
-  }
-
-  // Legacy Supabase cloud (optional)
-  try {
-    const { data } = await supabase.auth.getUser();
-    if (data.user) {
-      const { data: roles, error } = await supabase.from("user_roles").select("role").eq("user_id", data.user.id);
-      if (error) throw new Error("Your account permissions could not be loaded. Please try again.");
-      const role = ["admin", "school", "tutor", "parent"].find((r) => roles?.some((row) => row.role === r));
-      if (role !== "admin" && role !== "school" && role !== "tutor" && role !== "parent") {
-        throw new Error("Your account needs a dashboard role. Ask the site owner to assign one before signing in.");
-      }
-      const email = data.user.email ?? "";
-      const name = String(data.user.user_metadata["name"] ?? email.split("@")[0] ?? "Account");
-      return {
-        id: data.user.id,
-        mode: "cloud",
-        email,
-        role,
-        name,
-        initials: initialsFrom(name),
-        org: email,
-        availableRoles: [role],
-      };
-    }
-  } catch {
-    /* ignore when Supabase not configured */
+    // API down — fall through to demo
   }
 
   const demo = getDemoUser();

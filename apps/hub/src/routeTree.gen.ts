@@ -20,7 +20,6 @@ import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as LegalPoliciesRouteImport } from './routes/legal-policies'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
-import { Route as ParentAppRouteImport } from './routes/parent-app'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as QuranRouteImport } from './routes/quran'
 import { Route as RecorderRouteImport } from './routes/recorder'
@@ -60,9 +59,6 @@ import { Route as InviteStudentRouteImport } from './routes/invite.student'
 import { Route as InviteTeacherRouteImport } from './routes/invite.teacher'
 import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as MarketplacePayRouteImport } from './routes/marketplace.pay'
-import { Route as ParentAppIndexRouteImport } from './routes/parent-app.index'
-import { Route as ParentAppScreenRouteImport } from './routes/parent-app.$screen'
-import { Route as ParentAppForgotPasswordRouteImport } from './routes/parent-app.forgot-password'
 import { Route as RegisterSchoolRouteImport } from './routes/register.school'
 import { Route as RegisterTutorRouteImport } from './routes/register.tutor'
 import { Route as SchoolsIndexRouteImport } from './routes/schools.index'
@@ -155,11 +151,6 @@ const LegalPoliciesRoute = LegalPoliciesRouteImport.update({
 const MarketplaceRoute = MarketplaceRouteImport.update({
   id: '/marketplace',
   path: '/marketplace',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ParentAppRoute = ParentAppRouteImport.update({
-  id: '/parent-app',
-  path: '/parent-app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -356,21 +347,6 @@ const MarketplacePayRoute = MarketplacePayRouteImport.update({
   id: '/pay',
   path: '/pay',
   getParentRoute: () => MarketplaceRoute,
-} as any)
-const ParentAppIndexRoute = ParentAppIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => ParentAppRoute,
-} as any)
-const ParentAppScreenRoute = ParentAppScreenRouteImport.update({
-  id: '/$screen',
-  path: '/$screen',
-  getParentRoute: () => ParentAppRoute,
-} as any)
-const ParentAppForgotPasswordRoute = ParentAppForgotPasswordRouteImport.update({
-  id: '/forgot-password',
-  path: '/forgot-password',
-  getParentRoute: () => ParentAppRoute,
 } as any)
 const RegisterSchoolRoute = RegisterSchoolRouteImport.update({
   id: '/register/school',
@@ -576,7 +552,6 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteWithChildren
   '/legal-policies': typeof LegalPoliciesRoute
   '/marketplace': typeof MarketplaceRouteWithChildren
-  '/parent-app': typeof ParentAppRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/quran': typeof QuranRoute
   '/recorder': typeof RecorderRoute
@@ -613,8 +588,6 @@ export interface FileRoutesByFullPath {
   '/invite/teacher': typeof InviteTeacherRoute
   '/join/$code': typeof JoinCodeRoute
   '/marketplace/pay': typeof MarketplacePayRoute
-  '/parent-app/$screen': typeof ParentAppScreenRoute
-  '/parent-app/forgot-password': typeof ParentAppForgotPasswordRoute
   '/register/school': typeof RegisterSchoolRoute
   '/register/tutor': typeof RegisterTutorRoute
   '/schools/$slug': typeof SchoolsSlugRoute
@@ -631,7 +604,6 @@ export interface FileRoutesByFullPath {
   '/$locale/': typeof LocaleIndexRoute
   '/classes/': typeof ClassesIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
-  '/parent-app/': typeof ParentAppIndexRoute
   '/schools/': typeof SchoolsIndexRoute
   '/study/': typeof StudyIndexRoute
   '/tutors/': typeof TutorsIndexRoute
@@ -703,8 +675,6 @@ export interface FileRoutesByTo {
   '/invite/teacher': typeof InviteTeacherRoute
   '/join/$code': typeof JoinCodeRoute
   '/marketplace/pay': typeof MarketplacePayRoute
-  '/parent-app/$screen': typeof ParentAppScreenRoute
-  '/parent-app/forgot-password': typeof ParentAppForgotPasswordRoute
   '/register/school': typeof RegisterSchoolRoute
   '/register/tutor': typeof RegisterTutorRoute
   '/schools/$slug': typeof SchoolsSlugRoute
@@ -719,7 +689,6 @@ export interface FileRoutesByTo {
   '/$locale': typeof LocaleIndexRoute
   '/classes': typeof ClassesIndexRoute
   '/dashboard': typeof DashboardIndexRoute
-  '/parent-app': typeof ParentAppIndexRoute
   '/schools': typeof SchoolsIndexRoute
   '/study': typeof StudyIndexRoute
   '/tutors': typeof TutorsIndexRoute
@@ -759,7 +728,6 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteWithChildren
   '/legal-policies': typeof LegalPoliciesRoute
   '/marketplace': typeof MarketplaceRouteWithChildren
-  '/parent-app': typeof ParentAppRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/quran': typeof QuranRoute
   '/recorder': typeof RecorderRoute
@@ -796,8 +764,6 @@ export interface FileRoutesById {
   '/invite/teacher': typeof InviteTeacherRoute
   '/join/$code': typeof JoinCodeRoute
   '/marketplace/pay': typeof MarketplacePayRoute
-  '/parent-app/$screen': typeof ParentAppScreenRoute
-  '/parent-app/forgot-password': typeof ParentAppForgotPasswordRoute
   '/register/school': typeof RegisterSchoolRoute
   '/register/tutor': typeof RegisterTutorRoute
   '/schools/$slug': typeof SchoolsSlugRoute
@@ -814,7 +780,6 @@ export interface FileRoutesById {
   '/$locale/': typeof LocaleIndexRoute
   '/classes/': typeof ClassesIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
-  '/parent-app/': typeof ParentAppIndexRoute
   '/schools/': typeof SchoolsIndexRoute
   '/study/': typeof StudyIndexRoute
   '/tutors/': typeof TutorsIndexRoute
@@ -855,7 +820,6 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/legal-policies'
     | '/marketplace'
-    | '/parent-app'
     | '/privacy'
     | '/quran'
     | '/recorder'
@@ -892,8 +856,6 @@ export interface FileRouteTypes {
     | '/invite/teacher'
     | '/join/$code'
     | '/marketplace/pay'
-    | '/parent-app/$screen'
-    | '/parent-app/forgot-password'
     | '/register/school'
     | '/register/tutor'
     | '/schools/$slug'
@@ -910,7 +872,6 @@ export interface FileRouteTypes {
     | '/$locale/'
     | '/classes/'
     | '/dashboard/'
-    | '/parent-app/'
     | '/schools/'
     | '/study/'
     | '/tutors/'
@@ -982,8 +943,6 @@ export interface FileRouteTypes {
     | '/invite/teacher'
     | '/join/$code'
     | '/marketplace/pay'
-    | '/parent-app/$screen'
-    | '/parent-app/forgot-password'
     | '/register/school'
     | '/register/tutor'
     | '/schools/$slug'
@@ -998,7 +957,6 @@ export interface FileRouteTypes {
     | '/$locale'
     | '/classes'
     | '/dashboard'
-    | '/parent-app'
     | '/schools'
     | '/study'
     | '/tutors'
@@ -1037,7 +995,6 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/legal-policies'
     | '/marketplace'
-    | '/parent-app'
     | '/privacy'
     | '/quran'
     | '/recorder'
@@ -1074,8 +1031,6 @@ export interface FileRouteTypes {
     | '/invite/teacher'
     | '/join/$code'
     | '/marketplace/pay'
-    | '/parent-app/$screen'
-    | '/parent-app/forgot-password'
     | '/register/school'
     | '/register/tutor'
     | '/schools/$slug'
@@ -1092,7 +1047,6 @@ export interface FileRouteTypes {
     | '/$locale/'
     | '/classes/'
     | '/dashboard/'
-    | '/parent-app/'
     | '/schools/'
     | '/study/'
     | '/tutors/'
@@ -1132,7 +1086,6 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRouteWithChildren
   LegalPoliciesRoute: typeof LegalPoliciesRoute
   MarketplaceRoute: typeof MarketplaceRouteWithChildren
-  ParentAppRoute: typeof ParentAppRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   QuranRoute: typeof QuranRoute
   RecorderRoute: typeof RecorderRoute
@@ -1239,13 +1192,6 @@ declare module '@tanstack/react-router' {
       path: '/marketplace'
       fullPath: '/marketplace'
       preLoaderRoute: typeof MarketplaceRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/parent-app': {
-      id: '/parent-app'
-      path: '/parent-app'
-      fullPath: '/parent-app'
-      preLoaderRoute: typeof ParentAppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -1520,27 +1466,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/marketplace/pay'
       preLoaderRoute: typeof MarketplacePayRouteImport
       parentRoute: typeof MarketplaceRoute
-    }
-    '/parent-app/': {
-      id: '/parent-app/'
-      path: '/'
-      fullPath: '/parent-app/'
-      preLoaderRoute: typeof ParentAppIndexRouteImport
-      parentRoute: typeof ParentAppRoute
-    }
-    '/parent-app/$screen': {
-      id: '/parent-app/$screen'
-      path: '/$screen'
-      fullPath: '/parent-app/$screen'
-      preLoaderRoute: typeof ParentAppScreenRouteImport
-      parentRoute: typeof ParentAppRoute
-    }
-    '/parent-app/forgot-password': {
-      id: '/parent-app/forgot-password'
-      path: '/forgot-password'
-      fullPath: '/parent-app/forgot-password'
-      preLoaderRoute: typeof ParentAppForgotPasswordRouteImport
-      parentRoute: typeof ParentAppRoute
     }
     '/register/school': {
       id: '/register/school'
@@ -1918,22 +1843,6 @@ const MarketplaceRouteWithChildren = MarketplaceRoute._addFileChildren(
   MarketplaceRouteChildren,
 )
 
-interface ParentAppRouteChildren {
-  ParentAppScreenRoute: typeof ParentAppScreenRoute
-  ParentAppForgotPasswordRoute: typeof ParentAppForgotPasswordRoute
-  ParentAppIndexRoute: typeof ParentAppIndexRoute
-}
-
-const ParentAppRouteChildren: ParentAppRouteChildren = {
-  ParentAppScreenRoute: ParentAppScreenRoute,
-  ParentAppForgotPasswordRoute: ParentAppForgotPasswordRoute,
-  ParentAppIndexRoute: ParentAppIndexRoute,
-}
-
-const ParentAppRouteWithChildren = ParentAppRoute._addFileChildren(
-  ParentAppRouteChildren,
-)
-
 interface StudyCreationRouteChildren {
   StudyCreationSectionRoute: typeof StudyCreationSectionRoute
   StudyCreationIndexRoute: typeof StudyCreationIndexRoute
@@ -2031,7 +1940,6 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRouteWithChildren,
   LegalPoliciesRoute: LegalPoliciesRoute,
   MarketplaceRoute: MarketplaceRouteWithChildren,
-  ParentAppRoute: ParentAppRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   QuranRoute: QuranRoute,
   RecorderRoute: RecorderRoute,
