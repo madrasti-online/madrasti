@@ -143,4 +143,11 @@ export const quranApi = {
     api<Record<string, unknown>>(`/modules/quran/parent/children/${studentId}/progress`),
   parentAssessments: (studentId: number) =>
     api<{ assessments: Array<Record<string, unknown>> }>(`/modules/quran/parent/children/${studentId}/assessments`),
+  parentChildProgramme: (familyChildId: number) =>
+    api<{ programme: Record<string, unknown> | null }>(`/modules/quran/parent/family-children/${familyChildId}/programme`),
+  parentPutChildProgramme: (familyChildId: number, body: Record<string, unknown>) =>
+    api<{ programme: Record<string, unknown> }>(`/modules/quran/parent/family-children/${familyChildId}/programme`, {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
 };

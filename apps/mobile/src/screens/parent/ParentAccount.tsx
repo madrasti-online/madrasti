@@ -30,11 +30,14 @@ export type ParentAccountProps = {
   docsTodo: number;
   onNavigate: (page: ParentMenuPage) => void;
   onPrivacy?: () => void;
+  onConnectSchool?: () => void;
   labels?: Partial<typeof defaultLabels & ReturnType<typeof usePreferencesLinkLabels>>;
 };
 
 const defaultLabels = {
   eyebrow: "More",
+  connectSchool: "Connect a school",
+  connectSchoolSub: "Scan QR or enter the school code",
   documents: "My documents",
   needAction: "need action",
   documentsSub: "Course files and certificates",
@@ -74,6 +77,9 @@ export function ParentAccount(p: ParentAccountProps) {
       </Greeting>
 
       <View>
+        {p.onConnectSchool ? (
+          <MenuLink icon="people" title={L.connectSchool} subtitle={L.connectSchoolSub} onPress={p.onConnectSchool} />
+        ) : null}
         {links.map(([icon, title, sub, page]) => (
           <MenuLink key={page} icon={icon} title={title} subtitle={sub} onPress={() => p.onNavigate(page)} />
         ))}

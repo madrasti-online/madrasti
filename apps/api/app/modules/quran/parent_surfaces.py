@@ -21,7 +21,9 @@ from app.models.quran import (
     QuranMemorisationSession,
     QuranRecording,
 )
-from app.modules.quran.access import parent_student_ids, require_quran_open
+from app.modules.quran.access import parent_student_ids, require_quran_open, require_quran_personal_access
+from app.modules.quran.personal import ProgrammeIn, programme_for_user_id, upsert_programme_for_user
+from app.services.family import family_child_for_parent
 
 
 def _assignment_brief(a: QuranAssignment) -> dict[str, Any]:
@@ -423,3 +425,32 @@ def register_parent_routes(router: APIRouter) -> None:
             ],
             "read_only": True,
         }
+
+    async def _child_login_user(db: AsyncSession, user: User, family_child_id: int) -> User:
+        await require_quran_personal_access(db)
+        child = await family_child_for_parent(db, user, family_child_id)
+        if not child.user_id:
+            raise HTTPException(status_code=400, detail="Create a child login before starting Quran self study")
+        child_user = await db.get(User, child.user_id)
+        if child_user is None or not child_user.is_active:
+            raise HTTPException(status_code=404, detail="Child login not found")
+        return child_user
+
+    @router.get("/parent/family-children/{family_child_id}/programme")
+    async def parent_child_programme(
+        family_child_id: int,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        child_user = await _child_login_user(db, user, family_child_id)
+        return await programme_for_user_id(db, child_user.id)
+
+    @router.put("/parent/family-children/{family_child_id}/programme")
+    async def parent_put_child_programme(
+        family_child_id: int,
+        body: ProgrammeIn,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        child_user = await _child_login_user(db, user, family_child_id)
+        return await upsert_programme_for_user(db, child_user, body)

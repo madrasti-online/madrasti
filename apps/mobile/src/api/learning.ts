@@ -9,6 +9,7 @@ export type Child = {
   school_name: string;
   school_id: number;
   class_name?: string | null;
+  class_names?: string[] | null;
   teacher_name?: string | null;
   attendance_rate: string;
   user_id?: number | null;

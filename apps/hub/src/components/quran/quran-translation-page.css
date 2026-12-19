@@ -10,7 +10,8 @@
   border-radius: 0.9rem;
   background: #fffdf7;
   color: var(--page-ink);
-  text-align: start;
+  text-align: left;
+  direction: ltr;
   letter-spacing: normal;
 }
 
@@ -24,6 +25,7 @@
   grid-template-columns: max-content minmax(0, 1fr);
   align-items: baseline;
   column-gap: clamp(0.6rem, 2%, 1rem);
+  direction: ltr;
 }
 
 .quran-translation-page .qtp-reference {
@@ -49,7 +51,7 @@
 
 .quran-translation-page .qtp-meaning {
   margin: 0.5rem 0 0;
-  text-align: start;
+  text-align: left;
   white-space: pre-line;
   overflow-wrap: anywhere;
   color: var(--page-ink);

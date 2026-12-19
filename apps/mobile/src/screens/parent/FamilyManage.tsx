@@ -18,13 +18,15 @@ function linkPromptFrom(error: unknown): { studentId: number; candidates: ChildL
   return { studentId: row.student_id, candidates: row.candidates || [] };
 }
 
-export function FamilyManage() {
+export function FamilyManage({ onSaved }: { onSaved?: () => void }) {
   const { user, enterChildMode, refreshUser } = useAuth();
   const [family, setFamily] = useState<FamilyChildRow[]>([]);
   const [schoolKids, setSchoolKids] = useState<Child[]>([]);
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [makeLogin, setMakeLogin] = useState(true);
+  const [savedLogin, setSavedLogin] = useState("");
   const [resetFor, setResetFor] = useState<number | null>(null);
   const [resetPassword, setResetPassword] = useState("");
   const [mintFor, setMintFor] = useState<number | null>(null);
@@ -51,6 +53,7 @@ export function FamilyManage() {
     try {
       await fn();
       await load();
+      onSaved?.();
     } catch (e) {
       const prompt = linkPromptFrom(e);
       if (prompt) {
@@ -79,8 +82,9 @@ export function FamilyManage() {
 
   return (
     <View style={{ gap: 12 }}>
-      <Title>Child logins</Title>
+      <Title>Family</Title>
       {error ? <Text style={{ color: colors.rose }}>{error}</Text> : null}
+      {savedLogin ? <Text style={{ color: colors.ink, fontWeight: "700" }}>{savedLogin}</Text> : null}
       {family.map((child) => (
         <Card key={child.id}>
           <Text style={{ fontWeight: "800", color: colors.ink }}>{child.full_name}</Text>
@@ -154,16 +158,34 @@ export function FamilyManage() {
         ))}
       <Card>
         <Field label="Child name" value={name} onChangeText={setName} />
-        <Field label="Username" value={username} onChangeText={setUsername} autoCapitalize="none" />
-        <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry />
+        {makeLogin ? (
+          <>
+            <Field label="Username" value={username} onChangeText={setUsername} autoCapitalize="none" />
+            <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry />
+          </>
+        ) : null}
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <Text style={{ fontWeight: "800", color: colors.ink }}>Create child login</Text>
+          <Switch value={makeLogin} onValueChange={setMakeLogin} />
+        </View>
         <Button
           label="Add child"
           onPress={() =>
             void run(async () => {
-              if (name.trim().length < 2 || username.trim().length < 3 || password.length < 8) {
-                throw new Error("Enter the child name, username and a password of at least 8 characters");
+              if (name.trim().length < 2) throw new Error("Enter the child name");
+              if (makeLogin && (username.trim().length < 3 || password.length < 8)) {
+                throw new Error("Enter a username and a password of at least 8 characters");
               }
-              await familyApi.create({ full_name: name.trim(), username: username.trim(), password });
+              const loginName = makeLogin
+                ? username.trim()
+                : `${name.trim().toLowerCase().replace(/\s+/g, ".")}.${Date.now().toString().slice(-4)}`;
+              const loginPass = makeLogin ? password : `Kid${Date.now().toString().slice(-6)}a`;
+              const created = await familyApi.create({
+                full_name: name.trim(),
+                username: loginName,
+                password: loginPass,
+              });
+              setSavedLogin(`Login ready. Username ${created.username || loginName}. Password ${loginPass}. Save these now.`);
               setName("");
               setUsername("");
               setPassword("");

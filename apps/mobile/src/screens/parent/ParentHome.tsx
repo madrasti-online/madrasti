@@ -32,6 +32,7 @@ export type ParentHomeProps = {
   childId: string;
   onSelectChild: (id: string) => void;
   onManage: () => void;
+  onAdd?: () => void;
   childName: string;
   childAvatar: string;
   contexts: ParentContext[];
@@ -49,6 +50,7 @@ export type ParentHomeProps = {
 const defaultLabels = {
   chooseChild: "Choose child",
   manage: "Manage",
+  add: "Add",
   schoolAndCourses: "School & courses",
   viewing: "Viewing",
   attendance: "Attendance",
@@ -96,6 +98,9 @@ export function ParentHome(p: ParentHomeProps) {
               onPress={() => p.onSelectChild(c.id)}
             />
           ))}
+          {p.onAdd ? (
+            <ChildCard name={L.add} sub="+" avatar="+" tone="brand" onPress={p.onAdd} />
+          ) : null}
         </ScrollView>
       </Section>
 

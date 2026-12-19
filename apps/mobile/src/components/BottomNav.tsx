@@ -41,10 +41,10 @@ type NavItem = { id: TabId; labelKey: string; icon: IconName };
 const NAV: Record<AppRole, NavItem[]> = {
   parent: [
     { id: "home", labelKey: "nav.home", icon: "home" },
-    { id: "children", labelKey: "nav.children", icon: "people" },
+    { id: "learn", labelKey: "nav.learn", icon: "book" },
     { id: "messages", labelKey: "nav.messages", icon: "msg" },
     { id: "payments", labelKey: "nav.payments", icon: "money" },
-    { id: "more", labelKey: "nav.account", icon: "user" },
+    { id: "more", labelKey: "nav.more", icon: "user" },
   ],
   teacher: [
     { id: "home", labelKey: "nav.home", icon: "home" },
@@ -139,11 +139,7 @@ function journeyNav(
     return teacher;
   }
   if (role === "parent") {
-    const parent = [...NAV.parent];
-    if (set.has("quran") && !parent.some((i) => i.id === "quran")) {
-      parent.splice(2, 0, { id: "quran", labelKey: "nav.quran", icon: "book" });
-    }
-    return parent.slice(0, 5);
+    return NAV.parent;
   }
   return NAV[role];
 }
@@ -175,7 +171,7 @@ export function BottomNav({
   const { isTablet, width } = useTabletLayout();
   const items = journeyNav(role, teacherKind, journeys, study, tutorStudent, kidSafe, assistantScopes);
   const primaryIds = new Set(items.map((i) => i.id));
-  const highlight = primaryIds.has(active) ? active : "more";
+  const highlight = primaryIds.has(active) ? active : active === "children" ? "home" : "more";
   const navBg = study ? studyNav[resolved] : colors.solid;
   const offColor = study ? colors.onBrand : "rgba(255,255,255,0.55)";
   const navSide = isTablet ? Math.max(40, (width - Math.min(width - 80, 720)) / 2) : 12;

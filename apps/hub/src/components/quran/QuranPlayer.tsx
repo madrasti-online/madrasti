@@ -938,7 +938,7 @@ export function QuranPlayer({
     if (!translation.edition) return pageWords.map(wordElement);
     const direction = translationDirection(translation.languageTag, translation.edition.name);
     return (
-      <div className="quran-translation-page" lang={lang} dir={lang === "ar" ? "rtl" : "ltr"}>
+      <div className="quran-translation-page" lang={lang} dir="ltr">
         {pageAyahs.map(([key, words]) => {
           const text = translation.data[key];
           return (

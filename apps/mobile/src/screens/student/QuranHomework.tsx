@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, I18nManager, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { quranApi } from "../../api/quran";
 import { Icon } from "../../components/icons/Icon";
@@ -319,7 +319,7 @@ export function QuranHomework(p: QuranHomeworkProps) {
               <Text style={{ textAlign: "center", color: c.ink, fontWeight: "700", paddingVertical: 24 }}>Text hidden · recite from memory</Text>
             ) : null}
             {p.hw.ayat.map((a, ai) => (
-              <View key={ai} style={[styles.ayah, { flexDirection: I18nManager.isRTL ? "row" : "row-reverse" }]}>
+              <View key={ai} style={[styles.ayah, { flexDirection: "row-reverse" }]}>
                 {!hideText && a.map((w) => {
                   const i = n++;
                   const on = word === i;

@@ -138,6 +138,11 @@ export type TutorStudent = {
 
 export const opsApi = {
   parentBookings: () => api<ParentBooking[]>("/modules/ops/parent/bookings"),
+  parentCreateBooking: (body: { offering_id: number; family_child_id: number; requested_slot?: string; note?: string }) =>
+    api<{ id: number; status: string }>("/modules/ops/parent/bookings", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   parentBookingPatch: (id: number, status: "Confirmed" | "Declined" | "Cancelled") =>
     api<{ ok: boolean; status: string }>(`/modules/ops/parent/bookings/${id}`, {
       method: "PATCH",

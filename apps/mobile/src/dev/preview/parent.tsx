@@ -93,6 +93,7 @@ function HomePreview() {
         setCtx(children[id as ChildId].contexts[0]!.id);
       }}
       onManage={noop}
+      onAdd={noop}
       childName={c.name}
       childAvatar={c.avatar}
       contexts={c.contexts}
@@ -178,7 +179,7 @@ export const pages: Record<string, PreviewPage> = {
   },
   account: {
     tab: "account",
-    render: () => <ParentAccount name={parentProfile.name} docsTodo={1} onNavigate={noop} />,
+    render: () => <ParentAccount name={parentProfile.name} docsTodo={1} onNavigate={noop} onConnectSchool={noop} />,
   },
   "drawer-message": {
     tab: "messages",

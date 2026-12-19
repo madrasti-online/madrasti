@@ -3265,14 +3265,14 @@ def register(router: APIRouter) -> None:
         for s, org in rows:
             if not await management_open(db, org):
                 continue
-            enroll = (
+            enrolls = (
                 await db.execute(
                     select(Enrollment, ClassGroup)
                     .join(ClassGroup, ClassGroup.id == Enrollment.class_group_id)
                     .where(Enrollment.student_id == s.id, Enrollment.status == "Active")
-                    .limit(1)
                 )
-            ).first()
+            ).all()
+            enroll = enrolls[0] if enrolls else None
             total = (
                 await db.execute(
                     select(func.count()).select_from(AttendanceMark).where(AttendanceMark.student_id == s.id)
@@ -3299,6 +3299,7 @@ def register(router: APIRouter) -> None:
                     "school_id": org.id,
                     "class_group_id": enroll[1].id if enroll else None,
                     "class_name": enroll[1].name if enroll else None,
+                    "class_names": [row[1].name for row in enrolls],
                     "teacher_name": enroll[1].teacher_name if enroll else None,
                     "attendance_rate": rate,
                     "user_id": s.user_id,

@@ -235,6 +235,106 @@ async def _priors(db: AsyncSession, programme_id: int) -> list[QuranProgrammePri
     )
 
 
+async def upsert_programme_for_user(db: AsyncSession, user: User, body: ProgrammeIn) -> dict[str, Any]:
+    """Create or replace the personal Quran programme for this user."""
+    await require_quran_personal_access(db)
+    defaults = await mem_defaults.get_defaults(db)
+    try:
+        from app.modules.quran.juz_ranges import ranges_for_goal
+
+        ranges_for_goal(
+            goal_kind=body.goal_kind,
+            goal_chapter=body.goal_chapter,
+            goal_juz=body.goal_juz,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+    linked = await student_profile_for_user(db, user)
+    org_id = None
+    if linked:
+        enr = (
+            await db.execute(
+                select(Enrollment)
+                .where(Enrollment.student_id == linked.id, Enrollment.status == "Active")
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if enr:
+            from app.models.academic import ClassGroup
+
+            cg = await db.get(ClassGroup, enr.class_group_id)
+            org_id = cg.organisation_id if cg else None
+
+    numbers = await _plan_numbers(db, user.id, body)
+    prog = await _active_programme(db, user.id)
+    if not prog:
+        prog = QuranProgramme(user_id=user.id)
+        db.add(prog)
+    prog.student_id = linked.id if linked else None
+    prog.organisation_id = org_id
+    prog.status = "active"
+    prog.paused_at = None
+    prog.level = numbers["level"]
+    prog.starts_on = body.starts_on
+    prog.reads_independently = body.reads_independently
+    prog.goal_kind = body.goal_kind
+    start_surah = body.start_surah or body.goal_chapter
+    prog.goal_chapter = body.goal_chapter if body.goal_chapter is not None else start_surah
+    prog.goal_juz = body.goal_juz or body.juz or body.start_juz
+    saved_days = sorted({int(d) for d in body.days if 0 <= int(d) <= 6})
+    prog.days_json = json.dumps(saved_days)
+    minutes = body.session_minutes or body.minutes_per_day or defaults["session_minutes"]
+    prog.session_minutes = int(minutes)
+    goal = (body.goal or prog.goal or "memorize").strip().lower()
+    if goal not in ("memorize", "revision", "consolidation"):
+        raise HTTPException(status_code=400, detail="goal must be memorize, revision, or consolidation")
+    track = (body.track or prog.track or "self_study").strip().lower()
+    if track not in ("self_study", "async_muhaffiz", "live_muhaffiz"):
+        raise HTTPException(status_code=400, detail="track must be self_study, async_muhaffiz, or live_muhaffiz")
+    prog.goal = goal
+    prog.track = track
+    prog.start_surah = start_surah
+    prog.start_juz = body.start_juz or body.juz or body.goal_juz
+    prog.days_per_week = int(body.days_per_week or len(saved_days) or 0)
+    prog.minutes_per_day = int(minutes)
+    prog.reminder_time = body.reminder_time
+    prog.reciter_id = body.reciter_id
+    prog.target_ayahs = int(numbers["target_ayahs"])
+    prog.new_limit = int(body.new_limit or numbers["target_ayahs"])
+    await db.flush()
+
+    old = await _priors(db, prog.id)
+    for o in old:
+        await db.delete(o)
+    priors: list[QuranProgrammePrior] = []
+    for p in numbers["priors"]:
+        row = QuranProgrammePrior(
+            programme_id=prog.id,
+            chapter_number=int(p["chapter_number"]),
+            ayah_from=int(p["ayah_from"]),
+            ayah_to=int(p["ayah_to"]),
+        )
+        db.add(row)
+        priors.append(row)
+    await db.flush()
+    await engine.seed_priors_as_mastered(db, user_id=user.id, priors=priors)
+    keys = await engine.expand_goal_verse_keys(db, prog)
+    await engine.ensure_learning_cards(db, user_id=user.id, verse_keys=keys)
+    await engine.refresh_today_session_payload(db, user_id=user.id, programme=prog)
+    await db.commit()
+    await db.refresh(prog)
+    return {"programme": engine.programme_out(prog, await _priors(db, prog.id))}
+
+
+async def programme_for_user_id(db: AsyncSession, user_id: int) -> dict[str, Any]:
+    await require_quran_personal_access(db)
+    prog = await _active_programme(db, user_id)
+    if not prog:
+        return {"programme": None}
+    return {"programme": engine.programme_out(prog, await _priors(db, prog.id))}
+
+
 def register_personal_routes(router: APIRouter) -> None:
     @router.get("/me/status")
     async def me_status(
@@ -303,95 +403,7 @@ def register_personal_routes(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict[str, Any]:
-        await require_quran_personal_access(db)
-        defaults = await mem_defaults.get_defaults(db)
-        try:
-            from app.modules.quran.juz_ranges import ranges_for_goal
-
-            ranges_for_goal(
-                goal_kind=body.goal_kind,
-                goal_chapter=body.goal_chapter,
-                goal_juz=body.goal_juz,
-            )
-        except ValueError as e:
-            raise HTTPException(status_code=400, detail=str(e)) from e
-
-        linked = await student_profile_for_user(db, user)
-        org_id = None
-        if linked:
-            enr = (
-                await db.execute(
-                    select(Enrollment)
-                    .where(Enrollment.student_id == linked.id, Enrollment.status == "Active")
-                    .limit(1)
-                )
-            ).scalar_one_or_none()
-            if enr:
-                from app.models.academic import ClassGroup
-
-                cg = await db.get(ClassGroup, enr.class_group_id)
-                org_id = cg.organisation_id if cg else None
-
-        numbers = await _plan_numbers(db, user.id, body)
-        prog = await _active_programme(db, user.id)
-        if not prog:
-            prog = QuranProgramme(user_id=user.id)
-            db.add(prog)
-        prog.student_id = linked.id if linked else None
-        prog.organisation_id = org_id
-        prog.status = "active"
-        prog.paused_at = None
-        prog.level = numbers["level"]
-        prog.starts_on = body.starts_on
-        prog.reads_independently = body.reads_independently
-        prog.goal_kind = body.goal_kind
-        start_surah = body.start_surah or body.goal_chapter
-        prog.goal_chapter = body.goal_chapter if body.goal_chapter is not None else start_surah
-        prog.goal_juz = body.goal_juz or body.juz or body.start_juz
-        saved_days = sorted({int(d) for d in body.days if 0 <= int(d) <= 6})
-        prog.days_json = json.dumps(saved_days)
-        minutes = body.session_minutes or body.minutes_per_day or defaults["session_minutes"]
-        prog.session_minutes = int(minutes)
-        goal = (body.goal or prog.goal or "memorize").strip().lower()
-        if goal not in ("memorize", "revision", "consolidation"):
-            raise HTTPException(status_code=400, detail="goal must be memorize, revision, or consolidation")
-        track = (body.track or prog.track or "self_study").strip().lower()
-        if track not in ("self_study", "async_muhaffiz", "live_muhaffiz"):
-            raise HTTPException(status_code=400, detail="track must be self_study, async_muhaffiz, or live_muhaffiz")
-        prog.goal = goal
-        prog.track = track
-        prog.start_surah = start_surah
-        prog.start_juz = body.start_juz or body.juz or body.goal_juz
-        prog.days_per_week = int(body.days_per_week or len(saved_days) or 0)
-        prog.minutes_per_day = int(minutes)
-        prog.reminder_time = body.reminder_time
-        prog.reciter_id = body.reciter_id
-        prog.target_ayahs = int(numbers["target_ayahs"])
-        prog.new_limit = int(body.new_limit or numbers["target_ayahs"])
-        await db.flush()
-
-        # Replace priors
-        old = await _priors(db, prog.id)
-        for o in old:
-            await db.delete(o)
-        priors: list[QuranProgrammePrior] = []
-        for p in numbers["priors"]:
-            row = QuranProgrammePrior(
-                programme_id=prog.id,
-                chapter_number=int(p["chapter_number"]),
-                ayah_from=int(p["ayah_from"]),
-                ayah_to=int(p["ayah_to"]),
-            )
-            db.add(row)
-            priors.append(row)
-        await db.flush()
-        await engine.seed_priors_as_mastered(db, user_id=user.id, priors=priors)
-        keys = await engine.expand_goal_verse_keys(db, prog)
-        await engine.ensure_learning_cards(db, user_id=user.id, verse_keys=keys)
-        await engine.refresh_today_session_payload(db, user_id=user.id, programme=prog)
-        await db.commit()
-        await db.refresh(prog)
-        return {"programme": engine.programme_out(prog, await _priors(db, prog.id))}
+        return await upsert_programme_for_user(db, user, body)
 
     @router.post("/me/programme/pause")
     async def pause_programme(

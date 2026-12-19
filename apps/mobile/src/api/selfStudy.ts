@@ -109,6 +109,23 @@ export const selfStudyApi = {
   me: () => api<SelfStudyMe>("/modules/self_study/learners/me"),
   createLearner: (body: { display_name: string; learner_kind: "adult" | "child"; parental_consent?: boolean }) =>
     api("/modules/self_study/learners", { method: "POST", body: JSON.stringify(body) }),
+  parentWeeklyReport: (learnerId: number) =>
+    api<{ arabic?: Record<string, unknown> | null; quran?: Record<string, unknown> | null }>(
+      `/modules/self_study/parent/children/${learnerId}/weekly-report`,
+    ),
+  parentChildren: () =>
+    api<{
+      children: Array<{
+        learner: { id: number; user_id?: number | null; family_child_id?: number | null; display_name: string };
+        entitlements?: { has_active_subscription?: boolean; arabic_access?: boolean; quran_access?: boolean } | null;
+      }>;
+    }>("/modules/self_study/parent/children"),
+  createChildLearner: (body: {
+    child_user_id: number;
+    display_name: string;
+    parental_consent: boolean;
+    preferred_language?: string;
+  }) => api("/modules/self_study/learners/child", { method: "POST", body: JSON.stringify(body) }),
   contexts: () =>
     api<{
       contexts: Array<{

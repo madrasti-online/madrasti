@@ -91,6 +91,7 @@ def _learner_out(learner: SelfStudyLearner) -> dict:
     return {
         "id": learner.id,
         "user_id": learner.user_id,
+        "family_child_id": learner.family_child_id,
         "display_name": learner.display_name,
         "learner_kind": learner.learner_kind,
         "date_of_birth": learner.date_of_birth.isoformat() if learner.date_of_birth else None,

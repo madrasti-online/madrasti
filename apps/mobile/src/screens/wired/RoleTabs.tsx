@@ -7,6 +7,7 @@ import { router, type Href } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
+import { familyApi, type FamilyChildRow } from "../../api/family";
 import { learningApi, type Child, type ClassRow, type Homework, type Invoice, type Message, type ProgressRow } from "../../api/learning";
 import { saveProgressReport, type AgendaRole } from "../../api/roleDashboard";
 import { useAgenda, RoleCalendar } from "./RoleCalendar";
@@ -33,6 +34,7 @@ import { ParentAccount } from "../parent/ParentAccount";
 import { ParentChildren } from "../parent/ParentChildren";
 import { FamilyManage } from "../parent/FamilyManage";
 import { ParentHome } from "../parent/ParentHome";
+import { ParentLearn } from "../parent/ParentLearn";
 import { StudentClasses } from "../student/StudentClasses";
 import { StudentHome } from "../student/StudentHome";
 import { StudentMore } from "../student/StudentMore";
@@ -133,6 +135,8 @@ export function RoleTabs(p: RoleTabsProps) {
   const [filterClass,setFilterClass] = useState<number | null>(null);
   const [reportStatus,setReportStatus] = useState("");
   const [studyHome, setStudyHome] = useState<"school" | "self" | null>(null);
+  const [familyKids, setFamilyKids] = useState<FamilyChildRow[]>([]);
+  const [familyOnlyId, setFamilyOnlyId] = useState<number | null>(null);
   const role: AgendaRole = p.isPrivateTutor
     ? "tutor"
     : p.role === "parent" || p.role === "student" || p.role === "teacher"
@@ -147,6 +151,11 @@ export function RoleTabs(p: RoleTabsProps) {
   useEffect(() => {
     setPanel(null);
   }, [p.tab, p.role]);
+
+  useEffect(() => {
+    if (p.role !== "parent") return;
+    void familyApi.list().then(setFamilyKids).catch(() => setFamilyKids([]));
+  }, [p.role, p.refreshKey, p.children_]);
 
   const first = p.userName.split(" ")[0] || p.userName;
   const child = p.children_.find((c) => c.id === p.childId) || p.children_[0] || null;
@@ -200,9 +209,6 @@ export function RoleTabs(p: RoleTabsProps) {
       </> : null}
       {p.userIsMuhaffiz ? (
         <MenuLink icon="headphones" title="Recitation inbox" subtitle="Review student recitations" onPress={() => router.push(RECITATION)} />
-      ) : null}
-      {p.role === "parent" && !p.kidSafe ? (
-        <MenuLink icon="people" title="Connect a school" subtitle="Scan the school code" onPress={() => router.push(CONNECT)} />
       ) : null}
       {(p.role === "parent" || p.userIsMuhaffiz) && !p.kidSafe ? (
         <MenuLink icon="money" title="Hour and review packs" subtitle="Buy or publish tutor packs" onPress={() => router.push(PACKS)} />
@@ -263,32 +269,55 @@ export function RoleTabs(p: RoleTabsProps) {
       <View>
         {upcoming.filter(r=>learnerCanJoin(r.session)).map(r=>
           <Button key={r.key} label={`Join · ${r.title}`} onPress={() => p.onRoom(r.session!.id)}/>)}
-        {!p.children_.length ? (
+        {!p.children_.length && !familyKids.length ? (
           <Card style={{ marginBottom: 14 }}>
-            <Text style={{ color: colors.ink, fontWeight: "700" }}>{t("auth.connect_school")}</Text>
-            <Text style={{ color: colors.muted, marginTop: 4 }}>{t("auth.connect_school_hint")}</Text>
-            <Button label={t("auth.scan_qr")} onPress={() => router.push(CONNECT)} />
+            <Text style={{ color: colors.ink, fontWeight: "700" }}>No children yet</Text>
+            <Text style={{ color: colors.muted, marginTop: 4 }}>Add a child to start the family dashboard.</Text>
+            <Button label="Add child" onPress={() => p.setTab("children")} />
           </Card>
         ) : null}
         <ParentHome
           labels={{certificates:"Documents",certificatesSub:"Your documents and certificates"}}
           eyebrow="Family dashboard"
           title={greet(first)}
-          children_={p.children_.map((c) => ({
-            id: String(c.id),
-            name: c.full_name,
-            age: c.year_label || c.class_name || c.school_name,
-            avatar: initials(c.full_name),
-            tone: c.id % 2 ? "violet" : "brand",
-          }))}
-          childId={String(child?.id || "")}
+          children_={[
+            ...p.children_.map((c) => ({
+              id: String(c.id),
+              name: c.full_name,
+              age: c.year_label || c.class_name || c.school_name,
+              avatar: initials(c.full_name),
+              tone: (c.id % 2 ? "violet" : "brand") as "violet" | "brand",
+            })),
+            ...familyKids
+              .filter((f) => !p.children_.some((c) => c.family_child_id === f.id || c.full_name === f.full_name))
+              .map((f) => ({
+                id: `f-${f.id}`,
+                name: f.full_name,
+                age: f.username || "Family",
+                avatar: initials(f.full_name),
+                tone: "brand" as const,
+              })),
+          ]}
+          childId={familyOnlyId ? `f-${familyOnlyId}` : String(child?.id || "")}
           onSelectChild={(id) => {
-            p.setChildId(Number(id));
+            if (id.startsWith("f-")) {
+              setFamilyOnlyId(Number(id.slice(2)));
+            } else {
+              setFamilyOnlyId(null);
+              p.setChildId(Number(id));
+            }
             setContextId("school");
           }}
           onManage={() => p.setTab("children")}
-          childName={child?.full_name || ""}
-          childAvatar={child ? initials(child.full_name) : ""}
+          onAdd={() => p.setTab("children")}
+          childName={familyOnlyId ? familyKids.find((f) => f.id === familyOnlyId)?.full_name || "" : child?.full_name || ""}
+          childAvatar={
+            familyOnlyId
+              ? initials(familyKids.find((f) => f.id === familyOnlyId)?.full_name || "")
+              : child
+                ? initials(child.full_name)
+                : ""
+          }
           contexts={contexts}
           contextId={ctx?.id || "school"}
           onSelectContext={setContextId}
@@ -450,32 +479,80 @@ export function RoleTabs(p: RoleTabsProps) {
         />
       </View>
     );
+  } else if (p.tab === "learn" && p.role === "parent") {
+    body = (
+      <ParentLearn
+        schoolChildren={p.children_}
+        selectedStudentId={p.childId}
+        selectedFamilyChildId={familyOnlyId}
+        bookings={p.parentBookings}
+        homework={p.homework}
+        onSelectStudent={(id) => {
+          setFamilyOnlyId(null);
+          p.setChildId(id);
+        }}
+        onSelectFamilyChild={setFamilyOnlyId}
+        onManage={() => p.setTab("children")}
+        onOpenCalendar={() => openCalendar()}
+        onOpenPayments={() => p.setTab("payments")}
+        onReload={() => void p.reload()}
+      />
+    );
   } else if (p.tab === "children" && p.role === "parent") {
     body = (
       <View>
+        <Button label="Back to Home" variant="secondary" onPress={() => p.setTab("home")} />
         <ParentChildren
-          children_={p.children_.map((c) => ({
-            id: String(c.id),
-            name: c.full_name,
-            school: c.school_name,
-            avatar: initials(c.full_name),
-            tone: c.id % 2 ? "violet" : "brand",
-            contexts: [
-              {
-                id: "school",
-                type: "School",
-                title: c.class_name || "School",
-                sub: [c.teacher_name, c.attendance_rate].filter(Boolean).join(" · "),
-              },
-            ],
-          }))}
+          children_={[
+            ...p.children_.map((c) => ({
+              id: String(c.id),
+              name: c.full_name,
+              school: c.school_name,
+              avatar: initials(c.full_name),
+              tone: (c.id % 2 ? "violet" : "brand") as "violet" | "brand",
+              contexts: [
+                {
+                  id: "school",
+                  type: "School",
+                  title: c.class_name || "School",
+                  sub: [c.teacher_name, c.attendance_rate].filter(Boolean).join(" · "),
+                },
+              ],
+            })),
+            ...familyKids
+              .filter((f) => !p.children_.some((c) => c.family_child_id === f.id || c.full_name === f.full_name))
+              .map((f) => ({
+                id: `f-${f.id}`,
+                name: f.full_name,
+                school: "Family",
+                avatar: initials(f.full_name),
+                tone: "brand" as const,
+                contexts: [
+                  {
+                    id: "family",
+                    type: "Family",
+                    title: f.username || "Login needed",
+                    sub: f.has_login ? "Child login ready" : "Create a login below",
+                  },
+                ],
+              })),
+          ]}
           onOpen={(id) => {
-            p.setChildId(Number(id));
+            if (id.startsWith("f-")) setFamilyOnlyId(Number(id.slice(2)));
+            else {
+              setFamilyOnlyId(null);
+              p.setChildId(Number(id));
+            }
             p.setTab("home");
           }}
         />
         <View style={{ marginTop: 22 }}>
-          <FamilyManage />
+          <FamilyManage
+            onSaved={() => {
+              void p.reload();
+              void familyApi.list().then(setFamilyKids).catch(() => undefined);
+            }}
+          />
           <Card pad="list" style={{ marginTop: 16 }}>
             {p.attendance.slice(0, 12).map((a, i) => (
               <Text key={`${a.date}-${i}`} style={{ color: colors.ink, paddingVertical: 8 }}>
@@ -504,7 +581,13 @@ export function RoleTabs(p: RoleTabsProps) {
     body = sub ?? (
       <View>
         {p.role === "parent" ? (
-          <ParentAccount name={p.userName} docsTodo={0} onNavigate={goMore} onPrivacy={() => p.setTab("account")} />
+          <ParentAccount
+            name={p.userName}
+            docsTodo={0}
+            onNavigate={goMore}
+            onPrivacy={() => p.setTab("account")}
+            onConnectSchool={() => router.push(CONNECT)}
+          />
         ) : null}
         {p.isSchoolTeacher ? (
           <TeacherMore name={p.userName} docsTodo={0} onNavigate={goMore} />
