@@ -72,6 +72,9 @@ import { AdminEngagement } from "@/components/dash/AdminEngagement";
 import { AdminHrFinance } from "@/components/dash/AdminHrFinance";
 import { AdminMonitor } from "@/components/dash/AdminMonitor";
 import { AdminCashouts } from "@/components/dash/AdminCashouts";
+import { AdminMuhaffiz } from "@/components/dash/AdminMuhaffiz";
+import { ParentTutorPacks, TutorCreditPacks } from "@/components/dash/TutorCreditPacks";
+import { MuhaffizInbox } from "@/components/quran/QuranRecitationPanel";
 import { AdminBookingPayments } from "@/components/dash/AdminBookingPayments";
 import { AdminCurrencyLedger } from "@/components/dash/AdminCurrencyLedger";
 import { QuranPlatform } from "@/components/dash/QuranPlatform";
@@ -156,6 +159,7 @@ function PageView() {
       return <SelfStudyAdmin page={page} />;
     }
     if (page === "cashouts") return <AdminCashouts />;
+    if (page === "muhaffizService") return <AdminMuhaffiz />;
     if (page === "bookingPayments") return <AdminBookingPayments />;
     if (page === "currencyLedger") return <AdminCurrencyLedger />;
     if (page === "invites") return <AdminInvites />;
@@ -274,6 +278,8 @@ function PageView() {
     if (page === "classes" || page === "bookings" || page === "students" || page === "profile" || page === "profit") {
       return <TutorOps page={page} />;
     }
+    if (page === "recitations") return <MuhaffizInbox />;
+    if (page === "creditPacks") return <TutorCreditPacks />;
     if (page === "messages") return <TutorMessages />;
     if (page === "account") return <ParentExtras page="account" />;
     if (page === "reportSafety") return <ReportSafetyConcern />;
@@ -320,6 +326,7 @@ function PageView() {
   if (user.role === "parent") {
     if (page === "dashboard") return <RoleOverview title="Family dashboard" />;
     if (page === "payments") return <ParentFees />;
+    if (page === "tutorPacks") return <ParentTutorPacks />;
     if (page === "live") return <ParentLiveClasses />;
     if (page === "updates") return <ParentUpdates />;
     if (page === "tutorWork") return <FamilyTutorWork />;

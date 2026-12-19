@@ -4,17 +4,19 @@ import { Button } from "@/components/ui/button";
 import { QuranSessionView } from "@/components/quran/QuranSessionView";
 import { QuranFontPicker } from "@/components/quran/QuranFontPicker";
 import { QuranPlanWizard } from "@/components/quran/QuranPlanWizard";
+import { StudentRecitationPanel } from "@/components/quran/QuranRecitationPanel";
 import { quranApi, type QuranChapter } from "@/lib/quran-api";
 import { tx, useLang } from "@/lib/i18n";
 import "@/styles/quran-studio.css";
 
-export type QuranTab = "overview" | "today" | "plan" | "progress" | "homework";
+export type QuranTab = "overview" | "today" | "plan" | "progress" | "homework" | "review";
 
 const TABS: Array<{ id: QuranTab; label: string; ar: string }> = [
   { id: "overview", label: "Overview", ar: "نظرة عامة" },
   { id: "today", label: "Today", ar: "اليوم" },
   { id: "plan", label: "Plan", ar: "الخطة" },
   { id: "progress", label: "Progress", ar: "التقدم" },
+  { id: "review", label: "Review", ar: "المراجعة" },
   { id: "homework", label: "Homework", ar: "الواجبات" },
 ];
 
@@ -155,6 +157,7 @@ export function StudentQuran({
               />
             ) : null}
             {tab === "progress" ? <ProgressTab /> : null}
+            {tab === "review" ? <StudentRecitationPanel /> : null}
             {tab === "homework" ? <HomeworkTab /> : null}
           </>
         )}
@@ -590,6 +593,7 @@ function PlanSummary({
 
   const rows: Array<[string, string]> = [
     [tr("Goal", "الهدف"), goal],
+    [tr("Track", "المسار"), String(programme.track || "self_study").replaceAll("_", " ")],
     [tr("Learning days", "أيام التعلم"), days.join(" · ") || "—"],
     [tr("Daily session", "مدة الحصة"), tr(`${programme.session_minutes} min`, `${programme.session_minutes} دقيقة`)],
     [tr("New ayahs per study day", "آيات جديدة في كل يوم"), String(programme.target_ayahs ?? "—")],

@@ -205,6 +205,14 @@ class QuranProgramme(Base):
     starts_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     reads_independently: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # memorize|revision|consolidation — separate from goal_kind (surah/juz range)
+    goal: Mapped[str] = mapped_column(String(32), default="memorize")
+    # self_study|async_muhaffiz|live_muhaffiz
+    track: Mapped[str] = mapped_column(String(32), default="self_study")
+    start_surah: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    start_juz: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    days_per_week: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    minutes_per_day: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -314,6 +322,31 @@ class QuranAssessment(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class QuranRecitationSubmission(Base):
+    """Async recitation sent to a Muhaffiz for voice review."""
+
+    __tablename__ = "quran_recitation_submissions"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    student_id: Mapped[int | None] = mapped_column(ForeignKey("student_profiles.id"), nullable=True, index=True)
+    muhaffiz_id: Mapped[int | None] = mapped_column(ForeignKey("tutor_profiles.id"), nullable=True, index=True)
+    surah: Mapped[int] = mapped_column(Integer)
+    ayah_from: Mapped[int] = mapped_column(Integer)
+    ayah_to: Mapped[int] = mapped_column(Integer)
+    student_recording_id: Mapped[int | None] = mapped_column(ForeignKey("quran_recordings.id"), nullable=True)
+    student_audio_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    # pending|approved|needs_redo
+    status: Mapped[str] = mapped_column(String(32), default="pending", index=True)
+    muhaffiz_recording_id: Mapped[int | None] = mapped_column(ForeignKey("quran_recordings.id"), nullable=True)
+    muhaffiz_audio_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    tajweed_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    track: Mapped[str] = mapped_column(String(32), default="self_study")
+    credit_spent: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class QuranDiagnosticRun(Base):

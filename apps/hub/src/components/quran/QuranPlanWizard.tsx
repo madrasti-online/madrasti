@@ -19,6 +19,8 @@ type Draft = {
   starts_on: string;
   reminder: string;
   reciter_id: number | "";
+  goal: "memorize" | "revision" | "consolidation" | "";
+  track: "self_study" | "async_muhaffiz" | "live_muhaffiz" | "";
 };
 
 type Preview = {
@@ -69,6 +71,8 @@ function draftFromProgramme(p: Record<string, unknown> | null): Draft {
     starts_on: todayIso(),
     reminder: "",
     reciter_id: "",
+    goal: "memorize",
+    track: "self_study",
   };
   if (!p) return base;
   const level = String(p.level || "");
@@ -85,6 +89,10 @@ function draftFromProgramme(p: Record<string, unknown> | null): Draft {
     starts_on: String(p.starts_on || todayIso()),
     reminder: String(p.reminder_time || ""),
     reciter_id: Number(p.reciter_id || 0) || "",
+    goal: (["memorize", "revision", "consolidation"].includes(String(p.goal)) ? p.goal : "memorize") as Draft["goal"],
+    track: (["self_study", "async_muhaffiz", "live_muhaffiz"].includes(String(p.track))
+      ? p.track
+      : "self_study") as Draft["track"],
   };
 }
 
@@ -218,6 +226,12 @@ export function QuranPlanWizard({
     priors: draft.level === "beginner" ? [] : draft.priors,
     starts_on: draft.starts_on || null,
     reads_independently: draft.reads === "" ? null : draft.reads === "yes",
+    goal: draft.goal || "memorize",
+    track: draft.track || "self_study",
+    start_surah: draft.goal_kind === "surah" ? draft.goal_chapter : null,
+    juz: draft.goal_kind === "juz" ? draft.goal_juz : null,
+    days_per_week: draft.days.length,
+    minutes_per_day: draft.minutes,
   });
 
   useEffect(() => {
@@ -272,7 +286,7 @@ export function QuranPlanWizard({
     step === 0
       ? Boolean(draft.reads && draft.level)
       : step === 1
-        ? Boolean(draft.goal_kind)
+        ? Boolean(draft.goal_kind && draft.goal && draft.track)
         : step === 2
           ? draft.days.length > 0
           : true;
@@ -506,6 +520,52 @@ export function QuranPlanWizard({
     content = (
       <>
         <h2 className="text-xl font-extrabold">{tr("What do you want to memorise?", "ماذا تريد أن تحفظ؟")}</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <Choice
+            on={draft.goal === "memorize"}
+            icon="🌱"
+            title={tr("Memorise", "حفظ")}
+            sub={tr("Learn new ayahs", "تعلّم آيات جديدة")}
+            onClick={() => set({ goal: "memorize" })}
+          />
+          <Choice
+            on={draft.goal === "revision"}
+            icon="🔁"
+            title={tr("Revision", "مراجعة")}
+            sub={tr("Keep what you know", "حافظ على ما تحفظ")}
+            onClick={() => set({ goal: "revision" })}
+          />
+          <Choice
+            on={draft.goal === "consolidation"}
+            icon="🧱"
+            title={tr("Consolidation", "تثبيت")}
+            sub={tr("Strengthen recent work", "ثبّت ما حفظته مؤخراً")}
+            onClick={() => set({ goal: "consolidation" })}
+          />
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <Choice
+            on={draft.track === "self_study"}
+            icon="🎧"
+            title={tr("Self-study", "دراسة ذاتية")}
+            sub={tr("Practise on your own", "تدرّب بنفسك")}
+            onClick={() => set({ track: "self_study" })}
+          />
+          <Choice
+            on={draft.track === "async_muhaffiz"}
+            icon="🎙️"
+            title={tr("Muhaffiz review", "مراجعة المحفّظ")}
+            sub={tr("Send recordings for feedback", "أرسل التسجيلات للملاحظات")}
+            onClick={() => set({ track: "async_muhaffiz" })}
+          />
+          <Choice
+            on={draft.track === "live_muhaffiz"}
+            icon="📹"
+            title={tr("Live Muhaffiz", "محفّظ مباشر")}
+            sub={tr("Book live sessions", "احجز حصصاً مباشرة")}
+            onClick={() => set({ track: "live_muhaffiz" })}
+          />
+        </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Choice
             on={draft.goal_kind === "surah"}

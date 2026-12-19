@@ -21,6 +21,7 @@ from app.modules.quran import library as library_mod
 from app.modules.quran import player as player_mod
 from app.modules.quran import parent_surfaces as parent_surfaces_mod
 from app.modules.quran import personal as personal_mod
+from app.modules.quran import recitations as recitations_mod
 from app.modules.quran import school_surfaces as school_surfaces_mod
 from app.modules.quran import sessions as sessions_mod
 from app.modules.quran import settings_service as qsettings
@@ -80,6 +81,7 @@ def register(router: APIRouter) -> None:
     school_surfaces_mod.register_school_routes(router)
     sessions_mod.register_session_routes(router)
     personal_mod.register_personal_routes(router)
+    recitations_mod.register_recitation_routes(router)
     parent_surfaces_mod.register_parent_routes(router)
 
     @router.get("/status")

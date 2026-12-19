@@ -54,6 +54,13 @@ class ProgrammeIn(BaseModel):
     priors: list[dict[str, int]] | None = None  # {chapter_number, ayah_from, ayah_to}
     starts_on: date | None = None
     reads_independently: bool | None = None
+    goal: str | None = None
+    track: str | None = None
+    start_surah: int | None = None
+    start_juz: int | None = None
+    juz: int | None = None
+    days_per_week: int | None = None
+    minutes_per_day: int | None = None
 
 
 class AdjustIn(BaseModel):
@@ -338,10 +345,25 @@ def register_personal_routes(router: APIRouter) -> None:
         prog.starts_on = body.starts_on
         prog.reads_independently = body.reads_independently
         prog.goal_kind = body.goal_kind
-        prog.goal_chapter = body.goal_chapter
-        prog.goal_juz = body.goal_juz
-        prog.days_json = json.dumps(sorted({int(d) for d in body.days if 0 <= int(d) <= 6}))
-        prog.session_minutes = int(body.session_minutes or defaults["session_minutes"])
+        start_surah = body.start_surah or body.goal_chapter
+        prog.goal_chapter = body.goal_chapter if body.goal_chapter is not None else start_surah
+        prog.goal_juz = body.goal_juz or body.juz or body.start_juz
+        saved_days = sorted({int(d) for d in body.days if 0 <= int(d) <= 6})
+        prog.days_json = json.dumps(saved_days)
+        minutes = body.session_minutes or body.minutes_per_day or defaults["session_minutes"]
+        prog.session_minutes = int(minutes)
+        goal = (body.goal or prog.goal or "memorize").strip().lower()
+        if goal not in ("memorize", "revision", "consolidation"):
+            raise HTTPException(status_code=400, detail="goal must be memorize, revision, or consolidation")
+        track = (body.track or prog.track or "self_study").strip().lower()
+        if track not in ("self_study", "async_muhaffiz", "live_muhaffiz"):
+            raise HTTPException(status_code=400, detail="track must be self_study, async_muhaffiz, or live_muhaffiz")
+        prog.goal = goal
+        prog.track = track
+        prog.start_surah = start_surah
+        prog.start_juz = body.start_juz or body.juz or body.goal_juz
+        prog.days_per_week = int(body.days_per_week or len(saved_days) or 0)
+        prog.minutes_per_day = int(minutes)
         prog.reminder_time = body.reminder_time
         prog.reciter_id = body.reciter_id
         prog.target_ayahs = int(numbers["target_ayahs"])

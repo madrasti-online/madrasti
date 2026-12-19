@@ -16,6 +16,7 @@ from app.core.deps import get_current_user
 from app.db.session import get_db
 from app.models import GlobalRole, MembershipRole, User
 from app.models.academic import ClassGroup, Enrollment, StudentProfile
+from app.models.family import FamilyChild
 from app.models.learning import AppNotification
 from app.models.quran import (
     QuranAssessment,
@@ -155,6 +156,28 @@ async def _can_access_recording(
         return True
     if rec.user_id and int(rec.user_id) == int(user.id):
         return True
+    from app.models.quran import QuranRecitationSubmission
+    from app.models.tutor import TutorProfile
+
+    linked = (
+        await db.execute(
+            select(QuranRecitationSubmission).where(
+                (QuranRecitationSubmission.student_recording_id == rec.id)
+                | (QuranRecitationSubmission.muhaffiz_recording_id == rec.id)
+            )
+        )
+    ).scalars().all()
+    if linked:
+        if any(int(row.user_id) == int(user.id) for row in linked):
+            return True
+        tp = (await db.execute(select(TutorProfile).where(TutorProfile.user_id == user.id))).scalar_one_or_none()
+        if tp and any(row.muhaffiz_id == tp.id for row in linked):
+            return True
+        child_ids = (
+            await db.execute(select(FamilyChild.user_id).where(FamilyChild.parent_user_id == user.id))
+        ).scalars().all()
+        if any(row.user_id in child_ids for row in linked):
+            return True
     if rec.organisation_id:
         role = school_role_for(user, rec.organisation_id)
         if role in (MembershipRole.school_admin, MembershipRole.school_manager, MembershipRole.teacher):

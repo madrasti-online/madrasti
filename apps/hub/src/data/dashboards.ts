@@ -43,6 +43,7 @@ const parent: PageSpec[] = [
   P("Communication", "messages", "Messages", "MessageSquare"),
   P("Safety", "reportSafety", "Report a safety concern", "ShieldAlert"),
   P("Money", "payments", "Invoices & payments", "CreditCard"),
+  P("Learning", "tutorPacks", "Tutor packs", "Package", { desc: "Buy live hours and recitation reviews." }),
   P("More", "account", "Account", "UserCircle"),
 ];
 
@@ -69,6 +70,8 @@ const tutor: PageSpec[] = [
     desc: "Discover Your Child’s Arabic Level — share the placement assessment.",
   }),
   P("Teaching", "profit", "Profit", "PoundSterling"),
+  P("Teaching", "recitations", "Recitations", "ClipboardCheck", { desc: "Review student recitations." }),
+  P("Teaching", "creditPacks", "Hour and review packs", "Package", { desc: "Sell live hours and recitation reviews." }),
   P("Content", "live", "Live classroom", "Radio"),
   P("Communication", "messages", "Messages", "MessageSquare"),
   P("Safety", "reportSafety", "Report a safety concern", "ShieldAlert"),
@@ -188,6 +191,7 @@ const admin: PageSpec[] = [
   P("Learning", "studyStudio", "Learning Studio", "BookOpen", { desc: "Interactive Learning Studio." }),
   P("Learning", "createWorksheets", "Create worksheets", "FileUp", { desc: "Batch rebrand and split printable worksheets." }),
   P("Learning", "quranOverview", "Quran", "BookMarked", { desc: "Quran Foundation integration and memorisation." }),
+  P("Learning", "muhaffizService", "Muhaffiz reviews", "ClipboardCheck", { desc: "Async recitation service oversight." }),
   P("Self Study", "ssOverview", "Overview", "LayoutDashboard", { desc: "Self Study module overview." }),
   P("Self Study", "ssSkillsMap", "Skills Map", "BookOpen", { desc: "Approved lesson–skill mappings." }),
   P("Self Study", "ssLearningPaths", "Learning Paths", "GraduationCap", { desc: "Personal curricula." }),

@@ -277,7 +277,12 @@ async def _admin_currency_ledger(db: AsyncSession) -> list[dict]:
             .join(TutorProfile, TutorProfile.id == TutorOffering.tutor_profile_id)
         )
     ).all()
+    from app.services.tutor_credits import hour_paid_booking_ids, wallet_extra_gross
+
+    hour_paid = await hour_paid_booking_ids(db)
     for b, o, tp in earn_rows:
+        if b.id in hour_paid:
+            continue
         price = float(o.price_gbp or 0)
         if price <= 0:
             continue
@@ -292,6 +297,26 @@ async def _admin_currency_ledger(db: AsyncSession) -> list[dict]:
         elif status == "Pending":
             row["unpaid_amount"] += price
             row["unpaid_count"] += 1
+
+    from app.models.tutor_credits import TutorWalletCredit
+
+    credit_rows = (
+        await db.execute(
+            select(TutorWalletCredit, TutorProfile).join(
+                TutorProfile, TutorProfile.id == TutorWalletCredit.tutor_profile_id
+            )
+        )
+    ).all()
+    for credit, tp in credit_rows:
+        price = float(credit.gross_gbp or 0)
+        if price <= 0:
+            continue
+        row = bucket((tp.currency if tp else None) or "gbp")
+        row["bookings_count"] += 1
+        row["paid_amount"] += price
+        row["paid_count"] += 1
+        pct = float(tp.commission_percent) if tp.commission_percent is not None else default_pct
+        row["expected_profit"] += price * pct / 100.0
 
     tutor_ccy: dict[str, set[int]] = {}
     for tp in (await db.execute(select(TutorProfile))).scalars().all():
@@ -358,9 +383,17 @@ async def _tutor_earnings_snapshot(db: AsyncSession, tp: TutorProfile) -> dict[s
             )
         )
     ).all()
+    from app.services.tutor_credits import hour_paid_booking_ids, wallet_extra_gross
+
+    hour_paid = await hour_paid_booking_ids(db)
     gross = 0.0
-    for _b, o in rows:
+    counted = 0
+    for b, o in rows:
+        if b.id in hour_paid:
+            continue
         gross += float(o.price_gbp or 0)
+        counted += 1
+    gross += await wallet_extra_gross(db, tp.id)
     from app.models.hr_finance import PlatformHrSettings
 
     plat = await db.get(PlatformHrSettings, 1)
@@ -383,7 +416,7 @@ async def _tutor_earnings_snapshot(db: AsyncSession, tp: TutorProfile) -> dict[s
         "pending_payout_total": pending_payout,
         "available_balance": available,
         "payout_requests": payouts,
-        "confirmed_bookings": len(rows),
+        "confirmed_bookings": counted,
     }
 
 
@@ -841,6 +874,9 @@ class TeachingOptionPatch(BaseModel):
 def register(router: APIRouter) -> None:
     router.include_router(account_documents.router)
     router.include_router(safeguarding_routes.router)
+    from app.modules.ops.tutor_packs import register_tutor_pack_routes
+
+    register_tutor_pack_routes(router)
 
     @router.get("/public/tutor-offerings/{slug}")
     async def public_tutor_offerings(slug: str, db: AsyncSession = Depends(get_db)) -> list[dict]:
@@ -4648,6 +4684,14 @@ def register(router: APIRouter) -> None:
             b.status = data["status"]
             # Single-gate approve: notify parent once when confirmed
             if b.status == "Confirmed":
+                from app.services.tutor_credits import consume_hour_for_booking
+
+                await consume_hour_for_booking(
+                    db,
+                    booking_id=b.id,
+                    tutor_profile_id=tp.id,
+                    parent_user_id=b.parent_user_id,
+                )
                 parent = (
                     await db.execute(select(User).where(func.lower(User.email) == (b.parent_email or "").lower()))
                 ).scalar_one_or_none()

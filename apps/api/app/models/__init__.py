@@ -140,6 +140,7 @@ from app.models.quran import (
     QuranPersonalSession,
     QuranProgramme,
     QuranProgrammePrior,
+    QuranRecitationSubmission,
     QuranReciter,
     QuranReciterCoverage,
     QuranRecording,
@@ -149,6 +150,7 @@ from app.models.quran import (
     QuranWord,
 )
 from app.models.tutor import TutorProfile
+from app.models.tutor_credits import StudentTutorBalance, TutorCreditPack, TutorHourUse, TutorWalletCredit
 from app.models.family import FamilyChild
 from app.models.user import AccountDocument, GlobalRole, User
 from app.models.worksheets import WorksheetAsset, WorksheetJob
@@ -161,6 +163,10 @@ __all__ = [
     "Organisation",
     "OrgType",
     "TutorProfile",
+    "TutorCreditPack",
+    "StudentTutorBalance",
+    "TutorWalletCredit",
+    "TutorHourUse",
     "Membership",
     "MembershipRole",
     "ModuleDefinition",
@@ -298,6 +304,7 @@ __all__ = [
     "QuranAyahMastery",
     "QuranRevisionEvent",
     "QuranPersonalSession",
+    "QuranRecitationSubmission",
     "QuranDiagnosticRun",
     "QuranDiagnosticResult",
     "QuranReciter",

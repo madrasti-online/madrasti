@@ -91,6 +91,9 @@ async def _mark_paid(db: AsyncSession, order: MarketplaceOrder, product: Marketp
     product.stock -= order.quantity
     order.status = "paid"
     order.paid_at = datetime.now(timezone.utc)
+    from app.services.tutor_credits import fulfill_paid_pack
+
+    await fulfill_paid_pack(db, order, product)
     await db.commit()
     await db.refresh(order)
     send_template(

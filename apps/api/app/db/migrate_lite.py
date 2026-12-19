@@ -2099,6 +2099,115 @@ async def ensure_safeguarding_tables(conn: AsyncConnection) -> None:
     )
 
 
+async def ensure_quran_track_packs(conn: AsyncConnection) -> None:
+    """Programme track fields, recitation review, and tutor credit packs."""
+    prog_cols = await _existing_columns(conn, "quran_programmes")
+    if prog_cols:
+        adds = {
+            "goal": "VARCHAR(32) NOT NULL DEFAULT 'memorize'",
+            "track": "VARCHAR(32) NOT NULL DEFAULT 'self_study'",
+            "start_surah": "INT NULL",
+            "start_juz": "INT NULL",
+            "days_per_week": "INT NULL",
+            "minutes_per_day": "INT NULL",
+        }
+        for col, ddl in adds.items():
+            if col not in prog_cols:
+                await conn.execute(text(f"ALTER TABLE quran_programmes ADD COLUMN {col} {ddl}"))
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS quran_recitation_submissions (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              user_id INT NOT NULL,
+              student_id INT NULL,
+              muhaffiz_id INT NULL,
+              surah INT NOT NULL,
+              ayah_from INT NOT NULL,
+              ayah_to INT NOT NULL,
+              student_recording_id INT NULL,
+              student_audio_url VARCHAR(300) NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'pending',
+              muhaffiz_recording_id INT NULL,
+              muhaffiz_audio_url VARCHAR(300) NULL,
+              tajweed_notes TEXT NULL,
+              track VARCHAR(32) NOT NULL DEFAULT 'self_study',
+              credit_spent TINYINT(1) NOT NULL DEFAULT 0,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              reviewed_at DATETIME NULL,
+              INDEX ix_quran_recite_user (user_id),
+              INDEX ix_quran_recite_muhaffiz (muhaffiz_id),
+              INDEX ix_quran_recite_status (status)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS tutor_credit_packs (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              tutor_profile_id INT NOT NULL,
+              kind VARCHAR(16) NOT NULL,
+              title VARCHAR(200) NOT NULL,
+              quantity INT NOT NULL DEFAULT 1,
+              price_gbp DECIMAL(10,2) NOT NULL,
+              marketplace_product_id INT NULL,
+              status VARCHAR(32) NOT NULL DEFAULT 'Live',
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              INDEX ix_tutor_packs_tutor (tutor_profile_id)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS student_tutor_balances (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              user_id INT NOT NULL,
+              tutor_profile_id INT NOT NULL,
+              remaining_live_hours INT NOT NULL DEFAULT 0,
+              remaining_recitation_reviews INT NOT NULL DEFAULT 0,
+              review_unit_price_gbp DECIMAL(10,2) NULL,
+              updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_student_tutor_balance (user_id, tutor_profile_id)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS tutor_wallet_credits (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              tutor_profile_id INT NOT NULL,
+              source VARCHAR(32) NOT NULL,
+              source_id INT NOT NULL,
+              gross_gbp DECIMAL(10,2) NOT NULL DEFAULT 0,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_tutor_wallet_credit_source (source, source_id),
+              INDEX ix_tutor_wallet_tutor (tutor_profile_id)
+            )
+            """
+        )
+    )
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS tutor_hour_uses (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              booking_id INT NOT NULL,
+              tutor_profile_id INT NOT NULL,
+              user_id INT NOT NULL,
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              UNIQUE KEY uq_tutor_hour_use_booking (booking_id)
+            )
+            """
+        )
+    )
+
+
 async def ensure_self_study_boundary(conn: AsyncConnection) -> None:
     """Free Arabic samples, provisional progression, and the mistake queue."""
     lesson_cols = await _existing_columns(conn, "study_lessons")

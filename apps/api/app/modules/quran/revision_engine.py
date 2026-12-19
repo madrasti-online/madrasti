@@ -558,6 +558,13 @@ def programme_out(row: QuranProgramme, priors: list[QuranProgrammePrior] | None 
         "new_limit": row.new_limit,
         "starts_on": row.starts_on.isoformat() if row.starts_on else None,
         "reads_independently": row.reads_independently,
+        "goal": getattr(row, "goal", None) or "memorize",
+        "track": getattr(row, "track", None) or "self_study",
+        "start_surah": getattr(row, "start_surah", None),
+        "start_juz": getattr(row, "start_juz", None),
+        "juz": row.goal_juz,
+        "days_per_week": getattr(row, "days_per_week", None) or len(days),
+        "minutes_per_day": getattr(row, "minutes_per_day", None) or row.session_minutes,
         "paused_at": row.paused_at.isoformat() if row.paused_at else None,
         "created_at": row.created_at.isoformat() if row.created_at else None,
         "priors": [
