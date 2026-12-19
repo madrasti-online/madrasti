@@ -718,6 +718,7 @@ function ImportPanel({ classes, onDone }: { classes: Klass[]; onDone: () => void
   const [text, setText] = useState("");
   const [createClasses, setCreateClasses] = useState(true);
   const [invite, setInvite] = useState(false);
+  const [allowPartial, setAllowPartial] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ created: number; skipped: { row: number; name: string; reason?: string }[]; errors: { row: number; reason: string }[]; classes_created: string[]; invites_sent: number } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -745,8 +746,24 @@ function ImportPanel({ classes, onDone }: { classes: Klass[]; onDone: () => void
 
   const onFile = (f: File | undefined) => {
     if (!f) return;
-    if (/\.xlsx?$/i.test(f.name)) {
-      toast.error(tx("Save the Excel sheet as CSV first (File → Save as → CSV), or copy the cells and paste them below.", "احفظ ملف Excel بصيغة CSV أولًا، أو انسخ الخلايا والصقها في الأسفل."));
+    if (/\.(csv|tsv|txt|xlsx|xlsm)$/i.test(f.name)) {
+      const body = new FormData();
+      body.append("file", f);
+      void st<{ rows: Record<string, string>[]; count: number; capacity: { used: number; limit: number | null }; would_exceed: boolean }>(
+        "/students/import-preview",
+        { method: "POST", body, headers: {} },
+      )
+        .then((preview) => {
+          const keys = ["first_name", "last_name", "full_name", "year_label", "class_name", "guardian_name", "guardian_email", "guardian_phone", "date_of_birth"];
+          const lines = [keys.join(",")].concat(preview.rows.map((row) => keys.map((k) => row[k] || "").join(",")));
+          setText(lines.join("\n"));
+          if (preview.would_exceed) {
+            toast.error(tx("This file is larger than the remaining student places.", "هذا الملف أكبر من الأماكن المتبقية للطلاب."));
+          } else {
+            toast.success(tx(`${preview.count} students ready to review`, `${preview.count} طالب جاهزون للمراجعة`));
+          }
+        })
+        .catch((e) => toast.error(e instanceof Error ? e.message : String(e)));
       return;
     }
     const reader = new FileReader();
@@ -759,7 +776,7 @@ function ImportPanel({ classes, onDone }: { classes: Klass[]; onDone: () => void
     try {
       const r = await st<NonNullable<typeof result>>("/students/import", {
         method: "POST",
-        body: JSON.stringify({ rows: parsed.rows, create_missing_classes: createClasses, send_invites: invite }),
+        body: JSON.stringify({ rows: parsed.rows, create_missing_classes: createClasses, send_invites: invite, allow_partial: allowPartial }),
       });
       setResult(r);
       toast.success(tx(`${r.created} students imported`, `تم استيراد ${r.created} طالب`));
@@ -806,7 +823,7 @@ function ImportPanel({ classes, onDone }: { classes: Klass[]; onDone: () => void
           className="mb-3 flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-sm text-muted-foreground transition hover:border-primary hover:bg-primary/5"
         >
           <Upload className="h-6 w-6" />
-          {tx("Drop a CSV here or click to choose", "اسحب ملف CSV هنا أو اضغط للاختيار")}
+          {tx("Drop a CSV or Excel file here or click to choose", "اسحب ملف CSV أو Excel هنا أو اضغط للاختيار")}
         </button>
         <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} placeholder={tx("…or paste rows here (first row = column names)", "…أو الصق الصفوف هنا (الصف الأول = أسماء الأعمدة)")} className="font-mono text-xs" />
         <div className="mt-3 space-y-2 text-sm">
@@ -815,6 +832,9 @@ function ImportPanel({ classes, onDone }: { classes: Klass[]; onDone: () => void
           </label>
           <label className="flex items-center gap-2">
             <Switch checked={invite} onCheckedChange={setInvite} /> {tx("Email parents an app invite", "أرسل للأهل دعوة للتطبيق")}
+          </label>
+          <label className="flex items-center gap-2">
+            <Switch checked={allowPartial} onCheckedChange={setAllowPartial} /> {tx("Import up to the student limit", "استورد حتى حد الطلاب")}
           </label>
         </div>
       </Panel>

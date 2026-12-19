@@ -51,6 +51,7 @@ class MarkPaidBody(BaseModel):
     method: Literal["cash", "bank_transfer", "card", "cheque", "other"] = "cash"
     reference: str | None = Field(default=None, max_length=200)
     paid_on: date | None = None
+    notes: str | None = Field(default=None, max_length=500)
 
 
 class CancelBody(BaseModel):
@@ -323,7 +324,9 @@ def register_money(router: APIRouter) -> None:
             created.append(inv)
             parent = accounts.get(email)
             label = money(org, amount)
-            notify(db, parent.id if parent else None, title=f"New invoice {inv.invoice_no} — {label}", body=f"{desc} for {s.full_name}", kind="fee_invoice")
+            from app.modules.school_tools.common import notify_and_push
+
+            await notify_and_push(db, parent.id if parent else None, title=f"New invoice {inv.invoice_no} — {label}", body=f"{desc} for {s.full_name}", kind="fee_invoice")
             if body.send_email:
                 due = inv.due_on.strftime("%d %b %Y") if inv.due_on else "On receipt"
                 send_template(
@@ -390,6 +393,8 @@ def register_money(router: APIRouter) -> None:
         inv.status = "Paid"
         inv.payment_provider = body.method
         inv.payment_ref = (body.reference or "").strip() or f"recorded by {user.full_name or user.email}"
+        if body.notes:
+            inv.notes = ((inv.notes or "") + "\n" + body.notes.strip()).strip()
         inv.paid_at = when
         if not inv.receipt_no:
             inv.receipt_no = _receipt(inv)
@@ -467,6 +472,16 @@ def register_money(router: APIRouter) -> None:
         ).scalars().all()
         accounts = await users_by_email(db, {(i.payer_email or "").lower() for i in rows})
         for inv in rows:
-            await _send_reminder(db, ctx, inv, accounts.get((inv.payer_email or "").lower()))
+            parent = accounts.get((inv.payer_email or "").lower())
+            await _send_reminder(db, ctx, inv, parent)
+            from app.modules.school_tools.common import notify_and_push
+
+            await notify_and_push(
+                db,
+                parent.id if parent else None,
+                title=f"Invoice overdue — {inv.invoice_no}",
+                body=inv.description or inv.invoice_no,
+                kind="fee_overdue",
+            )
         await db.commit()
         return {"ok": True, "reminded": len(rows)}

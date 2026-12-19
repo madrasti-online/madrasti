@@ -288,14 +288,9 @@ async def _notify_assignment(
             ).scalar_one_or_none()
             if gu:
                 targets.append(int(gu.id))
+        from app.services.parent_alerts import notify_parent
+
         for uid in set(targets):
-            db.add(
-                AppNotification(
-                    user_id=uid,
-                    title="واجب قرآن جديد",
-                    body=body,
-                    kind="quran_homework",
-                )
-            )
+            await notify_parent(db, uid, title="واجب قرآن جديد", body=body, kind="quran_homework")
             notified += 1
     return notified

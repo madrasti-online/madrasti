@@ -169,6 +169,12 @@ def notify(db: AsyncSession, user_id: int | None, *, title: str, body: str, kind
         db.add(AppNotification(user_id=user_id, title=title[:200], body=body[:500], kind=kind, read=False))
 
 
+async def notify_and_push(db: AsyncSession, user_id: int | None, *, title: str, body: str, kind: str) -> None:
+    from app.services.parent_alerts import notify_parent
+
+    await notify_parent(db, user_id, title=title, body=body, kind=kind)
+
+
 async def users_by_email(db: AsyncSession, emails: set[str]) -> dict[str, User]:
     emails = {e for e in emails if e}
     if not emails:

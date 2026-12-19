@@ -2114,6 +2114,29 @@ def register(router: APIRouter) -> None:
                     )
                 )
             saved += 1
+        from app.services.parent_alerts import notify_parent
+
+        absent_ids = [item.student_id for item in marks_in if item.status == "absent"]
+        if absent_ids:
+            absent_students = (
+                await db.execute(select(StudentProfile).where(StudentProfile.id.in_(absent_ids)))
+            ).scalars().all()
+            for student in absent_students:
+                parent = None
+                if student.parent_user_id:
+                    parent = await db.get(User, student.parent_user_id)
+                elif student.guardian_email:
+                    parent = (
+                        await db.execute(select(User).where(User.email == student.guardian_email.lower()))
+                    ).scalar_one_or_none()
+                if parent:
+                    await notify_parent(
+                        db,
+                        parent.id,
+                        title=f"Absence recorded — {student.full_name}",
+                        body=f"{cg.name} · {session_date.isoformat()}",
+                        kind="attendance",
+                    )
         await db.commit()
         await db.refresh(sess)
         return {

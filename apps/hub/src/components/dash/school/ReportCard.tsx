@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { Award, CalendarCheck, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Chip, gradeBand } from "@/components/dash/school/kit";
-import { mediaUrl } from "@/lib/api";
+import { API_BASE, mediaUrl } from "@/lib/api";
+import { getAccessToken } from "@/lib/api-auth";
 import { tx, useLang } from "@/lib/i18n";
 
 export type Report = {
@@ -72,6 +73,28 @@ export function ReportCardView({ report, footer }: { report: Report; footer?: Re
         </div>
         <Button size="sm" variant="outline" onClick={() => printReport(report, lang)}>
           <Printer className="h-4 w-4" /> {tx("Print / PDF", "طباعة / PDF")}
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            const t = getAccessToken();
+            void fetch(
+              `${API_BASE}/modules/school_tools/report-card/pdf?student_id=${report.student.id}${report.semester ? `&semester_id=${report.semester.id}` : ""}`,
+              { headers: t ? { Authorization: `Bearer ${t}` } : {} },
+            ).then(async (res) => {
+              if (!res.ok) return;
+              const blob = await res.blob();
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `report-${report.student.id}.pdf`;
+              a.click();
+              URL.revokeObjectURL(url);
+            });
+          }}
+        >
+          {tx("Download PDF", "تنزيل PDF")}
         </Button>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">

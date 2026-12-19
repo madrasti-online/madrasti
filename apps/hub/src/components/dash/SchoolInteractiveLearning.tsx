@@ -44,6 +44,16 @@ const PAGE_TO_TAB: Record<string, Tab> = {
   subscription: "subscription",
 };
 
+async function fetchSchoolHomework(): Promise<Record<string, unknown>[]> {
+  const t = getAccessToken();
+  const res = await fetch(`${API_BASE}/modules/learning/homework`, {
+    headers: t ? { Authorization: `Bearer ${t}` } : {},
+  });
+  if (!res.ok) return [];
+  const data = await res.json();
+  return Array.isArray(data) ? data : [];
+}
+
 async function fetchClasses(): Promise<{ id: number; name: string }[]> {
   const t = getAccessToken();
   const res = await fetch(`${API_BASE}/modules/academic/classes`, {
@@ -77,6 +87,7 @@ export function SchoolInteractiveLearning({
   const [library, setLibrary] = useState<Record<string, unknown>[]>([]);
   const [games, setGames] = useState<Record<string, unknown>[]>([]);
   const [homework, setHomework] = useState<Record<string, unknown>[]>([]);
+  const [schoolHomework, setSchoolHomework] = useState<Record<string, unknown>[]>([]);
   const [curricula, setCurricula] = useState<Record<string, unknown>[]>([]);
   const [classes, setClasses] = useState<{ id: number; name: string }[]>([]);
   const [selected, setSelected] = useState<Record<string, unknown>[]>([]);
@@ -117,8 +128,12 @@ export function SchoolInteractiveLearning({
     try {
       const st = await studyApi.school.status();
       setStatus(st);
+      const [cls, schoolHw] = await Promise.all([fetchClasses(), fetchSchoolHomework()]);
+      setClasses(cls);
+      setSchoolHomework(schoolHw);
+      if (cls[0] && !classId) setClassId(cls[0].id);
       if (st.mode === "locked" || !st.school_surfaces_enabled) return;
-      const [lib, gamesLib, hw, cur, cls] = await Promise.all([
+      const [lib, gamesLib, hw, cur] = await Promise.all([
         studyApi.school.library({
           q: q || undefined,
           age_band: libAge || undefined,
@@ -131,14 +146,11 @@ export function SchoolInteractiveLearning({
         studyApi.school.games({ q: q || undefined }),
         studyApi.school.homeworkList(),
         studyApi.school.curricula(),
-        fetchClasses(),
       ]);
       setLibrary((lib.items as Record<string, unknown>[]) || []);
       setGames((gamesLib.items as Record<string, unknown>[]) || []);
       setHomework(hw);
       setCurricula(cur);
-      setClasses(cls);
-      if (cls[0] && !classId) setClassId(cls[0].id);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
@@ -269,7 +281,7 @@ export function SchoolInteractiveLearning({
         ))}
       </div>
 
-      {locked || status?.school_surfaces_enabled === false ? (
+      {tab !== "homework" && (locked || status?.school_surfaces_enabled === false) ? (
         <div className="rounded-xl border bg-card p-6 space-y-3">
           <h2 className="font-bold text-lg">Subscription required</h2>
           <p className="text-sm text-muted-foreground">
@@ -565,8 +577,23 @@ export function SchoolInteractiveLearning({
         </div>
       ) : null}
 
-      {!locked && tab === "homework" ? (
+      {tab === "homework" ? (
         <div className="space-y-2">
+          <NewHomeworkForm
+            onCreated={() => {
+              void fetchSchoolHomework().then(setSchoolHomework);
+            }}
+          />
+          {schoolHomework.map((h) => (
+            <div key={`school-${String(h.id)}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3">
+              <div>
+                <div className="font-semibold">{String(h.title)}</div>
+                <div className="text-xs text-muted-foreground">
+                  {String(h.class_name || h.status)} · {String(h.status)}
+                </div>
+              </div>
+            </div>
+          ))}
           {homework.map((h) => (
             <div key={String(h.id)} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3">
               <div>
@@ -580,7 +607,7 @@ export function SchoolInteractiveLearning({
               </Button>
             </div>
           ))}
-          {!homework.length ? <p className="text-sm text-muted-foreground">No homework yet.</p> : null}
+          {!homework.length && !schoolHomework.length ? <p className="text-sm text-muted-foreground">No homework yet.</p> : null}
         </div>
       ) : null}
 
@@ -768,6 +795,74 @@ export function SchoolInteractiveLearning({
           </p>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function NewHomeworkForm({ onCreated }: { onCreated: () => void }) {
+  const [classes, setClasses] = useState<{ id: number; name: string }[]>([]);
+  const [classId, setClassId] = useState("");
+  const [title, setTitle] = useState("");
+  const [instructions, setInstructions] = useState("");
+  const [dueOn, setDueOn] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    void fetchClasses().then((rows) => {
+      setClasses(rows);
+      if (rows[0]) setClassId(String(rows[0].id));
+    });
+  }, []);
+
+  const submit = async () => {
+    if (!classId || !title.trim()) {
+      toast.error("Choose a class and enter a title");
+      return;
+    }
+    setBusy(true);
+    try {
+      const t = getAccessToken();
+      const res = await fetch(`${API_BASE}/modules/learning/homework`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(t ? { Authorization: `Bearer ${t}` } : {}) },
+        body: JSON.stringify({
+          class_group_id: Number(classId),
+          title: title.trim(),
+          instructions: instructions.trim() || null,
+          due_on: dueOn || null,
+          submission_type: "file",
+          status: "Published",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Could not create homework");
+      toast.success("Homework published");
+      setTitle("");
+      setInstructions("");
+      onCreated();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mb-4 grid gap-2 rounded-xl border p-3 md:grid-cols-2">
+      <div className="md:col-span-2 text-sm font-semibold">New homework</div>
+      <select className="rounded-lg border px-3 py-2 text-sm" value={classId} onChange={(e) => setClassId(e.target.value)}>
+        {classes.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </select>
+      <input className="rounded-lg border px-3 py-2 text-sm" placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
+      <input className="rounded-lg border px-3 py-2 text-sm" type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} />
+      <input className="rounded-lg border px-3 py-2 text-sm" placeholder="Instructions" value={instructions} onChange={(e) => setInstructions(e.target.value)} />
+      <Button size="sm" disabled={busy} onClick={() => void submit()}>
+        Publish homework
+      </Button>
     </div>
   );
 }

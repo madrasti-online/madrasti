@@ -558,6 +558,51 @@ def register_classes(router: APIRouter) -> None:
                 raise HTTPException(status_code=403, detail="This student is not in your classes")
         return await build_report(db, ctx.org, s, semester_id, published_only=False)
 
+    @router.get("/report-card/pdf")
+    async def report_card_pdf(
+        student_id: int = Query(...),
+        semester_id: int | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ):
+        import pymupdf
+        from fastapi.responses import Response
+
+        ctx = await staff_ctx(db, user)
+        s = await db.get(StudentProfile, student_id)
+        if s is None or s.organisation_id != ctx.org.id:
+            raise HTTPException(status_code=404, detail="Student not found")
+        report = await build_report(db, ctx.org, s, semester_id, published_only=False)
+        doc = pymupdf.open()
+        page = doc.new_page()
+        y = 48
+        page.insert_text((48, y), str(report["school"]["name"]), fontsize=16)
+        y += 24
+        page.insert_text((48, y), f"Report card — {report['student']['name']}", fontsize=13)
+        y += 20
+        if report.get("class"):
+            page.insert_text((48, y), f"Class: {report['class']['name']}", fontsize=11)
+            y += 16
+        if report.get("semester"):
+            page.insert_text((48, y), f"Semester: {report['semester']['name']}", fontsize=11)
+            y += 16
+        overall = report.get("overall_pct")
+        page.insert_text((48, y), f"Overall: {overall if overall is not None else '—'}%", fontsize=11)
+        y += 22
+        for subject in report.get("subjects") or []:
+            page.insert_text((48, y), f"{subject['subject']}: {subject.get('average_pct') if subject.get('average_pct') is not None else '—'}%", fontsize=11)
+            y += 16
+            if y > 760:
+                page = doc.new_page()
+                y = 48
+        comment = (report.get("comment") or {}).get("text")
+        if comment:
+            y += 10
+            page.insert_text((48, y), f"Comment: {comment[:180]}", fontsize=10)
+        pdf = doc.tobytes()
+        doc.close()
+        return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="report-{student_id}.pdf"'})
+
     @router.put("/report-card/comment")
     async def report_comment(body: CommentBody, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
         ctx = await staff_ctx(db, user)

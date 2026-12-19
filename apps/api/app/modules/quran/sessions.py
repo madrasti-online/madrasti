@@ -693,15 +693,10 @@ def register_session_routes(router: APIRouter) -> None:
             ).scalar_one_or_none()
             if gu:
                 targets.append(int(gu.id))
+        from app.services.parent_alerts import notify_parent
+
         for uid in set(targets):
-            db.add(
-                AppNotification(
-                    user_id=uid,
-                    title=notify_title,
-                    body=body_txt,
-                    kind=notify_kind,
-                )
-            )
+            await notify_parent(db, uid, title=notify_title, body=body_txt, kind=notify_kind)
         # Feed ayah-level SRS when the student has a linked user account
         if sp and sp.user_id and a:
             keys = [f"{a.chapter_number}:{n}" for n in range(a.ayah_from, a.ayah_to + 1)]

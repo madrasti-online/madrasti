@@ -245,3 +245,54 @@ async def toggle_org_module(
     await db.commit()
     active = set(await list_active_module_codes(db, organisation_id=oid))
     return {"code": code, "enabled": code in active, "message": "Updated"}
+
+
+@router.post("/org/{code}/checkout")
+async def checkout_org_module(
+    code: str,
+    payload: ToggleBody,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    from app.services.platform_settings import payment_config_dict
+
+    oid = _staff_org_id(user, payload.organisation_id)
+    if not await _addon_rights(db, user, oid):
+        raise HTTPException(status_code=403, detail="Only the school admin can buy add-on modules.")
+    if not await _school_can_enable(db, oid):
+        raise HTTPException(status_code=403, detail="Add-on modules need an active school subscription.")
+    mod = (
+        await db.execute(select(ModuleDefinition).where(ModuleDefinition.code == code))
+    ).scalar_one_or_none()
+    if mod is None:
+        raise HTTPException(status_code=404, detail="Module not found")
+    if mod.kind == ModuleKind.core or mod.default_enabled:
+        raise HTTPException(status_code=400, detail="Core modules are already included")
+    cfg = await payment_config_dict(db)
+    key = (cfg.get("stripe_secret_key") or "").strip()
+    if not key:
+        raise HTTPException(status_code=503, detail="Stripe is not configured")
+    import stripe
+    from app.core.config import settings
+
+    stripe.api_key = key
+    amount = int(float(mod.default_price or 0) * 100) or 900
+    session = stripe.checkout.Session.create(
+        mode="payment",
+        customer_email=user.email,
+        line_items=[
+            {
+                "quantity": 1,
+                "price_data": {
+                    "currency": "gbp",
+                    "unit_amount": amount,
+                    "product_data": {"name": f"{mod.name} add-on"},
+                },
+            }
+        ],
+        success_url=f"{settings.hub_public_url.rstrip('/')}/dashboard/modules?status=success",
+        cancel_url=f"{settings.hub_public_url.rstrip('/')}/dashboard/modules?status=cancel",
+        metadata={"madrasti_kind": "addon", "organisation_id": str(oid), "module_code": code},
+        client_reference_id=f"addon:{oid}:{code}",
+    )
+    return {"provider": "stripe", "pay_url": session.url, "session_id": session.id}

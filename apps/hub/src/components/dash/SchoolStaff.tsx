@@ -99,7 +99,11 @@ type StaffDetail = {
 
 const ASSISTANT_TASK_OPTIONS = [
   { code: "attendance", label: "Attendance" },
-  { code: "homework_check", label: "Homework check" },
+  { code: "homework", label: "Homework" },
+  { code: "students", label: "Students" },
+  { code: "announcements", label: "Announcements" },
+  { code: "parent_messages", label: "Parent messages" },
+  { code: "fees_finance", label: "Fees" },
 ] as const;
 
 const emptyStaffForm = {
@@ -116,7 +120,7 @@ const emptyStaffForm = {
   password: "Password123!",
   send_join_qr: true,
   linked_teacher_user_id: "" as string,
-  assistant_tasks: ["attendance", "homework_check"] as string[],
+  assistant_tasks: ["attendance", "homework"] as string[],
   class_group_id: "" as string,
 };
 

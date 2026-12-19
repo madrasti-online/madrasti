@@ -499,6 +499,10 @@ async def ensure_invite_columns(conn: AsyncConnection) -> None:
         await conn.execute(text("ALTER TABLE homework_assignments ADD COLUMN attempt_limit INT NULL"))
     if hw_cols and "release_at" not in hw_cols:
         await conn.execute(text("ALTER TABLE homework_assignments ADD COLUMN release_at DATETIME NULL"))
+    if hw_cols and "audience_json" not in hw_cols:
+        await conn.execute(text("ALTER TABLE homework_assignments ADD COLUMN audience_json TEXT NULL"))
+    if hw_cols and "attachments_json" not in hw_cols:
+        await conn.execute(text("ALTER TABLE homework_assignments ADD COLUMN attachments_json TEXT NULL"))
 
     lesson_cols = await _existing_columns(conn, "study_lessons")
     if lesson_cols:

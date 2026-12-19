@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -513,6 +513,64 @@ def register_people(router: APIRouter) -> None:
             "invited": sum(1 for r in results if r["status"] == "invited"),
             "results": results,
             "skipped": skipped,
+        }
+
+    @router.post("/students/import-preview")
+    async def import_students_preview(
+        file: UploadFile = File(...),
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        from io import BytesIO
+
+        from openpyxl import load_workbook
+
+        ctx = await staff_ctx(db, user)
+        ctx.require_manager()
+        raw = await file.read()
+        name = (file.filename or "").lower()
+        rows: list[dict[str, str]] = []
+        if name.endswith(".xlsx") or name.endswith(".xlsm"):
+            wb = load_workbook(BytesIO(raw), read_only=True, data_only=True)
+            sheet = wb.active
+            grid = [[("" if cell is None else str(cell)).strip() for cell in row] for row in sheet.iter_rows(values_only=True)]
+        else:
+            import csv
+            from io import StringIO
+
+            text = raw.decode("utf-8-sig", errors="replace")
+            dialect = csv.excel_tab if name.endswith(".tsv") else csv.excel
+            grid = [[(cell or "").strip() for cell in row] for row in csv.reader(StringIO(text), dialect) if any((cell or "").strip() for cell in row)]
+        if len(grid) < 2:
+            raise HTTPException(status_code=400, detail="The file needs a header row and at least one student")
+        header = [h.strip().lower() for h in grid[0]]
+        aliases = {
+            "first_name": {"first_name", "first name", "firstname", "الاسم"},
+            "last_name": {"last_name", "last name", "lastname", "اللقب"},
+            "full_name": {"full_name", "full name", "name", "student", "الاسم الكامل"},
+            "year_label": {"year_label", "year", "السنة"},
+            "class_name": {"class_name", "class", "الصف"},
+            "guardian_name": {"guardian_name", "parent", "parent name", "ولي الأمر"},
+            "guardian_email": {"guardian_email", "email", "parent email", "البريد"},
+            "guardian_phone": {"guardian_phone", "phone", "الهاتف"},
+            "date_of_birth": {"date_of_birth", "dob", "birth", "تاريخ الميلاد"},
+        }
+        mapping = []
+        for col in header:
+            mapping.append(next((key for key, names in aliases.items() if col in names or col == key), None))
+        for raw_row in grid[1:]:
+            item: dict[str, str] = {}
+            for idx, key in enumerate(mapping):
+                if key and idx < len(raw_row) and raw_row[idx]:
+                    item[key] = raw_row[idx]
+            if item.get("full_name") or item.get("first_name") or item.get("last_name"):
+                rows.append(item)
+        cap = await student_capacity(db, ctx.org)
+        return {
+            "rows": rows,
+            "count": len(rows),
+            "capacity": cap,
+            "would_exceed": cap["limit"] is not None and cap["used"] + len(rows) > cap["limit"],
         }
 
     @router.post("/students/import")

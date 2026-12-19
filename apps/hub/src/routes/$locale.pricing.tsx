@@ -1,33 +1,27 @@
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageShell } from "@/components/site/SiteHeader";
 import { LocaleLink } from "@/components/site/LocaleLink";
 import { isPublicLocale, type PublicLocale } from "@/lib/public-locales";
 import { publicHead } from "@/lib/public-seo";
 import { useLang } from "@/lib/i18n";
+import { API_BASE } from "@/lib/api";
 
-const SCHOOL_PACKAGES = [
-  {
-    id: "starter",
-    nameKey: "pricing.starter",
-    name: "Starter",
-    price: "£29",
-    lines: ["Up to 100 students", "1 branch · 5 GB", "Core modules", "Email support", "30-day trial"],
-  },
-  {
-    id: "growth",
-    nameKey: "pricing.growth",
-    name: "Growth",
-    price: "£79",
-    lines: ["Up to 500 students", "3 branches · 25 GB", "Core + Finance + Admissions", "Priority support", "30-day trial"],
-  },
-  {
-    id: "scale",
-    nameKey: "pricing.scale",
-    name: "Scale",
-    price: "£149",
-    lines: ["Unlimited students", "10 branches · 100 GB", "All modules", "Dedicated manager", "30-day trial"],
-  },
-] as const;
+type SchoolPackage = {
+  code: string;
+  name: string;
+  description?: string | null;
+  price_gbp: number;
+  max_students: number | null;
+  modules: string[];
+};
+
+const FALLBACK_PACKAGES: SchoolPackage[] = [
+  { code: "free_listing", name: "Free listing", description: "Public directory listing only.", price_gbp: 0, max_students: 0, modules: [] },
+  { code: "starter_50", name: "Starter", description: "Core school dashboard for up to 50 students.", price_gbp: 39, max_students: 50, modules: ["academic", "learning"] },
+  { code: "growth_200", name: "Growth", description: "Starter plus fees and school Quran.", price_gbp: 79, max_students: 200, modules: ["fees", "quran"] },
+  { code: "pro_unlimited", name: "Pro", description: "Study, classroom, and HR & Finance.", price_gbp: 129, max_students: null, modules: ["study", "classroom", "hr_finance"] },
+];
 
 export const Route = createFileRoute("/$locale/pricing")({
   head: ({ params }) => {
@@ -46,6 +40,16 @@ export const Route = createFileRoute("/$locale/pricing")({
 function PricingPage() {
   const { t } = useLang();
   const label = (key: string, fallback: string) => (t(key) !== key ? t(key) : fallback);
+  const [packages, setPackages] = useState<SchoolPackage[]>(FALLBACK_PACKAGES);
+
+  useEffect(() => {
+    void fetch(`${API_BASE}/pricing/school-packages`)
+      .then((res) => (res.ok ? res.json() : FALLBACK_PACKAGES))
+      .then((rows: SchoolPackage[]) => {
+        if (Array.isArray(rows) && rows.length) setPackages(rows);
+      })
+      .catch(() => setPackages(FALLBACK_PACKAGES));
+  }, []);
 
   return (
     <PageShell>
@@ -62,19 +66,21 @@ function PricingPage() {
           <p className="mt-2 text-sm text-muted-foreground">
             {label("pricing.schools_blurb", "Choose a package that fits your weekend or community school.")}
           </p>
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            {SCHOOL_PACKAGES.map((pkg) => (
-              <div key={pkg.id} className="rounded-2xl border bg-card p-5">
-                <div className="text-lg font-bold">{label(pkg.nameKey, pkg.name)}</div>
+          <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            {packages.map((pkg) => (
+              <div key={pkg.code} className="rounded-2xl border bg-card p-5">
+                <div className="text-lg font-bold">{pkg.name}</div>
                 <div className="mt-2 text-2xl font-extrabold text-primary">
-                  {pkg.price}
+                  £{pkg.price_gbp}
                   <span className="ms-1 text-sm font-medium text-muted-foreground">
                     {label("pricing.per_month", "/ month")}
                   </span>
                 </div>
                 <ul className="mt-4 space-y-1 text-sm">
-                  {pkg.lines.map((f) => (
-                    <li key={f}>• {f}</li>
+                  <li>• {pkg.max_students ? `Up to ${pkg.max_students} students` : pkg.max_students === 0 ? "Directory listing" : "Unlimited students"}</li>
+                  {pkg.description ? <li>• {pkg.description}</li> : null}
+                  {pkg.modules.filter((m) => m !== "admissions").slice(0, 4).map((m) => (
+                    <li key={m}>• {m.replace(/_/g, " ")}</li>
                   ))}
                 </ul>
                 <LocaleLink

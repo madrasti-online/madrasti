@@ -84,7 +84,7 @@ export async function mod<T = Record<string, unknown>>(code: string, path: strin
   const res = await fetch(`${API_BASE}/modules/${code}${path}`, {
     ...init,
     headers: {
-      "Content-Type": "application/json",
+      ...(init.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...((init.headers as Record<string, string> | undefined) ?? {}),
     },

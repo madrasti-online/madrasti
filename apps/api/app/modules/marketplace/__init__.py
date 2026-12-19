@@ -364,6 +364,38 @@ def register(router: APIRouter) -> None:
         fee_id = meta.get("madrasti_fee_id") or (ref_id if kind == "fee" else None)
         order_id = meta.get("madrasti_order_id") or (ref_id if kind == "marketplace" else None)
 
+        if meta.get("madrasti_kind") == "addon" or kind == "addon":
+            from app.models import Entitlement, EntitlementStatus, ModuleDefinition
+
+            org_id = meta.get("organisation_id") or (ref_id.split(":")[0] if kind == "addon" else None)
+            module_code = meta.get("module_code") or (ref_id.split(":")[1] if kind == "addon" and ":" in ref_id else None)
+            if org_id and str(org_id).isdigit() and module_code:
+                mod = (
+                    await db.execute(select(ModuleDefinition).where(ModuleDefinition.code == module_code))
+                ).scalar_one_or_none()
+                if mod is not None:
+                    ent = (
+                        await db.execute(
+                            select(Entitlement).where(
+                                Entitlement.organisation_id == int(org_id),
+                                Entitlement.module_code == module_code,
+                            )
+                        )
+                    ).scalar_one_or_none()
+                    if ent is None:
+                        db.add(
+                            Entitlement(
+                                module_id=mod.id,
+                                module_code=module_code,
+                                organisation_id=int(org_id),
+                                status=EntitlementStatus.active,
+                            )
+                        )
+                    else:
+                        ent.status = EntitlementStatus.active
+                    await db.commit()
+            return {"ok": True}
+
         if fee_id and str(fee_id).isdigit():
             from app.models import FeeInvoice, Organisation
             from app.modules.fees import finalize_fee_paid

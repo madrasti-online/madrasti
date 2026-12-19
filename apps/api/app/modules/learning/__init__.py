@@ -228,7 +228,9 @@ def _notif_out(n: AppNotification) -> dict:
 
 
 async def _notify(db: AsyncSession, user_id: int, title: str, body: str | None = None, kind: str = "general") -> None:
-    db.add(AppNotification(user_id=user_id, title=title, body=body, kind=kind))
+    from app.services.parent_alerts import notify_parent
+
+    await notify_parent(db, user_id, title=title, body=body, kind=kind)
 
 
 def register(router: APIRouter) -> None:

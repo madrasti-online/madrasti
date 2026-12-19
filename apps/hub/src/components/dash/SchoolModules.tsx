@@ -99,9 +99,32 @@ export function SchoolModules() {
                       Disable
                     </Button>
                   ) : !m.enabled && m.can_enable ? (
-                    <Button size="sm" variant="outline" disabled={busy === m.code} onClick={() => void toggle(m)}>
-                      Enable
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline" disabled={busy === m.code} onClick={() => void toggle(m)}>
+                        Enable
+                      </Button>
+                      <Button
+                        size="sm"
+                        disabled={busy === m.code}
+                        onClick={() => {
+                          setBusy(m.code);
+                          void fetch(`${API_BASE}/modules/org/${encodeURIComponent(m.code)}/checkout`, {
+                            method: "POST",
+                            headers: headers(),
+                            body: JSON.stringify({ enabled: true }),
+                          })
+                            .then(async (res) => {
+                              const data = await res.json();
+                              if (!res.ok) throw new Error(data.detail || "Checkout failed");
+                              if (data.pay_url) window.location.href = data.pay_url;
+                            })
+                            .catch((e) => toast.error(e instanceof Error ? e.message : "Checkout failed"))
+                            .finally(() => setBusy(null));
+                        }}
+                      >
+                        Checkout
+                      </Button>
+                    </div>
                   ) : (
                     <span className="text-xs text-muted-foreground">
                       {m.can_change === false ? "Ask the school admin" : "Needs an active subscription"}

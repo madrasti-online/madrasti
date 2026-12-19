@@ -601,13 +601,14 @@ function MarkPaidDialog({ inv, onClose, onDone }: { inv: Invoice | null; onClose
   useLang();
   const [method, setMethod] = useState("cash");
   const [ref, setRef] = useState("");
+  const [notes, setNotes] = useState("");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [busy, setBusy] = useState(false);
   const save = async () => {
     if (!inv) return;
     setBusy(true);
     try {
-      await st(`/fees/invoices/${inv.id}/mark-paid`, { method: "POST", body: JSON.stringify({ method, reference: ref || null, paid_on: date || null }) });
+      await st(`/fees/invoices/${inv.id}/mark-paid`, { method: "POST", body: JSON.stringify({ method, reference: ref || null, paid_on: date || null, notes: notes.trim() || null }) });
       toast.success(tx("Payment recorded — receipt emailed", "تم تسجيل الدفع — وأُرسل الإيصال"));
       setRef("");
       onDone();
@@ -640,6 +641,9 @@ function MarkPaidDialog({ inv, onClose, onDone }: { inv: Invoice | null; onClose
           </Field>
           <Field label={tx("Paid on", "تاريخ الدفع")}>
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          </Field>
+          <Field label={tx("Receipt notes", "ملاحظات الإيصال")}>
+            <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={tx("Cash received, bank slip…", "استلام نقدي أو إيصال بنكي…")} />
           </Field>
         </div>
         <DialogFooter>
