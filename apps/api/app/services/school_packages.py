@@ -205,11 +205,12 @@ async def ensure_school_packages(db: AsyncSession) -> None:
 
 async def grandfather_live_subscriptions(db: AsyncSession) -> None:
     rows = (await db.execute(select(SchoolSubscription))).scalars().all()
-    today = date.today()
     for sub in rows:
         if getattr(sub, "grandfather_modules_json", None):
             continue
-        if not _subscription_current(sub, today):
+        # Keep modules for Active/Trial rows even after renews_on. An empty
+        # grandfather list is sticky, and a later renewal must not drop Starter fees.
+        if (sub.status or "") not in ("Active", "Trial"):
             sub.grandfather_modules_json = json.dumps([])
             continue
         pkg = await db.get(SubscriptionPackage, sub.package_id) if sub.package_id else None
