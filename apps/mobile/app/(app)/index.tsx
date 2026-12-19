@@ -28,7 +28,8 @@ import { userMessageFromError } from "../../src/api/client";
 import { roleDashboard } from "../../src/api/roleDashboard";
 import { dateKey } from "../../src/screens/wired/agendaDates";
 import { opsApi, type ParentBooking, type ParentMeeting, type TutorOffering, type TutorProfit } from "../../src/api/ops";
-import { staffMembershipLabel, useAuth } from "../../src/auth/AuthContext";
+import { assistantMobileScopes, isAssistantAccount, staffMembershipLabel, useAuth } from "../../src/auth/AuthContext";
+import { ChildModeBar } from "../../src/components/ChildModeBar";
 import { AppHeader } from "../../src/components/AppHeader";
 import { BottomNav, type TabId } from "../../src/components/BottomNav";
 import { Drawer } from "../../src/components/Drawer";
@@ -73,7 +74,9 @@ export default function AppHome() {
 }
 
 function AppHomeSession() {
-  const { user, accessToken, role, setRole, availableRoles, teacherKind, logout, refreshUser } = useAuth();
+  const { user, accessToken, role, setRole, availableRoles, teacherKind, logout, refreshUser, childMode } = useAuth();
+  const kidSafe = childMode || user?.account_kind === "child";
+  const assistantScopes = isAssistantAccount(user) ? assistantMobileScopes(user) : null;
   const { colors } = useTheme();
   const kids = useKidsTheme();
   const surfaceBg = useSurfaceBg();
@@ -157,7 +160,7 @@ function AppHomeSession() {
         setTutorProfit(profit);
       } else if (role === "teacher") {
         const [cls, hw] = await Promise.all([
-          roleDashboard.staffClasses(),
+          roleDashboard.staffClasses().catch(() => [] as ClassRow[]),
           learningApi.homeworkStaff().catch(() => [] as Homework[]),
         ]);
         setClasses(cls);
@@ -315,7 +318,7 @@ function AppHomeSession() {
               )}
             </Screen>
           </ScrollView>
-          <BottomNav role={role} teacherKind={null} active={tab === "account" ? "more" : tab} onChange={(next) => setTab(next === "more" ? "account" : next)} />
+          <BottomNav role={role} teacherKind={null} active={tab === "account" ? "more" : tab} journeys={user?.active_journeys} onChange={(next) => setTab(next === "more" ? "account" : next)} />
         </View>
       </KidsBackdrop>
     );
@@ -330,6 +333,7 @@ function AppHomeSession() {
         onOpenNotifications={openNotifications}
         onOpenProfile={() => setTab("account")}
       />
+      <ChildModeBar />
 
       <ScrollView
         contentContainerStyle={{ paddingBottom: 120 }}
@@ -339,6 +343,8 @@ function AppHomeSession() {
           {error ? <Text style={styles.err}>{error}</Text> : null}
 
           <RoleTabs
+            kidSafe={kidSafe}
+            userIsMuhaffiz={Boolean(user?.tutor_profile)}
             tab={tab}
             setTab={setTab}
             role={role}
@@ -440,8 +446,8 @@ function AppHomeSession() {
             <ProfilePanel
               user={user}
               role={role}
-              availableRoles={availableRoles}
-              onRoleChange={setRole}
+              availableRoles={kidSafe ? ["student"] : availableRoles}
+              onRoleChange={kidSafe ? undefined : setRole}
               teacherKind={isPrivateTutor ? "private" : teacherKind}
               onSaved={() => refreshUser()}
               onConnectSchool={isPrivateTutor ? undefined : () => router.push(CONNECT_SCHOOL)}
@@ -533,9 +539,14 @@ function AppHomeSession() {
       </ScrollView>
 
       <BottomNav
-        role={role}
+        role={kidSafe ? "student" : role}
         teacherKind={isPrivateTutor ? "private" : teacherKind}
         active={tab}
+        journeys={user?.active_journeys}
+        kidSafe={kidSafe}
+        assistantScopes={role === "teacher" ? assistantScopes : null}
+        study={!kidSafe && role === "student" && (user?.active_journeys || []).includes("self_study") && !(user?.active_journeys || []).includes("school")}
+        tutorStudent={!kidSafe && role === "student" && (user?.active_journeys || []).includes("tutor_student") && !(user?.active_journeys || []).includes("school")}
         onChange={(next) => {if(next === "homework")setTaskMode("menu");setTab(next);}}
       />
 

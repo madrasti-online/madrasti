@@ -31,6 +31,7 @@ import { MenuLink } from "../shared/menu";
 import { AppearanceScreen } from "../shared/Appearance";
 import { ParentAccount } from "../parent/ParentAccount";
 import { ParentChildren } from "../parent/ParentChildren";
+import { FamilyManage } from "../parent/FamilyManage";
 import { ParentHome } from "../parent/ParentHome";
 import { StudentClasses } from "../student/StudentClasses";
 import { StudentHome } from "../student/StudentHome";
@@ -48,6 +49,8 @@ import { useTheme, type ThemePref } from "../../theme/ThemeContext";
 import { useI18n } from "../../i18n";
 
 const QURAN = "/quran" as Href;
+const RECITATION = "/recitation" as Href;
+const PACKS = "/packs" as Href;
 const CONNECT = "/(auth)/connect-school" as Href;
 
 type Panel =
@@ -116,6 +119,8 @@ export type RoleTabsProps = {
   savingLog: boolean;
   canSaveLog: boolean;
   onSaveLog: () => void;
+  kidSafe?: boolean;
+  userIsMuhaffiz?: boolean;
 };
 
 export function RoleTabs(p: RoleTabsProps) {
@@ -190,10 +195,17 @@ export function RoleTabs(p: RoleTabsProps) {
       {p.isPrivateTutor && <MenuLink icon="file" title={t("nav.tasks")} subtitle={tutorLocale(locale).tasksSub}
         onPress={() => p.setTab("homework")} />}
       {p.role !== "teacher" ? <><MenuLink icon="book" title="Quran" subtitle="Plan, homework and revision" onPress={() => router.push(QURAN)} />
-      <MenuLink icon="spark" title="Self study" subtitle="Arabic and Quran on your own" onPress={() => setPanel("self_study")} />
+      <MenuLink icon="mic" title="Recitation" subtitle="Send a recitation for review" onPress={() => router.push(RECITATION)} />
+      {!p.kidSafe ? <MenuLink icon="spark" title="Self study" subtitle="Arabic and Quran on your own" onPress={() => setPanel("self_study")} /> : null}
       </> : null}
-      {p.role === "parent" ? (
+      {p.userIsMuhaffiz ? (
+        <MenuLink icon="headphones" title="Recitation inbox" subtitle="Review student recitations" onPress={() => router.push(RECITATION)} />
+      ) : null}
+      {p.role === "parent" && !p.kidSafe ? (
         <MenuLink icon="people" title="Connect a school" subtitle="Scan the school code" onPress={() => router.push(CONNECT)} />
+      ) : null}
+      {(p.role === "parent" || p.userIsMuhaffiz) && !p.kidSafe ? (
+        <MenuLink icon="money" title="Hour and review packs" subtitle="Buy or publish tutor packs" onPress={() => router.push(PACKS)} />
       ) : null}
       <MenuLink
         icon="shield"
@@ -201,7 +213,7 @@ export function RoleTabs(p: RoleTabsProps) {
         subtitle="Child safeguarding — free on every account"
         onPress={() => setPanel("safeguarding")}
       />
-      <MenuLink icon="logout" title="Log out" subtitle="Leave this account" onPress={p.logout} last />
+      {p.kidSafe ? null : <MenuLink icon="logout" title="Log out" subtitle="Leave this account" onPress={p.logout} last />}
     </View>
   );
 
@@ -463,7 +475,8 @@ export function RoleTabs(p: RoleTabsProps) {
           }}
         />
         <View style={{ marginTop: 22 }}>
-          <Card pad="list">
+          <FamilyManage />
+          <Card pad="list" style={{ marginTop: 16 }}>
             {p.attendance.slice(0, 12).map((a, i) => (
               <Text key={`${a.date}-${i}`} style={{ color: colors.ink, paddingVertical: 8 }}>
                 {a.child} · {a.date} · {a.session} · {a.status}
@@ -578,6 +591,15 @@ export function RoleTabs(p: RoleTabsProps) {
         {p.logClassId && p.roster.length ? (
           <Button label={p.savingLog ? t("common.loading") : t("log.save")} disabled={!p.canSaveLog || p.savingLog} loading={p.savingLog} onPress={p.onSaveLog} />
         ) : null}
+      </View>
+    );
+  } else if (p.tab === "learn" || p.tab === "practice") {
+    body = <SelfStudyHomePanel />;
+  } else if (p.tab === "quran") {
+    body = (
+      <View style={{ gap: 12 }}>
+        <Button label="Open Quran plan" onPress={() => router.push(QURAN)} />
+        <Button label="Recitation" variant="secondary" onPress={() => router.push(RECITATION)} />
       </View>
     );
   } else if (p.tab === "progress" && p.role !== "teacher") {

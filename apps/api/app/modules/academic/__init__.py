@@ -3558,6 +3558,32 @@ def register(router: APIRouter) -> None:
             "username": login.username,
         }
 
+    @router.post("/parent/child-login/enable")
+    async def parent_enable_child_login(
+        payload: ChildLoginRefBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        from app.services.family import is_child_login
+
+        child, student = await _resolve_parent_child(
+            db, user, family_child_id=payload.family_child_id, student_id=payload.student_id
+        )
+        if not child.user_id:
+            raise HTTPException(status_code=400, detail="This child does not have a login yet")
+        login = await db.get(User, child.user_id)
+        if login is None or not is_child_login(login):
+            raise HTTPException(status_code=400, detail="This child login cannot be enabled here")
+        login.is_active = True
+        await db.commit()
+        return {
+            "ok": True,
+            "family_child_id": child.id,
+            "student_id": student.id if student is not None else None,
+            "username": login.username,
+            "is_active": True,
+        }
+
     @router.post("/parent/child-login/disable")
     async def parent_disable_child_login(
         payload: ChildLoginRefBody,

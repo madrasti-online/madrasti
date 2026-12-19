@@ -18,10 +18,10 @@ export function lookupJoinCode(code: string) {
   return api<JoinLookup>(`/modules/academic/join/${encodeURIComponent(code)}`, { auth: false });
 }
 
-export function joinSchool(code: string, link_password?: string) {
+export function joinSchool(code: string, link_password?: string, student_ids?: number[]) {
   return api<JoinResult>("/modules/academic/join", {
     method: "POST",
-    body: JSON.stringify({ code, link_password: link_password || null }),
+    body: JSON.stringify({ code, link_password: link_password || null, student_ids: student_ids || null }),
   });
 }
 

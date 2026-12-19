@@ -1,10 +1,20 @@
 import { api } from "./client";
 
+export type AssistantPermissions = {
+  attendance?: boolean;
+  homework?: boolean;
+  students?: boolean;
+  announcements?: boolean;
+  parent_messages?: boolean;
+  fees_finance?: boolean;
+};
+
 export type Membership = {
   organisation_id: number;
   role: string;
   organisation_name?: string | null;
   status?: string | null;
+  assistant_permissions?: AssistantPermissions | null;
 };
 
 export type TeacherKind = "school" | "private";
@@ -23,6 +33,10 @@ export type UserOut = {
   /** school = invited school teacher; private = freelancer; null = neither or conflict */
   teacher_kind?: TeacherKind | null;
   account_conflict?: boolean;
+  account_kind?: string | null;
+  active_journeys?: string[];
+  entitlements?: Record<string, unknown> | null;
+  has_parent_pin?: boolean;
 };
 
 export type TokenResponse = {
@@ -57,6 +71,21 @@ export function refresh(refresh_token: string) {
 
 export function me() {
   return api<UserOut>("/auth/me");
+}
+
+export function saveOnboarding(account_kind: "parent" | "adult_learner", starting_journey: string) {
+  return api<UserOut>("/auth/onboarding", {
+    method: "POST",
+    body: JSON.stringify({ account_kind, starting_journey, active_journeys: [starting_journey] }),
+  });
+}
+
+export function setParentPin(pin: string) {
+  return api<{ ok: boolean }>("/auth/parent-pin", { method: "POST", body: JSON.stringify({ pin }) });
+}
+
+export function verifyParentPin(pin: string) {
+  return api<{ ok: boolean }>("/auth/parent-pin/verify", { method: "POST", body: JSON.stringify({ pin }) });
 }
 
 export function forgotPassword(email: string) {

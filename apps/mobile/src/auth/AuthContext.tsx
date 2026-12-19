@@ -32,6 +32,9 @@ export type AuthState = {
   applySession: (tokens: authApi.TokenResponse) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  childMode: boolean;
+  enterChildMode: () => void;
+  exitChildMode: (pin: string) => Promise<void>;
   /** Merge fields into the signed-in user (e.g. avatar_url right after upload). */
   patchUser: (patch: Partial<UserOut>, expectedId?: number) => void;
   availableRoles: AppRole[];
@@ -64,16 +67,50 @@ function rolesFromUser(user: UserOut | null): AppRole[] {
     if (STAFF_MEMBERSHIP_ROLES.has(m.role)) set.add("staff");
   }
   if (user.tutor_profile) set.add("teacher");
-  if (set.size === 0) set.add("parent");
+  if (user.account_kind === "adult_learner" || user.account_kind === "child") set.add("student");
+  if (user.account_kind === "parent") set.add("parent");
+  for (const m of user.memberships || []) {
+    const scopes = m.assistant_permissions;
+    if (m.role === "assistant" && scopes && (scopes.attendance || scopes.homework || scopes.students)) {
+      set.add("teacher");
+    }
+  }
+  if (set.size === 0) {
+    set.add(user.account_kind === "adult_learner" || user.account_kind === "child" ? "student" : "parent");
+  }
   return Array.from(set);
 }
 
-/** Prefer staff/student membership when present; otherwise parent (new accounts). */
+export function assistantMobileScopes(user: UserOut | null) {
+  const flags = {
+    attendance: false,
+    homework: false,
+    students: false,
+    announcements: false,
+    parent_messages: false,
+    fees_finance: false,
+  };
+  for (const m of user?.memberships || []) {
+    if (m.role !== "assistant" || !m.assistant_permissions) continue;
+    for (const key of Object.keys(flags) as Array<keyof typeof flags>) {
+      if (m.assistant_permissions[key]) flags[key] = true;
+    }
+  }
+  return flags;
+}
+
+export function isAssistantAccount(user: UserOut | null) {
+  return Boolean(user?.memberships?.some((m) => m.role === "assistant"));
+}
+
+/** Prefer staff/student membership when present. Adult learners and children never default to parent. */
 function pickDefaultRole(user: UserOut): AppRole {
   const available = rolesFromUser(user);
+  if (user.account_kind === "adult_learner" || user.account_kind === "child") return "student";
   if (available.includes("teacher")) return "teacher";
   if (available.includes("staff")) return "staff";
   if (available.includes("student")) return "student";
+  if (user.account_kind === "parent") return "parent";
   return available[0] || "parent";
 }
 
@@ -97,6 +134,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserOut | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [role, setRoleState] = useState<AppRole>("parent");
+  const [childMode, setChildMode] = useState(false);
 
   const pair = useRef<Pair>({ access: null, refresh: null });
   const currentUser = useRef<UserOut | null>(null);
@@ -128,6 +166,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     currentUser.current = null;
     setUser(null);
     setRoleState("parent");
+    setChildMode(false);
     await enqueue(async () => {
       // Tombstone first: a partial cleanup must not resurrect pre-upgrade tokens.
       await SecureStore.setItemAsync(PAIR_KEY, JSON.stringify({ access: null, refresh: null }));
@@ -243,11 +282,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const setRole = useCallback(
     (next: AppRole) => {
+      if (childMode || user?.account_kind === "child") return;
       const allowed = rolesFromUser(user);
       if (allowed.includes(next)) setRoleState(next);
     },
-    [user],
+    [user, childMode],
   );
+
+  const enterChildMode = useCallback(() => {
+    setChildMode(true);
+    setRoleState("student");
+  }, []);
+
+  const exitChildMode = useCallback(async (pin: string) => {
+    await authApi.verifyParentPin(pin);
+    setChildMode(false);
+    if (currentUser.current) setRoleState(pickDefaultRole(currentUser.current));
+  }, []);
 
   const logout = useCallback(async () => {
     // Unregister push while the access token is still valid.
@@ -282,6 +333,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       refreshUser,
       patchUser,
       availableRoles,
+      childMode,
+      enterChildMode,
+      exitChildMode,
     }),
     [
       ready,
@@ -298,6 +352,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       refreshUser,
       patchUser,
       availableRoles,
+      childMode,
+      enterChildMode,
+      exitChildMode,
     ],
   );
 

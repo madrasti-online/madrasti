@@ -4,6 +4,7 @@ import { BookOpen, Check, School, Sparkles } from "lucide-react-native";
 import React, { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
+import { saveOnboarding } from "../../src/api/auth";
 import { userMessageFromError } from "../../src/api/client";
 import { useAuth } from "../../src/auth/AuthContext";
 import { SocialAuthButtons } from "../../src/components/SocialAuthButtons";
@@ -21,7 +22,7 @@ const TUTOR_MESSAGE_KEY = "madrasti_pending_tutor_message";
 type Role = "school" | "independent" | "quran";
 
 export default function RegisterScreen() {
-  const { register, user } = useAuth();
+  const { register, user, refreshUser } = useAuth();
   const { t } = useI18n();
   const params = useLocalSearchParams<{ next?: string | string[]; tutor?: string | string[] }>();
   const next = Array.isArray(params.next) ? params.next[0] : params.next;
@@ -72,6 +73,9 @@ export default function RegisterScreen() {
     setLoading(true);
     try {
       await register(fullName, email, password);
+      const journey = role === "school" ? "school" : role === "independent" ? "self_study" : "quran";
+      await saveOnboarding(isParent ? "parent" : "adult_learner", journey);
+      await refreshUser();
       await AsyncStorage.setItem(ROLE_KEY, role);
       afterRegister.current = true;
       const href = role === "school" ? CONNECT_SCHOOL : role === "independent" ? SETUP_ARABIC : SETUP_QURAN;

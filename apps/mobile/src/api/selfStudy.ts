@@ -107,6 +107,8 @@ export type SelfStudyHomeProgress = {
 export const selfStudyApi = {
   publicStatus: () => api<SelfStudyPublicStatus>("/modules/self_study/assessment/public-status", { auth: false }),
   me: () => api<SelfStudyMe>("/modules/self_study/learners/me"),
+  createLearner: (body: { display_name: string; learner_kind: "adult" | "child"; parental_consent?: boolean }) =>
+    api("/modules/self_study/learners", { method: "POST", body: JSON.stringify(body) }),
   contexts: () =>
     api<{
       contexts: Array<{

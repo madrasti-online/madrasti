@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { HUB_QURAN_BASE, quranApi } from "../../src/api/quran";
+import type { Href } from "expo-router";
 import { userMessageFromError } from "../../src/api/client";
 import { useAuth } from "../../src/auth/AuthContext";
 import { colors } from "../../src/theme/colors";
@@ -62,6 +63,9 @@ export default function QuranScreen() {
         </Pressable>
         <Pressable style={styles.btnOutline} onPress={() => openHub("/homework", "study")}>
           <Text style={styles.btnOutlineText}>School homework (WebView)</Text>
+        </Pressable>
+        <Pressable style={styles.btnOutline} onPress={() => router.push("/recitation" as Href)}>
+          <Text style={styles.btnOutlineText}>Send recitation</Text>
         </Pressable>
       </View>
 

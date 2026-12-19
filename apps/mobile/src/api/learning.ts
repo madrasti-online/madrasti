@@ -11,6 +11,9 @@ export type Child = {
   class_name?: string | null;
   teacher_name?: string | null;
   attendance_rate: string;
+  user_id?: number | null;
+  has_login?: boolean;
+  family_child_id?: number | null;
 };
 
 export type ClassRow = {

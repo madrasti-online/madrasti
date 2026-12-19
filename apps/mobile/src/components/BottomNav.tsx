@@ -99,6 +99,55 @@ const PRIVATE_TEACHER_NAV: NavItem[] = [
  * `study` is the Self Study context (teal nav, white labels, Learn/Practice tabs).
  * `tutorStudent` is the 1:1 tutor context (dark nav, Calendar/Progress tabs).
  */
+const QURAN_STUDENT_NAV: NavItem[] = [
+  { id: "home", labelKey: "nav.home", icon: "home" },
+  { id: "quran", labelKey: "nav.quran", icon: "book" },
+  { id: "progress", labelKey: "nav.progress", icon: "chart" },
+  { id: "more", labelKey: "nav.more", icon: "user" },
+];
+
+function journeyNav(
+  role: AppRole,
+  teacherKind: TeacherKind | null | undefined,
+  journeys: string[] | undefined,
+  study: boolean,
+  tutorStudent: boolean,
+  kidSafe: boolean,
+  scopes?: { attendance?: boolean; homework?: boolean } | null,
+): NavItem[] {
+  if (tutorStudent) return TUTOR_STUDENT_NAV;
+  if (study) return SELF_NAV;
+  if (role === "teacher" && teacherKind === "private") return PRIVATE_TEACHER_NAV;
+  const set = new Set(journeys || []);
+  if (kidSafe || role === "student") {
+    if (set.has("self_study") && !set.has("school")) return SELF_NAV;
+    if (set.has("quran") && !set.has("school") && !set.has("self_study")) return QURAN_STUDENT_NAV;
+    if (set.has("tutor_student") && !set.has("school")) return TUTOR_STUDENT_NAV;
+    const student = [...NAV.student];
+    if (set.has("quran")) student.splice(3, 0, { id: "quran", labelKey: "nav.quran", icon: "book" });
+    return student.slice(0, 5);
+  }
+  if (role === "teacher") {
+    const teacher = [...NAV.teacher];
+    if (scopes) {
+      return teacher.filter((item) => {
+        if (item.id === "attendance") return Boolean(scopes.attendance);
+        if (item.id === "homework") return Boolean(scopes.homework);
+        return true;
+      });
+    }
+    return teacher;
+  }
+  if (role === "parent") {
+    const parent = [...NAV.parent];
+    if (set.has("quran") && !parent.some((i) => i.id === "quran")) {
+      parent.splice(2, 0, { id: "quran", labelKey: "nav.quran", icon: "book" });
+    }
+    return parent.slice(0, 5);
+  }
+  return NAV[role];
+}
+
 export function BottomNav({
   role,
   teacherKind,
@@ -106,6 +155,9 @@ export function BottomNav({
   onChange,
   study = false,
   tutorStudent = false,
+  journeys,
+  kidSafe = false,
+  assistantScopes,
 }: {
   role: AppRole;
   teacherKind?: TeacherKind | null;
@@ -113,18 +165,15 @@ export function BottomNav({
   onChange: (id: TabId) => void;
   study?: boolean;
   tutorStudent?: boolean;
+  journeys?: string[];
+  kidSafe?: boolean;
+  assistantScopes?: { attendance?: boolean; homework?: boolean } | null;
 }) {
   const insets = useSafeAreaInsets();
   const { t } = useI18n();
   const { colors, resolved } = useTheme();
   const { isTablet, width } = useTabletLayout();
-  const items = tutorStudent
-    ? TUTOR_STUDENT_NAV
-    : study
-      ? SELF_NAV
-      : role === "teacher" && teacherKind === "private"
-        ? PRIVATE_TEACHER_NAV
-        : NAV[role];
+  const items = journeyNav(role, teacherKind, journeys, study, tutorStudent, kidSafe, assistantScopes);
   const primaryIds = new Set(items.map((i) => i.id));
   const highlight = primaryIds.has(active) ? active : "more";
   const navBg = study ? studyNav[resolved] : colors.solid;

@@ -130,6 +130,11 @@ export const quranApi = {
   translationChapter: (editionId: number, chapter: number) =>
     api<{ verses: Record<string, string> }>(`/modules/quran/translations/${editionId}/chapters/${chapter}`),
   meProgramme: () => api<{ programme: Record<string, unknown> | null }>("/modules/quran/me/programme"),
+  putProgramme: (body: Record<string, unknown>) =>
+    api<{ programme: Record<string, unknown> }>("/modules/quran/me/programme", {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
   parentChildren: () =>
     api<{ children: Array<Record<string, unknown>>; read_only: boolean }>("/modules/quran/parent/children"),
   parentHomework: (studentId: number) =>
