@@ -12,7 +12,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAuth } from "../../src/auth/AuthContext";
-import { BrandWordmark } from "../../src/components/BrandWordmark";
+import { BrandCornerBar } from "../../src/components/BrandCornerBar";
 import { splashColors } from "../../src/components/BootSplash";
 import { completeOnboarding, requestBootAfterOnboarding } from "../../src/onboarding/storage";
 import { selfStudyApi } from "../../src/api/selfStudy";
@@ -149,7 +149,8 @@ export default function OnboardingScreen() {
   if (user) return <Redirect href="/(app)" />;
 
   return (
-    <View style={[styles.root, { paddingTop: Math.max(insets.top, 12), paddingBottom: Math.max(insets.bottom, 16) }]}>
+    <View style={[styles.root, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+      <BrandCornerBar safeTop />
       <View style={styles.topBar}>
         {!last ? (
           <Pressable
@@ -164,9 +165,7 @@ export default function OnboardingScreen() {
         ) : (
           <View style={styles.skipHit} />
         )}
-        <View style={styles.brandSlot}>
-          <BrandWordmark align="center" />
-        </View>
+        <View style={styles.brandSlot} />
         {!last ? (
           <Pressable
             onPress={() => void finish()}

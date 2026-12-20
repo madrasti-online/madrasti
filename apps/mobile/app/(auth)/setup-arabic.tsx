@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { selfStudyApi } from "../../src/api/selfStudy";
 import { userMessageFromError } from "../../src/api/client";
 import { useAuth } from "../../src/auth/AuthContext";
+import { BrandCornerBar } from "../../src/components/BrandCornerBar";
 import { Button, Title } from "../../src/components/ui";
 import { useI18n } from "../../src/i18n";
 import { colors } from "../../src/theme/colors";
@@ -42,7 +43,9 @@ export default function SetupArabicScreen() {
   };
 
   return (
-    <View style={styles.wrap}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <BrandCornerBar safeTop />
+      <View style={[styles.wrap, { paddingTop: 12 }]}>
       <Title>{t("auth.arabic_setup_title")}</Title>
       <Text style={styles.sub}>{t("auth.arabic_setup_body")}</Text>
       <Text style={styles.step}>{t("auth.arabic_setup_step")}</Text>
@@ -52,6 +55,7 @@ export default function SetupArabicScreen() {
         <Text style={styles.secondaryText}>{t("auth.pay_later")}</Text>
       </Pressable>
       <Text style={styles.note}>{t("auth.pay_later_note")}</Text>
+      </View>
     </View>
   );
 }

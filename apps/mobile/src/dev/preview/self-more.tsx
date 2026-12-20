@@ -13,6 +13,12 @@ import { SelfAssessments } from "../../screens/self/more/SelfAssessments";
 import { SelfCoach } from "../../screens/self/more/SelfCoach";
 import { SelfGateDrawer, selfGateDrawerHead } from "../../screens/self/more/SelfGateDrawer";
 import { SelfMore, type SelfSubStatus } from "../../screens/self/more/SelfMore";
+import { usePreviewGo, usePreviewNav } from "../previewNav";
+
+function usePreviewBack() {
+  const nav = usePreviewNav();
+  return () => nav?.back();
+}
 import { SelfNotifications, selfNotificationsDrawer } from "../../screens/self/more/SelfNotifications";
 import { SelfPlacement, type PlaceQuestion, type PlaceTestItem } from "../../screens/self/more/SelfPlacement";
 import { SelfPlan } from "../../screens/self/more/SelfPlan";
@@ -29,6 +35,67 @@ import type { PreviewPage } from "./types";
 
 const noop = () => undefined;
 const toast = (msg: string) => console.info(`[toast] ${msg}`);
+
+function SelfMorePreview() {
+  const go = usePreviewGo();
+  const nav = usePreviewNav();
+  return (
+    <SelfMore
+      name="Yousef Saleh"
+      planName={SELF_PLANS[selfSub.plan].name}
+      subStatus={selfSub.status}
+      onOpen={go}
+      onLogout={() => nav?.logout()}
+    />
+  );
+}
+
+function SelfTimetablePreview() {
+  return <SelfTimetable access={access} days={timetable} onBack={usePreviewBack()} onOpenSlot={noop} />;
+}
+
+function SelfAchievementsPreview() {
+  return <SelfAchievements stars={selfProgress.stars} badges={badges} onBack={usePreviewBack()} />;
+}
+
+function SelfSavedPreview({ items = false }: { items?: boolean }) {
+  return <SelfSaved items={items ? savedSample : []} onBack={usePreviewBack()} onOpen={noop} onExplore={noop} />;
+}
+
+function SelfHelpPreview() {
+  return <SelfHelp onBack={usePreviewBack()} onContact={() => toast("Support request sent (preview)")} />;
+}
+
+function SelfNotificationsPreview() {
+  return <SelfNotifications items={notifications} onBack={usePreviewBack()} />;
+}
+
+function SelfAssessmentsPreview() {
+  return (
+    <SelfAssessments
+      monthly={{ id: "m1", title: "Monthly assessment", status: lessonStatus("m1") }}
+      onBack={usePreviewBack()}
+      onOpenLesson={noop}
+      onRetakePlacement={noop}
+    />
+  );
+}
+
+function SelfCoachPreview() {
+  return (
+    <SelfCoach
+      access={access}
+      current={currentLesson ? { id: currentLesson.id, title: currentLesson.title, mins: currentLesson.mins } : null}
+      weakSkills={weak.map(catName)}
+      recentRevision={selfQuran.recent}
+      onBack={usePreviewBack()}
+      onStartLesson={noop}
+      onPractise={noop}
+      onRevise={noop}
+      onViewPlan={noop}
+    />
+  );
+}
 
 const selfSub = { status: "active" as SelfSubStatus, plan: "complete" as SelfPlanId };
 const SELF_PLANS: Record<SelfPlanId, SelfPlanInfo> = {
@@ -206,7 +273,7 @@ function SubscriptionPreview({ status = selfSub.status, asHome = false }: { stat
         status={st}
         asHome={asHome}
         avatar="YS"
-        onBack={noop}
+        onBack={usePreviewBack()}
         onParentGate={gate.open}
         onPlacement={noop}
         onSetPlan={setPlan}
@@ -227,7 +294,7 @@ function PlanPreview() {
         studyDays="Mon, Tue, Thu, Fri, Sat"
         quranTarget="2 new verses a day"
         arabicLevel="A1 · Beginner"
-        onBack={noop}
+        onBack={usePreviewBack()}
         onChangePlan={gate.open}
       />
       {gate.drawer}
@@ -322,39 +389,27 @@ export const pages: Record<string, PreviewPage> = withStudyBg({
   },
   "m-more": {
     tab: "more",
-    render: () => <SelfMore name="Yousef Saleh" planName={SELF_PLANS[selfSub.plan].name} subStatus={selfSub.status} onOpen={noop} onLogout={noop} />,
+    render: () => <SelfMorePreview />,
   },
   "m-timetable": {
     tab: "more",
-    render: () => <SelfTimetable access={access} days={timetable} onBack={noop} onOpenSlot={noop} />,
+    render: () => <SelfTimetablePreview />,
   },
   "m-coach": {
     tab: "more",
-    render: () => (
-      <SelfCoach
-        access={access}
-        current={currentLesson ? { id: currentLesson.id, title: currentLesson.title, mins: currentLesson.mins } : null}
-        weakSkills={weak.map(catName)}
-        recentRevision={selfQuran.recent}
-        onBack={noop}
-        onStartLesson={noop}
-        onPractise={noop}
-        onRevise={noop}
-        onViewPlan={noop}
-      />
-    ),
+    render: () => <SelfCoachPreview />,
   },
   "m-plan": { tab: "more", render: () => <PlanPreview /> },
   "m-assessments": {
     tab: "more",
     render: () => (
-      <SelfAssessments monthly={{ id: "m1", title: "Monthly assessment", status: lessonStatus("m1") }} onBack={noop} onOpenLesson={noop} onRetakePlacement={noop} />
+      <SelfAssessmentsPreview />
     ),
   },
-  "m-achievements": { tab: "more", render: () => <SelfAchievements stars={selfProgress.stars} badges={badges} onBack={noop} /> },
-  "m-saved": { tab: "more", render: () => <SelfSaved items={[]} onBack={noop} onOpen={noop} onExplore={noop} /> },
-  "m-saved-items": { tab: "more", render: () => <SelfSaved items={savedSample} onBack={noop} onOpen={noop} onExplore={noop} /> },
-  "m-help": { tab: "more", render: () => <SelfHelp onBack={noop} onContact={() => toast("Support request sent (preview)")} /> },
+  "m-achievements": { tab: "more", render: () => <SelfAchievementsPreview /> },
+  "m-saved": { tab: "more", render: () => <SelfSavedPreview /> },
+  "m-saved-items": { tab: "more", render: () => <SelfSavedPreview items /> },
+  "m-help": { tab: "more", render: () => <SelfHelpPreview /> },
   "m-subscription": { tab: "more", render: () => <SubscriptionPreview /> },
   "m-subscription-none": { tab: "more", render: () => <SubscriptionPreview status="none" /> },
   "m-subscription-expired": { tab: "more", render: () => <SubscriptionPreview status="expired" /> },
@@ -375,7 +430,7 @@ export const pages: Record<string, PreviewPage> = withStudyBg({
     tab: "more",
     render: () => <SelfRegistration onBack={noop} onSave={() => toast("Result saved for this preview only")} onInvalid={toast} />,
   },
-  "m-notifications": { tab: "more", render: () => <SelfNotifications items={notifications} onBack={noop} /> },
+  "m-notifications": { tab: "more", render: () => <SelfNotificationsPreview /> },
   "m-drawer-notifications": {
     tab: "more",
     render: () => (

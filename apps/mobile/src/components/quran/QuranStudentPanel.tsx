@@ -3,8 +3,11 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { router, type Href } from "expo-router";
+
 import { userMessageFromError } from "../../api/client";
 import { quranApi, type QuranPlayerPayload } from "../../api/quran";
+import { useI18n } from "../../i18n";
 import { useKidsTheme } from "../../theme/KidsThemeContext";
 import { useTheme } from "../../theme/ThemeContext";
 import { Button, Empty, Eyebrow, Title } from "../ui";
@@ -55,6 +58,9 @@ const STEPS = [
 /** In-app Quran for students: listen, tap words, record, send to teacher. */
 export function QuranStudentPanel() {
   const { colors } = useTheme();
+  const { t, locale, isRtl } = useI18n();
+  const align = isRtl ? ("right" as const) : ("left" as const);
+  const SETUP_QURAN = "/(auth)/setup-quran" as Href;
   const kids = useKidsTheme();
   const insets = useSafeAreaInsets();
   const styles = makeStyles(colors, kids.enabled ? kids.theme.cardBorder : colors.line);
@@ -214,7 +220,7 @@ export function QuranStudentPanel() {
             <Title>{title}</Title>
           </View>
           <Button
-            label="Back"
+            label={t("onboarding.back")}
             variant="secondary"
             onPress={() => {
               setMode("hub");
@@ -308,41 +314,42 @@ export function QuranStudentPanel() {
 
   return (
     <View>
-      <Eyebrow>Learn</Eyebrow>
-      <Title>Quran</Title>
-      <Text style={styles.hint}>
-        Continuous mushaf text — tap any word to hear it. Record, listen back, then send to your teacher.
+      <Eyebrow>{t("quran.learn")}</Eyebrow>
+      <Title>{t("quran.title")}</Title>
+      <Text style={[styles.hint, { textAlign: align }]}>
+        {t("quran.hint")}
       </Text>
       {err ? <Text style={styles.err}>{err}</Text> : null}
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Personal study</Text>
-        <Text style={styles.hint}>
+        <Text style={[styles.cardTitle, { textAlign: align }]}>{t("quran.personal")}</Text>
+        <Text style={[styles.hint, { textAlign: align }]}>
           {today
-            ? `Today ready · ${String((today as { estimated_minutes?: number }).estimated_minutes || 15)} min`
-            : "Open today's session when your programme is active"}
+            ? t("quran.today_ready").replace("{mins}", String((today as { estimated_minutes?: number }).estimated_minutes || 15))
+            : t("quran.open_when_ready")}
         </Text>
-        <Button label={busy ? "Opening…" : "Start today's session"} loading={busy} onPress={() => void openPersonal()} />
+        <Button label={busy ? t("quran.opening") : t("quran.start_today")} loading={busy} onPress={() => void openPersonal()} />
+        <Button label={t("quran.edit_plan")} variant="secondary" onPress={() => router.push(SETUP_QURAN)} />
       </View>
 
-      <Text style={styles.section}>School Quran homework</Text>
+      <Text style={[styles.section, { textAlign: align }]}>{t("quran.school_hw")}</Text>
       {schoolHw.map((a) => (
         <View key={String(a.id)} style={styles.card}>
-          <Text style={styles.cardTitle}>{String(a.title || "Assignment")}</Text>
-          <Text style={styles.hint}>
-            {[a.chapter_number != null ? `Surah ${a.chapter_number}` : null, a.ayah_from != null ? `${a.ayah_from}–${a.ayah_to}` : null]
+          <Text style={[styles.cardTitle, { textAlign: align }]}>{String(a.title || "Assignment")}</Text>
+          <Text style={[styles.hint, { textAlign: align }]}>
+            {[a.chapter_number != null ? `${locale === "ar" ? "سورة" : "Surah"} ${a.chapter_number}` : null, a.ayah_from != null ? `${a.ayah_from}–${a.ayah_to}` : null]
               .filter(Boolean)
               .join(" · ")}
           </Text>
           <Button
-            label={busy ? "Opening…" : "Open in app"}
+            label={busy ? t("quran.opening") : t("quran.open_in_app")}
             variant="soft"
             disabled={busy}
             onPress={() => void openSchool(Number(a.id))}
           />
         </View>
       ))}
-      {!schoolHw.length ? <Empty text="No school Quran homework yet." /> : null}
+      {!schoolHw.length ? <Empty text={t("quran.no_hw")} /> : null}
       {helpSheet}
     </View>
   );

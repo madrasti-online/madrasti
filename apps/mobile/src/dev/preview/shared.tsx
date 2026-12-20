@@ -33,8 +33,14 @@ import { RecordingsScreen } from "../../screens/shared/RecordingsScreen";
 import { RoleSwitcherDrawer, roleSwitcherLabels } from "../../screens/shared/RoleSwitcherDrawer";
 import { StaffMore, moreExtras } from "../../screens/shared/StaffMore";
 import type { PreviewPage } from "./types";
+import { usePreviewNav } from "../previewNav";
 
 const noop = () => undefined;
+
+function usePreviewBack() {
+  const nav = usePreviewNav();
+  return () => nav?.back();
+}
 
 /** Zip `staffProfiles`. */
 const profiles: Record<"parent" | "student" | "teacher" | "tutor", StaffProfile> = {
@@ -121,11 +127,13 @@ function DrawerPage({
 
 function Documents() {
   const { docs, onUpload } = useDocs("teacher");
-  return <DocumentsScreen docs={docs} onUpload={onUpload} onBack={noop} />;
+  const onBack = usePreviewBack();
+  return <DocumentsScreen docs={docs} onUpload={onUpload} onBack={onBack} />;
 }
 
 function Notifications({ drawer }: { drawer?: boolean }) {
   const toast = useToast();
+  const onBack = usePreviewBack();
   const [items, setItems] = useState(zipNotifications.teacher);
   const onRead = () => toast("Marked as read");
   const onDelete = (id: string) => {
@@ -138,7 +146,15 @@ function Notifications({ drawer }: { drawer?: boolean }) {
         {() => <NotificationSwipeList items={zipNotifications.parent} onRead={onRead} onDelete={noop} />}
       </DrawerPage>
     );
-  return <NotificationsScreen items={items} onRead={onRead} onDelete={onDelete} onBack={noop} />;
+  return <NotificationsScreen items={items} onRead={onRead} onDelete={onDelete} onBack={onBack} />;
+}
+
+function RecordingsPreview() {
+  return <RecordingsScreen onBack={usePreviewBack()} />;
+}
+
+function MessagesPreview() {
+  return <MessagesScreen onNewMessage={noop} onBack={usePreviewBack()} />;
 }
 
 function Appearance({ student = true }: { student?: boolean }) {
@@ -150,7 +166,7 @@ function Appearance({ student = true }: { student?: boolean }) {
       onThemeChange={setTheme}
       studentStyle={student ? style : undefined}
       onStudentStyleChange={student ? setStyle : undefined}
-      onBack={noop}
+      onBack={usePreviewBack()}
     />
   );
 }
@@ -166,7 +182,7 @@ function Preferences() {
       studentStyle={style}
       onStudentStyleChange={setStyle}
       onSave={() => toast("Preferences updated for this preview")}
-      onBack={noop}
+      onBack={usePreviewBack()}
     />
   );
 }
@@ -328,8 +344,8 @@ export const pages: Record<string, PreviewPage> = {
   "more-teacher": page(() => <More role="teacher" />),
   "more-tutor": page(() => <More role="tutor" />),
   documents: page(() => <Documents />),
-  recordings: page(() => <RecordingsScreen onBack={noop} />),
-  messages: page(() => <MessagesScreen onNewMessage={noop} onBack={noop} />),
+  recordings: page(() => <RecordingsPreview />),
+  messages: page(() => <MessagesPreview />),
   notifications: page(() => <Notifications />),
   appearance: page(() => <Appearance />),
   "appearance-adult": page(() => <Appearance student={false} />),

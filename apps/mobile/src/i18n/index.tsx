@@ -1,10 +1,11 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Localization from "expo-localization";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { I18nManager } from "react-native";
+import { I18nManager, Platform } from "react-native";
 
 import ar from "../../../../packages/i18n/locales/ar.json";
 import en from "../../../../packages/i18n/locales/en.json";
+import { setArabicUiFonts } from "../theme/fonts";
 import { LanguageChangeDialog } from "./LanguageChangeDialog";
 
 export type Locale = "en" | "ar";
@@ -116,6 +117,19 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     [locale],
   );
 
+  setArabicUiFonts(locale === "ar");
+
+  useEffect(() => {
+    const rtl = locale === "ar";
+    if (Platform.OS === "web" && typeof document !== "undefined") {
+      document.documentElement.lang = locale;
+    }
+    if (I18nManager.isRTL !== rtl) {
+      I18nManager.allowRTL(rtl);
+      I18nManager.forceRTL(rtl);
+    }
+  }, [locale]);
+
   const value = useMemo(
     () => ({ locale, t, setLocale, isRtl: locale === "ar" }),
     [locale, t, setLocale],
@@ -142,4 +156,10 @@ export function useI18n() {
   const ctx = useContext(I18nContext);
   if (!ctx) throw new Error("useI18n must be used within I18nProvider");
   return ctx;
+}
+
+/** Web often keeps I18nManager LTR after Arabic is selected, so rows still need a manual flip. */
+export function useRtlFlip() {
+  const { isRtl } = useI18n();
+  return isRtl && !I18nManager.isRTL;
 }

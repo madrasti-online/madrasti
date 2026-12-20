@@ -1,11 +1,11 @@
-﻿import * as SecureStore from "expo-secure-store";
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+﻿import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 
 import * as authApi from "../api/auth";
 import type { TeacherKind, UserOut } from "../api/auth";
 import { ApiError, api, setTokenGetter } from "../api/client";
 import { loadApiBaseUrl } from "../api/config";
+import * as SecureStore from "../lib/secureStorage";
 import type { AppRole } from "../theme/colors";
 import { restoreSession } from "./restoreSession";
 

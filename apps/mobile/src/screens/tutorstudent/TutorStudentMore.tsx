@@ -8,6 +8,7 @@ import { usePreferencesLinkLabels } from "../shared/usePreferencesLinkLabels";
 import { View } from "react-native";
 
 import type { IconName } from "../../components/icons/Icon";
+import { useI18n } from "../../i18n";
 import { MenuLink, SHead } from "../self/more/parts";
 
 export type TutorStudentMorePage = "profile" | "calendar" | "messages" | "notifications" | "documents" | "preferences" | "appearance";
@@ -36,7 +37,22 @@ const defaultLabels = {
 };
 
 export function TutorStudentMore(p: TutorStudentMoreProps) {
-  const L = { ...defaultLabels, ...usePreferencesLinkLabels(), ...p.labels };
+  const { t } = useI18n();
+  const L = {
+    ...defaultLabels,
+    eyebrow: t("nav.more"),
+    profile: t("self.more.profile"),
+    profileSub: t("self.more.profile_sub"),
+    calendar: t("nav.calendar"),
+    calendarSub: t("tutor_student.more.calendar_sub"),
+    messages: t("more.messages"),
+    documents: t("more.documents"),
+    documentsSub: t("tutor_student.more.documents_sub"),
+    appearance: t("more.appearance"),
+    appearanceSub: t("more.hint.appearance"),
+    ...usePreferencesLinkLabels(),
+    ...p.labels,
+  };
   const rows: [IconName, string, string, TutorStudentMorePage][] = [
     ["user", L.profile, L.profileSub, "profile"],
     ["cal", L.calendar, L.calendarSub, "calendar"],

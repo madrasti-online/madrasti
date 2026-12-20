@@ -1,9 +1,19 @@
-﻿import React, { useState } from "react";
+﻿import { router } from "expo-router";
+import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import SetupQuranScreen from "../../../app/(auth)/setup-quran";
+import type { Child } from "../../api/learning";
 import { Icon } from "../../components/icons/Icon";
+import { GuestQuran } from "../../guest/GuestQuran";
+import { FamilyManage } from "../../screens/parent/FamilyManage";
 import { ParentAccount } from "../../screens/parent/ParentAccount";
+import { MenuLink } from "../../screens/shared/menu";
+import { Button } from "../../components/ui";
+import { useI18n } from "../../i18n";
+import { usePreviewGo, usePreviewNav } from "../previewNav";
 import { ParentChildren } from "../../screens/parent/ParentChildren";
+import { ParentLearn } from "../../screens/parent/ParentLearn";
 import { ParentDeleteAccountDrawer, parentDeleteAccountDrawerHead } from "../../screens/parent/ParentDeleteAccountDrawer";
 import { ParentHome } from "../../screens/parent/ParentHome";
 import { ParentMessageDrawer, parentMessageDrawerHead } from "../../screens/parent/ParentMessageDrawer";
@@ -129,9 +139,232 @@ function DrawerPreview({ title, subtitle, children: body }: { title: string; sub
   );
 }
 
+const previewKids: Child[] = [
+  {
+    id: 1,
+    full_name: "Yousef Saleh",
+    status: "active",
+    school_name: "Al Noor School",
+    school_id: 1,
+    class_name: "Wednesday Arabic",
+    class_names: ["Wednesday Arabic", "Monday Quran"],
+    attendance_rate: "96%",
+    user_id: 11,
+    has_login: true,
+    family_child_id: 1,
+  },
+  {
+    id: 2,
+    full_name: "Layla Saleh",
+    status: "active",
+    school_name: "Iqra Weekend School",
+    school_id: 2,
+    class_name: "Tuesday Maths",
+    class_names: ["Tuesday Maths", "Saturday Turkish"],
+    attendance_rate: "94%",
+    user_id: null,
+    has_login: true,
+    family_child_id: 2,
+  },
+];
+
+const previewFamily = [
+  {
+    id: 1,
+    full_name: "Yousef Saleh",
+    user_id: 11,
+    username: "yousef",
+    has_login: true,
+    is_active: true,
+    schools: [{ id: 1, name: "Al Noor School", student_id: 1 }],
+  },
+  {
+    id: 2,
+    full_name: "Layla Saleh",
+    user_id: null,
+    username: null,
+    has_login: false,
+    is_active: true,
+    schools: [{ id: 2, name: "Iqra Weekend School", student_id: 2 }],
+  },
+];
+
+const previewTutors = [
+  { id: 1, display_name: "Ust. Mariam", slug: "mariam", city: "Birmingham", subjects: "Quran · Arabic", rate_label: "from £18" },
+  { id: 2, display_name: "Mr Khalid", slug: "khalid", city: "Online", subjects: "Arabic", rate_label: "from £15" },
+];
+
+function FamilyPreview() {
+  const [addOpen, setAddOpen] = useState(false);
+  return (
+    <View>
+      <ParentChildren
+        children_={previewKids.map((c) => ({
+          id: String(c.id),
+          name: c.full_name,
+          school: c.school_name,
+          avatar: c.full_name
+            .split(" ")
+            .map((part) => part[0])
+            .join("")
+            .slice(0, 2),
+          tone: c.id % 2 ? ("violet" as const) : ("brand" as const),
+          contexts: [
+            {
+              id: "school",
+              type: "School",
+              title: c.class_name || "School",
+              sub: c.attendance_rate || "",
+            },
+          ],
+        }))}
+        onAdd={() => setAddOpen(true)}
+        onOpen={noop}
+      />
+      <View style={{ marginTop: 22 }}>
+        <FamilyManage
+          hideHeader
+          addOpen={addOpen}
+          onAddClose={() => setAddOpen(false)}
+          preview={{ family: previewFamily, schoolKids: previewKids }}
+        />
+      </View>
+    </View>
+  );
+}
+
+function ParentMorePreview() {
+  const { t } = useI18n();
+  const go = usePreviewGo();
+  const nav = usePreviewNav();
+  return (
+    <View>
+      <ParentAccount
+        name={parentProfile.name}
+        docsTodo={1}
+        onNavigate={go}
+        onPrivacy={() => go("privacy")}
+        onConnectSchool={() => go("connect")}
+      />
+      <MenuLink icon="book" title={t("more.quran")} subtitle={t("more.hint.quran")} onPress={() => go("quran")} />
+      <MenuLink icon="mic" title={t("more.recitation")} subtitle={t("more.recitation_sub")} onPress={() => go("recitation")} />
+      <MenuLink icon="spark" title={t("more.self_study")} subtitle={t("more.hint.self_study")} onPress={() => go("self_study")} />
+      <MenuLink icon="money" title={t("more.packs")} subtitle={t("more.packs_sub")} onPress={() => go("packs")} />
+      <MenuLink icon="shield" title={t("more.safety")} subtitle={t("more.safety_sub")} onPress={() => go("safety")} last />
+      <View style={{ marginTop: 18 }}>
+        <Button label={t("auth.logout")} variant="secondary" onPress={() => nav?.logout()} />
+      </View>
+    </View>
+  );
+}
+
+function LearnPreview({
+  childId,
+  subject,
+  view,
+}: {
+  childId: number;
+  subject?: "arabic" | "quran";
+  view?: "hub" | "choose" | "wizard" | "tutors";
+}) {
+  return (
+    <ParentLearn
+      schoolChildren={previewKids}
+      selectedStudentId={childId}
+      bookings={[]}
+      homework={[]}
+      onSelectStudent={noop}
+      onManage={noop}
+      onOpenCalendar={noop}
+      onOpenPayments={noop}
+      onReload={noop}
+      preview={{
+        family: previewFamily,
+        selfRows: [],
+        tutors: previewTutors,
+        offerings: [{ id: 9, title: "Arabic evening class", schedule: "Tue 18:00", price_gbp: 18 }],
+        startSubject: subject,
+        startView: view,
+      }}
+    />
+  );
+}
+
+function PreviewMenu() {
+  const links = [
+    ["home", "Home"],
+    ["family", "Manage children"],
+    ["learn", "Learn · Yousef Arabic"],
+    ["learn-quran", "Learn · Yousef Quran"],
+    ["learn-choose", "Learn · Layla not enrolled"],
+    ["learn-wizard", "Arabic self study wizard"],
+    ["learn-quran-wizard", "Quran self study wizard"],
+    ["learn-tutors", "Find a tutor"],
+    ["messages", "Messages"],
+    ["payments", "Payments"],
+    ["account", "More"],
+    ["quran-setup", "Quran plan wizard"],
+    ["quran-page", "Quran page"],
+  ] as const;
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={{ fontWeight: "800", fontSize: 22 }}>Preview screens</Text>
+      <Text>No login. Sample data only.</Text>
+      {links.map(([page, label]) => (
+        <Pressable
+          key={page}
+          onPress={() => router.push(`/design-preview?role=parent&page=${page}`)}
+          style={{ padding: 12, borderRadius: 12, backgroundColor: "#fff", borderWidth: 1, borderColor: "#d7e0dc" }}
+        >
+          <Text style={{ fontWeight: "700" }}>{label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 /** Mock-data preview pages for the "parent" role. Key = ?page= value. */
 export const pages: Record<string, PreviewPage> = {
+  menu: { tab: "home", render: () => <PreviewMenu /> },
   home: { tab: "home", render: () => <HomePreview /> },
+  family: {
+    tab: "children",
+    render: () => <FamilyPreview />,
+  },
+  learn: { tab: "learn", render: () => <LearnPreview childId={1} subject="arabic" /> },
+  "learn-quran": { tab: "learn", render: () => <LearnPreview childId={1} subject="quran" /> },
+  "learn-choose": { tab: "learn", render: () => <LearnPreview childId={2} subject="arabic" view="choose" /> },
+  "learn-wizard": { tab: "learn", render: () => <LearnPreview childId={1} subject="arabic" view="wizard" /> },
+  "learn-quran-wizard": { tab: "learn", render: () => <LearnPreview childId={1} subject="quran" view="wizard" /> },
+  "learn-tutors": { tab: "learn", render: () => <LearnPreview childId={2} subject="arabic" view="tutors" /> },
+  "quran-setup": { tab: "learn", render: () => <SetupQuranScreen /> },
+  "quran-page": {
+    tab: "learn",
+    render: () => (
+      <GuestQuran
+        preview={{
+          parts: [{ chapter: 1, name_simple: "Al-Fatihah", name_arabic: "الفاتحة", verses_count: 7, revelation_place: "makkah" }],
+          edition: { id: 1, language: "english", name: "English" },
+          meanings: {
+            "1:1": "In the name of Allah, the Entirely Merciful, the Especially Merciful.",
+            "1:2": "All praise is due to Allah, Lord of the worlds.",
+            "1:3": "The Entirely Merciful, the Especially Merciful.",
+          },
+          chapter: {
+            chapter_number: 1,
+            name_arabic: "الفاتحة",
+            name_simple: "Al-Fatihah",
+            verses: [
+              { verse_number: 1, verse_key: "1:1", text_uthmani: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", words: [{ text: "بِسْمِ" }, { text: "اللَّهِ" }, { text: "الرَّحْمَٰنِ" }, { text: "الرَّحِيمِ" }] },
+              { verse_number: 2, verse_key: "1:2", text_uthmani: "الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ", words: [{ text: "الْحَمْدُ" }, { text: "لِلَّهِ" }, { text: "رَبِّ" }, { text: "الْعَالَمِينَ" }] },
+              { verse_number: 3, verse_key: "1:3", text_uthmani: "الرَّحْمَٰنِ الرَّحِيمِ", words: [{ text: "الرَّحْمَٰنِ" }, { text: "الرَّحِيمِ" }] },
+            ],
+            timestamps: [],
+          },
+        }}
+      />
+    ),
+  },
   children: {
     tab: "children",
     render: () => (
@@ -179,7 +412,7 @@ export const pages: Record<string, PreviewPage> = {
   },
   account: {
     tab: "account",
-    render: () => <ParentAccount name={parentProfile.name} docsTodo={1} onNavigate={noop} onConnectSchool={noop} />,
+    render: () => <ParentMorePreview />,
   },
   "drawer-message": {
     tab: "messages",

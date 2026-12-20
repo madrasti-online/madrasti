@@ -3,7 +3,7 @@
  */
 import { router, type Href } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 
 import { directoryApi, type DirectoryTutor, type TutorOffering } from "../../api/directory";
 import { familyApi, type FamilyChildRow } from "../../api/family";
@@ -79,6 +79,16 @@ export function buildLearnChildren(school: Child[], family: FamilyChildRow[]): L
   return rows;
 }
 
+export type ParentLearnPreview = {
+  family: FamilyChildRow[];
+  selfRows?: SelfRow[];
+  programme?: Record<string, unknown> | null;
+  tutors?: DirectoryTutor[];
+  offerings?: TutorOffering[];
+  startView?: ViewName;
+  startSubject?: Subject;
+};
+
 export function ParentLearn({
   schoolChildren,
   selectedStudentId,
@@ -91,6 +101,7 @@ export function ParentLearn({
   onOpenCalendar,
   onOpenPayments,
   onReload,
+  preview,
 }: {
   schoolChildren: Child[];
   selectedStudentId: number | null;
@@ -103,20 +114,21 @@ export function ParentLearn({
   onOpenCalendar: () => void;
   onOpenPayments: () => void;
   onReload: () => void;
+  preview?: ParentLearnPreview;
 }) {
   const { colors } = useTheme();
   const [family, setFamily] = useState<FamilyChildRow[]>([]);
   const [selfRows, setSelfRows] = useState<SelfRow[]>([]);
   const [quranKids, setQuranKids] = useState<Array<Record<string, unknown>>>([]);
   const [childKey, setChildKey] = useState("");
-  const [subject, setSubject] = useState<Subject>("arabic");
-  const [view, setView] = useState<ViewName>("hub");
+  const [subject, setSubject] = useState<Subject>(preview?.startSubject || "arabic");
+  const [view, setView] = useState<ViewName>(preview?.startView || "hub");
   const [programme, setProgramme] = useState<Record<string, unknown> | null>(null);
   const [progress, setProgress] = useState<Record<string, unknown> | null>(null);
   const [quranHomework, setQuranHomework] = useState<Array<Record<string, unknown>>>([]);
   const [weekReport, setWeekReport] = useState("");
   const [error, setError] = useState("");
-  const [tutors, setTutors] = useState<DirectoryTutor[]>([]);
+  const [tutors, setTutors] = useState<DirectoryTutor[]>(preview?.tutors || []);
   const [tutor, setTutor] = useState<DirectoryTutor | null>(null);
   const [offerings, setOfferings] = useState<TutorOffering[]>([]);
   const [busy, setBusy] = useState(false);
@@ -126,6 +138,12 @@ export function ParentLearn({
 
   const load = useCallback(async () => {
     setError("");
+    if (preview) {
+      setFamily(preview.family);
+      setSelfRows(preview.selfRows || []);
+      setQuranKids([]);
+      return;
+    }
     const [fam, ss, qKids] = await Promise.all([
       familyApi.list().catch(() => [] as FamilyChildRow[]),
       selfStudyApi.parentChildren().catch(() => ({ children: [] })),
@@ -143,7 +161,7 @@ export function ParentLearn({
       })),
     );
     setQuranKids(qKids.children || []);
-  }, []);
+  }, [preview]);
 
   useEffect(() => {
     void load();
@@ -166,6 +184,13 @@ export function ParentLearn({
     }
     let cancelled = false;
     void (async () => {
+      if (preview) {
+        setProgramme(preview.programme ?? null);
+        setProgress(null);
+        setQuranHomework([]);
+        setWeekReport("");
+        return;
+      }
       const prog = child.familyChildId
         ? await quranApi.parentChildProgramme(child.familyChildId).catch(() => ({ programme: null }))
         : { programme: null };
@@ -198,7 +223,7 @@ export function ParentLearn({
     return () => {
       cancelled = true;
     };
-  }, [child, selfRows]);
+  }, [child, selfRows, preview]);
 
   const self = child
     ? selfRows.find(
@@ -213,6 +238,10 @@ export function ParentLearn({
     (b) => child && b.student_name === child.name && !/declin|cancel/i.test(b.status || ""),
   );
   const classText = child ? `${child.classNames.join(" ")} ${child.className} ${child.schoolName}` : "";
+  const subjectClass =
+    child?.classNames.find((name) => subjectHit(name, subject)) ||
+    (child && subjectHit(child.className, subject) ? child.className : "") ||
+    "";
   const arabicHomework = homework.some(
     (h) =>
       child &&
@@ -235,6 +264,10 @@ export function ParentLearn({
   const openTutors = async () => {
     setView("tutors");
     setError("");
+    if (preview) {
+      setTutors(preview.tutors || []);
+      return;
+    }
     try {
       const rows = await directoryApi.tutors({ q: subject === "quran" ? "Quran" : "Arabic", limit: "30" });
       setTutors(rows.length ? rows : await directoryApi.tutors({ limit: "30" }));
@@ -247,6 +280,10 @@ export function ParentLearn({
     setTutor(row);
     setView("tutor");
     setOfferings([]);
+    if (preview) {
+      setOfferings(preview.offerings || []);
+      return;
+    }
     try {
       const [detail, classes] = await Promise.all([
         directoryApi.tutor(row.slug),
@@ -293,6 +330,7 @@ export function ParentLearn({
           setView("hub");
           void load();
         }}
+        preview={Boolean(preview)}
       />
     );
   }
@@ -441,10 +479,10 @@ export function ParentLearn({
             <Card>
               <Eyebrow>School class</Eyebrow>
               <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 20, marginTop: 4 }}>
-                {child?.className || childBookings[0]?.offering || (subject === "quran" ? "Quran class" : "Arabic class")}
+                {subjectClass || childBookings[0]?.offering || (subject === "quran" ? "Quran class" : "Arabic class")}
               </Text>
               <Text style={{ color: colors.muted, marginTop: 4 }}>
-                {[child?.schoolName, child?.className].filter(Boolean).join(" · ")}
+                {[child?.schoolName, subjectClass].filter(Boolean).join(" · ")}
               </Text>
               <Text style={{ color: colors.brand, fontWeight: "800", marginTop: 8 }}>
                 Progress · homework · next lesson
@@ -532,12 +570,14 @@ function ParentLearnWizard({
   onBack,
   onManage,
   onDone,
+  preview = false,
 }: {
   child: LearnChild;
   subject: Subject;
   onBack: () => void;
   onManage: () => void;
   onDone: () => void;
+  preview?: boolean;
 }) {
   const { colors } = useTheme();
   const steps =
@@ -549,6 +589,7 @@ function ParentLearnWizard({
   const [goalKind, setGoalKind] = useState<"juz_amma" | "surah" | "full">("juz_amma");
   const [days, setDays] = useState(5);
   const [mins, setMins] = useState(15);
+  const [minsText, setMinsText] = useState("15");
   const [track, setTrack] = useState<"self_study" | "async_muhaffiz" | "live_muhaffiz">("self_study");
   const [consent, setConsent] = useState(false);
   const [err, setErr] = useState("");
@@ -560,8 +601,19 @@ function ParentLearnWizard({
       setErr("Create a child login on Manage, then start self study");
       return;
     }
+    const typed = Number(minsText);
+    if (subject === "quran" && (!Number.isFinite(typed) || typed < 5 || typed > 120)) {
+      setErr("Enter 5 to 120 minutes");
+      setStep(2);
+      return;
+    }
+    const sessionMinutes = Math.max(5, Math.min(120, Math.round(typed || mins)));
     setSaving(true);
     try {
+      if (preview) {
+        onDone();
+        return;
+      }
       await selfStudyApi.createChildLearner({
         child_user_id: child.userId,
         display_name: child.name,
@@ -574,13 +626,13 @@ function ParentLearnWizard({
           goal_chapter: goalKind === "surah" ? 1 : null,
           goal_juz: goalKind === "juz_amma" ? 30 : null,
           days: [0, 1, 2, 3, 4, 5, 6].slice(0, days),
-          session_minutes: mins,
+          session_minutes: sessionMinutes,
           goal: "memorize",
           track,
           start_surah: goalKind === "juz_amma" ? 78 : 1,
           juz: goalKind === "juz_amma" ? 30 : null,
           days_per_week: days,
-          minutes_per_day: mins,
+          minutes_per_day: sessionMinutes,
         });
       }
       onDone();
@@ -646,11 +698,43 @@ function ParentLearnWizard({
             ))}
           </View>
           <Text style={{ fontWeight: "800", color: colors.ink }}>Minutes per day</Text>
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            {[10, 15, 20].map((n) => (
-              <Choice key={n} on={mins === n} title={String(n)} onPress={() => setMins(n)} />
+          <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+            {[10, 15, 20, 30].map((n) => (
+              <Choice
+                key={n}
+                on={mins === n}
+                title={String(n)}
+                onPress={() => {
+                  setMins(n);
+                  setMinsText(String(n));
+                }}
+              />
             ))}
           </View>
+          <Text style={{ fontWeight: "800", color: colors.ink }}>Or type your own minutes</Text>
+          <TextInput
+            value={minsText}
+            onChangeText={(value) => {
+              const digits = value.replace(/[^\d]/g, "").slice(0, 3);
+              setMinsText(digits);
+              const next = Number(digits);
+              if (digits && Number.isFinite(next)) setMins(next);
+            }}
+            keyboardType="number-pad"
+            placeholder="15"
+            placeholderTextColor={colors.muted}
+            style={{
+              borderRadius: 14,
+              borderWidth: 1,
+              borderColor: colors.line,
+              backgroundColor: colors.panel,
+              paddingHorizontal: 14,
+              paddingVertical: 12,
+              fontSize: 16,
+              fontWeight: "700",
+              color: colors.ink,
+            }}
+          />
         </>
       ) : null}
       {subject === "quran" && child.userId && step === 3 ? (
@@ -665,7 +749,7 @@ function ParentLearnWizard({
           <Text style={{ fontWeight: "800", color: colors.ink }}>{child.name}</Text>
           <Text style={{ color: colors.muted, marginTop: 6 }}>Level: {level}</Text>
           <Text style={{ color: colors.muted }}>Goal: {goalKind}</Text>
-          <Text style={{ color: colors.muted }}>{days} days · {mins} minutes</Text>
+          <Text style={{ color: colors.muted }}>{days} days · {Math.max(5, Math.min(120, Math.round(Number(minsText) || mins)))} minutes</Text>
           <Text style={{ color: colors.muted }}>Track: {track}</Text>
         </Card>
       ) : null}
@@ -708,7 +792,22 @@ function ParentLearnWizard({
             label={last ? (saving ? "Saving…" : "Confirm plan") : "Next"}
             disabled={!canNext || saving}
             loading={saving}
-            onPress={() => (last ? void save() : setStep(step + 1))}
+            onPress={() => {
+              if (last) {
+                void save();
+                return;
+              }
+              if (subject === "quran" && step === 2) {
+                const typed = Number(minsText);
+                if (!Number.isFinite(typed) || typed < 5 || typed > 120) {
+                  setErr("Enter 5 to 120 minutes");
+                  return;
+                }
+                setMins(Math.round(typed));
+                setErr("");
+              }
+              setStep(step + 1);
+            }}
           />
         </View>
       </View>

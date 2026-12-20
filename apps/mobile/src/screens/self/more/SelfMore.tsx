@@ -9,6 +9,7 @@ import { View } from "react-native";
 
 import { Section } from "../../../components/parts";
 import type { IconName } from "../../../components/icons/Icon";
+import { useI18n } from "../../../i18n";
 import { MenuLink, SBtn, SEyebrow, SH1 } from "./parts";
 
 export type SelfMorePage =
@@ -71,7 +72,38 @@ const defaultLabels = {
 };
 
 export function SelfMore(p: SelfMoreProps) {
-  const L = { ...defaultLabels, ...usePreferencesLinkLabels(), ...p.labels };
+  const { t } = useI18n();
+  const L = {
+    ...defaultLabels,
+    eyebrow: t("nav.more"),
+    profile: t("self.more.profile"),
+    profileSub: t("self.more.profile_sub"),
+    plan: t("self.more.plan"),
+    planSub: t("self.more.plan_sub"),
+    timetable: t("self.more.timetable"),
+    timetableSub: t("self.more.timetable_sub"),
+    coach: t("self.more.coach"),
+    coachSub: t("self.more.coach_sub"),
+    placement: t("self.more.placement"),
+    placementSub: t("self.more.placement_sub"),
+    assessments: t("self.more.assessments"),
+    assessmentsSub: t("self.more.assessments_sub"),
+    achievements: t("self.more.achievements"),
+    achievementsSub: t("self.more.achievements_sub"),
+    subscription: t("self.more.subscription"),
+    active: t("self.more.active"),
+    expired: t("self.more.expired"),
+    none: t("self.more.none"),
+    saved: t("self.more.saved"),
+    savedSub: t("self.more.saved_sub"),
+    appearance: t("more.appearance"),
+    appearanceSub: t("more.hint.appearance"),
+    help: t("self.more.help"),
+    helpSub: t("self.more.help_sub"),
+    logout: t("auth.logout"),
+    ...usePreferencesLinkLabels(),
+    ...p.labels,
+  };
   const status = p.subStatus === "active" ? L.active : p.subStatus === "expired" ? L.expired : L.none;
   const rows: [IconName, string, string, SelfMorePage][] = [
     ["user", L.profile, L.profileSub, "profile"],

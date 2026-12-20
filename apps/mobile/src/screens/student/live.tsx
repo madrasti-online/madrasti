@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
+import { useI18n } from "../../i18n";
 import { useStudentColors } from "./StudentStyleContext";
 
 export type LiveSession = {
@@ -72,18 +73,19 @@ export function LiveTiming({
   style?: StyleProp<ViewStyle>;
 }) {
   const c = useStudentColors();
+  const { isRtl } = useI18n();
   const live = canJoinSession(session);
   const now = useNow(live);
   const timing = sessionTiming(session, now);
   if (!timing) return null;
   const fg = color ?? c.ink;
   return (
-    <View style={[styles.wrap, style]}>
+    <View style={[styles.wrap, isRtl && { flexDirection: "row-reverse" }, style]}>
       {[
         [labels?.elapsed ?? "Elapsed", timing.elapsed],
         [labels?.remaining ?? "Remaining", timing.remaining],
       ].filter(([,secs]) => secs != null).map(([label, secs]) => (
-        <View key={String(label)} style={styles.item}>
+        <View key={String(label)} style={[styles.item, isRtl && { flexDirection: "row-reverse" }]}>
           <Text style={[styles.text, { color: fg }]}>{label}</Text>
           <Text style={[styles.text, styles.strong, { color: fg }]}>{timerText(Number(secs))}</Text>
         </View>

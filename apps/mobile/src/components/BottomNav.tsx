@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { TeacherKind } from "../api/auth";
-import { useI18n } from "../i18n";
+import { useI18n, useRtlFlip } from "../i18n";
 import { useTabletLayout } from "../layout/useTabletLayout";
 import { type AppRole } from "../theme/colors";
 import { studyNav } from "../theme/designTokens";
@@ -123,7 +123,9 @@ function journeyNav(
     if (set.has("self_study") && !set.has("school")) return SELF_NAV;
     if (set.has("quran") && !set.has("school") && !set.has("self_study")) return QURAN_STUDENT_NAV;
     if (set.has("tutor_student") && !set.has("school")) return TUTOR_STUDENT_NAV;
-    const student = [...NAV.student];
+    const student = NAV.student.map((item) =>
+      item.id === "classes" ? { ...item, labelKey: "nav.my_learning" } : item,
+    );
     if (set.has("quran")) student.splice(3, 0, { id: "quran", labelKey: "nav.quran", icon: "book" });
     return student.slice(0, 5);
   }
@@ -167,6 +169,7 @@ export function BottomNav({
 }) {
   const insets = useSafeAreaInsets();
   const { t } = useI18n();
+  const rtlFlip = useRtlFlip();
   const { colors, resolved } = useTheme();
   const { isTablet, width } = useTabletLayout();
   const items = journeyNav(role, teacherKind, journeys, study, tutorStudent, kidSafe, assistantScopes);
@@ -180,6 +183,7 @@ export function BottomNav({
     <View
       style={[
         styles.wrap,
+        rtlFlip && styles.wrapRtl,
         {
           bottom: Math.max(insets.bottom, 14),
           backgroundColor: navBg,
@@ -223,6 +227,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 14 },
     elevation: 12,
   },
+  wrapRtl: { flexDirection: "row-reverse" },
   btn: {
     flex: 1,
     borderRadius: 19,

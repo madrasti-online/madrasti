@@ -20,7 +20,7 @@ import React, { useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
 
 import type { TeacherKind } from "../api/auth";
-import { useI18n } from "../i18n";
+import { useI18n, useRtlFlip } from "../i18n";
 import { type AppRole } from "../theme/colors";
 import { useTheme } from "../theme/ThemeContext";
 import type { TabId } from "./BottomNav";
@@ -66,8 +66,8 @@ const SHARED_ROWS: RowAction[] = [
 const QURAN_ROW: RowAction = {
   kind: "href",
   href: "/quran",
-  label: "Quran",
-  hint: "Plan, homework & revision",
+  label: "more.quran",
+  hint: "more.hint.quran",
   Icon: BookMarked,
   tone: "amber",
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -122,12 +122,15 @@ function MenuRow({
   last?: boolean;
 }) {
   const { colors } = useTheme();
+  const { isRtl } = useI18n();
+  const rtlFlip = useRtlFlip();
   const c = useIconColors(tone);
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
+        rtlFlip && styles.rowRtl,
         { borderBottomColor: colors.line },
         last && styles.rowLast,
         pressed && { backgroundColor: colors.brandSoft },
@@ -141,14 +144,14 @@ function MenuRow({
         </View>
       )}
       <View style={styles.rowBody}>
-        <Text style={[styles.rowTitle, { color: tone === "rose" ? colors.rose : colors.ink }]} numberOfLines={1}>
+        <Text style={[styles.rowTitle, { color: tone === "rose" ? colors.rose : colors.ink, textAlign: isRtl ? "right" : "left" }]} numberOfLines={1}>
           {label}
         </Text>
-        <Text style={[styles.rowHint, { color: colors.muted }]} numberOfLines={1}>
+        <Text style={[styles.rowHint, { color: colors.muted, textAlign: isRtl ? "right" : "left" }]} numberOfLines={1}>
           {hint}
         </Text>
       </View>
-      <ChevronRight size={16} color={colors.muted} strokeWidth={2} />
+      <ChevronRight size={16} color={colors.muted} strokeWidth={2} style={isRtl ? { transform: [{ scaleX: -1 }] } : undefined} />
     </Pressable>
   );
 }
@@ -168,7 +171,7 @@ export function MoreMenu({
   onOpenNotifications: () => void;
   onLogout: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, isRtl } = useI18n();
   const { colors } = useTheme();
   const [screen, setScreen] = useState<ScreenId | null>(null);
   const isPrivate = role === "teacher" && teacherKind === "private";
@@ -219,8 +222,10 @@ export function MoreMenu({
 
   return (
     <View>
-      <Eyebrow>{role === "parent" ? t("nav.account") : t("nav.more")}</Eyebrow>
-      <Title>{displayName || t("nav.more")}</Title>
+      <View style={isRtl ? { alignItems: "flex-end" } : undefined}>
+        <Eyebrow>{role === "parent" ? t("nav.account") : t("nav.more")}</Eyebrow>
+        <Title>{displayName || t("nav.more")}</Title>
+      </View>
 
       <View style={styles.menuList}>
         {rows.map((item, i) => {
@@ -237,8 +242,8 @@ export function MoreMenu({
           return (
             <MenuRow
               key={`${item.kind}-${"labelKey" in item ? item.labelKey : item.href}-${i}`}
-              label={item.kind === "href" ? item.label : t(item.labelKey)}
-              hint={item.kind === "href" ? item.hint : t(item.hintKey)}
+              label={item.kind === "href" ? t(item.label) : t(item.labelKey)}
+              hint={item.kind === "href" ? t(item.hint) : t(item.hintKey)}
               Icon={item.Icon}
               tone={item.tone}
               image={item.kind === "href" ? item.image : undefined}
@@ -267,6 +272,7 @@ const styles = StyleSheet.create({
   emptyTitle: { fontSize: 15, fontWeight: "700" },
   emptyBody: { fontSize: 13, lineHeight: 20 },
   menuList: { marginTop: 8 },
+  rowRtl: { flexDirection: "row-reverse" },
   row: {
     flexDirection: "row",
     alignItems: "center",

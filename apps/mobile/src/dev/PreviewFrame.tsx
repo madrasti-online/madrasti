@@ -7,6 +7,7 @@ import { BottomNav, type TabId } from "../components/BottomNav";
 import type { AppRole } from "../theme/colors";
 import { selfStudyBg } from "../theme/designTokens";
 import { useTheme } from "../theme/ThemeContext";
+import { usePreviewGo, usePreviewNav } from "./previewNav";
 
 export function PreviewFrame({
   role,
@@ -27,7 +28,10 @@ export function PreviewFrame({
   children: React.ReactNode;
 }) {
   const { colors, resolved } = useTheme();
+  const nav = usePreviewNav();
+  const openMenu = usePreviewGo();
   const pageBg = study || tutorStudent ? selfStudyBg[resolved] : colors.bg;
+  const activeTab = (tab === "account" ? "more" : tab) as TabId;
   return (
     <View style={{ flex: 1, backgroundColor: "#d9d4c8", alignItems: "center", justifyContent: "center" }}>
       <View
@@ -41,7 +45,11 @@ export function PreviewFrame({
         }}
       >
         {focus ? null : (
-          <AppHeader onOpenNotifications={() => undefined} teacherKind={privateTutor ? "private" : "school"} />
+          <AppHeader
+            onOpenNotifications={() => openMenu("notifications")}
+            onOpenProfile={() => nav?.goTab("more")}
+            teacherKind={privateTutor ? "private" : "school"}
+          />
         )}
         <ScrollView
           contentContainerStyle={{ paddingHorizontal: 16, paddingTop: focus ? 20 : 8, paddingBottom: focus ? 28 : 110 }}
@@ -52,8 +60,8 @@ export function PreviewFrame({
           <BottomNav
             role={role}
             teacherKind={privateTutor ? "private" : "school"}
-            active={tab as TabId}
-            onChange={() => undefined}
+            active={activeTab}
+            onChange={(next) => nav?.goTab(next)}
             study={study}
             tutorStudent={tutorStudent}
           />

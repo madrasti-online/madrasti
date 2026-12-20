@@ -24,6 +24,7 @@ import { ICON_DATA } from "../../../components/icons/iconData";
 import { Icon, type IconName } from "../../../components/icons/Icon";
 import { toneColors, useShadow, type Tone } from "../../../components/ui";
 import type { DesignTokens } from "../../../theme/designTokens";
+import { useI18n } from "../../../i18n";
 import { useTheme } from "../../../theme/ThemeContext";
 
 export type Study = "self" | "tutor";
@@ -36,14 +37,16 @@ export function fmt(template: string, values: Record<string, string | number>): 
 /** `.eyebrow` — 11px / 800 / uppercase, letter-spacing 0 in the student style. */
 export function SEyebrow({ children, color, style }: { children: React.ReactNode; color?: string; style?: StyleProp<TextStyle> }) {
   const { colors } = useTheme();
-  return <Text style={[s.eyebrow, { color: color ?? colors.brand }, style]}>{children}</Text>;
+  const { isRtl } = useI18n();
+  return <Text style={[s.eyebrow, { color: color ?? colors.brand, textAlign: isRtl ? "right" : "left" }, style]}>{children}</Text>;
 }
 
 /** `h1` — display 28px, line-height 1.05, margin-top 4 (letter-spacing 0 in the student style). */
 export function SH1({ children, size = 28, lineHeight, style }: { children: React.ReactNode; size?: number; lineHeight?: number; style?: StyleProp<TextStyle> }) {
   const { colors } = useTheme();
+  const { isRtl } = useI18n();
   return (
-    <Text style={[s.h1, { color: colors.ink, fontSize: size, lineHeight: lineHeight ?? size * 1.05 }, style]}>{children}</Text>
+    <Text style={[s.h1, { color: colors.ink, fontSize: size, lineHeight: lineHeight ?? size * 1.05, textAlign: isRtl ? "right" : "left" }, style]}>{children}</Text>
   );
 }
 
@@ -382,23 +385,24 @@ export function SBadgeGrid({ children }: { children: React.ReactNode[] }) {
 /** `.menu-link` — list-icon + title/sub + "›", min-height 72, padding 14/0, bottom line. */
 export function MenuLink({ icon, title, subtitle, onPress }: { icon: IconName; title: string; subtitle: string; onPress: () => void }) {
   const { colors } = useTheme();
+  const { isRtl } = useI18n();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [s.menuLink, { borderBottomColor: colors.line }, pressed && { backgroundColor: colors.brandSoft }]}
+      style={({ pressed }) => [s.menuLink, isRtl && { flexDirection: "row-reverse" }, { borderBottomColor: colors.line }, pressed && { backgroundColor: colors.brandSoft }]}
     >
       <View style={[s.listIcon, { backgroundColor: colors.brandSoft }]}>
         <Icon name={icon} size={18} color={colors.brand} strokeWidth={1.9} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontSize: 13, fontWeight: "700", color: colors.ink }}>{title}</Text>
-        <Text style={{ fontSize: 11, lineHeight: 15.4, marginTop: 2, color: colors.muted }}>{subtitle}</Text>
+        <Text style={{ fontSize: 13, fontWeight: "700", color: colors.ink, textAlign: isRtl ? "right" : "left" }}>{title}</Text>
+        <Text style={{ fontSize: 11, lineHeight: 15.4, marginTop: 2, color: colors.muted, textAlign: isRtl ? "right" : "left" }}>{subtitle}</Text>
       </View>
       <Text
         accessibilityElementsHidden
         importantForAccessibility="no"
-        style={[{ fontSize: 16, color: colors.ink }, I18nManager.isRTL && { transform: [{ scaleX: -1 }] }]}
+        style={[{ fontSize: 16, color: colors.ink }, isRtl && { transform: [{ scaleX: -1 }] }]}
       >
         ›
       </Text>

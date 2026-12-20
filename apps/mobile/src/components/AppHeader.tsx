@@ -41,7 +41,7 @@ export function AppHeader({
 }) {
   const insets = useSafeAreaInsets();
   const { role, user } = useAuth();
-  const { t } = useI18n();
+  const { t, isRtl } = useI18n();
   const { colors, resolved } = useTheme();
   const surfaceBg = useSurfaceBg();
   const { isTablet, pagePad, contentMax } = useTabletLayout();
@@ -50,6 +50,35 @@ export function AppHeader({
   const initial = (user?.full_name || pillLabel).trim().charAt(0).toUpperCase() || "?";
   const avatarUri = mediaUrl(user?.avatar_url);
   const avatarKey = `${user?.id}:${avatarUri}`;
+  const profile = (
+    <Pressable
+      onPress={onOpenProfile}
+      style={[styles.pill, { borderColor: colors.line, backgroundColor: colors.panel }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${t("more.profile")}, ${pillLabel}`}
+    >
+      <View style={styles.dot}>
+        <HeroBackdrop role={role} privateTutor={isPrivateTutor} plain />
+        <Text style={[styles.dotText, { color: colors.onBrand }]}>{initial}</Text>
+        {avatarUri ? <Image key={avatarKey} recyclingKey={avatarKey} source={avatarUri}
+          cachePolicy="memory-disk" contentFit="cover" style={styles.dotImg} /> : null}
+      </View>
+      <Text numberOfLines={1} style={[styles.pillLabel, { color: colors.ink }]}>{pillLabel}</Text>
+    </Pressable>
+  );
+  const bell = (
+    <Pressable
+      onPress={onOpenNotifications}
+      style={[styles.iconBtn, { borderColor: colors.line, backgroundColor: colors.panel }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${t("notifications.title")}, ${unreadCount} ${t("notifications.new")}`}
+    >
+      <Icon name="bell" size={18} color={colors.ink} strokeWidth={1.9} />
+      {unreadCount > 0 ? <View style={[styles.dotBadge, { backgroundColor: colors.rose }]}>
+        <Text style={styles.badgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text>
+      </View> : null}
+    </Pressable>
+  );
 
   return (
     <View
@@ -63,39 +92,16 @@ export function AppHeader({
       ]}
     >
       <View style={[styles.inner, isTablet && { maxWidth: contentMax, alignSelf: "center", width: "100%" }]}>
-        <View style={styles.brand}>
-          <Image
-            source={resolved === "dark" ? LOGO_WHITE : LOGO}
-            style={{ height: LOGO_H, width: LOGO_W }}
-            contentFit="contain"
-            accessibilityLabel="Madrasti"
-          />
+        <Image
+          source={resolved === "dark" ? LOGO_WHITE : LOGO}
+          style={[styles.logo, isRtl ? styles.logoRight : styles.logoLeft]}
+          contentFit="contain"
+          accessibilityLabel="Madrasti"
+        />
+        <View style={[styles.actions, isRtl ? styles.actionsRtl : styles.actionsLtr]}>
+          {isRtl ? bell : profile}
+          {isRtl ? profile : bell}
         </View>
-        <Pressable
-          onPress={onOpenProfile}
-          style={[styles.pill, { borderColor: colors.line, backgroundColor: colors.panel }]}
-          accessibilityRole="button"
-          accessibilityLabel={`${t("more.profile")}, ${pillLabel}`}
-        >
-          <View style={styles.dot}>
-            <HeroBackdrop role={role} privateTutor={isPrivateTutor} plain />
-            <Text style={[styles.dotText, { color: colors.onBrand }]}>{initial}</Text>
-            {avatarUri ? <Image key={avatarKey} recyclingKey={avatarKey} source={avatarUri}
-              cachePolicy="memory-disk" contentFit="cover" style={styles.dotImg} /> : null}
-          </View>
-          <Text numberOfLines={1} style={[styles.pillLabel, { color: colors.ink }]}>{pillLabel}</Text>
-        </Pressable>
-        <Pressable
-          onPress={onOpenNotifications}
-          style={[styles.iconBtn, { borderColor: colors.line, backgroundColor: colors.panel }]}
-          accessibilityRole="button"
-          accessibilityLabel={`${t("notifications.title")}, ${unreadCount} ${t("notifications.new")}`}
-        >
-          <Icon name="bell" size={18} color={colors.ink} strokeWidth={1.9} />
-          {unreadCount > 0 ? <View style={[styles.dotBadge, { backgroundColor: colors.rose }]}>
-            <Text style={styles.badgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text>
-          </View> : null}
-        </Pressable>
       </View>
     </View>
   );
@@ -103,8 +109,13 @@ export function AppHeader({
 
 const styles = StyleSheet.create({
   wrap: { paddingBottom: 12 },
-  inner: { flexDirection: "row", alignItems: "center", gap: 10 },
-  brand: { flex: 1, flexDirection: "row", alignItems: "center", minWidth: 0 },
+  inner: { minHeight: 40, justifyContent: "center" },
+  logo: { position: "absolute", top: 3, height: LOGO_H, width: LOGO_W },
+  logoLeft: { left: 0 },
+  logoRight: { right: 0 },
+  actions: { flexDirection: "row", alignItems: "center", gap: 10 },
+  actionsLtr: { justifyContent: "flex-end", paddingLeft: LOGO_W + 10 },
+  actionsRtl: { justifyContent: "flex-start", paddingRight: LOGO_W + 10 },
   pill: {
     minHeight: 40,
     maxWidth: "55%",

@@ -62,6 +62,7 @@ import { useKidsTheme } from "../../src/theme/KidsThemeContext";
 import { useSurfaceBg } from "../../src/theme/useSurfaceBg";
 import { useTheme } from "../../src/theme/ThemeContext";
 import { RoleTabs } from "../../src/screens/wired/RoleTabs";
+import { useFocusMode } from "../../src/screens/self/learning/focusMode";
 import { TutorWorkPanel } from "../../src/screens/wired/TutorWorkPanel";
 
 const CONNECT_SCHOOL = "/(auth)/connect-school" as Href;
@@ -78,6 +79,7 @@ function AppHomeSession() {
   const kidSafe = childMode || user?.account_kind === "child";
   const assistantScopes = isAssistantAccount(user) ? assistantMobileScopes(user) : null;
   const { colors } = useTheme();
+  const focus = useFocusMode();
   const kids = useKidsTheme();
   const surfaceBg = useSurfaceBg();
   const { t } = useI18n();
@@ -299,7 +301,7 @@ function AppHomeSession() {
             unreadCount={0}
             teacherKind={null}
             onOpenNotifications={() => undefined}
-            onOpenProfile={() => setTab("account")}
+            onOpenProfile={() => setTab("more")}
           />
           <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
             <Screen>
@@ -327,16 +329,18 @@ function AppHomeSession() {
   return (
     <KidsBackdrop>
       <View style={{ flex: 1, backgroundColor: kids.enabled ? "transparent" : surfaceBg }}>
+      {focus ? null : (
       <AppHeader
         unreadCount={unreadCount}
         teacherKind={isPrivateTutor ? "private" : teacherKind}
         onOpenNotifications={openNotifications}
-        onOpenProfile={() => setTab("account")}
+        onOpenProfile={() => setTab("more")}
       />
-      <ChildModeBar />
+      )}
+      {focus ? null : <ChildModeBar />}
 
       <ScrollView
-        contentContainerStyle={{ paddingBottom: 120 }}
+        contentContainerStyle={{ paddingBottom: focus ? 28 : 120, paddingTop: focus ? 12 : 0 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />}
       >
         <Screen>
@@ -516,7 +520,7 @@ function AppHomeSession() {
           )}
 
 
-          {tab === "homework" && (
+          {tab === "homework" && role !== "student" && (
             <View>
               {role === "teacher" ? (
                 <>
@@ -538,6 +542,7 @@ function AppHomeSession() {
         </Screen>
       </ScrollView>
 
+      {focus ? null : (
       <BottomNav
         role={kidSafe ? "student" : role}
         teacherKind={isPrivateTutor ? "private" : teacherKind}
@@ -549,6 +554,7 @@ function AppHomeSession() {
         tutorStudent={!kidSafe && role === "student" && (user?.active_journeys || []).includes("tutor_student") && !(user?.active_journeys || []).includes("school")}
         onChange={(next) => {if(next === "homework")setTaskMode("menu");setTab(next);}}
       />
+      )}
 
       <Drawer
         open={drawer === "notifications"}

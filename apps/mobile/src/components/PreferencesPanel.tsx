@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
-import { useI18n, type Locale } from "../i18n";
+import { useI18n, useRtlFlip, type Locale } from "../i18n";
 import { useTheme, type ThemePref, THEME_KEY } from "../theme/ThemeContext";
 import { Button, Eyebrow, Title } from "./ui";
 
@@ -17,7 +17,8 @@ type Prefs = {
 const DEFAULTS: Prefs = { email: true, push: true, reduced: false };
 
 export function PreferencesPanel() {
-  const { t, locale, setLocale } = useI18n();
+  const { t, locale, setLocale, isRtl } = useI18n();
+  const rtlFlip = useRtlFlip();
   const { preference, setPreference, colors } = useTheme();
   const [prefs, setPrefs] = useState<Prefs>(DEFAULTS);
   const [languageDraft, setLanguageDraft] = useState<Locale | null>(null);
@@ -80,7 +81,7 @@ export function PreferencesPanel() {
       <Title>{t("more.preferences")}</Title>
       {status ? <Text accessibilityLiveRegion="polite" style={[styles.ok, status === "common.error" && { color: colors.rose }]}>{t(status)}</Text> : null}
 
-      <Text style={styles.label}>{t("more.appearance")}</Text>
+      <Text style={[styles.label, { textAlign: isRtl ? "right" : "left" }]}>{t("more.appearance")}</Text>
       <View style={styles.segment}>
         {(["light", "dark", "system"] as ThemePref[]).map((k) => (
           <Pressable
@@ -97,7 +98,7 @@ export function PreferencesPanel() {
         ))}
       </View>
 
-      <Text style={styles.label}>{t("common.language")}</Text>
+      <Text style={[styles.label, { textAlign: isRtl ? "right" : "left" }]}>{t("common.language")}</Text>
       <View style={styles.segment}>
         {(["en", "ar"] as const).map((lang) => (
           <Pressable
@@ -119,8 +120,8 @@ export function PreferencesPanel() {
           ["reduced", "prefs.reduced"],
         ] as const
       ).map(([key, label]) => (
-        <View key={key} style={styles.prefRow}>
-          <Text style={styles.prefLabel}>{t(label)}</Text>
+        <View key={key} style={[styles.prefRow, rtlFlip && styles.prefRowRtl]}>
+          <Text style={[styles.prefLabel, { textAlign: isRtl ? "right" : "left" }]}>{t(label)}</Text>
           <Switch
             disabled={!loaded || busy}
             accessibilityLabel={t(label)}
@@ -168,6 +169,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     segOn: { backgroundColor: colors.select },
     segText: { fontSize: 12, fontWeight: "700", color: colors.muted },
     segTextOn: { color: colors.onSelect },
+    prefRowRtl: { flexDirection: "row-reverse" },
     prefRow: {
       flexDirection: "row",
       alignItems: "center",

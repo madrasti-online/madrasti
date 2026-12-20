@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { api, userMessageFromError } from "../../src/api/client";
 import type { TokenResponse } from "../../src/api/auth";
 import { useAuth } from "../../src/auth/AuthContext";
+import { BrandCornerBar } from "../../src/components/BrandCornerBar";
 import { Button, Field, Title } from "../../src/components/ui";
 import { useI18n } from "../../src/i18n";
 import { colors } from "../../src/theme/colors";
@@ -79,7 +80,9 @@ export default function InviteStudentScreen() {
   };
 
   return (
-    <View style={styles.wrap}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <BrandCornerBar safeTop />
+      <View style={[styles.wrap, { paddingTop: 12 }]}>
       <Title>Student login invite</Title>
       {err ? <Text style={styles.err}>{err}</Text> : null}
       {!info && !err ? <Text style={styles.sub}>Loading invite…</Text> : null}
@@ -101,6 +104,7 @@ export default function InviteStudentScreen() {
           />
         </>
       ) : null}
+      </View>
     </View>
   );
 }

@@ -303,7 +303,7 @@ function OverviewTab({
               : goalLabel || "…"
             : tx("Memorisation plan", "خطة الحفظ")}
         </h2>
-        <p className="muted" style={{ textAlign: "center" }}>
+        <p className="muted" style={{ textAlign: "right", direction: "rtl" }}>
           {programme
             ? [
                 focusInfo ? (isAr ? `سورة ${focusInfo.name_arabic}` : focusInfo.name_simple) : null,

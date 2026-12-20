@@ -3,10 +3,11 @@
  * Role screens reuse `MenuLink` / `MenuHeading` / `MenuList` / `CardList`.
  */
 import React from "react";
-import { I18nManager, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Icon, type IconName } from "../../components/icons/Icon";
 import { Button, Eyebrow, ListItem, Title, toneColors, type Tone } from "../../components/ui";
+import { useI18n, useRtlFlip } from "../../i18n";
 import { useTheme } from "../../theme/ThemeContext";
 
 /** `.menu-list` — plain grid column; the last `.list-item` child has no bottom line. */
@@ -34,6 +35,8 @@ export function MenuLink({
   last?: boolean;
 }) {
   const { colors } = useTheme();
+  const { isRtl } = useI18n();
+  const rtlFlip = useRtlFlip();
   const { bg, fg } = toneColors(colors, tone);
   return (
     <Pressable
@@ -41,6 +44,7 @@ export function MenuLink({
       accessibilityRole="button"
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.link,
+        rtlFlip && styles.linkRtl,
         { borderBottomColor: colors.line, borderBottomWidth: last ? 0 : 1 },
         (pressed || hovered) && { backgroundColor: colors.brandSoft },
       ]}
@@ -49,11 +53,11 @@ export function MenuLink({
         <Icon name={icon} size={18} color={fg} strokeWidth={1.9} />
       </View>
       <View style={styles.body}>
-        <Text style={[styles.title, { color: colors.ink }]}>{title}</Text>
-        <Text style={[styles.sub, { color: colors.muted }]}>{subtitle}</Text>
+        <Text style={[styles.title, { color: colors.ink, textAlign: isRtl ? "right" : "left" }]}>{title}</Text>
+        <Text style={[styles.sub, { color: colors.muted, textAlign: isRtl ? "right" : "left" }]}>{subtitle}</Text>
       </View>
       <Text
-        style={[styles.chev, { color: colors.ink }, I18nManager.isRTL && { transform: [{ scaleX: -1 }] }]}
+        style={[styles.chev, { color: colors.ink }, isRtl && { transform: [{ scaleX: -1 }] }]}
         accessibilityElementsHidden
         importantForAccessibility="no"
       >
@@ -116,6 +120,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 16,
   },
+  linkRtl: { flexDirection: "row-reverse" },
   link: {
     flexDirection: "row",
     alignItems: "center",

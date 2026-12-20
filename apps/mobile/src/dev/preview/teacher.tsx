@@ -22,6 +22,10 @@ import { TeacherClasses } from "../../screens/teacher/TeacherClasses";
 import { TeacherHome } from "../../screens/teacher/TeacherHome";
 import { TeacherBundleList, TeacherHomework } from "../../screens/teacher/TeacherHomework";
 import { TeacherMore } from "../../screens/teacher/TeacherMore";
+import { Button } from "../../components/ui";
+import { useI18n } from "../../i18n";
+import { MenuLink } from "../../screens/shared/menu";
+import { usePreviewGo, usePreviewNav } from "../previewNav";
 import { TeacherStudentPage } from "../../screens/teacher/TeacherStudentPage";
 import { WorkFormDrawer } from "../../screens/teacher/WorkFormDrawer";
 import type {
@@ -35,6 +39,21 @@ import type {
 import type { PreviewPage } from "./types";
 
 const noop = () => undefined;
+
+function TeacherMorePreview() {
+  const { t } = useI18n();
+  const go = usePreviewGo();
+  const nav = usePreviewNav();
+  return (
+    <View>
+      <TeacherMore name="Mariam Hassan" docsTodo={teacherDocsTodo} onNavigate={go} />
+      <MenuLink icon="shield" title={t("more.safety")} subtitle={t("more.safety_sub")} onPress={() => go("safety")} />
+      <View style={{ marginTop: 18 }}>
+        <Button label={t("auth.logout")} variant="secondary" onPress={() => nav?.logout()} />
+      </View>
+    </View>
+  );
+}
 
 /* ---- zip mock data (madrasti.js), verbatim ---- */
 
@@ -375,7 +394,7 @@ export const pages: Record<string, PreviewPage> = {
   },
   more: {
     tab: "more",
-    render: () => <TeacherMore name="Mariam Hassan" docsTodo={teacherDocsTodo} onNavigate={noop} />,
+    render: () => <TeacherMorePreview />,
   },
   calendar: { tab: "calendar", render: () => <CalendarDemo /> },
 

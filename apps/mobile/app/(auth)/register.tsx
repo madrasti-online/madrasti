@@ -7,6 +7,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Swit
 import { saveOnboarding } from "../../src/api/auth";
 import { userMessageFromError } from "../../src/api/client";
 import { useAuth } from "../../src/auth/AuthContext";
+import { BrandCornerBar } from "../../src/components/BrandCornerBar";
 import { SocialAuthButtons } from "../../src/components/SocialAuthButtons";
 import { Button, Field, Title } from "../../src/components/ui";
 import { useI18n } from "../../src/i18n";
@@ -90,7 +91,8 @@ export default function RegisterScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
+      <BrandCornerBar safeTop />
+      <ScrollView contentContainerStyle={[styles.wrap, { paddingTop: 12 }]} keyboardShouldPersistTaps="handled">
         <Title>{t("auth.register")}</Title>
         <Text style={styles.stepNote}>{t("auth.wizard_step").replace("{n}", String(step)).replace("{total}", "2")}</Text>
 

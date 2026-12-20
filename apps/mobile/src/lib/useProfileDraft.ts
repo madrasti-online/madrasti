@@ -1,6 +1,6 @@
-import * as SecureStore from "expo-secure-store";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { createDraftStore } from "./profileDraft";
+import * as SecureStore from "./secureStorage";
 
 const draftFor = createDraftStore(SecureStore);
 

@@ -14,7 +14,9 @@ export type StudyLessonPage = {
   audio_playback_allowed?: boolean;
   text_display?: string;
   kind?: string;
-  definitions?: Array<{ word?: string; meaning?: string; ar?: string; en?: string }>;
+  note?: string;
+  canonical_explanation_ar?: string;
+  definitions?: Array<{ word?: string; meaning?: string; ar?: string; en?: string; label?: string; text?: string; role?: string }>;
 };
 
 export type StudyLessonActivity = {
@@ -23,6 +25,7 @@ export type StudyLessonActivity = {
   description?: string | null;
   activity_type?: string | null;
   sequence?: number;
+  payload?: Record<string, unknown> | null;
 };
 
 export type StudyLessonPayload = {

@@ -16,6 +16,7 @@ import { pages as teacher } from "../src/dev/preview/teacher";
 import { pages as tutor } from "../src/dev/preview/tutor";
 import { pages as tutorstudent } from "../src/dev/preview/tutorstudent";
 import type { PreviewPage } from "../src/dev/preview/types";
+import { PreviewNavProvider, type PreviewRole } from "../src/dev/previewNav";
 import { useI18n } from "../src/i18n";
 import { useTheme } from "../src/theme/ThemeContext";
 
@@ -23,9 +24,12 @@ const REG: Record<string, Record<string, PreviewPage>> = { parent, teacher, tuto
 const APP_ROLE = { parent: "parent", teacher: "teacher", tutor: "teacher", student: "student", self: "student", tutorstudent: "student", shared: "parent" } as const;
 
 export default function DesignPreview() {
-  const q = useLocalSearchParams<{ role?: string; page?: string; theme?: string; rtl?: string }>();
-  const role = (q.role || "parent") as keyof typeof APP_ROLE;
-  const page = REG[role]?.[q.page || "home"];
+  const q = useLocalSearchParams<{ role?: string; page?: string; theme?: string; rtl?: string; from?: string }>();
+  const role = (q.role || "parent") as PreviewRole;
+  const pageKey = q.page || "home";
+  const page =
+    REG[role]?.[pageKey] ||
+    (role !== "shared" ? shared[pageKey] || (pageKey === "privacy" ? shared.account : undefined) : undefined);
   const { setPreference } = useTheme();
   const { setLocale } = useI18n() as unknown as { setLocale?: (l: "en" | "ar") => void };
 
@@ -50,6 +54,9 @@ export default function DesignPreview() {
         register: async () => undefined,
         logout: async () => undefined,
         refreshUser: async () => undefined,
+        enterChildMode: () => undefined,
+        exitChildMode: async () => undefined,
+        childMode: false,
         patchUser: () => undefined,
         availableRoles: ["parent", "teacher", "student"],
       }) as unknown as AuthState,
@@ -65,12 +72,16 @@ export default function DesignPreview() {
       </View>
     );
   void I18nManager;
-  const pageKey = q.page || "home";
   const focus =
     role === "self" &&
     /^(lesson|quran-player|practice-run|m-placement)/.test(pageKey);
   return (
     <AuthContext.Provider value={auth}>
+      <PreviewNavProvider
+        role={role in REG ? role : "parent"}
+        rtl={Boolean(q.rtl)}
+        from={q.from && q.from in REG ? (q.from as PreviewRole) : undefined}
+      >
       <PreviewFrame
         role={APP_ROLE[role]}
         privateTutor={role === "tutor"}
@@ -81,6 +92,7 @@ export default function DesignPreview() {
       >
         {page.render()}
       </PreviewFrame>
+      </PreviewNavProvider>
     </AuthContext.Provider>
   );
 }

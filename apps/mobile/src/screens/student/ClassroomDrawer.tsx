@@ -5,6 +5,7 @@
 import React from "react";
 import { View } from "react-native";
 
+import { useI18n } from "../../i18n";
 import { LiveTiming, canJoinSession, type LiveSession } from "./live";
 import { Card, Chip, H2, Muted } from "./parts";
 import { useStudentColors } from "./StudentStyleContext";
@@ -27,14 +28,25 @@ const defaultLabels = {
 };
 
 export function ClassroomDrawer(p: ClassroomDrawerProps) {
-  const L = { ...defaultLabels, ...(p.labels || {}) };
+  const { t, isRtl } = useI18n();
+  const L = {
+    ...defaultLabels,
+    notLive: t("student.class_not_live"),
+    notLiveSub: t("student.class_not_live_sub"),
+    live: t("student.live"),
+    preview: t("student.classroom_preview"),
+    elapsed: t("student.elapsed"),
+    remaining: t("student.remaining"),
+    ...(p.labels || {}),
+  };
   const c = useStudentColors();
+  const align = isRtl ? ("right" as const) : ("left" as const);
   const s = p.session;
   if (!s || !canJoinSession(s)) {
     return (
       <View>
         <H2>{L.notLive}</H2>
-        <Muted>{L.notLiveSub}</Muted>
+        <Muted style={{ textAlign: align }}>{L.notLiveSub}</Muted>
       </View>
     );
   }
@@ -42,11 +54,11 @@ export function ClassroomDrawer(p: ClassroomDrawerProps) {
     <View>
       <Card pad="drawer">
         <H2>{s.name}</H2>
-        <Muted>{`${s.teacher} · ${s.time}`}</Muted>
-        <Chip style={{ alignSelf: "flex-start" }}>{L.live}</Chip>
+        <Muted style={{ textAlign: align }}>{`${s.teacher} · ${s.time}`}</Muted>
+        <Chip style={{ alignSelf: isRtl ? "flex-end" : "flex-start", marginTop: 8 }}>{L.live}</Chip>
         <LiveTiming session={s} color={c.ink} labels={{ elapsed: L.elapsed, remaining: L.remaining }} />
       </Card>
-      <Muted>{L.preview}</Muted>
+      <Muted style={{ textAlign: align }}>{L.preview}</Muted>
     </View>
   );
 }

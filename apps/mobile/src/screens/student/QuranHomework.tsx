@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Animated, I18nManager, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { quranApi } from "../../api/quran";
 import { Icon } from "../../components/icons/Icon";
@@ -319,7 +319,7 @@ export function QuranHomework(p: QuranHomeworkProps) {
               <Text style={{ textAlign: "center", color: c.ink, fontWeight: "700", paddingVertical: 24 }}>Text hidden · recite from memory</Text>
             ) : null}
             {p.hw.ayat.map((a, ai) => (
-              <View key={ai} style={[styles.ayah, { flexDirection: "row-reverse" }]}>
+              <View key={ai} style={[styles.ayah, { flexDirection: I18nManager.isRTL ? "row" : "row-reverse" }]}>
                 {!hideText && a.map((w) => {
                   const i = n++;
                   const on = word === i;
@@ -512,7 +512,7 @@ const styles = StyleSheet.create({
   txAyah: { paddingHorizontal: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#d3dbcf" },
   txLine: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   txRef: { color: "#295e4d", backgroundColor: "#f0f5eb", borderWidth: 1, borderColor: "#d3dbcf", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, fontSize: 12, fontWeight: "700", overflow: "hidden" },
-  txArabic: { flex: 1, textAlign: "right", color: "#203b33", fontFamily: "IBMPlexSansArabic_400Regular", fontSize: 22, lineHeight: 36 },
+  txArabic: { flex: 1, textAlign: "right", writingDirection: "rtl", color: "#203b33", fontFamily: "IBMPlexSansArabic_400Regular", fontSize: 22, lineHeight: 36 },
   txHidden: { flex: 1, color: "#52635c", fontWeight: "700" },
   txMeaning: { marginTop: 8, color: "#203b33", fontSize: 16, lineHeight: 26 },
   txLtr: { textAlign: "left", writingDirection: "ltr" },
@@ -521,7 +521,7 @@ const styles = StyleSheet.create({
   txStatus: { paddingHorizontal: 14, paddingTop: 12, color: "#52635c", fontSize: 13 },
   rowMeta: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   mushaf: { borderRadius: 18, padding: 16, marginTop: 4, marginBottom: 12 },
-  ayah: { flexWrap: "wrap", columnGap: 6 },
+  ayah: { width: "100%", flexWrap: "wrap", justifyContent: "flex-start", columnGap: 6 },
   wordBox: { height: 50.4, justifyContent: "center" },
   word: { paddingVertical: 2, paddingHorizontal: 4, borderRadius: 8 },
   wordText: { fontFamily: "IBMPlexSansArabic_400Regular", fontSize: 24, lineHeight: 31 },

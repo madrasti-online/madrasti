@@ -46,6 +46,8 @@ export type QuranPlayerPayload = {
 
 export const quranApi = {
   meStatus: () => api<Record<string, unknown>>("/modules/quran/me/status"),
+  meReciters: () =>
+    api<{ reciters: Array<{ id: number; name_en: string; name_ar?: string | null }> }>("/modules/quran/me/reciters"),
   meToday: () => api<Record<string, unknown>>("/modules/quran/me/today"),
   meRevision: () => api<Record<string, unknown>>("/modules/quran/me/revision"),
   meProgress: () => api<Record<string, unknown>>("/modules/quran/me/progress"),
@@ -130,6 +132,11 @@ export const quranApi = {
   translationChapter: (editionId: number, chapter: number) =>
     api<{ verses: Record<string, string> }>(`/modules/quran/translations/${editionId}/chapters/${chapter}`),
   meProgramme: () => api<{ programme: Record<string, unknown> | null }>("/modules/quran/me/programme"),
+  meAdjustProgramme: (body: { reciter_id?: number }) =>
+    api<{ programme: Record<string, unknown> }>("/modules/quran/me/programme/adjust", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   putProgramme: (body: Record<string, unknown>) =>
     api<{ programme: Record<string, unknown> }>("/modules/quran/me/programme", {
       method: "PUT",

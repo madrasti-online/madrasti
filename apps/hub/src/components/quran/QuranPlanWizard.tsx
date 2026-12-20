@@ -156,6 +156,7 @@ export function QuranPlanWizard({
   const [started, setStarted] = useState(editing);
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState<Draft>(() => draftFromProgramme(programme));
+  const [minutesText, setMinutesText] = useState(() => String(draftFromProgramme(programme).minutes));
   const [chapters, setChapters] = useState<QuranChapter[]>([]);
   const [reciters, setReciters] = useState<Array<Record<string, unknown>>>([]);
   const [priorQuery, setPriorQuery] = useState("");
@@ -288,7 +289,7 @@ export function QuranPlanWizard({
       : step === 1
         ? Boolean(draft.goal_kind && draft.goal && draft.track)
         : step === 2
-          ? draft.days.length > 0
+          ? draft.days.length > 0 && Number(minutesText) >= 5 && Number(minutesText) <= 120
           : true;
 
   const goalText = () => {
@@ -678,10 +679,33 @@ export function QuranPlanWizard({
                 icon="⏱"
                 title={String(title)}
                 sub={String(sub)}
-                onClick={() => set({ minutes: Number(m) })}
+                onClick={() => {
+                  set({ minutes: Number(m) });
+                  setMinutesText(String(m));
+                }}
               />
             ))}
           </div>
+          <label className="mt-3 block text-sm font-bold text-[#1a353f]">
+            {tr("Or type your own minutes", "أو اكتب دقائقك")}
+            <input
+              className={`${inputCls} mt-2`}
+              type="number"
+              min={5}
+              max={120}
+              inputMode="numeric"
+              value={minutesText}
+              onChange={(e) => {
+                const digits = e.target.value.replace(/\D/g, "").slice(0, 3);
+                setMinutesText(digits);
+                const next = Number(digits);
+                if (digits && Number.isFinite(next)) set({ minutes: next });
+              }}
+            />
+            <span className="mt-1 block text-xs font-normal text-[#5d746c]">
+              {tr("Choose 5 to 120 minutes a day.", "اختر من ٥ إلى ١٢٠ دقيقة في اليوم.")}
+            </span>
+          </label>
         </Field>
         <div className="grid gap-x-4 sm:grid-cols-2">
           <Field label={tr("Start date", "تاريخ البدء")}>

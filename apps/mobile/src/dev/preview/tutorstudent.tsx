@@ -10,9 +10,15 @@ import { TutorStudentMore } from "../../screens/tutorstudent/TutorStudentMore";
 import { TutorStudentNotifications } from "../../screens/tutorstudent/TutorStudentNotifications";
 import { TutorStudentProgress } from "../../screens/tutorstudent/TutorStudentProgress";
 import { withStudyBg } from "./self-more";
+import { usePreviewGo } from "../previewNav";
 import type { PreviewPage } from "./types";
 
 const noop = () => undefined;
+
+function TutorStudentMorePreview() {
+  const go = usePreviewGo();
+  return <TutorStudentMore name="Yousef Saleh" tutorName="Ustadha Huda" onOpen={go} />;
+}
 const toast = (msg: string) => console.info(`[toast] ${msg}`);
 
 function MessagesPreview() {
@@ -58,7 +64,7 @@ export const pages: Record<string, PreviewPage> = withStudyBg({
       />
     ),
   },
-  more: { tab: "more", render: () => <TutorStudentMore name="Yousef Saleh" tutorName="Ustadha Huda" onOpen={noop} /> },
+  more: { tab: "more", render: () => <TutorStudentMorePreview /> },
   notifications: {
     tab: "more",
     render: () => (

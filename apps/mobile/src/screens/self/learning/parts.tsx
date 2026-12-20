@@ -26,12 +26,9 @@ import { useTheme } from "../../../theme/ThemeContext";
 import type { DesignTokens } from "../../../theme/designTokens";
 import type { SelfArtKind, SelfTone, SelfVerseMarks } from "./types";
 
-/**
- * Arabic text inside an LTR page keeps the page direction (the zip only sets `lang="ar"`), so it
- * starts on the left; RN-web would otherwise auto-detect RTL from the content.
- */
+/** Arabic lesson and surah text always starts on the right, in every UI language. */
 export function pageDir(): TextStyle {
-  return { writingDirection: I18nManager.isRTL ? "rtl" : "ltr" };
+  return { writingDirection: "rtl", textAlign: "right" };
 }
 
 /** `--m-font-arabic` (IBM Plex Sans Arabic). */
@@ -68,10 +65,10 @@ export function SSection({ children, style }: { children: React.ReactNode; style
 }
 
 /** `.eyebrow` (self: letter-spacing 0). In a `.hero` it takes `--m-accent` (saffron). */
-export function SEyebrow({ children, onHero = false }: { children: React.ReactNode; onHero?: boolean }) {
+export function SEyebrow({ children, onHero = false, style }: { children: React.ReactNode; onHero?: boolean; style?: StyleProp<TextStyle> }) {
   const { colors } = useTheme();
   return (
-    <Text style={{ fontSize: 11, fontWeight: "800", textTransform: "uppercase", color: onHero ? colors.saffron : colors.brand }}>
+    <Text style={[{ fontSize: 11, fontWeight: "800", textTransform: "uppercase", color: onHero ? colors.saffron : colors.brand }, style]}>
       {children}
     </Text>
   );
@@ -723,9 +720,10 @@ export function ArabicWords({
   return (
     <View
       style={{
+        width: "100%",
         flexDirection: I18nManager.isRTL ? "row" : "row-reverse",
         flexWrap: "wrap",
-        justifyContent: "center",
+        justifyContent: "flex-start",
         columnGap: Math.round(fontSize * 0.24),
         opacity: hidden ? 0 : 1,
       }}
@@ -741,6 +739,7 @@ export function ArabicWords({
                   fontFamily: AR_FONT,
                   fontSize,
                   lineHeight: glyph,
+                  writingDirection: "rtl",
                   color: on ? colors.onSelect : read ? colors.brandDeep : colors.ink,
                 }}
               >

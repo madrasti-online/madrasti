@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { userMessageFromError } from "../../src/api/client";
 import * as schoolApi from "../../src/api/school";
 import { useAuth } from "../../src/auth/AuthContext";
+import { BrandCornerBar } from "../../src/components/BrandCornerBar";
 import { Button, Field, Title } from "../../src/components/ui";
 import { useI18n } from "../../src/i18n";
 import { colors } from "../../src/theme/colors";
@@ -129,7 +130,9 @@ export default function ConnectSchoolScreen() {
   };
 
   return (
-    <View style={styles.wrap}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <BrandCornerBar safeTop />
+      <View style={[styles.wrap, { paddingTop: 12 }]}>
       <Title>{mode === "parent_invite" ? "Parent invite" : t("auth.connect_school")}</Title>
       <Text style={styles.sub}>
         {mode === "parent_invite"
@@ -236,6 +239,7 @@ export default function ConnectSchoolScreen() {
         loading={loading}
       />
       <Button label={t("auth.skip_for_now")} variant="soft" onPress={() => router.replace("/(app)")} />
+      </View>
     </View>
   );
 }

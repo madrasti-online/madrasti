@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Link, Redirect, router, useLocalSearchParams } from "expo-router";
-import * as SecureStore from "expo-secure-store";
+import * as SecureStore from "../../src/lib/secureStorage";
 import React, { useEffect, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -10,10 +10,9 @@ import {
   Text,
   View,
 } from "react-native";
-
 import { userMessageFromError } from "../../src/api/client";
 import { useAuth } from "../../src/auth/AuthContext";
-import { BrandWordmark } from "../../src/components/BrandWordmark";
+import { BrandCornerBar } from "../../src/components/BrandCornerBar";
 import { SocialAuthButtons } from "../../src/components/SocialAuthButtons";
 import { Button, Field } from "../../src/components/ui";
 import { LinearGradient } from "../../src/components/LinearGradient";
@@ -34,7 +33,7 @@ export default function LoginScreen() {
       : next === "message"
         ? "/(app)"
         : "/(app)";
-  const { t } = useI18n();
+  const { t, isRtl } = useI18n();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
@@ -80,13 +79,13 @@ export default function LoginScreen() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <LinearGradient colors={[colors.brandDeep, colors.brand]} style={styles.hero}>
-          <BrandWordmark light align="center" />
+          <BrandCornerBar tone="dark" safeTop />
           <Text style={styles.h1}>{t("auth.welcome_back")}</Text>
           <Text style={styles.sub}>{t("auth.welcome_sub")}</Text>
         </LinearGradient>
 
         <View style={styles.form}>
-          <Field label="Email or username" autoCapitalize="none" keyboardType="default" value={email} onChangeText={setEmail} />
+          <Field label={t("auth.email_or_username")} autoCapitalize="none" keyboardType="default" value={email} onChangeText={setEmail} />
           <Field label={t("auth.password")} secureTextEntry value={password} onChangeText={setPassword} />
 
           {err ? <Text style={styles.err}>{err}</Text> : null}
@@ -96,12 +95,15 @@ export default function LoginScreen() {
           <Link href="/(auth)/forgot-password" style={styles.link}>
             {t("auth.forgot")}
           </Link>
-          <Text style={styles.footer}>
+          <Text style={[styles.footer, isRtl && styles.rtl]}>
             {t("auth.no_account")}{" "}
             <Link href="/(auth)/register" style={styles.linkInline}>
               {t("auth.register")}
             </Link>
           </Text>
+          <Link href="/(guest)" style={[styles.link, isRtl && styles.rtl]}>
+            {t("auth.explore")}
+          </Link>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -113,22 +115,24 @@ const styles = StyleSheet.create({
   hero: {
     borderBottomLeftRadius: 40,
     borderBottomRightRadius: 40,
-    paddingHorizontal: 24,
-    paddingTop: 64,
+    paddingHorizontal: 0,
+    paddingTop: 8,
     paddingBottom: 36,
-    alignItems: "center",
+    alignItems: "stretch",
   },
   h1: {
-    marginTop: 22,
+    marginTop: 18,
+    paddingHorizontal: 24,
     fontFamily: "BricolageGrotesque_700Bold",
     fontSize: 30,
     color: colors.onBrand,
     textAlign: "center",
   },
-  sub: { marginTop: 6, color: "rgba(255,255,255,0.8)", textAlign: "center", fontSize: 13 },
+  sub: { marginTop: 6, paddingHorizontal: 24, color: "rgba(255,255,255,0.8)", textAlign: "center", fontSize: 13 },
   form: { padding: 24, gap: 4 },
   err: { color: colors.rose, fontSize: 13, marginBottom: 6 },
   link: { marginTop: 14, textAlign: "center", color: colors.brand, fontWeight: "700", fontSize: 13 },
   footer: { marginTop: 18, textAlign: "center", color: colors.muted, fontSize: 13 },
   linkInline: { color: colors.brand, fontWeight: "700" },
+  rtl: { textAlign: "right" },
 });

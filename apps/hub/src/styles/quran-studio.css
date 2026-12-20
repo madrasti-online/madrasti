@@ -203,10 +203,11 @@
 .quran-studio .self-quran-head {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
   width: 100%;
-  text-align: center;
+  text-align: right;
+  direction: rtl;
 }
 
 .quran-studio .self-quran-head .eyebrow,
@@ -214,7 +215,8 @@
 .quran-studio .self-quran-meta {
   width: 100%;
   margin: 0;
-  text-align: center;
+  text-align: right;
+  direction: rtl;
 }
 
 .quran-studio .lesson-chip,
@@ -285,7 +287,7 @@
   font-family: var(--q-quran-font, "IBM Plex Sans Arabic", "Noto Kufi Arabic", Tahoma, sans-serif);
   font-size: clamp(1.6rem, 3vw, 2rem);
   line-height: 1.5;
-  text-align: center !important;
+  text-align: right !important;
   direction: rtl;
   unicode-bidi: isolate;
 }
@@ -296,7 +298,7 @@
   font-family: var(--q-quran-font, "IBM Plex Sans Arabic", "Noto Kufi Arabic", Tahoma, sans-serif);
   font-size: clamp(1.45rem, 2.6vw, 1.85rem);
   line-height: 2.15;
-  text-align: center !important;
+  text-align: right !important;
   direction: rtl;
   unicode-bidi: isolate;
 }

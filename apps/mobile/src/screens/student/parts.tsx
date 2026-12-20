@@ -23,6 +23,7 @@ import Svg, { Circle, Defs, Line, LinearGradient as SvgLinear, Mask, Path, Patte
 
 import { Icon, type IconName } from "../../components/icons/Icon";
 import { useShadow } from "../../components/ui";
+import { useI18n } from "../../i18n";
 import { useStudentColors, type StudentPalette } from "./StudentStyleContext";
 
 export type SoftTone = "brand" | "amber" | "blue" | "rose" | "violet" | "good";
@@ -107,19 +108,22 @@ export function StudentPage({ children }: { children: React.ReactNode }) {
 /** `.eyebrow` — 11px / 800 / uppercase, brand; letter-spacing 0 under a student style. */
 export function Eyebrow({ children, color }: { children: React.ReactNode; color?: string }) {
   const c = useStudentColors();
-  return <Text style={[styles.eyebrow, { color: color ?? c.brand }]}>{children}</Text>;
+  const { isRtl } = useI18n();
+  return <Text style={[styles.eyebrow, { color: color ?? c.brand, textAlign: isRtl ? "right" : "left" }]}>{children}</Text>;
 }
 
 /** `h1` — display 28 / 1.05, letter-spacing 0 under a student style. */
 export function H1({ children }: { children: React.ReactNode }) {
   const c = useStudentColors();
-  return <Text style={[styles.h1, { color: c.ink }]}>{children}</Text>;
+  const { isRtl } = useI18n();
+  return <Text style={[styles.h1, { color: c.ink, textAlign: isRtl ? "right" : "left" }]}>{children}</Text>;
 }
 
 /** `h2` — display 18, letter-spacing 0 under a student style. */
 export function H2({ children, style }: { children: React.ReactNode; style?: StyleProp<TextStyle> }) {
   const c = useStudentColors();
-  return <Text style={[styles.h2, { color: c.ink }, style]}>{children}</Text>;
+  const { isRtl } = useI18n();
+  return <Text style={[styles.h2, { color: c.ink, textAlign: isRtl ? "right" : "left" }, style]}>{children}</Text>;
 }
 
 /** `h3` — 14px / 700. */
@@ -270,7 +274,8 @@ export function Hero({ children }: { children: React.ReactNode }) {
 
 /** `.hero .muted` (white 78%). */
 export function HeroMuted({ children }: { children: React.ReactNode }) {
-  return <Text style={styles.heroMuted}>{children}</Text>;
+  const { isRtl } = useI18n();
+  return <Text style={[styles.heroMuted, { textAlign: isRtl ? "right" : "left" }]}>{children}</Text>;
 }
 
 /** `.status-chip` — 10px/700, padding 5/9, pill. */
@@ -315,6 +320,7 @@ export function Btn({
   style?: StyleProp<ViewStyle>;
 }) {
   const c = useStudentColors();
+  const { isRtl } = useI18n();
   const big = full && (variant === "primary" || variant === "dangerPrimary") && !cta;
   let bg = c.panel;
   let border = c.line;
@@ -349,9 +355,10 @@ export function Btn({
       style={({ pressed }) => [
         styles.btn,
         { backgroundColor: bg, borderColor: border, borderWidth },
+        isRtl && { flexDirection: "row-reverse" },
         big && styles.btnBig,
         cta && styles.btnCta,
-        full || cta ? { alignSelf: "stretch" } : { alignSelf: "flex-start" },
+        full || cta ? { alignSelf: "stretch" } : { alignSelf: isRtl ? "flex-end" : "flex-start" },
         pressed && { transform: [{ scale: 0.96 }] },
         style,
       ]}
@@ -387,17 +394,18 @@ export function ListItem({
   style?: StyleProp<ViewStyle>;
 }) {
   const c = useStudentColors();
+  const { isRtl } = useI18n();
   const t = softTone(c, tone);
   const body = (
-    <View style={[styles.listItem, { borderBottomColor: c.line, borderBottomWidth: last ? 0 : 1 }, style]}>
+    <View style={[styles.listItem, isRtl && { flexDirection: "row-reverse" }, { borderBottomColor: c.line, borderBottomWidth: last ? 0 : 1 }, style]}>
       {icon ? (
         <View style={[styles.listIcon, iconRadius(c), { backgroundColor: t.bg }]}>
           <Icon name={icon} size={18} color={t.fg} strokeWidth={1.9} />
         </View>
       ) : null}
       <View style={styles.listBody}>
-        <Text style={[styles.listTitle, { color: c.ink }]}>{title}</Text>
-        {subtitle ? <Text style={[styles.listSub, { color: c.muted }]}>{subtitle}</Text> : null}
+        <Text style={[styles.listTitle, { color: c.ink, textAlign: isRtl ? "right" : "left" }]}>{title}</Text>
+        {subtitle ? <Text style={[styles.listSub, { color: c.muted, textAlign: isRtl ? "right" : "left" }]}>{subtitle}</Text> : null}
       </View>
       {right}
     </View>
@@ -419,22 +427,23 @@ export function MenuLink({
 }) {
   const c = useStudentColors();
   const t = softTone(c, "brand");
+  const { isRtl } = useI18n();
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.menuLink, { borderBottomColor: c.line }, pressed && { backgroundColor: c.brandSoft }]}
+      style={({ pressed }) => [styles.menuLink, isRtl && { flexDirection: "row-reverse" }, { borderBottomColor: c.line }, pressed && { backgroundColor: c.brandSoft }]}
     >
       <View style={[styles.listIcon, iconRadius(c), { backgroundColor: t.bg }]}>
         <Icon name={icon} size={18} color={t.fg} strokeWidth={1.9} />
       </View>
       <View style={styles.listBody}>
-        <Text style={[styles.listTitle, { color: c.ink }]}>{title}</Text>
-        <Text style={[styles.listSub, { color: c.muted }]}>{subtitle}</Text>
+        <Text style={[styles.listTitle, { color: c.ink, textAlign: isRtl ? "right" : "left" }]}>{title}</Text>
+        <Text style={[styles.listSub, { color: c.muted, textAlign: isRtl ? "right" : "left" }]}>{subtitle}</Text>
       </View>
       <Text
         accessibilityElementsHidden
         importantForAccessibility="no"
-        style={[{ fontSize: 16, color: c.ink }, I18nManager.isRTL && { transform: [{ scaleX: -1 }] }]}
+        style={[{ fontSize: 16, color: c.ink }, isRtl && { transform: [{ scaleX: -1 }] }]}
       >
         ›
       </Text>
@@ -504,12 +513,14 @@ export function Kpi({ index, icon, value, label }: { index: 0 | 1 | 2; icon: Ico
     { bg: c.saffronSoft, fg: c.saffronInk, ring: c.saffron, playful: c.saffronSoft },
     { bg: c.skySoft, fg: c.sky, ring: c.sky, playful: c.goodSoft },
   ][index];
+  const { isRtl } = useI18n();
   const m = /^(\d{1,3})%$/.exec(value.trim());
+  const align = isRtl ? ("right" as const) : ("left" as const);
   return (
     <View
       style={[
         styles.kpi,
-        { backgroundColor: c.style === "playful" ? tones.playful : c.panel, borderColor: c.line },
+        { backgroundColor: c.style === "playful" ? tones.playful : c.panel, borderColor: c.line, alignItems: isRtl ? "flex-end" : "flex-start" },
         shadow,
       ]}
     >
@@ -522,25 +533,28 @@ export function Kpi({ index, icon, value, label }: { index: 0 | 1 | 2; icon: Ico
           <View style={[styles.kpiIcon, { backgroundColor: tones.bg }]}>
             <Icon name={icon} size={15} color={tones.fg} strokeWidth={2} />
           </View>
-          <Text style={[styles.kpiValue, { color: c.ink }]} numberOfLines={1}>
+          <Text style={[styles.kpiValue, { color: c.ink, textAlign: align }]} numberOfLines={1}>
             {value}
           </Text>
         </>
       )}
-      <Text style={[styles.kpiLabel, { color: c.muted }]}>{label}</Text>
+      <Text style={[styles.kpiLabel, { color: c.muted, textAlign: align, alignSelf: "stretch" }]}>{label}</Text>
     </View>
   );
 }
 
 /** `.kpis` — 3 equal columns, gap 10. */
 export function Kpis({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[{ flexDirection: "row", gap: 10 }, style]}>{children}</View>;
+  const { isRtl } = useI18n();
+  return <View style={[{ flexDirection: isRtl ? "row-reverse" : "row", gap: 10 }, style]}>{children}</View>;
 }
 
 /** `.quick` tile — radius 20, padding 14, 20px brand icon (stroke 1.8), title 13/700, sub 10px. */
 export function Quick({ icon, title, subtitle, onPress }: { icon: IconName; title: string; subtitle: string; onPress?: () => void }) {
   const c = useStudentColors();
   const shadow = useShadow("sm");
+  const { isRtl } = useI18n();
+  const align = isRtl ? ("right" as const) : ("left" as const);
   return (
     <Pressable
       onPress={onPress}
@@ -551,9 +565,9 @@ export function Quick({ icon, title, subtitle, onPress }: { icon: IconName; titl
         pressed && { transform: [{ translateY: -2 }] },
       ]}
     >
-      <Icon name={icon} size={20} color={c.brand} strokeWidth={1.8} style={{ marginBottom: 10 }} />
-      <Text style={[styles.quickTitle, { color: c.ink }]}>{title}</Text>
-      <Text style={[styles.quickSub, { color: c.muted }]}>{subtitle}</Text>
+      <Icon name={icon} size={20} color={c.brand} strokeWidth={1.8} style={{ marginBottom: 10, alignSelf: isRtl ? "flex-end" : "flex-start" }} />
+      <Text style={[styles.quickTitle, { color: c.ink, textAlign: align }]}>{title}</Text>
+      <Text style={[styles.quickSub, { color: c.muted, textAlign: align }]}>{subtitle}</Text>
     </Pressable>
   );
 }

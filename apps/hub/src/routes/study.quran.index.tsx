@@ -76,10 +76,10 @@ function QuranHomePage() {
 
       <div className="self-quran-hero">
         <div className="eyebrow">Current Surah</div>
-        <h2 className="self-surah" lang="ar" dir="rtl" style={{ textAlign: "center", direction: "rtl" }}>
+        <h2 className="self-surah" lang="ar" dir="rtl" style={{ textAlign: "right", direction: "rtl" }}>
           الفاتحة
         </h2>
-        <p className="muted" style={{ textAlign: "center", direction: "rtl" }}>
+        <p className="muted" style={{ textAlign: "right", direction: "rtl" }}>
           {programme
             ? `${String(programme.status)} · ${String(programme.goal_kind || "personal plan")}`
             : "Create a personal plan to start"}

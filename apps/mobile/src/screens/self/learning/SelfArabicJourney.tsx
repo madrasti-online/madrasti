@@ -56,8 +56,8 @@ export function SelfArabicJourney(p: SelfArabicJourneyProps) {
                 <Line x1="1" y1="0" x2="1" y2="100%" stroke={colors.line} strokeWidth={2} strokeDasharray="6 6" />
               </Svg>
             </View>
-            {u.lessons.map((l) => (
-              <PathNode key={l.id} lesson={l} L={L} onOpen={() => p.onOpenLesson(l.id)} />
+            {u.lessons.map((l, i) => (
+              <PathNode key={`${l.id}-${i}`} lesson={l} L={L} onOpen={() => p.onOpenLesson(l.id)} />
             ))}
           </View>
         </SSection>

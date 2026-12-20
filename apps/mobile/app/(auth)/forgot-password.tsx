@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { forgotPassword } from "../../src/api/auth";
 import { userMessageFromError } from "../../src/api/client";
+import { BrandCornerBar } from "../../src/components/BrandCornerBar";
 import { Button, Field, Title } from "../../src/components/ui";
 import { useI18n } from "../../src/i18n";
 import { colors } from "../../src/theme/colors";
@@ -30,7 +31,9 @@ export default function ForgotPasswordScreen() {
   };
 
   return (
-    <View style={styles.wrap}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <BrandCornerBar safeTop />
+      <View style={[styles.wrap, { paddingTop: 12 }]}>
       <Title>{t("auth.forgot_title")}</Title>
       <Text style={styles.sub}>{t("auth.forgot_hint")}</Text>
       <Field label={t("auth.email")} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
@@ -40,6 +43,7 @@ export default function ForgotPasswordScreen() {
       <Link href="/(auth)/login" style={styles.link}>
         {t("auth.login")}
       </Link>
+      </View>
     </View>
   );
 }

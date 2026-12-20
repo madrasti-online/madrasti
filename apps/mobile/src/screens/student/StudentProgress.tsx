@@ -29,10 +29,26 @@ export type StudentReport = {
   subtitle: string;
 };
 
+export type StudentProgressCourse = {
+  subject: string;
+  subjectLabel: string;
+  title: string;
+  summary: string;
+  percent?: number | null;
+};
+
+export type StudentProgressSection = {
+  title: string;
+  course: StudentProgressCourse;
+  reports?: StudentReport[];
+};
+
 export type StudentProgressProps = {
   /** Ring card: `data-subject` comes from `subjectOf(subject)`. */
-  course: { subject: string; subjectLabel: string; title: string; summary: string; percent?: number | null };
-  reports: StudentReport[];
+  course?: StudentProgressCourse;
+  reports?: StudentReport[];
+  /** When set, each subject is shown under its own title. */
+  sections?: StudentProgressSection[];
   onDownload: (id: string) => void;
   labels?: Partial<typeof defaultLabels>;
 };
@@ -44,41 +60,60 @@ const defaultLabels = {
   download: "Download",
 };
 
+function CourseCard({ course }: { course: StudentProgressCourse }) {
+  const c = useStudentColors();
+  const subject = subjectOf(course.subject);
+  const pct = course.percent == null ? null : Math.round(course.percent);
+  return (
+    <Card subject={subject}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+        {pct != null ? <Ring value={pct} label={`${pct}%`} size={72} color={subjectColors(c, subject).fg} display={false} /> : null}
+        <View style={{ flex: 1, minWidth: 0, alignItems: "flex-start" }}>
+          <SubjectTag subject={subject} label={course.subjectLabel} />
+          <H2>{course.title}</H2>
+          <Muted>{course.summary}</Muted>
+        </View>
+      </View>
+    </Card>
+  );
+}
+
 export function StudentProgress(p: StudentProgressProps) {
   const L = { ...defaultLabels, ...(p.labels || {}) };
-  const c = useStudentColors();
-  const subject = subjectOf(p.course.subject);
-  const pct = p.course.percent == null ? null : Math.round(p.course.percent);
+  const sections =
+    p.sections && p.sections.length
+      ? p.sections
+      : p.course
+        ? [{ title: "", course: p.course, reports: p.reports || [] }]
+        : [];
   return (
     <StudentPage>
       <Greeting eyebrow={L.eyebrow} title={L.title} />
-      <Card subject={subject}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
-          {pct != null ? <Ring value={pct} label={`${pct}%`} size={72} color={subjectColors(c, subject).fg} display={false} /> : null}
-          <View style={{ flex: 1, minWidth: 0, alignItems: "flex-start" }}>
-            <SubjectTag subject={subject} label={p.course.subjectLabel} />
-            <H2>{p.course.title}</H2>
-            <Muted>{p.course.summary}</Muted>
-          </View>
-        </View>
-      </Card>
-
-      <Section>
-        <Card>
-          <SectionHead title={L.reports} />
-          {p.reports.map((r, i) => (
-            <ListItem
-              key={r.id}
-              icon={r.icon}
-              tone={r.tone}
-              title={r.title}
-              subtitle={r.subtitle}
-              last={i === p.reports.length - 1}
-              right={<Btn label={L.download} onPress={() => p.onDownload(r.id)} />}
-            />
-          ))}
-        </Card>
-      </Section>
+      {sections.map((section, index) => {
+        const reports = section.reports || [];
+        return (
+          <Section key={`${section.title}-${index}`} style={index === 0 ? { marginTop: 0 } : undefined}>
+            {section.title ? <SectionHead title={section.title} /> : null}
+            <CourseCard course={section.course} />
+            {reports.length ? (
+              <Card style={{ marginTop: 12 }}>
+                <SectionHead title={L.reports} />
+                {reports.map((r, i) => (
+                  <ListItem
+                    key={r.id}
+                    icon={r.icon}
+                    tone={r.tone}
+                    title={r.title}
+                    subtitle={r.subtitle}
+                    last={i === reports.length - 1}
+                    right={<Btn label={L.download} onPress={() => p.onDownload(r.id)} />}
+                  />
+                ))}
+              </Card>
+            ) : null}
+          </Section>
+        );
+      })}
     </StudentPage>
   );
 }

@@ -106,6 +106,12 @@ LEVEL_BASE_AYAHS = {"beginner": 3, "some": 5, "advanced": 7}
 REFERENCE_AYAH_CHARS = 100
 
 
+def _session_minutes(value: int | None, default: int) -> int:
+    """Daily minutes chosen by the learner, kept inside the plan range."""
+    raw = int(value or default)
+    return max(5, min(120, raw))
+
+
 def _level(raw: str | None) -> str:
     return raw if raw in LEVEL_BASE_AYAHS else "beginner"
 
@@ -181,7 +187,7 @@ async def _plan_numbers(db: AsyncSession, user_id: int, body: ProgrammeIn) -> di
             avg_chars = sum(lengths) / len(lengths)
 
     level = _level(body.level)
-    minutes = int(body.session_minutes or defaults["session_minutes"])
+    minutes = _session_minutes(body.session_minutes, int(defaults["session_minutes"]))
     days = sorted({int(d) for d in body.days if 0 <= int(d) <= 6})
     target = int(body.target_ayahs) if body.target_ayahs else suggest_target_ayahs(
         level, minutes, avg_chars, needs_help=body.reads_independently is False
@@ -284,8 +290,8 @@ async def upsert_programme_for_user(db: AsyncSession, user: User, body: Programm
     prog.goal_juz = body.goal_juz or body.juz or body.start_juz
     saved_days = sorted({int(d) for d in body.days if 0 <= int(d) <= 6})
     prog.days_json = json.dumps(saved_days)
-    minutes = body.session_minutes or body.minutes_per_day or defaults["session_minutes"]
-    prog.session_minutes = int(minutes)
+    minutes = _session_minutes(body.session_minutes or body.minutes_per_day, int(defaults["session_minutes"]))
+    prog.session_minutes = minutes
     goal = (body.goal or prog.goal or "memorize").strip().lower()
     if goal not in ("memorize", "revision", "consolidation"):
         raise HTTPException(status_code=400, detail="goal must be memorize, revision, or consolidation")
@@ -297,7 +303,7 @@ async def upsert_programme_for_user(db: AsyncSession, user: User, body: Programm
     prog.start_surah = start_surah
     prog.start_juz = body.start_juz or body.juz or body.goal_juz
     prog.days_per_week = int(body.days_per_week or len(saved_days) or 0)
-    prog.minutes_per_day = int(minutes)
+    prog.minutes_per_day = minutes
     prog.reminder_time = body.reminder_time
     prog.reciter_id = body.reciter_id
     prog.target_ayahs = int(numbers["target_ayahs"])
@@ -446,7 +452,8 @@ def register_personal_routes(router: APIRouter) -> None:
         if body.days is not None:
             prog.days_json = json.dumps(sorted({int(d) for d in body.days if 0 <= int(d) <= 6}))
         if body.session_minutes is not None:
-            prog.session_minutes = int(body.session_minutes)
+            prog.session_minutes = _session_minutes(body.session_minutes, prog.session_minutes or 15)
+            prog.minutes_per_day = prog.session_minutes
         if body.reminder_time is not None:
             prog.reminder_time = body.reminder_time
         if body.reciter_id is not None:

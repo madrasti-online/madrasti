@@ -136,6 +136,35 @@ export const selfStudyApi = {
       }>;
     }>("/modules/self_study/contexts"),
   today: (learnerId: number) => api<SelfStudyToday>(`/modules/self_study/learners/${learnerId}/today`),
+  arabicPlan: (learnerId: number) =>
+    api<{
+      state?: string;
+      placement?: { level?: string | null } | null;
+      plan?: { paused?: boolean } | null;
+      completed_sessions?: number;
+      upcoming?: Array<{
+        id: number;
+        scheduled_on: string;
+        session_kind: string;
+        status: string;
+        lesson_id: number | null;
+        titles: string[];
+        minutes?: number | null;
+      }>;
+      week?: Array<{
+        id: number;
+        scheduled_on: string;
+        session_kind: string;
+        status: string;
+        lesson_id: number | null;
+        titles: string[];
+        minutes?: number | null;
+      }>;
+    }>(`/modules/self_study/learners/${learnerId}/arabic-plan`),
+  mistakes: (learnerId: number) =>
+    api<{ items: Array<{ id: number; lesson_id?: number | null; prompt?: string | null }> }>(
+      `/modules/self_study/learners/${learnerId}/mistakes`,
+    ),
   dailySummary: (learnerId: number) =>
     api<{
       combined_study_minutes?: number;

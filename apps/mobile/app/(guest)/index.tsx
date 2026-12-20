@@ -14,17 +14,15 @@ export default function GuestStart() {
   const [tab, setTab] = useState<GuestTab>("explore");
   const [plansOpen, setPlansOpen] = useState(false);
   const title =
-    plansOpen
-      ? t("guest.plans_title")
-      : tab === "search"
-        ? t("guest.search_title")
-        : tab === "learn"
-          ? t("guest.learn_title")
-          : tab === "quran"
-            ? t("guest.quran_title")
-            : tab === "account"
-              ? t("guest.account_title")
-              : undefined;
+    plansOpen || tab === "search" || tab === "explore"
+      ? undefined
+      : tab === "learn"
+        ? t("guest.learn_title")
+        : tab === "quran"
+          ? t("guest.quran_title")
+          : tab === "account"
+            ? t("guest.account_title")
+            : undefined;
 
   return (
     <GuestShell
@@ -34,6 +32,8 @@ export default function GuestStart() {
         setTab(next);
       }}
       title={title}
+      explore={!plansOpen && tab === "explore"}
+      search={!plansOpen && tab === "search"}
     >
       {plansOpen ? <GuestPlans onBack={() => setPlansOpen(false)} /> : null}
       {!plansOpen && tab === "explore" ? (

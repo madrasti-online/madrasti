@@ -92,6 +92,7 @@ export function SelfQuranPlayer(p: SelfQuranPlayerProps) {
   const words = q.verses[v] || [];
   const m = q.marks[v] || { practised: false, self: false, parent: false };
   const total = q.verses.length;
+  const ayahNo = q.verseNumbers?.[v] ?? v + 1;
   const rtl = I18nManager.isRTL;
 
   return (
@@ -107,10 +108,10 @@ export function SelfQuranPlayer(p: SelfQuranPlayerProps) {
 
       <SSection style={{ marginTop: 0, zIndex: 2 }}>
         <QuranHeroPanel>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, zIndex: 2 }}>
-            <View style={{ flexShrink: 1 }}>
-              <SEyebrow>{q.surah}</SEyebrow>
-              <SH2>{`${L.ayah} ${v + 1}`}</SH2>
+          <View style={{ flexDirection: I18nManager.isRTL ? "row" : "row-reverse", alignItems: "center", justifyContent: "space-between", gap: 10, zIndex: 2 }}>
+            <View style={{ flexShrink: 1, alignItems: "flex-end" }}>
+              <SEyebrow style={{ textAlign: "right" }}>{q.surah}</SEyebrow>
+              <SH2 style={{ textAlign: "right" }}>{`${L.ayah} ${ayahNo}`}</SH2>
             </View>
             <SelectBox
               kind="reciter"
@@ -129,7 +130,7 @@ export function SelfQuranPlayer(p: SelfQuranPlayerProps) {
               active={p.word}
               readUpTo={p.word}
               hidden={p.hide}
-              trailing={<AyahNo n={v + 1} />}
+              trailing={<AyahNo n={ayahNo} />}
             />
           </View>
           {p.hide ? <SMuted>{L.hiddenNote}</SMuted> : null}
@@ -228,7 +229,7 @@ export function SelfQuranPlayer(p: SelfQuranPlayerProps) {
         </SCard>
       </SSection>
 
-      <SelfDemo>{L.demo}</SelfDemo>
+      {L.demo ? <SelfDemo>{L.demo}</SelfDemo> : null}
     </View>
   );
 }

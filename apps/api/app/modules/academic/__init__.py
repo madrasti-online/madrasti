@@ -898,6 +898,11 @@ class FamilyChildCreateBody(BaseModel):
     password: str = Field(min_length=8, max_length=128)
 
 
+class FamilyChildSchoolBody(BaseModel):
+    code: str = Field(min_length=4, max_length=16)
+    link_password: str | None = Field(default=None, max_length=128)
+
+
 class ChildLoginBody(BaseModel):
     username: str = Field(min_length=3, max_length=32)
     password: str = Field(min_length=8, max_length=128)
@@ -3361,6 +3366,16 @@ def register(router: APIRouter) -> None:
         out = []
         for child in rows:
             login = await db.get(User, child.user_id) if child.user_id else None
+            schools = (
+                await db.execute(
+                    select(StudentProfile, Organisation)
+                    .join(Organisation, Organisation.id == StudentProfile.organisation_id)
+                    .where(
+                        StudentProfile.family_child_id == child.id,
+                        StudentProfile.parent_user_id == user.id,
+                    )
+                )
+            ).all()
             out.append(
                 {
                     "id": child.id,
@@ -3369,6 +3384,10 @@ def register(router: APIRouter) -> None:
                     "username": login.username if login else None,
                     "has_login": bool(child.user_id),
                     "is_active": bool(login.is_active) if login else False,
+                    "schools": [
+                        {"id": org.id, "name": org.name, "student_id": student.id}
+                        for student, org in schools
+                    ],
                 }
             )
         return out
@@ -3406,6 +3425,151 @@ def register(router: APIRouter) -> None:
             "username": login.username,
             "has_login": True,
         }
+
+    @router.post("/parent/family-children/{child_id}/school", status_code=201)
+    async def parent_add_child_school(
+        child_id: int,
+        payload: FamilyChildSchoolBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        from app.services.family import family_child_for_parent, is_child_login
+
+        if is_child_login(user):
+            raise HTTPException(status_code=403, detail="A child login cannot add a school")
+        child = await family_child_for_parent(db, user, child_id)
+        org = (
+            await db.execute(
+                select(Organisation).where(Organisation.join_code == payload.code.upper().strip())
+            )
+        ).scalar_one_or_none()
+        if org is None:
+            raise HTTPException(status_code=404, detail="Join code not found")
+        if not await management_open(db, org):
+            raise HTTPException(status_code=403, detail=LOCKED_DETAIL)
+        if payload.link_password:
+            if not org.parent_link_password_hash or not verify_password(
+                payload.link_password, org.parent_link_password_hash
+            ):
+                raise HTTPException(status_code=400, detail="Invalid school link password")
+        existing_membership = (
+            await db.execute(
+                select(Membership).where(
+                    Membership.user_id == user.id,
+                    Membership.organisation_id == org.id,
+                    Membership.role == MembershipRole.parent,
+                )
+            )
+        ).scalar_one_or_none()
+        if existing_membership is None:
+            db.add(Membership(user_id=user.id, organisation_id=org.id, role=MembershipRole.parent))
+        student = (
+            await db.execute(
+                select(StudentProfile).where(
+                    StudentProfile.organisation_id == org.id,
+                    StudentProfile.family_child_id == child.id,
+                )
+            )
+        ).scalar_one_or_none()
+        if student is None and payload.link_password:
+            open_emails = {"", "unassigned", "pending@link.madrasti", "open@link.local"}
+            candidates = (
+                await db.execute(
+                    select(StudentProfile).where(
+                        StudentProfile.organisation_id == org.id,
+                        func.lower(StudentProfile.full_name) == child.full_name.lower(),
+                    )
+                )
+            ).scalars().all()
+            for row in candidates:
+                email = (row.guardian_email or "").strip().lower()
+                if row.parent_user_id in (None, user.id) and (
+                    row.parent_user_id == user.id or email == (user.email or "").lower() or email in open_emails
+                ):
+                    student = row
+                    break
+        if student is None:
+            await require_student_capacity(db, org)
+            student = StudentProfile(
+                organisation_id=org.id,
+                full_name=child.full_name,
+                guardian_name=user.full_name,
+                guardian_email=(user.email or "").lower() or None,
+                parent_user_id=user.id,
+                family_child_id=child.id,
+                user_id=child.user_id,
+                status="Active",
+            )
+            db.add(student)
+            await db.flush()
+        else:
+            if student.family_child_id and student.family_child_id != child.id:
+                raise HTTPException(status_code=400, detail="This school record belongs to another child")
+            student.family_child_id = child.id
+            student.parent_user_id = user.id
+            student.guardian_email = student.guardian_email or (user.email or "").lower() or None
+            if child.user_id and student.user_id is None:
+                student.user_id = child.user_id
+        await db.commit()
+        return {
+            "family_child_id": child.id,
+            "student_id": student.id,
+            "school_id": org.id,
+            "school_name": org.name,
+        }
+
+    @router.delete("/parent/family-children/{child_id}/school/{school_id}")
+    async def parent_remove_child_school(
+        child_id: int,
+        school_id: int,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        from app.services.family import family_child_for_parent, is_child_login
+
+        if is_child_login(user):
+            raise HTTPException(status_code=403, detail="A child login cannot remove a school")
+        child = await family_child_for_parent(db, user, child_id)
+        rows = (
+            await db.execute(
+                select(StudentProfile).where(
+                    StudentProfile.family_child_id == child.id,
+                    StudentProfile.organisation_id == school_id,
+                    StudentProfile.parent_user_id == user.id,
+                )
+            )
+        ).scalars().all()
+        if not rows:
+            raise HTTPException(status_code=404, detail="This child is not linked to that school")
+        parent_email = (user.email or "").strip().lower()
+        for student in rows:
+            student.parent_user_id = None
+            student.family_child_id = None
+            # Parent ownership also matches guardian_email. Clear it so the unlink stays in place.
+            if (student.guardian_email or "").strip().lower() == parent_email:
+                student.guardian_email = None
+        remaining = (
+            await db.execute(
+                select(StudentProfile.id).where(
+                    StudentProfile.parent_user_id == user.id,
+                    StudentProfile.organisation_id == school_id,
+                ).limit(1)
+            )
+        ).scalar_one_or_none()
+        if remaining is None:
+            membership = (
+                await db.execute(
+                    select(Membership).where(
+                        Membership.user_id == user.id,
+                        Membership.organisation_id == school_id,
+                        Membership.role == MembershipRole.parent,
+                    )
+                )
+            ).scalar_one_or_none()
+            if membership is not None:
+                await db.delete(membership)
+        await db.commit()
+        return {"ok": True, "family_child_id": child.id, "school_id": school_id}
 
     @router.post("/parent/children/{student_id}/login", status_code=201)
     async def parent_create_student_login(

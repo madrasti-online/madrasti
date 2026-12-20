@@ -7,6 +7,8 @@ import React from "react";
 import { usePreferencesLinkLabels } from "../shared/usePreferencesLinkLabels";
 import { Pressable, Text, View } from "react-native";
 
+import { useI18n } from "../../i18n";
+
 import { Icon, type IconName } from "../../components/icons/Icon";
 import { Eyebrow, ListItem, Title } from "../../components/ui";
 import { useTheme } from "../../theme/ThemeContext";
@@ -27,11 +29,12 @@ export type TeacherMoreTarget =
 /** `menuLink(icon, title, subtitle, page)` — `.menu-link`: min-height 72, padding 14/0, gap 12, 1px line. */
 export function MenuLink({ icon, title, subtitle, onPress }: { icon: IconName; title: string; subtitle: string; onPress: () => void }) {
   const { colors } = useTheme();
+  const { isRtl } = useI18n();
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => ({
-        flexDirection: "row",
+        flexDirection: isRtl ? "row-reverse" : "row",
         alignItems: "center",
         gap: 12,
         minHeight: 72,
@@ -45,7 +48,7 @@ export function MenuLink({ icon, title, subtitle, onPress }: { icon: IconName; t
         <Icon name={icon} size={18} color={colors.brand} strokeWidth={1.9} />
       </View>
       <ListBody title={title} subtitle={subtitle} />
-      <Text style={{ fontSize: 16, color: colors.ink }} accessibilityElementsHidden>
+      <Text style={[{ fontSize: 16, color: colors.ink }, isRtl && { transform: [{ scaleX: -1 }] }]} accessibilityElementsHidden>
         ›
       </Text>
     </Pressable>
@@ -94,7 +97,30 @@ const defaultLabels = {
 };
 
 export function TeacherMore(p: TeacherMoreProps) {
-  const L = { ...defaultLabels, ...usePreferencesLinkLabels(), ...p.labels };
+  const { t } = useI18n();
+  const L = {
+    ...defaultLabels,
+    eyebrow: t("nav.more"),
+    documents: t("more.documents"),
+    needAction: t("more.need_action"),
+    documentsSub: t("more.documents_sub"),
+    recordings: t("more.recordings"),
+    recordingsSub: t("more.hint.recordings"),
+    messages: t("more.messages"),
+    messagesSub: t("more.hint.messages"),
+    appearance: t("more.appearance"),
+    appearanceSub: t("more.hint.appearance"),
+    calendar: t("nav.calendar"),
+    calendarSub: t("more.hint.calendar"),
+    assigned: t("more.assigned_students"),
+    assignedSub: t("more.hint.assigned_students"),
+    availability: t("more.availability"),
+    availabilitySub: t("more.hint.availability"),
+    privacy: t("more.privacy"),
+    privacySub: t("more.hint.privacy"),
+    ...usePreferencesLinkLabels(),
+    ...p.labels,
+  };
   const go = (t: TeacherMoreTarget) => () => p.onNavigate(t);
   return (
     <View>

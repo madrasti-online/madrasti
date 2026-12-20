@@ -40,6 +40,8 @@ export type SelfQuranPlan = {
   reciter: string;
   /** Words per verse. */
   verses: string[][];
+  /** Real ayah numbers from the server, when the list is not the whole surah. */
+  verseNumbers?: number[];
   marks: SelfVerseMarks[];
   /** Only on the current memorisation plan. */
   target?: string;
@@ -54,7 +56,7 @@ export type SelfAccess = { arabic: boolean; quran: boolean };
 export type SelfBadge = { icon: IconName; name: string; earned: boolean };
 
 export type SelfWeekDayState = "done" | "rest" | "today" | "next";
-export type SelfWeekDay = { day: string; state: SelfWeekDayState };
+export type SelfWeekDay = { day: string; state: SelfWeekDayState; date?: number };
 
 export type SelfTone = "" | "blue" | "amber" | "violet" | "rose";
 

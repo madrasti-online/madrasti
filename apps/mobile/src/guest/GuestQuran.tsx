@@ -93,11 +93,20 @@ function releasePlayer(player: AudioPlayer | null) {
   }
 }
 
-export function GuestQuran() {
+export function GuestQuran({
+  preview,
+}: {
+  preview?: {
+    parts: GuestQuranPart[];
+    chapter: GuestQuranData;
+    edition: GuestTranslation;
+    meanings: Record<string, string>;
+  };
+} = {}) {
   const { t } = useI18n();
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recState = useAudioRecorderState(recorder);
-  const [parts, setParts] = useState<GuestQuranPart[] | null>(null);
+  const [parts, setParts] = useState<GuestQuranPart[] | null>(preview?.parts || null);
   const [opened, setOpened] = useState(false);
   const [data, setData] = useState<GuestQuranData | null>(null);
   const [err, setErr] = useState("");
@@ -108,10 +117,10 @@ export function GuestQuran() {
   const [now, setNow] = useState(0);
   const [recordingUri, setRecordingUri] = useState<string | null>(null);
   const [langOpen, setLangOpen] = useState(false);
-  const [editions, setEditions] = useState<GuestTranslation[] | null>(null);
+  const [editions, setEditions] = useState<GuestTranslation[] | null>(preview ? [preview.edition] : null);
   const [editionsLoading, setEditionsLoading] = useState(false);
-  const [edition, setEdition] = useState<GuestTranslation | null>(null);
-  const [meanings, setMeanings] = useState<Record<string, string> | null>(null);
+  const [edition, setEdition] = useState<GuestTranslation | null>(preview?.edition || null);
+  const [meanings, setMeanings] = useState<Record<string, string> | null>(preview?.meanings || null);
   const [meaningLoading, setMeaningLoading] = useState(false);
   const [langQuery, setLangQuery] = useState("");
   const [part, setPart] = useState<{ chapter: number; from: number | null; to: number | null }>({ chapter: 1, from: null, to: null });
@@ -147,6 +156,10 @@ export function GuestQuran() {
   }, [fontSize]);
 
   useEffect(() => {
+    if (preview) {
+      setParts(preview.parts);
+      return;
+    }
     let cancelled = false;
     void directoryApi
       .guestQuranParts()
@@ -159,12 +172,19 @@ export function GuestQuran() {
     return () => {
       cancelled = true;
     };
-  }, [t]);
+  }, [t, preview]);
 
   useEffect(() => {
     if (!opened) return;
     let cancelled = false;
     setLoading(true);
+    if (preview) {
+      setData(preview.chapter);
+      setMeanings(preview.meanings);
+      setEdition(preview.edition);
+      setLoading(false);
+      return;
+    }
     const key = `guest-quran:${part.chapter}:${part.from || 0}:${part.to || 0}`;
     void (async () => {
       const raw = await AsyncStorage.getItem(key).catch(() => null);
@@ -194,7 +214,7 @@ export function GuestQuran() {
     return () => {
       cancelled = true;
     };
-  }, [part, t]);
+  }, [part, t, preview]);
 
   const stop = () => {
     autoAdvanceRef.current = false;

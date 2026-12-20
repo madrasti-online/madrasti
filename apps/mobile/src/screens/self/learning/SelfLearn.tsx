@@ -23,6 +23,8 @@ export type SelfLearnProps = {
   onSeePlans: () => void;
   arabic: Omit<SelfArabicJourneyProps, "labels">;
   quran: Omit<SelfQuranDashProps, "labels">;
+  /** Live Quran body. When set, it replaces the dash so the screen is not filled twice. */
+  quranContent?: React.ReactNode;
   labels?: Partial<typeof defaultLabels>;
   arabicLabels?: SelfArabicJourneyProps["labels"];
   quranLabels?: SelfQuranDashProps["labels"];
@@ -55,7 +57,7 @@ export function SelfLearn(p: SelfLearnProps) {
           <SelfLockedState kind={L.arabicLearning} expired={Boolean(p.expired)} onSeePlans={p.onSeePlans} />
         )
       ) : p.access.quran ? (
-        <SelfQuranDash {...p.quran} labels={p.quranLabels} />
+        p.quranContent ?? <SelfQuranDash {...p.quran} labels={p.quranLabels} />
       ) : (
         <SelfLockedState kind={L.quranLearning} expired={Boolean(p.expired)} onSeePlans={p.onSeePlans} />
       )}

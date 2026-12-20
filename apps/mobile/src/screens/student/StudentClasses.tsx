@@ -28,6 +28,8 @@ export type StudentClassesProps = {
   /** Sends the absence reason to the class teacher. Omit in preview — the card still closes. */
   onSendAbsence?: (row: { id: string; name: string }, reason: string) => Promise<void> | void;
   labels?: Partial<typeof defaultLabels>;
+  /** Hide the page greeting when My learning already shows the title and subject menu. */
+  hideHeader?: boolean;
 };
 
 const defaultLabels = {
@@ -46,10 +48,10 @@ export function StudentClasses(p: StudentClassesProps) {
   const [reason, setReason] = useState("");
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState("");
-  return (
-    <StudentPage>
-      <Greeting eyebrow={L.eyebrow} title={L.title} right={<Btn label={L.calendar} onPress={p.onCalendar} />} />
-      {p.onTestClassroom ? (
+  const page = (
+    <>
+      {p.hideHeader ? null : <Greeting eyebrow={L.eyebrow} title={L.title} right={<Btn label={L.calendar} onPress={p.onCalendar} />} />}
+      {p.onTestClassroom && !p.hideHeader ? (
         <Btn variant="primary" icon="camera" label={L.test} onPress={p.onTestClassroom} style={{ marginBottom: 12 }} />
       ) : null}
       <View style={{ gap: 14 }}>
@@ -182,6 +184,7 @@ export function StudentClasses(p: StudentClassesProps) {
           </Pressable>
         </Pressable>
       </Modal>
-    </StudentPage>
+    </>
   );
+  return p.hideHeader ? page : <StudentPage>{page}</StudentPage>;
 }

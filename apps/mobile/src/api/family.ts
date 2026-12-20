@@ -1,6 +1,8 @@
 import { api } from "./client";
 import type { Child } from "./learning";
 
+export type FamilyChildSchool = { id: number; name: string; student_id: number };
+
 export type FamilyChildRow = {
   id: number;
   full_name: string;
@@ -8,6 +10,7 @@ export type FamilyChildRow = {
   username: string | null;
   has_login: boolean;
   is_active: boolean;
+  schools?: FamilyChildSchool[];
 };
 
 export type ChildLinkCandidate = { id: number; full_name: string; user_id?: number | null };
@@ -52,5 +55,14 @@ export const familyApi = {
     api<{ linked_children?: number; message?: string }>("/modules/academic/join", {
       method: "POST",
       body: JSON.stringify({ code, link_password: link_password || null, student_ids: student_ids || null }),
+    }),
+  addSchool: (familyChildId: number, code: string, link_password?: string) =>
+    api<{ family_child_id: number; student_id: number; school_id: number; school_name: string }>(
+      `/modules/academic/parent/family-children/${familyChildId}/school`,
+      { method: "POST", body: JSON.stringify({ code, link_password: link_password || null }) },
+    ),
+  removeSchool: (familyChildId: number, schoolId: number) =>
+    api<{ ok: boolean }>(`/modules/academic/parent/family-children/${familyChildId}/school/${schoolId}`, {
+      method: "DELETE",
     }),
 };

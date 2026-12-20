@@ -9,7 +9,7 @@ import { ContextSwitcher, type StudentContextId } from "../../screens/student/Co
 import { DeleteAccountDrawer, deleteAccountDrawerHead } from "../../screens/student/DeleteAccountDrawer";
 import type { LiveSession } from "../../screens/student/live";
 import { MessageDrawer, messageDrawerHead } from "../../screens/student/MessageDrawer";
-import { StudentPage } from "../../screens/student/parts";
+import { MenuLink, StudentPage } from "../../screens/student/parts";
 import { QuranHomework, type QuranHw, type QuranRecording } from "../../screens/student/QuranHomework";
 import { StudentBundlePage } from "../../screens/student/StudentBundlePage";
 import { StudentClasses } from "../../screens/student/StudentClasses";
@@ -17,6 +17,9 @@ import { StudentHome } from "../../screens/student/StudentHome";
 import { StudentHomework } from "../../screens/student/StudentHomework";
 import { StudentHomeworkPanel } from "../../components/StudentHomeworkPanel";
 import { StudentMore } from "../../screens/student/StudentMore";
+import { Button } from "../../components/ui";
+import { useI18n } from "../../i18n";
+import { usePreviewGo, usePreviewNav } from "../previewNav";
 import { StudentProgress } from "../../screens/student/StudentProgress";
 import { StudentStyleControl } from "../../screens/student/StudentStyleControl";
 import { StudentStyleProvider, useStudentColors, type StudentStyle } from "../../screens/student/StudentStyleContext";
@@ -212,29 +215,52 @@ function StylePage() {
   );
 }
 
-const styled = (tab: string, el: () => React.ReactElement): PreviewPage => ({ tab, render: () => <Styled>{el()}</Styled> });
-
-/** Mock-data preview pages for the "student" (school) role. Key = ?page= value; `&style=playful|clean`. */
-export const pages: Record<string, PreviewPage> = {
-  home: styled("home", () => (
+function StudentHomePreview() {
+  const { t } = useI18n();
+  return (
     <StudentHome
-      eyebrow="Student"
-      title="Hi Yousef"
+      eyebrow={t("role.student")}
+      title={t("student.hi").replace("{name}", "Yousef")}
       sessions={courseSessions}
       onJoin={noop}
       onCalendar={noop}
       kpis={{ attendance: "96%", homework: "2", quranGoal: "75%" }}
       todo={[
-        { id: "reading", icon: "file", tone: "amber", title: "Arabic Reading · Pages 24–28", subtitle: "Due Friday · download worksheet", action: { label: "Open", onPress: noop } },
-        { id: "quran", icon: "book", title: "Quran revision", subtitle: "Ayah 19–24 · practice before Monday", chip: { label: "Practice" } },
-        { id: "feedback", icon: "chart", tone: "blue", title: "Teacher feedback", subtitle: "Great reading · pronunciation note", chip: { label: "New", tone: "blue" } },
+        { id: "reading", icon: "file", tone: "amber", title: "Arabic Reading · Pages 24–28", subtitle: "Due Friday · download worksheet", action: { label: t("student.hw_open"), onPress: noop } },
+        { id: "quran", icon: "book", title: "Quran revision", subtitle: "Ayah 19–24 · practice before Monday", chip: { label: t("student.quran") } },
+        { id: "feedback", icon: "chart", tone: "blue", title: "Teacher feedback", subtitle: "Great reading · pronunciation note", chip: { label: t("notifications.new"), tone: "blue" } },
       ]}
       onHomework={noop}
       onProgress={noop}
       onRecordings={noop}
       onMessage={noop}
     />
-  )),
+  );
+}
+
+function StudentMorePreview() {
+  const { t } = useI18n();
+  const go = usePreviewGo();
+  const nav = usePreviewNav();
+  return (
+    <View>
+      <StudentMore name="Yousef Saleh" documentsTodo={1} onNavigate={go} onPrivacy={() => go("privacy")} />
+      <MenuLink icon="book" title={t("more.quran")} subtitle={t("more.hint.quran")} onPress={() => go("quran")} />
+      <MenuLink icon="mic" title={t("more.recitation")} subtitle={t("more.recitation_sub")} onPress={() => go("recitation")} />
+      <MenuLink icon="spark" title={t("more.self_study")} subtitle={t("more.hint.self_study")} onPress={() => go("self_study")} />
+      <MenuLink icon="shield" title={t("more.safety")} subtitle={t("more.safety_sub")} onPress={() => go("safety")} />
+      <View style={{ marginTop: 18 }}>
+        <Button label={t("auth.logout")} variant="secondary" onPress={() => nav?.logout()} />
+      </View>
+    </View>
+  );
+}
+
+const styled = (tab: string, el: () => React.ReactElement): PreviewPage => ({ tab, render: () => <Styled>{el()}</Styled> });
+
+/** Mock-data preview pages for the "student" (school) role. Key = ?page= value; `&style=playful|clean`. */
+export const pages: Record<string, PreviewPage> = {
+  home: styled("home", () => <StudentHomePreview />),
   classes: styled("classes", () => (
     <StudentClasses
       onCalendar={noop}
@@ -274,7 +300,7 @@ export const pages: Record<string, PreviewPage> = {
       onDownload={noop}
     />
   )),
-  more: styled("more", () => <StudentMore name="Yousef Saleh" documentsTodo={1} onNavigate={noop} />),
+  more: styled("more", () => <StudentMorePreview />),
   "context-switcher": styled("more", () => <ContextPage />),
   "style-control": { tab: "more", render: () => <StylePage /> },
   "drawer-upload": styled("home", () => <UploadPage />),

@@ -7,6 +7,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { Icon } from "../../../components/icons/Icon";
 import { Chip } from "../../../components/ui";
+import { useRtlFlip } from "../../../i18n";
 import { useTheme } from "../../../theme/ThemeContext";
 import {
   SCard,
@@ -41,7 +42,7 @@ export type SelfHomeProps = {
   avatar: string;
   /** "Self Study · Level A1" */
   eyebrow: string;
-  /** "Assalamu alaikum, Yousef" */
+  /** "Assalamu alaikum, Yousef". Empty hides the greeting row. */
   title: string;
   access: SelfAccess;
   goalMinutes: number;
@@ -67,6 +68,8 @@ export type SelfHomeProps = {
   onAchievements: () => void;
   /** Preview-only sample line. Real data hides it. */
   showDemo?: boolean;
+  /** Daily goal ring. Live home hides it because the lesson is already below. */
+  showGoal?: boolean;
   labels?: Partial<typeof defaultLabels>;
 };
 
@@ -151,35 +154,39 @@ export function SelfHome(p: SelfHomeProps) {
   return (
     <View>
       {/* .self-greet */}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 4, marginBottom: 20 }}>
-        <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.plumSoft, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ fontSize: 12, fontWeight: "800", color: colors.plum }}>{p.avatar}</Text>
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <SEyebrow>{p.eyebrow}</SEyebrow>
-          <Text style={{ fontFamily: "BricolageGrotesque_700Bold", fontSize: 24, lineHeight: 27.6, marginTop: 4, color: colors.ink }}>{p.title}</Text>
-        </View>
-      </View>
-
-      {/* .self-goal */}
-      <SCard pad={false} style={{ flexDirection: "row", alignItems: "center", gap: 16, padding: 16 }}>
-        <SelfRing pct={pct} label={L.goal} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ fontSize: 13, lineHeight: 17, fontWeight: "700", color: colors.ink }}>
-            {`${L.dailyGoal} · ${p.goalMinutes}/${p.goalTarget} ${L.min}`}
-          </Text>
-          <Text style={{ fontSize: 11, lineHeight: 15.4, marginTop: 2, color: colors.muted }}>
-            {arabic && quran ? L.todayBoth : arabic ? L.todayArabic : L.todayQuran}
-          </Text>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 }}>
-            <Icon name="flame" size={18} color={colors.saffronInk} strokeWidth={1.9} />
-            <View style={{ flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", flexShrink: 1 }}>
-              <Text style={{ fontSize: 13, lineHeight: 17, fontWeight: "700", color: colors.saffronInk }}>{p.streak}</Text>
-              <Text style={{ fontSize: 11, color: colors.saffronInk }}>{` ${L.streakSuffix}`}</Text>
-            </View>
+      {p.title ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 4, marginBottom: 20 }}>
+          <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.plumSoft, alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ fontSize: 12, fontWeight: "800", color: colors.plum }}>{p.avatar}</Text>
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <SEyebrow>{p.eyebrow}</SEyebrow>
+            <Text style={{ fontFamily: "BricolageGrotesque_700Bold", fontSize: 24, lineHeight: 27.6, marginTop: 4, color: colors.ink }}>{p.title}</Text>
           </View>
         </View>
-      </SCard>
+      ) : null}
+
+      {/* .self-goal */}
+      {p.showGoal === false ? null : (
+        <SCard pad={false} style={{ flexDirection: "row", alignItems: "center", gap: 16, padding: 16 }}>
+          <SelfRing pct={pct} label={L.goal} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={{ fontSize: 13, lineHeight: 17, fontWeight: "700", color: colors.ink }}>
+              {`${L.dailyGoal} · ${p.goalMinutes}/${p.goalTarget} ${L.min}`}
+            </Text>
+            <Text style={{ fontSize: 11, lineHeight: 15.4, marginTop: 2, color: colors.muted }}>
+              {arabic && quran ? L.todayBoth : arabic ? L.todayArabic : L.todayQuran}
+            </Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 }}>
+              <Icon name="flame" size={18} color={colors.saffronInk} strokeWidth={1.9} />
+              <View style={{ flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", flexShrink: 1 }}>
+                <Text style={{ fontSize: 13, lineHeight: 17, fontWeight: "700", color: colors.saffronInk }}>{p.streak}</Text>
+                <Text style={{ fontSize: 11, color: colors.saffronInk }}>{` ${L.streakSuffix}`}</Text>
+              </View>
+            </View>
+          </View>
+        </SCard>
+      )}
 
       {cur && arabic ? (
         <SSection>
@@ -341,14 +348,15 @@ function HeroPill({ icon, label }: { icon: "play"; label: string }) {
 /** `selfWeekStrip()` — 7 columns, gap 6; day label + 34px square. */
 export function WeekStrip({ days }: { days: SelfWeekDay[] }) {
   const { colors } = useTheme();
+  const rtlFlip = useRtlFlip();
   return (
-    <View style={{ flexDirection: "row", gap: 6 }}>
+    <View style={{ flexDirection: rtlFlip ? "row-reverse" : "row", gap: 6 }}>
       {days.map((d) => {
         const done = d.state === "done";
         const today = d.state === "today";
         const fg = done ? colors.brand : today ? colors.onSelect : colors.muted;
         return (
-          <View key={d.day} style={{ flex: 1, minWidth: 0, alignItems: "center", gap: 7 }}>
+          <View key={`${d.day}-${d.date ?? ""}`} style={{ flex: 1, minWidth: 0, alignItems: "center", gap: 7 }}>
             <Text style={{ fontSize: 9.17, color: colors.muted }}>{d.day}</Text>
             <View
               style={{
@@ -362,9 +370,15 @@ export function WeekStrip({ days }: { days: SelfWeekDay[] }) {
                 borderColor: done ? "transparent" : colors.line,
               }}
             >
-              {done ? <Icon name="check" size={15} color={fg} strokeWidth={1.9} /> : null}
-              {today ? <Icon name="star" size={15} color={fg} strokeWidth={1.9} /> : null}
-              {d.state === "rest" ? <Text style={{ fontSize: 11, color: fg }}>·</Text> : null}
+              {d.date != null ? (
+                <Text style={{ fontSize: 13, fontWeight: "800", color: fg }}>{d.date}</Text>
+              ) : done ? (
+                <Icon name="check" size={15} color={fg} strokeWidth={1.9} />
+              ) : today ? (
+                <Icon name="star" size={15} color={fg} strokeWidth={1.9} />
+              ) : (
+                <Text style={{ fontSize: 11, color: fg }}>·</Text>
+              )}
             </View>
           </View>
         );

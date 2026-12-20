@@ -81,11 +81,34 @@ const defaultLabels = {
 };
 
 export function StudentHome(p: StudentHomeProps) {
-  const { t } = useI18n();
-  const L = { ...defaultLabels, homeworkTile: t("nav.tasks"), ...p.labels };
+  const { t, isRtl } = useI18n();
+  const L = {
+    ...defaultLabels,
+    nextLesson: t("student.next_lesson"),
+    liveNow: t("student.live_now"),
+    scheduled: t("student.scheduled"),
+    join: t("student.join"),
+    calendar: t("nav.calendar"),
+    elapsed: t("student.elapsed"),
+    remaining: t("student.remaining"),
+    attendance: t("student.attendance"),
+    homework: t("student.homework"),
+    quranGoal: t("nav.progress"),
+    whatNext: t("student.what_next"),
+    homeworkTile: t("nav.tasks"),
+    homeworkSub: t("student.homework_sub"),
+    progress: t("student.progress"),
+    progressSub: t("student.progress_sub"),
+    recordings: t("student.recordings"),
+    recordingsSub: t("student.recordings_sub"),
+    teacherMessage: t("student.teacher_message"),
+    teacherMessageSub: t("student.teacher_message_sub"),
+    ...p.labels,
+  };
   const c = useStudentColors();
   const s = nextSession(p.sessions);
   const live = s?.status === "live";
+  const align = isRtl ? ("right" as const) : ("left" as const);
   return (
     <StudentPage>
       <Greeting eyebrow={p.eyebrow} title={p.title} />
@@ -93,7 +116,7 @@ export function StudentHome(p: StudentHomeProps) {
       {s ? (
         <Hero>
           <HeroMuted>{L.nextLesson}</HeroMuted>
-          <Text style={{ fontFamily: "BricolageGrotesque_700Bold", fontSize: 19, marginTop: 3, color: c.onBrand, letterSpacing: 0 }}>
+          <Text style={{ fontFamily: "BricolageGrotesque_700Bold", fontSize: 19, marginTop: 3, color: c.onBrand, letterSpacing: 0, textAlign: align }}>
             {s.name}
           </Text>
           <HeroMuted>{[s.time,s.teacher,live ? L.liveNow : L.scheduled].filter(Boolean).join(" · ")}</HeroMuted>
@@ -141,11 +164,11 @@ export function StudentHome(p: StudentHomeProps) {
       </Section>
 
       <Section>
-        <View style={{ flexDirection: "row", gap: 10 }}>
+        <View style={{ flexDirection: isRtl ? "row-reverse" : "row", gap: 10 }}>
           <Quick icon="file" title={L.homeworkTile} subtitle={L.homeworkSub} onPress={p.onHomework} />
           <Quick icon="chart" title={L.progress} subtitle={L.progressSub} onPress={p.onProgress} />
         </View>
-        <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
+        <View style={{ flexDirection: isRtl ? "row-reverse" : "row", gap: 10, marginTop: 10 }}>
           <Quick icon="camera" title={L.recordings} subtitle={L.recordingsSub} onPress={p.onRecordings} />
           <Quick icon="msg" title={L.teacherMessage} subtitle={L.teacherMessageSub} onPress={p.onMessage} />
         </View>

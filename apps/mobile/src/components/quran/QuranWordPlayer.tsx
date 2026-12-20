@@ -5,7 +5,7 @@ import {
   type AudioStatus,
 } from "expo-audio";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { I18nManager, Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { QuranPlayerPayload, QuranPlayerTimestamp } from "../../api/quran";
 import { useKidsTheme } from "../../theme/KidsThemeContext";
@@ -310,17 +310,18 @@ const styles = StyleSheet.create({
     marginTop: 12,
     gap: 10,
   },
-  head: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  head: { flexDirection: I18nManager.isRTL ? "row" : "row-reverse", alignItems: "flex-start", gap: 10 },
   surahAr: {
     fontSize: 16,
     fontWeight: "700",
     textAlign: "right",
     writingDirection: "rtl",
   },
-  meta: { fontSize: 11, marginTop: 3 },
+  meta: { fontSize: 11, marginTop: 3, textAlign: "right" },
   err: { fontSize: 13 },
   mushaf: {
-    flexDirection: "row-reverse",
+    width: "100%",
+    flexDirection: I18nManager.isRTL ? "row" : "row-reverse",
     flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "flex-start",

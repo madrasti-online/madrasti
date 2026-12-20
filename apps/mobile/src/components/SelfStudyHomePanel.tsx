@@ -1,5 +1,5 @@
-import { Image } from "expo-image";
-import { ChevronLeft } from "lucide-react-native";
+import { ChevronLeft, ChevronRight } from "lucide-react-native";
+import { router, type Href } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -10,47 +10,69 @@ import {
   type SelfStudyMe,
   type SelfStudyToday,
 } from "../api/selfStudy";
-import { useAuth } from "../auth/AuthContext";
-import { useI18n } from "../i18n";
-import { mediaUrl } from "../lib/mediaUrl";
-import { KidsHero } from "./kids/KidsHero";
-import { QuranStudentPanel } from "./quran/QuranStudentPanel";
+import { useI18n, useRtlFlip } from "../i18n";
 import { PlacementWebPanel } from "./self-study/PlacementWebPanel";
-import { ArabicLessonPlayer } from "./study/ArabicLessonPlayer";
+import { LiveLearn, LivePractice } from "../screens/self/learning/LiveLearn";
+import { LiveLessonPlayer } from "../screens/self/learning/LiveLessonPlayer";
+import { LiveQuran } from "../screens/self/learning/LiveQuran";
 import { SelfHome } from "../screens/self/learning/SelfHome";
 import { SelfProgress } from "../screens/self/more/SelfProgress";
 import { MenuLink } from "../screens/shared/menu";
 import { PreferencesPanel } from "./PreferencesPanel";
 import { useKidsTheme } from "../theme/KidsThemeContext";
-import { parseKidsAgeBand, ageBandFromYears } from "../theme/kidsThemes";
 import { useTheme } from "../theme/ThemeContext";
 
-const QURAN_ICON = require("../../assets/self-study/quran-icon.jpg");
-const ARABIC_ICON = require("../../assets/self-study/arabic-icon.jpg");
-
 const TABS = ["home", "learn", "practice", "progress", "account"] as const;
+
+function weekDays(locale: string) {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+  const labels =
+    locale === "ar"
+      ? ["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"]
+      : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  return labels.map((day, i) => {
+    const date = new Date(start);
+    date.setDate(start.getDate() + i);
+    return {
+      day,
+      date: date.getDate(),
+      state: date.toDateString() === now.toDateString() ? ("today" as const) : ("rest" as const),
+    };
+  });
+}
 type TabId = (typeof TABS)[number] | "preferences";
 
-export function SelfStudyHomePanel() {
+type PanelSection = "home" | "learn" | "practice" | "progress";
+
+export function SelfStudyHomePanel({
+  section,
+  onSection,
+}: {
+  section?: PanelSection;
+  onSection?: (section: PanelSection) => void;
+} = {}) {
   const { colors } = useTheme();
-  const { t } = useI18n();
-  const { user } = useAuth();
+  const { t, isRtl, locale } = useI18n();
+  const rtlFlip = useRtlFlip();
+  const align = isRtl ? ("right" as const) : ("left" as const);
+  const SETUP_QURAN = "/(auth)/setup-quran" as Href;
   const kids = useKidsTheme();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [me, setMe] = useState<SelfStudyMe | null>(null);
-  const [contexts, setContexts] = useState<
-    Array<{
-      kind: string;
-      role?: string;
-      display_name?: string;
-      entitlements?: { has_active_subscription?: boolean; arabic_access?: boolean; quran_access?: boolean };
-    }>
-  >([]);
   const [today, setToday] = useState<SelfStudyToday | null>(null);
   const [summary, setSummary] = useState<Awaited<ReturnType<typeof selfStudyApi.dailySummary>> | null>(null);
   const [homeProgress, setHomeProgress] = useState<SelfStudyHomeProgress | null>(null);
-  const [tab, setTab] = useState<TabId>("home");
+  const [localTab, setLocalTab] = useState<TabId>("home");
+  const tab: TabId = section ?? localTab;
+  const setTab = (next: TabId) => {
+    if (onSection && (next === "home" || next === "learn" || next === "practice" || next === "progress")) {
+      onSection(next);
+      return;
+    }
+    setLocalTab(next);
+  };
   const [lessonId, setLessonId] = useState<number | null>(null);
   const [ssSessionId, setSsSessionId] = useState<number | null>(null);
   const [assessmentOn, setAssessmentOn] = useState(false);
@@ -69,13 +91,11 @@ export function SelfStudyHomePanel() {
     let cancelled = false;
     (async () => {
       try {
-        const [ctx, mine, pub] = await Promise.all([
-          selfStudyApi.contexts(),
+        const [mine, pub] = await Promise.all([
           selfStudyApi.me(),
           selfStudyApi.publicStatus().catch(() => ({ module_enabled: false, public_assessment_enabled: false })),
         ]);
         if (cancelled) return;
-        setContexts(ctx.contexts || []);
         setMe(mine);
         setAssessmentOn(Boolean(pub.public_assessment_enabled));
         const ent = mine.entitlements;
@@ -119,21 +139,25 @@ export function SelfStudyHomePanel() {
       <View>
         <Pressable
           onPress={() => setShowQuran(false)}
-          style={styles.quranBack}
+          style={[styles.quranBack, rtlFlip && styles.rowRtl, isRtl && { alignSelf: "flex-end" }]}
           accessibilityRole="button"
           accessibilityLabel={t("onboarding.back")}
         >
-          <ChevronLeft size={18} color={colors.brand} strokeWidth={2.2} />
+          {isRtl ? (
+            <ChevronRight size={18} color={colors.brand} strokeWidth={2.2} />
+          ) : (
+            <ChevronLeft size={18} color={colors.brand} strokeWidth={2.2} />
+          )}
           <Text style={[styles.quranBackText, { color: colors.brand }]}>{t("onboarding.back")}</Text>
         </Pressable>
-        <QuranStudentPanel />
+        <LiveQuran onClosePlayer={() => setShowQuran(false)} />
       </View>
     );
   }
 
   if (lessonId) {
     return (
-      <ArabicLessonPlayer
+      <LiveLessonPlayer
         lessonId={lessonId}
         selfStudySessionId={ssSessionId}
         onBack={() => {
@@ -149,8 +173,6 @@ export function SelfStudyHomePanel() {
     );
   }
 
-  const school = contexts.filter((c) => c.kind === "school");
-  const ss = contexts.filter((c) => c.kind === "self_study");
   const subscribed = Boolean(me?.entitlements?.has_active_subscription);
   const learner = me?.learner;
   const primary = today?.primary;
@@ -167,55 +189,19 @@ export function SelfStudyHomePanel() {
   const quranPct = quranTarget > 0 ? Math.min(99, Math.round((quranPractised / quranTarget) * 100)) : 0;
   const quranUnfinished = Boolean(summary?.quran?.bound && quranAyahs.length);
   const quranChapter = summary?.quran?.programme?.goal_chapter;
-  const quranSurah = quranChapter ? `Surah ${quranChapter}` : homeProgress?.quran?.surah || "Quran";
-  const band =
-    parseKidsAgeBand(learner?.age_band || undefined) ||
-    ageBandFromYears(learner?.age_years, learner?.learner_kind);
+  const quranSurah = quranChapter
+    ? locale === "ar"
+      ? `سورة ${quranChapter}`
+      : `Surah ${quranChapter}`
+    : homeProgress?.quran?.surah || t("quran.title");
   const accent = kids.enabled ? kids.theme.cta : colors.brand;
   const accentInk = kids.enabled ? kids.theme.ctaInk : "#fff";
   const cardBorder = kids.enabled ? kids.theme.cardBorder : colors.line;
   const cardRadius = kids.enabled ? kids.theme.radiusCard : 12;
 
-  const featureCards = (
-    <View style={styles.featureRow}>
-      <Pressable
-        onPress={() => setShowQuran(true)}
-        style={({ pressed }) => [
-          styles.featureCard,
-          styles.quranCard,
-          pressed && { opacity: 0.92, transform: [{ scale: 0.99 }] },
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel={t("self_study.quran_kareem")}
-      >
-        <Image source={QURAN_ICON} style={styles.featureArt} contentFit="cover" />
-      </Pressable>
-
-      <Pressable
-        onPress={() => {
-          if (primary?.lesson_id) {
-            openLesson(Number(primary.lesson_id), primary.id);
-            return;
-          }
-          setTab("learn");
-        }}
-        style={({ pressed }) => [
-          styles.featureCard,
-          styles.arabicCard,
-          pressed && { opacity: 0.92, transform: [{ scale: 0.99 }] },
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel={t("self_study.arabic")}
-      >
-        <Image source={ARABIC_ICON} style={styles.featureArt} contentFit="cover" />
-      </Pressable>
-    </View>
-  );
-
   if (loading) {
     return (
       <View style={styles.pad}>
-        {featureCards}
         <View style={styles.center}>
           <ActivityIndicator color={colors.brand} />
         </View>
@@ -225,99 +211,40 @@ export function SelfStudyHomePanel() {
 
   return (
     <View style={styles.pad}>
-      {kids.enabled ? (
-        <KidsHero
-          title={learner?.display_name || "Self Study"}
-          subtitle="School and personal learning stay separated"
-          chips={[band, subscribed ? "Subscribed" : "No plan"].filter(Boolean)}
-          initials={(learner?.display_name || "SS").slice(0, 2)}
-          avatarUri={mediaUrl(user?.avatar_url)}
-        />
-      ) : (
-        <>
-          <Text style={[styles.title, { color: colors.ink }]}>Self Study</Text>
-          <Text style={{ color: colors.muted, marginTop: 6 }}>
-            School and personal learning stay separated. Switch context when both are available.
-          </Text>
-        </>
-      )}
-
-      {featureCards}
-
       {error ? (
-        <Text style={{ color: colors.muted, marginTop: 10 }}>
-          Plan status unavailable — Quran and Arabic still work above.
+        <Text style={{ color: colors.muted, marginBottom: 10, textAlign: align }}>
+          {t("self.plan_unavailable")}
         </Text>
       ) : null}
 
-      <View style={styles.tabs}>
-        {TABS.map((id) => {
-          const on = tab === id || (id === "account" && tab === "preferences");
-          return (
-            <Pressable
-              key={id}
-              onPress={() => setTab(id)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              style={[
-                styles.tab,
-                { borderRadius: kids.enabled ? kids.theme.radiusIcon : 8 },
-                on && { backgroundColor: accent },
-              ]}
-            >
-              <Text style={[styles.tabLabel, { color: on ? accentInk : colors.muted }]}>{t(`nav.${id}`)}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
       {tab === "home" ? (
         <View>
-          {school.length > 0 || ss.length > 0 ? (
-            <View style={[styles.card, { borderColor: cardBorder, borderRadius: cardRadius }]}>
-              <Text style={[styles.cardTitle, { color: colors.ink }]}>Learning contexts</Text>
-              {school.map((c, i) => (
-                <Text key={`s-${i}`} style={{ color: colors.muted, marginTop: 4 }}>
-                  School · {String(c.role)}
-                </Text>
-              ))}
-              {ss.map((c, i) => (
-                <Text key={`ss-${i}`} style={{ color: colors.muted, marginTop: 4 }}>
-                  Self Study · {c.display_name || c.role}
-                </Text>
-              ))}
-            </View>
-          ) : null}
-
           {!learner ? (
             <View style={[styles.card, { borderColor: cardBorder, borderRadius: cardRadius }]}>
-              <Text style={{ color: colors.muted }}>
-                No Self Study learner profile yet.
-                {assessmentOn
-                  ? " Take the free placement inside the app to get started."
-                  : " Placement opens here when public assessment is enabled."}
+              <Text style={{ color: colors.muted, textAlign: align }}>
+                {t("self.no_profile")} {assessmentOn ? t("self.placement_on") : t("self.placement_off")}
               </Text>
               {assessmentOn ? (
                 <Pressable
                   style={[styles.cta, { backgroundColor: accent, borderRadius: cardRadius - 4 }]}
                   onPress={() => setShowPlacement(true)}
                 >
-                  <Text style={[styles.ctaText, { color: accentInk }]}>Start placement in app</Text>
+                  <Text style={[styles.ctaText, { color: accentInk }]}>{t("self.start_placement")}</Text>
                 </Pressable>
               ) : null}
             </View>
           ) : !subscribed ? (
             <View style={[styles.card, { borderColor: cardBorder, borderRadius: cardRadius }]}>
-              <Text style={[styles.cardTitle, { color: colors.ink }]}>{learner.display_name}</Text>
-              <Text style={{ color: colors.muted, marginTop: 4 }}>
-                No active subscription. Plans are shown after assessment; live checkout stays disabled until approval.
+              <Text style={[styles.cardTitle, { color: colors.ink, textAlign: align }]}>{learner.display_name}</Text>
+              <Text style={{ color: colors.muted, marginTop: 4, textAlign: align }}>
+                {t("self.no_subscription")}
               </Text>
             </View>
           ) : (
             <SelfHome
               avatar={(learner.display_name || "SS").slice(0, 2).toUpperCase()}
-              eyebrow={learner.age_band ? `Self Study · ${learner.age_band}` : "Self Study"}
-              title={`Assalamu alaikum, ${learner.display_name.split(" ")[0]}`}
+              eyebrow=""
+              title=""
               access={{
                 arabic: Boolean(me?.entitlements?.arabic_access),
                 quran: Boolean(me?.entitlements?.quran_access),
@@ -326,6 +253,7 @@ export function SelfStudyHomePanel() {
               goalTarget={Math.max(1, primary?.estimated_minutes || today?.session_minutes || quranMins || 20)}
               streak={homeProgress?.streak_days ? `${homeProgress.streak_days}-day` : ""}
               showDemo={false}
+              showGoal={false}
               current={
                 lessonProgress && primary?.lesson_id
                   ? {
@@ -356,10 +284,7 @@ export function SelfStudyHomePanel() {
               arabicUnit={primary?.why || "Today's Arabic"}
               arabicPct={0}
               quranPct={0}
-              week={["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day, i) => ({
-                day,
-                state: i === new Date().getDay() ? "today" : "rest",
-              }))}
+              week={weekDays(locale)}
               badges={[]}
               onOpenLesson={(id) => openLesson(Number(id), primary?.id)}
               onStartQuran={() => setShowQuran(true)}
@@ -387,45 +312,17 @@ export function SelfStudyHomePanel() {
         </View>
       ) : null}
 
-      {tab === "learn" ? (
-        <View style={[styles.card, { borderColor: cardBorder, borderRadius: cardRadius }]}>
-          <Text style={[styles.cardTitle, { color: colors.ink }]}>Learn</Text>
-          <Text style={{ color: colors.muted, marginTop: 4 }}>
-            Follow Today&apos;s Arabic lesson in the app — pages and approved audio only.
-          </Text>
-          {primary?.lesson_id ? (
-            <Pressable
-              style={[styles.cta, { backgroundColor: accent, borderRadius: cardRadius - 4 }]}
-              onPress={() => openLesson(Number(primary.lesson_id), primary.id)}
-            >
-              <Text style={[styles.ctaText, { color: accentInk }]}>Open today&apos;s lesson</Text>
-            </Pressable>
-          ) : (
-            <Text style={{ color: colors.muted, marginTop: 8 }}>No lesson scheduled for today.</Text>
-          )}
-        </View>
-      ) : null}
+      {tab === "learn" ? <LiveLearn /> : null}
 
       {tab === "practice" ? (
-        <View style={[styles.card, { borderColor: cardBorder, borderRadius: cardRadius }]}>
-          <Text style={[styles.cardTitle, { color: colors.ink }]}>Practice</Text>
-          <Text style={{ color: colors.muted, marginTop: 4 }}>
-            Reviews come from scheduled Self Study sessions. Placement stays inside the app when enabled.
-          </Text>
-          {primary?.lesson_id ? (
-            <Pressable
-              style={[styles.cta, { backgroundColor: accent, borderRadius: cardRadius - 4 }]}
-              onPress={() => openLesson(Number(primary.lesson_id), primary.id)}
-            >
-              <Text style={[styles.ctaText, { color: accentInk }]}>Open lesson in app</Text>
-            </Pressable>
-          ) : null}
+        <View>
+          <LivePractice onOpenLesson={(id, session) => openLesson(id, session)} />
           {assessmentOn ? (
             <Pressable
               style={[styles.cta, { backgroundColor: accent, borderRadius: cardRadius - 4, marginTop: 8 }]}
               onPress={() => setShowPlacement(true)}
             >
-              <Text style={[styles.ctaText, { color: accentInk }]}>Placement in app</Text>
+              <Text style={[styles.ctaText, { color: accentInk }]}>{t("self.placement_in_app")}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -468,9 +365,9 @@ export function SelfStudyHomePanel() {
           />
         ) : (
           <View style={[styles.card, { borderColor: cardBorder, borderRadius: cardRadius }]}>
-            <Text style={[styles.cardTitle, { color: colors.ink }]}>Progress</Text>
-            <Text style={{ color: colors.muted, marginTop: 4 }}>
-              {learner ? "Progress appears after the first study session." : "Complete assessment to start tracking."}
+            <Text style={[styles.cardTitle, { color: colors.ink, textAlign: align }]}>{t("nav.progress")}</Text>
+            <Text style={{ color: colors.muted, marginTop: 4, textAlign: align }}>
+              {learner ? t("self.progress_after") : t("self.progress_assess")}
             </Text>
           </View>
         )
@@ -478,9 +375,9 @@ export function SelfStudyHomePanel() {
 
       {tab === "account" ? (
         <View style={[styles.card, { backgroundColor: colors.panel, borderColor: cardBorder, borderRadius: cardRadius }]}>
-          <Text style={[styles.cardTitle, { color: colors.ink }]}>{t("nav.account")}</Text>
-          <Text style={{ color: colors.muted, marginTop: 4 }}>
-            Independent learners are not forced to connect to a school. Subscriptions stay learner-scoped.
+          <Text style={[styles.cardTitle, { color: colors.ink, textAlign: align }]}>{t("nav.account")}</Text>
+          <Text style={{ color: colors.muted, marginTop: 4, textAlign: align }}>
+            {t("self.account_body")}
           </Text>
           <MenuLink icon="settings" title={t("more.preferences")} subtitle={t("more.hint.preferences")} onPress={() => setTab("preferences")} last />
         </View>
@@ -495,6 +392,7 @@ const styles = StyleSheet.create({
   center: { padding: 24, alignItems: "center" },
   title: { fontSize: 22, fontWeight: "700" },
   featureRow: { flexDirection: "row", gap: 10, marginTop: 16 },
+  rowRtl: { flexDirection: "row-reverse" },
   featureCard: {
     flex: 1,
     borderRadius: 22,

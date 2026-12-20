@@ -19,6 +19,7 @@ import {
 
 import Svg, { Circle } from "react-native-svg";
 import { useAuth } from "../auth/AuthContext";
+import { useI18n } from "../i18n";
 import { useTabletLayout } from "../layout/useTabletLayout";
 import { heroColors, type AppRole } from "../theme/colors";
 import { shadows, type DesignTokens } from "../theme/designTokens";
@@ -92,6 +93,7 @@ export function Screen({ children, style }: { children: React.ReactNode; style?:
 /** `.eyebrow` — 11px / 800 / uppercase / letter-spacing .12em, brand. */
 export function Eyebrow({ children }: { children: React.ReactNode }) {
   const { colors } = useTheme();
+  const { isRtl } = useI18n();
   return (
     <Text
       style={{
@@ -100,6 +102,8 @@ export function Eyebrow({ children }: { children: React.ReactNode }) {
         fontWeight: "800",
         textTransform: "uppercase",
         letterSpacing: 0,
+        textAlign: isRtl ? "right" : "left",
+        alignSelf: isRtl ? "flex-end" : "flex-start",
       }}
     >
       {children}
@@ -110,6 +114,7 @@ export function Eyebrow({ children }: { children: React.ReactNode }) {
 /** `h1` — display 28px, line-height 1.05, letter-spacing -.035em, margin-top 4. */
 export function Title({ children }: { children: React.ReactNode }) {
   const { colors } = useTheme();
+  const { isRtl } = useI18n();
   return (
     <Text
       style={{
@@ -119,6 +124,8 @@ export function Title({ children }: { children: React.ReactNode }) {
         color: colors.ink,
         letterSpacing: 0,
         marginTop: 4,
+        textAlign: isRtl ? "right" : "left",
+        alignSelf: isRtl ? "flex-end" : "flex-start",
       }}
     >
       {children}
@@ -356,17 +363,18 @@ export function ListItem({
   last?: boolean;
 }) {
   const { colors } = useTheme();
+  const { isRtl } = useI18n();
   const { bg, fg } = toneColors(colors, tone);
   const body = (
-    <View style={[styles.listItem, { borderBottomColor: colors.line, borderBottomWidth: last ? 0 : 1 }]}>
+    <View style={[styles.listItem, isRtl && { flexDirection: "row-reverse" }, { borderBottomColor: colors.line, borderBottomWidth: last ? 0 : 1 }]}>
       {icon ? (
         <View style={[styles.listIcon, { backgroundColor: bg }]}>
           <Icon name={icon} size={18} color={fg} strokeWidth={1.9} />
         </View>
       ) : null}
       <View style={styles.listBody}>
-        <Text style={[styles.listTitle, { color: colors.ink }]}>{title}</Text>
-        {subtitle ? <Text style={[styles.listSub, { color: colors.muted }]}>{subtitle}</Text> : null}
+        <Text style={[styles.listTitle, { color: colors.ink, textAlign: isRtl ? "right" : "left" }]}>{title}</Text>
+        {subtitle ? <Text style={[styles.listSub, { color: colors.muted, textAlign: isRtl ? "right" : "left" }]}>{subtitle}</Text> : null}
       </View>
       {right}
     </View>
@@ -555,14 +563,25 @@ export function Field({
   ...props
 }: { label: string } & TextInputProps) {
   const { colors } = useTheme();
+  const { isRtl } = useI18n();
   const [visible, setVisible] = useState(false);
   const [focused, setFocused] = useState(false);
   const isPassword = Boolean(secureTextEntry);
 
   return (
     <View style={styles.field}>
-      <Text style={[styles.fieldLabel, { color: colors.muted }]}>{label}</Text>
-      <View style={styles.inputWrap}>
+      <Text style={[styles.fieldLabel, { color: colors.muted, textAlign: isRtl ? "right" : "left" }]}>{label}</Text>
+      <View
+        style={[
+          styles.inputWrap,
+          isPassword && styles.inputRow,
+          isPassword && styles.inputRowLtr,
+          isPassword && {
+            borderColor: focused ? colors.brand : colors.line,
+            backgroundColor: colors.panel,
+          },
+        ]}
+      >
         {focused ? (
           <View
             pointerEvents="none"
@@ -577,6 +596,17 @@ export function Field({
               borderColor: colors.brandSoft,
             }}
           />
+        ) : null}
+        {isPassword && isRtl ? (
+          <Pressable
+            onPress={() => setVisible((v) => !v)}
+            style={styles.eyeBtn}
+            accessibilityRole="button"
+            accessibilityLabel={visible ? "Hide password" : "Show password"}
+            hitSlop={8}
+          >
+            <Icon name="eye" size={18} color={colors.muted} strokeWidth={1.9} />
+          </Pressable>
         ) : null}
         <TextInput
           placeholderTextColor={colors.muted}
@@ -595,13 +625,14 @@ export function Field({
               backgroundColor: colors.panel,
               color: colors.ink,
             },
-            isPassword && styles.inputWithIcon,
+            isPassword && styles.inputInRow,
+            { textAlign: isRtl ? "right" : "left" },
             style,
           ]}
           secureTextEntry={isPassword ? !visible : false}
           {...props}
         />
-        {isPassword ? (
+        {isPassword && !isRtl ? (
           <Pressable
             onPress={() => setVisible((v) => !v)}
             style={styles.eyeBtn}
@@ -762,6 +793,14 @@ const styles = StyleSheet.create({
     letterSpacing: 0.66,
   },
   inputWrap: { position: "relative", justifyContent: "center" },
+  inputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 4,
+  },
+  inputRowLtr: { flexDirection: "row" },
   input: {
     borderWidth: 1,
     borderRadius: 14,
@@ -769,12 +808,14 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 13,
   },
-  inputWithIcon: { paddingRight: 44 },
+  inputInRow: {
+    flex: 1,
+    borderWidth: 0,
+    backgroundColor: "transparent",
+  },
   eyeBtn: {
-    position: "absolute",
-    right: 12,
-    top: 0,
-    bottom: 0,
+    width: 40,
+    height: 40,
     justifyContent: "center",
     alignItems: "center",
   },

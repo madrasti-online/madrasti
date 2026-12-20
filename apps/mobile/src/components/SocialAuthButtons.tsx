@@ -2,12 +2,14 @@ import React, { useEffect, useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { getApiBaseUrl } from "../api/config";
+import { useI18n } from "../i18n";
 import { colors } from "../theme/colors";
 
 type Provider = { id: string; label: string; configured: boolean };
 
 /** Ready for Google / Facebook / Apple — opens OAuth when configured on the server. */
 export function SocialAuthButtons({ mode }: { mode: "login" | "register" }) {
+  const { t } = useI18n();
   const [providers, setProviders] = useState<Provider[]>([
     { id: "google", label: "Google", configured: false },
     { id: "facebook", label: "Facebook", configured: false },
@@ -50,7 +52,7 @@ export function SocialAuthButtons({ mode }: { mode: "login" | "register" }) {
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.or}>or continue with</Text>
+      <Text style={styles.or}>{t("auth.or_continue")}</Text>
       <View style={styles.row}>
         {providers.map((p) => (
           <Pressable key={p.id} onPress={() => void onPress(p)} style={[styles.btn, !p.configured && styles.btnMuted]}>

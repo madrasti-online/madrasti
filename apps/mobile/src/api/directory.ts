@@ -16,6 +16,7 @@ export type DirectorySchool = {
   website?: string | null;
   logo_url?: string | null;
   cover_image_url?: string | null;
+  is_verified?: boolean;
   gallery?: string[];
   latitude?: number | null;
   longitude?: number | null;
@@ -32,6 +33,7 @@ export type DirectoryTutor = {
   subjects?: string | null;
   bio?: string | null;
   photo_url?: string | null;
+  is_verified?: boolean;
   rate_from_gbp?: number | null;
   rate_label?: string | null;
   phone?: string | null;

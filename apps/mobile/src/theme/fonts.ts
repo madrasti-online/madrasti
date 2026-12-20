@@ -29,6 +29,12 @@ function bucket(weight: unknown): string {
 }
 
 let installed = false;
+/** Arabic UI fonts. Web preview often keeps I18nManager.isRTL false after a language switch. */
+let arabicUi = false;
+
+export function setArabicUiFonts(on: boolean) {
+  arabicUi = on;
+}
 
 /** Make every <Text> use the design fonts unless it sets its own non-brand family. */
 export function installGlobalFonts(): void {
@@ -45,7 +51,7 @@ export function installGlobalFonts(): void {
         fontFamily?: string;
         fontWeight?: string | number;
       };
-      const rtl = I18nManager.isRTL;
+      const rtl = I18nManager.isRTL || arabicUi;
       const fam = flat.fontFamily;
       // Keep any explicit non-brand family (monospace, Quran mushaf fonts, icons ...).
       if (fam && !fam.startsWith("Bricolage") && !fam.startsWith("PlusJakarta") && !fam.startsWith("IBMPlex")) {

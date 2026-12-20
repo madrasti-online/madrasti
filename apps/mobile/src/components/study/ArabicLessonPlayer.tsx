@@ -1,6 +1,6 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { I18nManager, Image, StyleSheet, Text, View } from "react-native";
 
 import { userMessageFromError } from "../../api/client";
 import { selfStudyApi } from "../../api/selfStudy";
@@ -16,7 +16,7 @@ import {
 } from "../../api/studyLessons";
 import { useKidsTheme } from "../../theme/KidsThemeContext";
 import { useTheme } from "../../theme/ThemeContext";
-import { Button, Chip, Empty, Eyebrow, Title } from "../ui";
+import { Button, Chip, Empty } from "../ui";
 
 type Stage = "pages" | "tasks" | "done";
 
@@ -238,8 +238,8 @@ export function ArabicLessonPlayer({ lessonId, selfStudySessionId, onComplete, o
       <View>
         <View style={styles.topRow}>
           <View style={{ flex: 1 }}>
-            <Eyebrow>تدريب</Eyebrow>
-            <Title>{lesson.title}</Title>
+            <Text style={styles.lessonEyebrow}>تدريب</Text>
+            <Text style={styles.lessonTitle}>{lesson.title}</Text>
           </View>
           {onBack ? <Button label="رجوع" variant="secondary" onPress={onBack} /> : null}
         </View>
@@ -281,10 +281,10 @@ export function ArabicLessonPlayer({ lessonId, selfStudySessionId, onComplete, o
   return (
     <View>
       <View style={styles.topRow}>
-        <View style={{ flex: 1 }}>
-          <Eyebrow>اللغة العربية</Eyebrow>
-          <Title>{lesson.title}</Title>
-        </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.lessonEyebrow}>اللغة العربية</Text>
+            <Text style={styles.lessonTitle}>{lesson.title}</Text>
+          </View>
         {onBack ? <Button label="رجوع" variant="secondary" onPress={onBack} /> : null}
       </View>
       <Text style={styles.meta}>
@@ -351,7 +351,9 @@ export function ArabicLessonPlayer({ lessonId, selfStudySessionId, onComplete, o
 
 function makeStyles(colors: ReturnType<typeof useTheme>["colors"], border: string) {
   return StyleSheet.create({
-    topRow: { flexDirection: "row", alignItems: "flex-end", gap: 10, marginBottom: 6 },
+    topRow: { flexDirection: I18nManager.isRTL ? "row" : "row-reverse", alignItems: "flex-end", gap: 10, marginBottom: 6 },
+    lessonEyebrow: { fontSize: 11, fontWeight: "800", color: colors.brand, textAlign: "right", writingDirection: "rtl" },
+    lessonTitle: { fontFamily: "BricolageGrotesque_700Bold", fontSize: 28, lineHeight: 29.4, color: colors.ink, marginTop: 4, textAlign: "right", writingDirection: "rtl" },
     meta: { color: colors.muted, fontSize: 12, marginTop: 4, textAlign: "right", writingDirection: "rtl" },
     hint: { color: colors.muted, marginTop: 8, fontSize: 12, lineHeight: 18, textAlign: "right", writingDirection: "rtl" },
     err: { color: colors.rose, marginTop: 8, fontSize: 13, textAlign: "right", writingDirection: "rtl" },

@@ -35,10 +35,13 @@ import { ParentChildren } from "../parent/ParentChildren";
 import { FamilyManage } from "../parent/FamilyManage";
 import { ParentHome } from "../parent/ParentHome";
 import { ParentLearn } from "../parent/ParentLearn";
-import { StudentClasses } from "../student/StudentClasses";
 import { StudentHome } from "../student/StudentHome";
 import { StudentMore } from "../student/StudentMore";
+import { SelfMore, type SelfMorePage } from "../self/more/SelfMore";
+import { StudentMyLearning } from "../student/StudentMyLearning";
+import { StudentLiveProgress } from "../student/StudentLiveProgress";
 import { StudentProgress } from "../student/StudentProgress";
+import { StudentTasks } from "../student/StudentTasks";
 import { StudentStyleProvider, type StudentStyle } from "../student/StudentStyleContext";
 import type { LiveSession } from "../student/live";
 import { TeacherAttendance } from "../teacher/TeacherAttendance";
@@ -49,6 +52,7 @@ import { TutorMore } from "../tutor/TutorMore";
 import { tutorLocale } from "../tutor/sessionLocale";
 import { useTheme, type ThemePref } from "../../theme/ThemeContext";
 import { useI18n } from "../../i18n";
+import { useAuth } from "../../auth/AuthContext";
 
 const QURAN = "/quran" as Href;
 const RECITATION = "/recitation" as Href;
@@ -128,15 +132,19 @@ export type RoleTabsProps = {
 export function RoleTabs(p: RoleTabsProps) {
   const { colors, preference, setPreference } = useTheme();
   const { t, locale, isRtl } = useI18n();
+  const { user } = useAuth();
+  const journeys = user?.active_journeys || [];
+  const selfStudyOnly = p.role === "student" && journeys.includes("self_study") && !journeys.includes("school");
+  const openStudy = (next: "home" | "learn" | "practice" | "progress") => p.setTab(next);
   const [panel, setPanel] = useState<Panel>(null);
   const [studentStyle, setStudentStyle] = useState<StudentStyle>("clean");
   const [contextId, setContextId] = useState("school");
   const [date,setDate] = useState(() => shift(new Date(),0));
   const [filterClass,setFilterClass] = useState<number | null>(null);
   const [reportStatus,setReportStatus] = useState("");
-  const [studyHome, setStudyHome] = useState<"school" | "self" | null>(null);
   const [familyKids, setFamilyKids] = useState<FamilyChildRow[]>([]);
   const [familyOnlyId, setFamilyOnlyId] = useState<number | null>(null);
+  const [addChildOpen, setAddChildOpen] = useState(false);
   const role: AgendaRole = p.isPrivateTutor
     ? "tutor"
     : p.role === "parent" || p.role === "student" || p.role === "teacher"
@@ -200,26 +208,31 @@ export function RoleTabs(p: RoleTabsProps) {
   };
 
   const extras = (
-    <View style={{ marginTop: 8 }}>
-      {p.isPrivateTutor && <MenuLink icon="file" title={t("nav.tasks")} subtitle={tutorLocale(locale).tasksSub}
-        onPress={() => p.setTab("homework")} />}
-      {p.role !== "teacher" ? <><MenuLink icon="book" title="Quran" subtitle="Plan, homework and revision" onPress={() => router.push(QURAN)} />
-      <MenuLink icon="mic" title="Recitation" subtitle="Send a recitation for review" onPress={() => router.push(RECITATION)} />
-      {!p.kidSafe ? <MenuLink icon="spark" title="Self study" subtitle="Arabic and Quran on your own" onPress={() => setPanel("self_study")} /> : null}
-      </> : null}
+    <View>
+      {p.isPrivateTutor ? (
+        <MenuLink icon="file" title={t("nav.tasks")} subtitle={tutorLocale(locale).tasksSub} onPress={() => p.setTab("homework")} />
+      ) : null}
+      {p.role !== "teacher" ? (
+        <>
+          <MenuLink icon="book" title={t("more.quran")} subtitle={t("more.hint.quran")} onPress={() => router.push(QURAN)} />
+          <MenuLink icon="mic" title={t("more.recitation")} subtitle={t("more.recitation_sub")} onPress={() => router.push(RECITATION)} />
+          {!p.kidSafe && !(p.role === "student" && selfStudyOnly) ? (
+            <MenuLink icon="spark" title={t("more.self_study")} subtitle={t("more.hint.self_study")} onPress={() => setPanel("self_study")} />
+          ) : null}
+        </>
+      ) : null}
       {p.userIsMuhaffiz ? (
-        <MenuLink icon="headphones" title="Recitation inbox" subtitle="Review student recitations" onPress={() => router.push(RECITATION)} />
+        <MenuLink icon="headphones" title={t("more.recitation_inbox")} subtitle={t("more.recitation_inbox_sub")} onPress={() => router.push(RECITATION)} />
       ) : null}
       {(p.role === "parent" || p.userIsMuhaffiz) && !p.kidSafe ? (
-        <MenuLink icon="money" title="Hour and review packs" subtitle="Buy or publish tutor packs" onPress={() => router.push(PACKS)} />
+        <MenuLink icon="money" title={t("more.packs")} subtitle={t("more.packs_sub")} onPress={() => router.push(PACKS)} />
       ) : null}
-      <MenuLink
-        icon="shield"
-        title="Report a safety concern"
-        subtitle="Child safeguarding — free on every account"
-        onPress={() => setPanel("safeguarding")}
-      />
-      {p.kidSafe ? null : <MenuLink icon="logout" title="Log out" subtitle="Leave this account" onPress={p.logout} last />}
+      <MenuLink icon="shield" title={t("more.safety")} subtitle={t("more.safety_sub")} onPress={() => setPanel("safeguarding")} last={p.kidSafe} />
+      {p.kidSafe || (p.role === "student" && selfStudyOnly) ? null : (
+        <View style={{ marginTop: 18 }}>
+          <Button label={t("auth.logout")} variant="secondary" onPress={p.logout} />
+        </View>
+      )}
     </View>
   );
 
@@ -238,7 +251,7 @@ export function RoleTabs(p: RoleTabsProps) {
         />
       ) : null}
       {panel !== "appearance" ? (
-        <Button label="Back" variant="secondary" onPress={() => setPanel(null)} />
+        <Button label={t("onboarding.back")} variant="secondary" onPress={() => setPanel(null)} />
       ) : null}
     </View>
   ) : null;
@@ -273,7 +286,13 @@ export function RoleTabs(p: RoleTabsProps) {
           <Card style={{ marginBottom: 14 }}>
             <Text style={{ color: colors.ink, fontWeight: "700" }}>No children yet</Text>
             <Text style={{ color: colors.muted, marginTop: 4 }}>Add a child to start the family dashboard.</Text>
-            <Button label="Add child" onPress={() => p.setTab("children")} />
+            <Button
+              label={t("parent.add_child")}
+              onPress={() => {
+                setAddChildOpen(true);
+                p.setTab("children");
+              }}
+            />
           </Card>
         ) : null}
         <ParentHome
@@ -309,7 +328,10 @@ export function RoleTabs(p: RoleTabsProps) {
             setContextId("school");
           }}
           onManage={() => p.setTab("children")}
-          onAdd={() => p.setTab("children")}
+          onAdd={() => {
+            setAddChildOpen(true);
+            p.setTab("children");
+          }}
           childName={familyOnlyId ? familyKids.find((f) => f.id === familyOnlyId)?.full_name || "" : child?.full_name || ""}
           childAvatar={
             familyOnlyId
@@ -429,8 +451,8 @@ export function RoleTabs(p: RoleTabsProps) {
     );
   } else if (p.tab === "home" && p.role === "student") {
     const hasSchool = (agenda?.classes.length ?? 0) > 0;
-    const homeMode = studyHome ?? (agenda && !hasSchool ? "self" : "school");
-    const sessions: LiveSession[] = upcoming.map(c => ({
+    const homeMode = agenda && !hasSchool ? "self" : "school";
+    const liveSessions: LiveSession[] = upcoming.map(c => ({
       id: c.session ? String(c.session.id) : c.key,
       name: c.title,
       teacher: c.session?.host_name || "",
@@ -442,35 +464,34 @@ export function RoleTabs(p: RoleTabsProps) {
       joinReason: joinBlockReason(c.session) || undefined,
       status: c.session?.status === "live" ? "live" : "scheduled",
     }));
+    const sessions: LiveSession[] = liveSessions;
+    const hwStatus = (status?: string | null) => {
+      const key = `student.hw_${status || "open"}`;
+      const label = t(key);
+      return label === key ? status || t("student.hw_open") : label;
+    };
     body = homeMode === "self" ? (
-      <View>
-        {hasSchool ? (
-          <Button label="School home" variant="secondary" onPress={() => setStudyHome("school")} />
-        ) : null}
-        <SelfStudyHomePanel />
-      </View>
+      <SelfStudyHomePanel section="home" onSection={openStudy} />
     ) : (
       <View>
         {agendaError ? <Text style={{color:colors.rose}}>{agendaError}</Text>:null}
-        <Button label="Self study" variant="secondary" onPress={() => setStudyHome("self")} />
         <StudentHome
-          eyebrow="Student"
-          title={`Hi ${first}`}
+          eyebrow={t("role.student")}
+          title={t("student.hi").replace("{name}", first)}
           sessions={sessions}
           onJoin={id => p.onRoom(Number(id))}
           onCalendar={() => openCalendar()}
           kpis={{
             attendance: agenda?.attendance_percent == null ? "—" : `${agenda.attendance_percent}%`,
             homework: String(p.homework.length),
-            quranGoal: p.progress[0]?.percent != null ? `${p.progress[0].percent}%` : "—",
+            quranGoal: "—",
           }}
-          labels={{ quranGoal: "Progress" }}
           todo={p.homework.slice(0, 4).map((h) => ({
             id: String(h.id),
             icon: "file" as const,
             title: h.title,
             subtitle: [h.class_name, h.due_on].filter(Boolean).join(" · "),
-            chip: { label: h.my_submission?.status || "Open", tone: h.my_submission?.status === "returned" ? ("good" as const) : ("amber" as const) },
+            chip: { label: hwStatus(h.my_submission?.status), tone: h.my_submission?.status === "returned" ? ("good" as const) : ("amber" as const) },
           }))}
           onHomework={() => p.setTab("homework")}
           onProgress={() => p.setTab("progress")}
@@ -524,7 +545,7 @@ export function RoleTabs(p: RoleTabsProps) {
               .map((f) => ({
                 id: `f-${f.id}`,
                 name: f.full_name,
-                school: "Family",
+                school: f.schools?.map((s) => s.name).join(" · ") || t("parent.no_school"),
                 avatar: initials(f.full_name),
                 tone: "brand" as const,
                 contexts: [
@@ -537,6 +558,7 @@ export function RoleTabs(p: RoleTabsProps) {
                 ],
               })),
           ]}
+          onAdd={() => setAddChildOpen(true)}
           onOpen={(id) => {
             if (id.startsWith("f-")) setFamilyOnlyId(Number(id.slice(2)));
             else {
@@ -548,6 +570,9 @@ export function RoleTabs(p: RoleTabsProps) {
         />
         <View style={{ marginTop: 22 }}>
           <FamilyManage
+            hideHeader
+            addOpen={addChildOpen}
+            onAddClose={() => setAddChildOpen(false)}
             onSaved={() => {
               void p.reload();
               void familyApi.list().then(setFamilyKids).catch(() => undefined);
@@ -569,7 +594,7 @@ export function RoleTabs(p: RoleTabsProps) {
   } else if (p.tab === "payments" && p.role === "parent") {
     body = <InvoicePaymentsPanel invoices={p.invoices}/>;
   } else if (p.tab === "recordings" || p.tab === "documents") {
-    body = <View style={{gap:12}}><Button label="Back to More" variant="secondary" onPress={() => p.setTab("more")}/>
+    body = <View style={{gap:12}}><Button label={t("more.back")} variant="secondary" onPress={() => p.setTab("more")}/>
       {p.tab==="documents" ? <DocumentsPanel role={p.role} teacherKind={p.teacherKind}/> :
         <RecordingsPanel role={p.role} teacherKind={p.teacherKind} refreshKey={p.refreshKey}/>}</View>;
   } else if (p.tab === "school_extras" && p.role === "parent") {
@@ -597,7 +622,22 @@ export function RoleTabs(p: RoleTabsProps) {
             labels={{ cashout: t("more.cashout"), cashoutSub: t("more.hint.cashout"),
               bank: t("payout.payment_details"), bankSub: t("payout.bank_and_paypal") }} />
         ) : null}
-        {p.role === "student" ? (
+        {p.role === "student" && selfStudyOnly && !p.kidSafe ? (
+          <SelfMore
+            name={p.userName}
+            planName={t("self.title")}
+            subStatus="none"
+            onLogout={p.logout}
+            labels={{ logout: t("auth.logout"), eyebrow: t("nav.more") }}
+            onOpen={(page: SelfMorePage) => {
+              if (page === "profile") p.setTab("account");
+              else if (page === "notifications") p.onOpenNotifications();
+              else if (page === "preferences" || page === "appearance") setPanel(page);
+              else setPanel("self_study");
+            }}
+          />
+        ) : null}
+        {p.role === "student" && !(selfStudyOnly && !p.kidSafe) ? (
           <StudentMore name={p.userName} documentsTodo={0} onNavigate={goMore} onPrivacy={() => p.setTab("account")} />
         ) : null}
         {extras}
@@ -607,40 +647,52 @@ export function RoleTabs(p: RoleTabsProps) {
     body = <SchoolClassesPanel agenda={agenda} agendaError={agendaError} refresh={p.refreshKey}
       onCalendar={() => openCalendar()} onAttendance={id=>{p.setLogClassId(id);p.setTab("attendance");}}/>;
   } else if (p.tab === "classes" && p.role === "student") {
+    const enrolled = journeys.includes("school") || (agenda?.classes.length ?? 0) > 0;
+    const schoolClasses = (agenda?.classes ?? []).map((c) => {
+      const session = (agenda?.sessions ?? []).find((s) => s.class_group_id === c.id && ["scheduled", "live"].includes(s.status));
+      const canJoin = learnerCanJoin(session);
+      return {
+        id: String(c.id),
+        name: c.name,
+        subtitle: [c.room, c.teacher_name].filter(Boolean).join(" · "),
+        chip: { label: c.status },
+        onJoin: canJoin && session ? () => p.onRoom(session.id, c.id) : undefined,
+        joinReason: session && !canJoin ? joinBlockReason(session) || undefined : undefined,
+        onAbsence: () => undefined,
+      };
+    });
     body = (
-      <View style={{ gap: 18 }}>
-        <StudentClasses
-          classes={(agenda?.classes ?? []).map((c) => {
-            const session = (agenda?.sessions ?? []).find((s) => s.class_group_id === c.id && ["scheduled", "live"].includes(s.status));
-            const canJoin = learnerCanJoin(session);
-            return {
-              id: String(c.id),
-              name: c.name,
-              subtitle: [c.room, c.teacher_name].filter(Boolean).join(" · "),
-              chip: { label: c.status },
-              onJoin: canJoin && session ? () => p.onRoom(session.id, c.id) : undefined,
-              joinReason: session && !canJoin ? joinBlockReason(session) || undefined : undefined,
-              onAbsence: () => undefined,
-            };
-          })}
-          onCalendar={() => openCalendar()}
-          onOpenClass={id => openCalendar(Number(id))}
-          onTestClassroom={() => p.onRoom()}
-          onSendAbsence={async (row, reason) => {
-            try {
-              await learningApi.absenceNote({
-                class_group_id: Number(row.id),
-                session_title: row.name,
-                reason,
-              });
-            } catch (e) {
-              p.setError(userMessageFromError(e, "Could not send the reason"));
-              throw e instanceof Error ? e : new Error("Could not send the reason");
-            }
-          }}
-        />
-        {!agenda?.classes.length ? <Empty text={agendaError || (agenda ? "No enrolled classes." : "Loading classes…")}/> : null}
-      </View>
+      <StudentMyLearning
+        enrolled={enrolled}
+        classes={schoolClasses}
+        onCalendar={() => openCalendar()}
+        onOpenClass={(id) => {
+          openCalendar(Number(id));
+        }}
+        onJoinTutor={() => undefined}
+        onHomework={() => p.setTab("homework")}
+        onSendAbsence={async (row, reason) => {
+          try {
+            await learningApi.absenceNote({
+              class_group_id: Number(row.id),
+              session_title: row.name,
+              reason,
+            });
+          } catch (e) {
+            p.setError(userMessageFromError(e, "Could not send the reason"));
+            throw e instanceof Error ? e : new Error("Could not send the reason");
+          }
+        }}
+      />
+    );
+  } else if (p.tab === "homework" && p.role === "student") {
+    body = (
+      <StudentTasks
+        enrolled={journeys.includes("school")}
+        homework={p.homework}
+        onChanged={p.reload}
+        refresh={p.refreshKey}
+      />
     );
   } else if (p.tab === "attendance" && p.isSchoolTeacher) {
     body = (
@@ -677,18 +729,40 @@ export function RoleTabs(p: RoleTabsProps) {
       </View>
     );
   } else if (p.tab === "learn" || p.tab === "practice") {
-    body = <SelfStudyHomePanel />;
+    body = <SelfStudyHomePanel section={p.tab === "practice" ? "practice" : "learn"} onSection={openStudy} />;
+  } else if (p.tab === "progress" && selfStudyOnly) {
+    body = <SelfStudyHomePanel section="progress" onSection={openStudy} />;
   } else if (p.tab === "quran") {
     body = (
       <View style={{ gap: 12 }}>
-        <Button label="Open Quran plan" onPress={() => router.push(QURAN)} />
-        <Button label="Recitation" variant="secondary" onPress={() => router.push(RECITATION)} />
+        <Button label={t("quran.edit_plan")} onPress={() => router.push("/(auth)/setup-quran" as Href)} />
+        <Button label={t("quran.open_plan")} variant="secondary" onPress={() => router.push(QURAN)} />
+        <Button label={t("quran.recitation")} variant="secondary" onPress={() => router.push(RECITATION)} />
       </View>
     );
   } else if (p.tab === "progress" && p.role !== "teacher") {
     const reports = p.role === "parent" && child ? p.progress.filter(r=>r.student_id === child.id) : p.progress;
     const top = reports[0];
-    body = (
+    const schoolReports = reports.map((r) => ({
+      id: String(r.id),
+      icon: "chart" as const,
+      title: r.title,
+      subtitle: [r.class_name, r.score_label, r.percent != null ? `${r.percent}%` : ""].filter(Boolean).join(" · "),
+    }));
+    body = p.role === "student" ? (
+      <StudentLiveProgress
+        reports={reports}
+        schoolReports={schoolReports}
+        reportStatus={reportStatus}
+        onDownload={(id) => {
+          if (id.startsWith("demo")) return;
+          setReportStatus("");
+          void saveProgressReport(Number(id))
+            .then(() => setReportStatus("Report downloaded."))
+            .catch((e) => setReportStatus(userMessageFromError(e, "Could not save report.")));
+        }}
+      />
+    ) : (
       <View><StudentProgress
         course={{
           subject: top?.class_name || "school",
@@ -697,12 +771,7 @@ export function RoleTabs(p: RoleTabsProps) {
           summary: top?.summary || top?.score_label || "",
           percent: top?.percent,
         }}
-        reports={reports.map((r) => ({
-          id: String(r.id),
-          icon: "chart" as const,
-          title: r.title,
-          subtitle: [r.class_name, r.score_label, r.percent != null ? `${r.percent}%` : ""].filter(Boolean).join(" · "),
-        }))}
+        reports={schoolReports}
         onDownload={id=>{setReportStatus("");void saveProgressReport(Number(id)).then(()=>setReportStatus("Report downloaded."))
           .catch(e=>setReportStatus(userMessageFromError(e,"Could not save report.")));}}
       />{reportStatus ? <Text style={{color:colors.ink}}>{reportStatus}</Text>:null}</View>

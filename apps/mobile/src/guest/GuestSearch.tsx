@@ -1,7 +1,7 @@
 import * as Clipboard from "expo-clipboard";
 import * as Location from "expo-location";
 import { router } from "expo-router";
-import { ChevronLeft, Copy, Globe, Mail, MapPin, MessageCircle, Phone, Search, SearchX, SlidersHorizontal } from "lucide-react-native";
+import { ChevronLeft, Copy, Globe, Mail, MapPin, MessageCircle, Phone } from "lucide-react-native";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -19,16 +19,15 @@ import {
 import {
   countryLabel,
   directoryApi,
-  loadGuestPlaces,
   mediaUrl,
   type DirectorySchool,
   type DirectoryTutor,
-  type PlaceCountry,
   type TutorOffering,
 } from "../api/directory";
 import { userMessageFromError } from "../api/client";
 import { useI18n } from "../i18n";
 import { lightTokens } from "../theme/designTokens";
+import { GuestIcon } from "./GuestIcon";
 
 const PAGE_SIZE = 10;
 
@@ -39,9 +38,14 @@ type Row = {
   city: string;
   detail: string;
   image: string;
+  nameAr: string;
+  country: string;
+  verified: boolean;
+  subjects: string;
   latitude: number | null;
   longitude: number | null;
   rate: string;
+  rateFrom: number | null;
   sample: boolean;
   phone: string;
   whatsapp: string;
@@ -50,10 +54,6 @@ type Row = {
 };
 
 type Here = { latitude: number; longitude: number };
-
-function listed(slug: string): boolean {
-  return !slug.startsWith("test-") && !slug.startsWith("demo-");
-}
 
 function isSample(value: string): boolean {
   return /soft-launch demo listing/i.test(value);
@@ -89,6 +89,21 @@ function kmBetween(here: Here, latitude: number, longitude: number): number {
 
 function formatKm(km: number): string {
   return km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`;
+}
+
+function distanceLabel(km: number, country: string): string {
+  const miles = country === "GB" || country === "US";
+  const value = miles ? km * 0.621371 : km;
+  return `${value < 10 ? value.toFixed(1) : Math.round(value)}${miles ? " mi" : " km"}`;
+}
+
+function httpsImage(raw?: string | null): string {
+  const url = mediaUrl(raw);
+  return url.startsWith("https://") ? url : "";
+}
+
+function gbp(n: number): string {
+  return `£${Number.isInteger(n) ? n : n.toFixed(2)}`;
 }
 
 function openPhone(phone: string) {
@@ -139,23 +154,23 @@ function Line({
 }
 
 export function GuestSearch() {
-  const { t, locale } = useI18n();
+  const { t, locale, isRtl } = useI18n();
   const [q, setQ] = useState("");
-  const [schoolsOn, setSchoolsOn] = useState(true);
-  const [tutorsOn, setTutorsOn] = useState(true);
-  const [places, setPlaces] = useState<PlaceCountry[]>([]);
+  const [tab, setTab] = useState<"schools" | "tutors">("schools");
+  const [subject, setSubject] = useState("");
+  const [cheapest, setCheapest] = useState(false);
+  const [shown, setShown] = useState(PAGE_SIZE);
+  const [locating, setLocating] = useState(false);
+  const schoolsRef = useRef<DirectorySchool[]>([]);
+  const tutorsRef = useRef<DirectoryTutor[]>([]);
   const [country, setCountry] = useState("");
   const [city, setCity] = useState("");
-  const [draftCountry, setDraftCountry] = useState("");
-  const [draftCity, setDraftCity] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
-  const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
-  const [sheet, setSheet] = useState<"" | "filter" | "location">("");
+  const [sheet, setSheet] = useState<"" | "filter">("");
   const [here, setHere] = useState<Here | null>(null);
   const hereRef = useRef<Here | null>(null);
-  const placeLabel = useRef("");
   const [locNote, setLocNote] = useState("");
   const [open, setOpen] = useState<Row | null>(null);
   const [detail, setDetail] = useState<DirectorySchool | DirectoryTutor | null>(null);
@@ -163,164 +178,164 @@ export function GuestSearch() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [photo, setPhoto] = useState(0);
 
-  const cities = useMemo(
-    () => places.find((item) => item.code === draftCountry)?.cities ?? [],
-    [places, draftCountry],
+  const countries = useMemo(
+    () => [...new Set(schoolsRef.current.map((school) => (school.country_code || "").toUpperCase()).filter(Boolean))].sort(),
+    [loading, rows],
   );
+  const cities = useMemo(
+    () =>
+      [...new Set(schoolsRef.current.filter((school) => !country || (school.country_code || "").toUpperCase() === country).map((school) => school.city || "").filter(Boolean))].sort(),
+    [country, loading, rows],
+  );
+  const subjects = useMemo(
+    () =>
+      [...new Set(tutorsRef.current.flatMap((tutor) => String(tutor.subjects || "").split(",").map((item) => item.trim()).filter(Boolean)))].sort(),
+    [loading, rows],
+  );
+  const display = isRtl ? "IBMPlexSansArabic_700Bold" : "BricolageGrotesque_700Bold";
 
-  const loadRows = async (next: { country: string; city: string; q: string; schools: boolean; tutors: boolean }) => {
-    const typed = next.q.trim();
-    const q = placeLabel.current && typed === placeLabel.current ? "" : typed;
-    const located = hereRef.current != null;
-    const schoolParams = {
-      q: q || undefined,
-      country: next.country || undefined,
-      city: located ? undefined : next.city || undefined,
-      limit: "100",
-    };
-    const tutorParams = located
-      ? { q: q || undefined, limit: "100" }
-      : schoolParams;
-    let [schools, tutors] = await Promise.all([
-      next.schools ? directoryApi.schools(schoolParams) : Promise.resolve([] as DirectorySchool[]),
-      next.tutors ? directoryApi.tutors(tutorParams) : Promise.resolve([] as DirectoryTutor[]),
-    ]);
-    if (located && !q && next.country && schools.length === 0 && next.schools) {
-      schools = await directoryApi.schools({ limit: "100" });
-    }
-    const list: Row[] = [];
-    for (const school of schools) {
-      if (!listed(school.slug)) continue;
-      list.push({
-        kind: "school",
-        slug: school.slug,
-        title: locale === "ar" && school.name_ar ? school.name_ar : school.name,
-        city: school.city || "",
-        detail: publicText(school.description || ""),
-        image: mediaUrl(school.cover_image_url || school.logo_url),
-        latitude: school.latitude ?? null,
-        longitude: school.longitude ?? null,
-        rate: "",
-        sample: isSample(school.description || ""),
-        phone: (school.phone || "").trim(),
-        whatsapp: (school.whatsapp || "").trim(),
-        email: publicEmail(school.email),
-        website: publicSite(school.website),
-      });
-    }
-    for (const tutor of tutors) {
-      if (!listed(tutor.slug)) continue;
-      const rate = tutor.rate_label || (tutor.rate_from_gbp != null ? `£${Math.round(tutor.rate_from_gbp)}` : "");
-      list.push({
-        kind: "tutor",
-        slug: tutor.slug,
-        title: locale === "ar" && tutor.display_name_ar ? tutor.display_name_ar : tutor.display_name,
-        city: tutor.city || "",
-        detail: publicText(tutor.subjects || tutor.bio || ""),
-        image: mediaUrl(tutor.photo_url),
-        latitude: null,
-        longitude: null,
-        rate,
-        sample: isSample(tutor.bio || ""),
-        phone: (tutor.phone || "").trim(),
-        whatsapp: (tutor.whatsapp || "").trim(),
-        email: publicEmail(tutor.email),
-        website: "",
-      });
-    }
+  const schoolRow = (school: DirectorySchool): Row => ({
+    kind: "school",
+    slug: school.slug,
+    title: school.name,
+    nameAr: school.name_ar || "",
+    city: school.city || "",
+    country: (school.country_code || "").toUpperCase(),
+    verified: school.is_verified === true,
+    subjects: "",
+    detail: publicText(school.description || ""),
+    image: httpsImage(school.cover_image_url),
+    latitude: school.latitude ?? null,
+    longitude: school.longitude ?? null,
+    rate: "",
+    rateFrom: null,
+    sample: isSample(school.description || ""),
+    phone: (school.phone || "").trim(),
+    whatsapp: (school.whatsapp || "").trim(),
+    email: publicEmail(school.email),
+    website: publicSite(school.website),
+  });
+
+  const tutorRow = (tutor: DirectoryTutor): Row => ({
+    kind: "tutor",
+    slug: tutor.slug,
+    title: tutor.display_name,
+    nameAr: tutor.display_name_ar || "",
+    city: tutor.city || "",
+    country: (tutor.country_code || "").toUpperCase(),
+    verified: tutor.is_verified === true,
+    subjects: tutor.subjects || "",
+    detail: publicText(tutor.subjects || tutor.bio || ""),
+    image: httpsImage(tutor.photo_url),
+    latitude: null,
+    longitude: null,
+    rate: tutor.rate_from_gbp != null ? gbp(tutor.rate_from_gbp) : tutor.rate_label || "",
+    rateFrom: tutor.rate_from_gbp ?? null,
+    sample: isSample(tutor.bio || ""),
+    phone: (tutor.phone || "").trim(),
+    whatsapp: (tutor.whatsapp || "").trim(),
+    email: publicEmail(tutor.email),
+    website: "",
+  });
+
+  const loadRows = (next: { country: string; city: string; q: string; tab: "schools" | "tutors"; subject: string; cheapest: boolean }) => {
+    const queryText = next.q.trim().toLowerCase();
     const origin = hereRef.current;
-    if (origin) {
-      const near = (row: Row) =>
-        row.kind === "school" && row.latitude != null && row.longitude != null
-          ? kmBetween(origin, row.latitude, row.longitude)
-          : Number.POSITIVE_INFINITY;
-      list.sort((a, b) => {
-        if (a.kind !== b.kind) return a.kind === "school" ? -1 : 1;
-        if (a.kind !== "school") return 0;
-        return near(a) - near(b);
-      });
+    if (next.tab === "schools") {
+      let list = schoolsRef.current
+        .filter((school) => !next.country || (school.country_code || "").toUpperCase() === next.country)
+        .filter((school) => !next.city || school.city === next.city)
+        .filter((school) => !queryText || [school.name, school.name_ar, school.city].some((value) => String(value || "").toLowerCase().includes(queryText)))
+        .map(schoolRow);
+      if (origin) {
+        list = [...list].sort((a, b) => {
+          const ak = a.latitude != null && a.longitude != null ? kmBetween(origin, a.latitude, a.longitude) : null;
+          const bk = b.latitude != null && b.longitude != null ? kmBetween(origin, b.latitude, b.longitude) : null;
+          return (ak == null ? 1 : 0) - (bk == null ? 1 : 0) || (ak ?? 0) - (bk ?? 0);
+        });
+      }
+      setRows(list);
+    } else {
+      let list = tutorsRef.current
+        .filter((tutor) => !next.subject || String(tutor.subjects || "").split(",").map((item) => item.trim()).includes(next.subject))
+        .filter((tutor) => !queryText || [tutor.display_name, tutor.display_name_ar, tutor.subjects].some((value) => String(value || "").toLowerCase().includes(queryText)))
+        .map(tutorRow);
+      if (next.cheapest) list = [...list].sort((a, b) => (a.rateFrom ?? 1e9) - (b.rateFrom ?? 1e9));
+      setRows(list);
     }
-    setRows(list);
-    setPage(0);
+    setShown(PAGE_SIZE);
   };
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      setErr("");
-      try {
-        const data = await loadGuestPlaces();
-        if (cancelled) return;
-        setPlaces(data.countries);
-        const only = data.countries.length === 1 ? data.countries[0].code : "";
-        setCountry(only);
-        await loadRows({ country: only, city: "", q: "", schools: true, tutors: true });
-      } catch (e) {
-        if (!cancelled) setErr(userMessageFromError(e, t("guest.load_failed")) || t("guest.load_failed"));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // First load only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const apply = async (patch: { country?: string; city?: string; q?: string; schools?: boolean; tutors?: boolean }) => {
-    const next = {
-      country: patch.country ?? country,
-      city: patch.city ?? city,
-      q: patch.q ?? q,
-      schools: patch.schools ?? schoolsOn,
-      tutors: patch.tutors ?? tutorsOn,
-    };
-    if (patch.country != null) setCountry(patch.country);
-    if (patch.city != null) setCity(patch.city);
-    if (patch.q != null) setQ(patch.q);
-    if (patch.schools != null) setSchoolsOn(patch.schools);
-    if (patch.tutors != null) setTutorsOn(patch.tutors);
+  const fetchLive = async () => {
     setLoading(true);
     setErr("");
-    setOpen(null);
     try {
-      await loadRows(next);
+      const [schools, tutors] = await Promise.all([
+        directoryApi.schools({ limit: "200" }),
+        directoryApi.tutors({ limit: "200" }),
+      ]);
+      if (!Array.isArray(schools) || !Array.isArray(tutors)) throw new Error(t("guest.reach_failed"));
+      schoolsRef.current = schools;
+      tutorsRef.current = tutors;
+      loadRows({ country, city, q, tab, subject, cheapest });
     } catch (e) {
-      setErr(userMessageFromError(e, t("guest.load_failed")) || t("guest.load_failed"));
+      setErr(userMessageFromError(e, t("guest.reach_failed")) || t("guest.reach_failed"));
     } finally {
       setLoading(false);
     }
   };
 
-  const allowLocation = async () => {
-    setSheet("");
+  useEffect(() => {
+    void fetchLive();
+    // First load only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const apply = (patch: { country?: string; city?: string; q?: string; tab?: "schools" | "tutors"; subject?: string; cheapest?: boolean }) => {
+    const next = {
+      country: patch.country ?? country,
+      city: patch.city ?? city,
+      q: patch.q ?? q,
+      tab: patch.tab ?? tab,
+      subject: patch.subject ?? subject,
+      cheapest: patch.cheapest ?? cheapest,
+    };
+    if (patch.country != null) setCountry(patch.country);
+    if (patch.city != null) setCity(patch.city);
+    if (patch.q != null) setQ(patch.q);
+    if (patch.tab != null) setTab(patch.tab);
+    if (patch.subject != null) setSubject(patch.subject);
+    if (patch.cheapest != null) setCheapest(patch.cheapest);
+    loadRows(next);
+  };
+
+  const locate = async () => {
+    if (hereRef.current) {
+      hereRef.current = null;
+      setHere(null);
+      setLocNote("");
+      loadRows({ country, city, q, tab, subject, cheapest });
+      return;
+    }
+    setLocating(true);
     setLocNote("");
     try {
       const perm = await Location.requestForegroundPermissionsAsync();
       if (!perm.granted) {
         setLocNote(t("guest.location_denied"));
+        setSheet("filter");
         return;
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const point = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
       hereRef.current = point;
       setHere(point);
-      const found = await Location.reverseGeocodeAsync(point);
-      const code = (found[0]?.isoCountryCode || "").toUpperCase();
-      const placeName = [found[0]?.city, found[0]?.region].filter(Boolean).join(", ") || found[0]?.country || "";
-      const known = places.find((item) => item.code === code);
-      placeLabel.current = placeName;
-      if (placeName) setQ(placeName);
-      if (!known) {
-        setLocNote(t("guest.location_missing"));
-        await apply({ q: placeName, country: "", city: "" });
-        return;
-      }
-      await apply({ country: known.code, city: "", q: placeName });
+      loadRows({ country, city, q, tab, subject, cheapest });
     } catch {
-      setLocNote(t("guest.location_missing"));
+      setLocNote(t("guest.location_denied"));
+      setSheet("filter");
+    } finally {
+      setLocating(false);
     }
   };
 
@@ -348,11 +363,9 @@ export function GuestSearch() {
     }
   };
 
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const safePage = Math.min(page, pages - 1);
-  const slice = rows.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
+  const visible = rows.slice(0, shown);
   const countryName = country ? countryLabel(country, locale) : t("guest.all_countries");
-
+  const filterLabel = tab === "schools" ? (city || countryName) : subject || t("guest.all_subjects");
   if (open) {
     const school = open.kind === "school" ? (detail as DirectorySchool | null) : null;
     const tutor = open.kind === "tutor" ? (detail as DirectoryTutor | null) : null;
@@ -381,10 +394,12 @@ export function GuestSearch() {
     const reviews: Array<{ name: string; text: string }> = [];
     return (
       <View style={styles.wrap}>
-        <Pressable onPress={() => setOpen(null)} style={styles.backPill} accessibilityRole="button">
-          <ChevronLeft size={16} color={lightTokens.onSolid} />
-          <Text style={styles.backPillText}>{t("guest.back_list")}</Text>
-        </Pressable>
+        <View style={styles.detailTop}>
+          <Pressable onPress={() => setOpen(null)} style={styles.backPill} accessibilityRole="button">
+            <ChevronLeft size={16} color={lightTokens.onSolid} />
+            <Text style={styles.backPillText}>{t("guest.back_list")}</Text>
+          </Pressable>
+        </View>
         <View style={styles.heroCard}>
           {hero ? <Image source={{ uri: hero }} style={styles.heroTall} /> : <View style={styles.heroTall} />}
           <View style={styles.heroScrim}>
@@ -562,180 +577,258 @@ export function GuestSearch() {
 
   return (
     <View style={styles.wrap}>
+      <View style={styles.head}>
+        <View>
+          <Text style={styles.eyebrow}>Madrasti</Text>
+          <Text style={[styles.headTitle, { fontFamily: display }]}>{t("guest.search_title")}</Text>
+        </View>
+      </View>
       <View style={styles.search}>
-        <Search size={16} color={lightTokens.brand} />
+        <GuestIcon name="search" size={18} color={lightTokens.brand} />
         <TextInput
           value={q}
-          onChangeText={setQ}
-          onSubmitEditing={() => void apply({ q })}
-          placeholder={t("guest.search_ph")}
+          onChangeText={(value) => apply({ q: value.slice(0, 60) })}
+          placeholder={tab === "schools" ? t("guest.search_ph") : t("guest.tutor_ph")}
           placeholderTextColor={lightTokens.muted}
           autoCorrect={false}
           autoComplete="off"
           importantForAutofill="no"
+          maxLength={60}
           style={styles.input}
+          accessibilityLabel={t("guest.search")}
         />
       </View>
-      <View style={styles.toggles}>
+      <View style={styles.pills}>
         <Pressable
-          onPress={() => void apply({ schools: !schoolsOn })}
-          style={[styles.toggle, schoolsOn && styles.toggleOn]}
-          accessibilityRole="switch"
-          accessibilityState={{ checked: schoolsOn }}
+          onPress={() => apply({ tab: "schools", q: "" })}
+          style={[styles.pill, tab === "schools" && styles.pillOn]}
+          accessibilityRole="button"
+          accessibilityState={{ selected: tab === "schools" }}
         >
-          <Text style={[styles.toggleText, schoolsOn && styles.toggleTextOn]}>{t("guest.schools")}</Text>
+          <Text style={[styles.pillText, tab === "schools" && styles.pillTextOn]}>{t("guest.schools")}</Text>
         </Pressable>
         <Pressable
-          onPress={() => void apply({ tutors: !tutorsOn })}
-          style={[styles.toggle, tutorsOn && styles.toggleOn]}
-          accessibilityRole="switch"
-          accessibilityState={{ checked: tutorsOn }}
+          onPress={() => apply({ tab: "tutors", q: "" })}
+          style={[styles.pill, tab === "tutors" && styles.pillOn]}
+          accessibilityRole="button"
+          accessibilityState={{ selected: tab === "tutors" }}
         >
-          <Text style={[styles.toggleText, tutorsOn && styles.toggleTextOn]}>{t("guest.tutors")}</Text>
+          <Text style={[styles.pillText, tab === "tutors" && styles.pillTextOn]}>{t("guest.tutors")}</Text>
         </Pressable>
       </View>
-      <View style={styles.tools}>
-        <Pressable
-          onPress={() => {
-            setDraftCountry(country);
-            setDraftCity(city);
-            setSheet("filter");
-          }}
-          style={styles.tool}
-        >
-          <SlidersHorizontal size={14} color={lightTokens.brandDeep} />
-          <Text style={styles.toolText}>{countryName}{city ? ` · ${city}` : ""}</Text>
-        </Pressable>
-        <Pressable onPress={() => setSheet("location")} style={styles.tool}>
-          <MapPin size={14} color={lightTokens.brandDeep} />
-          <Text style={styles.toolText}>{t("guest.find_location")}</Text>
-        </Pressable>
-      </View>
-      {locNote ? <Text style={styles.noteText}>{locNote}</Text> : null}
-      {loading ? <ActivityIndicator color={lightTokens.brand} /> : null}
-      {err ? <Text style={styles.err}>{err}</Text> : null}
-      {!loading && !err ? (
-        <Text style={styles.count}>
-          {rows.length
-            ? `${safePage * PAGE_SIZE + 1}–${safePage * PAGE_SIZE + slice.length} / ${rows.length}`
-            : `0 ${t("guest.results")}`}
-        </Text>
-      ) : null}
-      {slice.map((row) => {
-        const distance =
-          here && row.latitude != null && row.longitude != null
-            ? formatKm(kmBetween(here, row.latitude, row.longitude))
-            : "";
-        const chips = row.kind === "tutor" ? row.detail.split(",").map((item) => item.trim()).filter(Boolean).slice(0, 4) : [];
-        return (
-          <Pressable key={`${row.kind}-${row.slug}`} onPress={() => void openRow(row)} style={styles.listing}>
-            {row.kind === "school" ? (
-              <>
-                {row.image ? <Image source={{ uri: row.image }} style={styles.listingPhoto} /> : <View style={styles.listingPhoto} />}
-                <View style={styles.listingBody}>
-                  <Text style={styles.cardTitle}>{row.title}</Text>
-                  {row.sample ? <Text style={styles.sample}>{t("guest.sample")}</Text> : null}
-                  <Text style={styles.cardCity}>{[row.city, distance].filter(Boolean).join(" · ")}</Text>
-                </View>
-              </>
+      {tab === "schools" ? (
+        <View style={styles.filters}>
+          <Pressable onPress={() => setSheet("filter")} style={styles.filterBtn} accessibilityRole="button">
+            {country ? (
+              <Image source={{ uri: `https://flagcdn.com/w40/${country.toLowerCase()}.png` }} style={styles.flag} />
             ) : (
-              <View style={styles.listingBody}>
-                <View style={styles.tutorTop}>
-                  {row.image ? <Image source={{ uri: row.image }} style={styles.tutorPhoto} /> : <View style={styles.tutorPhoto} />}
-                  <View style={styles.cardCopy}>
-                    <Text style={styles.cardTitle}>{row.title}</Text>
-                    {row.sample ? <Text style={styles.sample}>{t("guest.sample")}</Text> : null}
-                    <Text style={styles.cardCity}>{row.city}</Text>
-                  </View>
-                </View>
-                {chips.length ? (
-                  <View style={styles.chipWrap}>
-                    {chips.map((label) => (
-                      <View key={label} style={styles.classChip}>
-                        <Text style={styles.classChipText}>{label}</Text>
-                      </View>
-                    ))}
-                  </View>
-                ) : null}
-                {row.rate ? <Text style={styles.rate}>{row.rate}</Text> : null}
-              </View>
+              <GuestIcon name="filter" size={18} color={lightTokens.ink} />
             )}
+            <Text style={styles.filterText}>{filterLabel}</Text>
           </Pressable>
-        );
-      })}
-      {!loading && !err && rows.length === 0 ? (
-        <View style={styles.empty}>
-          <SearchX size={28} color={lightTokens.brand} />
-          <Text style={styles.emptyTitle}>{t("guest.empty")}</Text>
+          <Pressable onPress={() => void locate()} style={[styles.filterBtn, here && styles.filterOn]} accessibilityRole="button">
+            <GuestIcon name="pin" size={18} color={here ? lightTokens.onSelect : lightTokens.ink} />
+            <Text style={[styles.filterText, here && styles.filterTextOn]}>
+              {locating ? t("guest.finding") : here ? t("guest.nearest") : t("guest.find_location")}
+            </Text>
+          </Pressable>
+        </View>
+      ) : (
+        <>
+          <View style={styles.filters}>
+            <Pressable onPress={() => setSheet("filter")} style={styles.filterBtn} accessibilityRole="button">
+              <GuestIcon name="filter" size={18} color={lightTokens.ink} />
+              <Text style={styles.filterText}>{filterLabel}</Text>
+            </Pressable>
+            <Pressable onPress={() => apply({ cheapest: !cheapest })} style={[styles.filterBtn, cheapest && styles.filterOn]} accessibilityRole="button">
+              <GuestIcon name="money" size={18} color={cheapest ? lightTokens.onSelect : lightTokens.ink} />
+              <Text style={[styles.filterText, cheapest && styles.filterTextOn]}>{t("guest.lowest_price")}</Text>
+            </Pressable>
+          </View>
+          <Text style={styles.note}>{t("guest.tutors_online")}</Text>
+        </>
+      )}
+      {locNote ? <Text style={styles.noteText}>{locNote}</Text> : null}
+      {loading ? (
+        <View style={styles.wait}>
+          <ActivityIndicator color={lightTokens.brand} />
+          <Text style={styles.waitMuted}>{t("guest.loading_from")}</Text>
         </View>
       ) : null}
-      {pages > 1 ? (
-        <View style={styles.pager}>
-          <Pressable disabled={safePage === 0} onPress={() => setPage(safePage - 1)} style={[styles.pageBtn, safePage === 0 && styles.pageOff]}>
-            <Text style={styles.pageText}>{t("guest.previous")}</Text>
-          </Pressable>
-          <Text style={styles.count}>{t("guest.page")} {safePage + 1} / {pages}</Text>
-          <Pressable disabled={safePage >= pages - 1} onPress={() => setPage(safePage + 1)} style={[styles.pageBtn, safePage >= pages - 1 && styles.pageOff]}>
-            <Text style={styles.pageText}>{t("guest.next_page")}</Text>
+      {!loading && err ? (
+        <View style={styles.waitCard}>
+          <GuestIcon name="compass" size={30} color={lightTokens.brand} />
+          <Text style={[styles.waitTitle, { fontFamily: display }]}>{t("guest.connecting")}</Text>
+          <Text style={styles.waitMuted}>{t("guest.reach_failed")}</Text>
+          <Pressable onPress={() => void fetchLive()} style={styles.retry} accessibilityRole="button">
+            <Text style={styles.retryText}>{t("guest.try_again")}</Text>
           </Pressable>
         </View>
+      ) : null}
+      {!loading && !err && rows.length === 0 ? (
+        <View style={styles.waitCard}>
+          <GuestIcon name="search" size={30} color={lightTokens.brand} />
+          <Text style={[styles.waitTitle, { fontFamily: display }]}>{t("guest.nothing_found")}</Text>
+          <Text style={styles.waitMuted}>{t("guest.try_another")}</Text>
+        </View>
+      ) : null}
+      {!loading && !err && rows.length ? <Text style={styles.count}>{`1–${visible.length} / ${rows.length}`}</Text> : null}
+      {!loading && !err
+        ? visible.map((row) => {
+            const km =
+              here && row.latitude != null && row.longitude != null ? kmBetween(here, row.latitude, row.longitude) : null;
+            if (row.kind === "school") {
+              return (
+                <Pressable key={row.slug} onPress={() => void openRow(row)} style={styles.card} accessibilityRole="button">
+                  {row.image ? (
+                    <Image source={{ uri: row.image }} style={styles.cover} />
+                  ) : (
+                    <View style={[styles.cover, styles.noimg]}>
+                      <GuestIcon name="school" size={28} color={lightTokens.muted} />
+                    </View>
+                  )}
+                  <View style={styles.cardBody}>
+                    <Text style={[styles.cardName, { fontFamily: display }]}>{row.title}</Text>
+                    {row.nameAr ? <Text style={styles.nameAr}>{row.nameAr}</Text> : null}
+                    <View style={styles.meta}>
+                      <GuestIcon name="pin" size={14} color={lightTokens.muted} />
+                      <Text style={styles.metaText}>
+                        {row.city}
+                        {row.country ? ` · ${countryLabel(row.country, locale)}` : ""}
+                      </Text>
+                      {km != null ? (
+                        <View style={styles.chipBlue}>
+                          <Text style={styles.chipBlueText}>{distanceLabel(km, row.country)}</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                    <View style={styles.chipsRow}>
+                      {row.verified ? (
+                        <View style={styles.chipGood}>
+                          <Text style={styles.chipGoodText}>{t("guest.verified")}</Text>
+                        </View>
+                      ) : null}
+                      <View style={styles.chipAmber}>
+                        <Text style={styles.chipAmberText}>{t("guest.free_to_join")}</Text>
+                      </View>
+                    </View>
+                  </View>
+                </Pressable>
+              );
+            }
+            return (
+              <Pressable key={row.slug} onPress={() => void openRow(row)} style={styles.tutorCard} accessibilityRole="button">
+                {row.image ? (
+                  <Image source={{ uri: row.image }} style={styles.face} />
+                ) : (
+                  <View style={[styles.face, styles.noimg]}>
+                    <GuestIcon name="school" size={22} color={lightTokens.muted} />
+                  </View>
+                )}
+                <View style={styles.tutorBody}>
+                  <Text style={[styles.cardName, { fontFamily: display }]}>{row.title}</Text>
+                  <Text style={styles.subjects}>{row.subjects.split(",").map((item) => item.trim()).filter(Boolean).join(" · ")}</Text>
+                  <View style={styles.chipsRow}>
+                    <View style={styles.chipBlue}>
+                      <Text style={styles.chipBlueText}>{t("guest.online")}</Text>
+                    </View>
+                    {row.verified ? (
+                      <View style={styles.chipGood}>
+                        <Text style={styles.chipGoodText}>{t("guest.verified")}</Text>
+                      </View>
+                    ) : null}
+                    {row.rateFrom != null ? (
+                      <View style={styles.chipAmber}>
+                        <Text style={styles.chipAmberText}>{`${t("guest.from_price")} ${gbp(row.rateFrom)}`}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                </View>
+              </Pressable>
+            );
+          })
+        : null}
+      {!loading && !err && rows.length > shown ? (
+        <Pressable onPress={() => setShown(shown + PAGE_SIZE)} style={styles.more} accessibilityRole="button">
+          <Text style={styles.moreText}>{t("guest.show_more")}</Text>
+        </Pressable>
       ) : null}
 
       <Modal visible={sheet === "filter"} transparent animationType="fade" onRequestClose={() => setSheet("")}>
         <Pressable style={styles.backdrop} onPress={() => setSheet("")}>
           <Pressable style={styles.popup} onPress={() => undefined}>
-            <Pressable
-              onPress={() => {
-                setSheet("");
-                void apply({ country: draftCountry, city: draftCity });
-              }}
-              style={styles.apply}
-            >
-              <Text style={styles.applyText}>{t("guest.apply")}</Text>
-            </Pressable>
-            <Text style={styles.popupTitle}>{t("guest.country")}</Text>
-            <Pressable onPress={() => { setDraftCountry(""); setDraftCity(""); }} style={[styles.chip, !draftCountry && styles.chipOn]}>
-              <Text style={[styles.chipText, !draftCountry && styles.chipTextOn]}>{t("guest.all_countries")}</Text>
-            </Pressable>
-            <View style={styles.chips}>
-              {places.map((item) => {
-                const on = item.code === draftCountry;
-                return (
-                  <Pressable key={item.code} onPress={() => { setDraftCountry(item.code); setDraftCity(""); }} style={[styles.chip, on && styles.chipOn]}>
-                    <Text style={[styles.chipText, on && styles.chipTextOn]}>{countryLabel(item.code, locale)}</Text>
+            <ScrollView>
+              {tab === "tutors" ? (
+                <>
+                  <Text style={styles.popupTitle}>{t("guest.subjects")}</Text>
+                  <Text style={styles.popupSub}>{t("guest.tutors_teach")}</Text>
+                  <Pressable
+                    onPress={() => {
+                      apply({ subject: "" });
+                      setSheet("");
+                    }}
+                    style={[styles.option, !subject && styles.optionOn]}
+                  >
+                    <Text style={styles.optionText}>{t("guest.all_subjects")}</Text>
                   </Pressable>
-                );
-              })}
-            </View>
-            <Text style={styles.popupTitle}>{t("guest.city")}</Text>
-            <View style={styles.chips}>
-              <Pressable onPress={() => setDraftCity("")} style={[styles.chip, !draftCity && styles.chipOn]}>
-                <Text style={[styles.chipText, !draftCity && styles.chipTextOn]}>{t("guest.all_cities")}</Text>
-              </Pressable>
-              {cities.map((name) => {
-                const on = name === draftCity;
-                return (
-                  <Pressable key={name} onPress={() => setDraftCity(name)} style={[styles.chip, on && styles.chipOn]}>
-                    <Text style={[styles.chipText, on && styles.chipTextOn]}>{name}</Text>
+                  {subjects.map((name) => (
+                    <Pressable
+                      key={name}
+                      onPress={() => {
+                        apply({ subject: name });
+                        setSheet("");
+                      }}
+                      style={[styles.option, subject === name && styles.optionOn]}
+                    >
+                      <Text style={styles.optionText}>{name}</Text>
+                    </Pressable>
+                  ))}
+                </>
+              ) : (
+                <>
+                  <Text style={styles.popupTitle}>{t("guest.where_to_look")}</Text>
+                  <Text style={styles.popupSub}>{t("guest.country_then_city")}</Text>
+                  <Text style={styles.popupEyebrow}>{t("guest.country")}</Text>
+                  <Pressable onPress={() => apply({ country: "", city: "" })} style={[styles.option, !country && styles.optionOn]}>
+                    <Text style={styles.optionText}>{t("guest.all_countries")}</Text>
                   </Pressable>
-                );
-              })}
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
-
-      <Modal visible={sheet === "location"} transparent animationType="fade" onRequestClose={() => setSheet("")}>
-        <Pressable style={styles.backdrop} onPress={() => setSheet("")}>
-          <Pressable style={styles.popup} onPress={() => undefined}>
-            <Text style={styles.popupTitle}>{t("guest.location_title")}</Text>
-            <Text style={styles.cardDetail}>{t("guest.location_body")}</Text>
-            <Pressable onPress={() => void allowLocation()} style={styles.apply}>
-              <Text style={styles.applyText}>{t("guest.allow")}</Text>
-            </Pressable>
-            <Pressable onPress={() => setSheet("")} style={styles.back}>
-              <Text style={styles.backText}>{t("guest.not_now")}</Text>
-            </Pressable>
+                  {countries.map((code) => (
+                    <Pressable
+                      key={code}
+                      onPress={() => apply({ country: code, city: "" })}
+                      style={[styles.option, country === code && styles.optionOn]}
+                    >
+                      <Image source={{ uri: `https://flagcdn.com/w40/${code.toLowerCase()}.png` }} style={styles.flag} />
+                      <Text style={styles.optionText}>{countryLabel(code, locale)}</Text>
+                    </Pressable>
+                  ))}
+                  <Text style={[styles.popupEyebrow, styles.cityLabel]}>{t("guest.city")}</Text>
+                  <View style={styles.chips}>
+                    <Pressable
+                      onPress={() => {
+                        apply({ city: "" });
+                        setSheet("");
+                      }}
+                      style={[styles.city, !city && styles.cityOn]}
+                    >
+                      <Text style={[styles.cityText, !city && styles.cityTextOn]}>{t("guest.all_cities")}</Text>
+                    </Pressable>
+                    {cities.map((name) => (
+                      <Pressable
+                        key={name}
+                        onPress={() => {
+                          apply({ city: name });
+                          setSheet("");
+                        }}
+                        style={[styles.city, city === name && styles.cityOn]}
+                      >
+                        <Text style={[styles.cityText, city === name && styles.cityTextOn]}>{name}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </>
+              )}
+            </ScrollView>
           </Pressable>
         </Pressable>
       </Modal>
@@ -743,55 +836,89 @@ export function GuestSearch() {
   );
 }
 
+const cardShadow = {
+  shadowColor: "#12333a",
+  shadowOpacity: 0.14,
+  shadowRadius: 9,
+  shadowOffset: { width: 0, height: 6 },
+  elevation: 2,
+} as const;
+
 const styles = StyleSheet.create({
-  wrap: { gap: 10 },
-  search: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: lightTokens.panel, borderRadius: 22, borderWidth: 1, borderColor: lightTokens.line, paddingHorizontal: 14, paddingVertical: 12 },
-  input: { flex: 1, fontSize: 14, color: lightTokens.ink, padding: 0 },
-  toggles: { flexDirection: "row", gap: 8 },
-  toggle: { borderRadius: 999, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, paddingHorizontal: 14, paddingVertical: 8 },
-  toggleOn: { backgroundColor: lightTokens.select, borderColor: lightTokens.select },
-  toggleText: { fontWeight: "700", color: lightTokens.muted },
-  toggleTextOn: { color: lightTokens.onSelect },
-  tools: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  tool: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, paddingHorizontal: 12, paddingVertical: 8 },
-  toolText: { color: lightTokens.brandDeep, fontWeight: "700", fontSize: 12 },
-  noteText: { color: lightTokens.saffronInk, fontSize: 12 },
-  count: { fontWeight: "700", color: lightTokens.ink, fontSize: 12 },
-  listing: { borderRadius: 24, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, overflow: "hidden" },
-  listingPhoto: { width: "100%", height: 148, backgroundColor: lightTokens.bgDeep },
-  listingBody: { padding: 14, gap: 8 },
-  tutorTop: { flexDirection: "row", alignItems: "center", gap: 10 },
-  tutorPhoto: { width: 48, height: 48, borderRadius: 24, backgroundColor: lightTokens.bgDeep },
-  rate: { fontSize: 15, fontWeight: "800", color: lightTokens.ink },
-  thumb: { width: 56, height: 56, borderRadius: 14, backgroundColor: lightTokens.bgDeep },
-  cardCopy: { flex: 1, gap: 2 },
-  kind: { fontSize: 10, fontWeight: "800", color: lightTokens.brand },
-  cardTitle: { fontSize: 16, fontWeight: "700", color: lightTokens.ink },
-  sample: { alignSelf: "flex-start", fontSize: 11, fontWeight: "800", color: lightTokens.saffronInk },
-  cardCity: { fontSize: 12, color: lightTokens.muted },
-  contactLines: { gap: 4 },
-  contactLine: { flexDirection: "row", alignItems: "center", gap: 6 },
-  contactText: { flex: 1, fontSize: 12, color: lightTokens.ink, writingDirection: "ltr" },
-  cardDetail: { fontSize: 13, color: lightTokens.ink, lineHeight: 20 },
-  empty: { alignItems: "center", gap: 8, padding: 24 },
-  emptyTitle: { fontWeight: "700", color: lightTokens.ink },
-  err: { color: lightTokens.rose, fontSize: 13 },
-  pager: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  pageBtn: { borderRadius: 999, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, paddingHorizontal: 12, paddingVertical: 8 },
-  pageOff: { opacity: 0.4 },
-  pageText: { fontWeight: "700", color: lightTokens.ink, fontSize: 12 },
+  wrap: { gap: 0 },
+  head: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 10, marginTop: 4, marginBottom: 14 },
+  eyebrow: { fontSize: 11, fontWeight: "800", color: lightTokens.brand, textTransform: "uppercase" },
+  headTitle: { fontSize: 26, lineHeight: 30, fontWeight: "700", color: lightTokens.ink, marginTop: 4 },
+  lang: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 40,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: lightTokens.line,
+    backgroundColor: lightTokens.panel,
+  },
+  langText: { color: lightTokens.brand, fontSize: 13, fontWeight: "800" },
+  search: { flexDirection: "row", alignItems: "center", gap: 10, height: 50, backgroundColor: lightTokens.panel, borderRadius: 18, borderWidth: 1, borderColor: lightTokens.line, paddingHorizontal: 14 },
+  input: { flex: 1, fontSize: 15, color: lightTokens.ink, padding: 0 },
+  pills: { flexDirection: "row", gap: 8, marginVertical: 12 },
+  pill: { minHeight: 40, paddingHorizontal: 18, borderRadius: 999, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, alignItems: "center", justifyContent: "center" },
+  pillOn: { backgroundColor: lightTokens.select, borderColor: lightTokens.select },
+  pillText: { fontWeight: "800", fontSize: 13, color: lightTokens.ink },
+  pillTextOn: { color: lightTokens.onSelect },
+  filters: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 },
+  filterBtn: { height: 40, borderRadius: 999, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 7 },
+  filterOn: { backgroundColor: lightTokens.select, borderColor: lightTokens.select },
+  filterText: { fontSize: 12, fontWeight: "700", color: lightTokens.ink },
+  filterTextOn: { color: lightTokens.onSelect },
+  flag: { width: 20, height: 14, borderRadius: 3 },
+  note: { marginTop: 8, textAlign: "center", color: lightTokens.muted, fontSize: 12, lineHeight: 18 },
+  noteText: { color: lightTokens.saffronInk, fontSize: 12, marginBottom: 8 },
+  count: { fontWeight: "800", color: lightTokens.ink, fontSize: 12, marginTop: 6, marginBottom: 10 },
+  card: { borderRadius: 24, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, overflow: "hidden", marginBottom: 10, ...cardShadow },
+  cover: { width: "100%", height: 150, backgroundColor: lightTokens.bgDeep },
+  noimg: { alignItems: "center", justifyContent: "center" },
+  cardBody: { paddingTop: 14, paddingHorizontal: 16, paddingBottom: 16, gap: 6 },
+  cardName: { fontSize: 17, lineHeight: 20, fontWeight: "700", color: lightTokens.ink },
+  nameAr: { fontSize: 14, color: lightTokens.muted, fontFamily: "IBMPlexSansArabic_400Regular", writingDirection: "rtl", textAlign: "right" },
+  meta: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
+  metaText: { fontSize: 12, color: lightTokens.muted },
+  chipsRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, alignItems: "center" },
+  chipGood: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5, backgroundColor: lightTokens.goodSoft },
+  chipGoodText: { fontSize: 10, fontWeight: "700", color: lightTokens.good },
+  chipAmber: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5, backgroundColor: lightTokens.saffronSoft },
+  chipAmberText: { fontSize: 10, fontWeight: "700", color: lightTokens.saffronInk },
+  chipBlue: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5, backgroundColor: lightTokens.skySoft },
+  chipBlueText: { fontSize: 10, fontWeight: "700", color: lightTokens.sky },
+  tutorCard: { flexDirection: "row", gap: 12, alignItems: "center", padding: 12, borderRadius: 24, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, marginBottom: 10, ...cardShadow },
+  face: { width: 64, height: 64, borderRadius: 20, backgroundColor: lightTokens.bgDeep },
+  tutorBody: { flex: 1, minWidth: 0, gap: 6 },
+  subjects: { fontSize: 12, color: lightTokens.muted, lineHeight: 18 },
+  more: { marginTop: 12, height: 38, borderRadius: 12, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, alignItems: "center", justifyContent: "center" },
+  moreText: { fontSize: 12, fontWeight: "700", color: lightTokens.ink },
+  wait: { alignItems: "center", gap: 10, paddingVertical: 32, paddingHorizontal: 20, marginTop: 12 },
+  waitCard: { alignItems: "center", gap: 10, paddingVertical: 32, paddingHorizontal: 20, marginTop: 12, borderRadius: 24, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel },
+  waitTitle: { fontSize: 17, fontWeight: "700", color: lightTokens.ink },
+  waitMuted: { color: lightTokens.muted, fontSize: 12, lineHeight: 18, textAlign: "center" },
+  retry: { height: 38, borderRadius: 12, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, paddingHorizontal: 14, alignItems: "center", justifyContent: "center" },
+  retryText: { fontSize: 12, fontWeight: "700", color: lightTokens.ink },
   backdrop: { flex: 1, backgroundColor: "rgba(7,35,42,0.45)", justifyContent: "flex-end" },
-  popup: { backgroundColor: lightTokens.panel, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 18, paddingBottom: 28, gap: 10, marginBottom: 88 },
-  popupTitle: { fontWeight: "800", color: lightTokens.ink, fontSize: 14 },
+  popup: { backgroundColor: lightTokens.panel, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 18, paddingBottom: 28, gap: 10, marginBottom: 88, maxHeight: "78%" },
+  popupTitle: { fontWeight: "800", color: lightTokens.ink, fontSize: 18 },
+  popupSub: { color: lightTokens.muted, fontSize: 12, marginBottom: 8 },
+  popupEyebrow: { fontSize: 11, fontWeight: "800", color: lightTokens.brand, textTransform: "uppercase", marginTop: 8 },
+  cityLabel: { marginTop: 16, marginBottom: 8 },
+  option: { borderWidth: 1, borderColor: lightTokens.line, borderRadius: 20, padding: 14, backgroundColor: lightTokens.panel, flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 10 },
+  optionOn: { borderColor: lightTokens.select },
+  optionText: { fontSize: 14, fontWeight: "700", color: lightTokens.ink },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { borderRadius: 999, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.bg, paddingHorizontal: 12, paddingVertical: 7 },
-  chipOn: { backgroundColor: lightTokens.brand, borderColor: lightTokens.brand },
-  chipText: { fontSize: 12, fontWeight: "700", color: lightTokens.muted },
-  chipTextOn: { color: "#fff" },
-  apply: { borderRadius: 16, backgroundColor: lightTokens.select, alignItems: "center", paddingVertical: 12 },
-  applyText: { fontWeight: "800", color: lightTokens.onSelect },
-  back: { alignSelf: "flex-start", paddingVertical: 6 },
-  backText: { color: lightTokens.brandDeep, fontWeight: "700" },
+  city: { minHeight: 40, paddingHorizontal: 18, borderRadius: 999, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, alignItems: "center", justifyContent: "center" },
+  cityOn: { backgroundColor: lightTokens.select, borderColor: lightTokens.select },
+  cityText: { fontWeight: "800", fontSize: 13, color: lightTokens.ink },
+  cityTextOn: { color: lightTokens.onSelect },
+  detailTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 10 },
   backPill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: lightTokens.solid, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 },
   backPillText: { color: lightTokens.onSolid, fontWeight: "700", fontSize: 13 },
   heroCard: { borderRadius: 24, overflow: "hidden", backgroundColor: lightTokens.bgDeep, minHeight: 220 },

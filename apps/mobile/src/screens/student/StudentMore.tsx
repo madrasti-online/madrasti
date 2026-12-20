@@ -6,6 +6,8 @@ import React from "react";
 import { usePreferencesLinkLabels } from "../shared/usePreferencesLinkLabels";
 import { View } from "react-native";
 
+import { useI18n } from "../../i18n";
+
 import type { IconName } from "../../components/icons/Icon";
 import { Greeting, ListItem, MenuLink, StudentPage } from "./parts";
 
@@ -48,7 +50,26 @@ const defaultLabels = {
 };
 
 export function StudentMore(p: StudentMoreProps) {
-  const L = { ...defaultLabels, ...usePreferencesLinkLabels(), ...p.labels };
+  const { t } = useI18n();
+  const L = {
+    ...defaultLabels,
+    eyebrow: t("nav.more"),
+    documents: t("more.documents"),
+    documentsNeedAction: `{n} ${t("more.need_action")}`,
+    documentsSub: t("more.documents_sub"),
+    recordings: t("more.recordings"),
+    recordingsSub: t("more.hint.recordings"),
+    messages: t("more.messages"),
+    messagesSub: t("more.hint.messages"),
+    appearance: t("more.appearance"),
+    appearanceSub: t("more.hint.appearance"),
+    calendar: t("nav.calendar"),
+    calendarSub: t("more.hint.calendar"),
+    privacy: t("more.privacy"),
+    privacySub: t("more.hint.privacy"),
+    ...usePreferencesLinkLabels(),
+    ...p.labels,
+  };
   const links: [IconName, string, string, StudentMorePage][] = [
     ["file", L.documents, p.documentsTodo ? L.documentsNeedAction.replace("{n}", String(p.documentsTodo)) : L.documentsSub, "documents"],
     ["camera", L.recordings, L.recordingsSub, "recordings"],

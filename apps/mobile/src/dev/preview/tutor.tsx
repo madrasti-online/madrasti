@@ -16,6 +16,9 @@ import {
 import { TutorHome } from "../../screens/tutor/TutorHome";
 import { TutorMarket } from "../../screens/tutor/TutorMarket";
 import { TutorMore } from "../../screens/tutor/TutorMore";
+import { useI18n } from "../../i18n";
+import { MenuLink } from "../../screens/shared/menu";
+import { usePreviewGo, usePreviewNav } from "../previewNav";
 import { TutorProfit } from "../../screens/tutor/TutorProfit";
 import { tutorBalance, type TutorBank, type TutorClass, type TutorPayout, type TutorSale, type TutorSession } from "../../screens/tutor/model";
 import { useTheme } from "../../theme/ThemeContext";
@@ -299,6 +302,22 @@ function CancelledCardDemo() {
   );
 }
 
+function TutorMorePreview() {
+  const { t } = useI18n();
+  const go = usePreviewGo();
+  const nav = usePreviewNav();
+  return (
+    <View>
+      <TutorMore name={tutorProfile.name} docsToDo={docsToDo} onNavigate={go} />
+      <MenuLink icon="file" title={t("nav.tasks")} subtitle={t("more.hint.homework_student")} onPress={() => go("homework")} />
+      <MenuLink icon="shield" title={t("more.safety")} subtitle={t("more.safety_sub")} onPress={() => go("safety")} />
+      <View style={{ marginTop: 18 }}>
+        <Button label={t("auth.logout")} variant="secondary" onPress={() => nav?.logout()} />
+      </View>
+    </View>
+  );
+}
+
 /** Mock-data preview pages for the "tutor" role (private teacher). Key = ?page= value. */
 export const pages: Record<string, PreviewPage> = {
   home: { tab: "home", render: () => <HomeDemo /> },
@@ -316,7 +335,7 @@ export const pages: Record<string, PreviewPage> = {
   bankedit: { tab: "", render: () => <BankDemo initial={sampleBank} edit /> },
   more: {
     tab: "more",
-    render: () => <TutorMore name={tutorProfile.name} docsToDo={docsToDo} onNavigate={noop} />,
+    render: () => <TutorMorePreview />,
   },
   "drawer-create": { tab: "home", render: () => <CreateDrawerDemo /> },
   "drawer-cancel": { tab: "home", render: () => <CancelDrawerDemo /> },

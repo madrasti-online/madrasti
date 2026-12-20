@@ -22,6 +22,7 @@ import {
 } from "react-native";
 
 import { Icon, type IconName } from "../../components/icons/Icon";
+import { useI18n } from "../../i18n";
 import { Chip, useShadow } from "../../components/ui";
 import { useTheme } from "../../theme/ThemeContext";
 import { TEACHER_TAGS, type StudentTagKey } from "./types";
@@ -494,10 +495,11 @@ export function SwipeRow({
 /** `.list-body` — b 13px/700, small 11px muted (mt 2, lh 1.4). */
 export function ListBody({ title, subtitle, children }: { title: string; subtitle?: string; children?: React.ReactNode }) {
   const { colors } = useTheme();
+  const { isRtl } = useI18n();
   return (
     <View style={{ flex: 1, minWidth: 0 }}>
-      <Text style={{ fontSize: 13, fontWeight: "700", color: colors.ink }}>{title}</Text>
-      {subtitle ? <Text style={{ fontSize: 11, marginTop: 2, lineHeight: 15.4, color: colors.muted }}>{subtitle}</Text> : null}
+      <Text style={{ fontSize: 13, fontWeight: "700", color: colors.ink, textAlign: isRtl ? "right" : "left" }}>{title}</Text>
+      {subtitle ? <Text style={{ fontSize: 11, marginTop: 2, lineHeight: 15.4, color: colors.muted, textAlign: isRtl ? "right" : "left" }}>{subtitle}</Text> : null}
       {children}
     </View>
   );

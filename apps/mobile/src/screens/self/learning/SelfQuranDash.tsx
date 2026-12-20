@@ -72,16 +72,16 @@ export function SelfQuranDash(p: SelfQuranDashProps) {
     <View>
       <SSection>
         <QuranHeroPanel>
-          <SEyebrow>{L.currentSurah}</SEyebrow>
-          <Text style={{ fontFamily: AR_FONT_BOLD, fontSize: 32, lineHeight: 48, textAlign: "center", marginVertical: 12, color: colors.ink }}>
+          <SEyebrow style={{ textAlign: "right", alignSelf: "stretch" }}>{L.currentSurah}</SEyebrow>
+          <Text style={{ fontFamily: AR_FONT_BOLD, fontSize: 32, lineHeight: 48, textAlign: "right", writingDirection: "rtl", marginVertical: 12, color: colors.ink }}>
             {q.surahAr}
           </Text>
-          <SMuted>{`${q.surah} · ${L.target} ${q.target ?? ""}`}</SMuted>
+          <SMuted style={{ textAlign: "right" }}>{`${q.surah} · ${L.target} ${q.target ?? ""}`}</SMuted>
           <View style={{ marginTop: 22, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
             <View style={{ flexDirection: "row", alignItems: "baseline", flexWrap: "wrap" }}>
               <Text style={{ fontSize: 12, lineHeight: 18, color: colors.muted }}>{L.todaysNewVerses}</Text>
               <Text style={{ fontSize: 16, lineHeight: 20, fontWeight: "700", color: colors.ink }}>
-                {` ${L.ayah} ${(q.today || []).map((i) => i + 1).join(` ${L.and} `)}`}
+                {` ${L.ayah} ${(q.today || []).map((i) => q.verseNumbers?.[i] ?? i + 1).join(` ${L.and} `)}`}
               </Text>
             </View>
             <SBtn variant="primary" icon="play" label={L.continueMemorisation} onPress={() => p.onStartQuran("new")} />
@@ -92,7 +92,7 @@ export function SelfQuranDash(p: SelfQuranDashProps) {
       <SSection style={{ zIndex: 2 }}>
         <SCard>
           <Pressable onPress={() => p.onStartQuran("revision")} style={{ paddingVertical: 1, paddingHorizontal: 6 }}>
-            <SListItem icon="repeat" title={L.recentRevision} sub={`${q.recent ?? ""} · ${L.everyTwoDays}`} />
+            <SListItem icon="repeat" title={L.recentRevision} sub={[q.recent, L.everyTwoDays].filter(Boolean).join(" · ")} />
           </Pressable>
           <Pressable onPress={() => p.onStartQuran("older")} style={{ paddingVertical: 1, paddingHorizontal: 6 }}>
             <SListItem icon="repeat" tone="violet" title={L.olderRevision} sub={L.olderSub} />
@@ -112,8 +112,8 @@ export function SelfQuranDash(p: SelfQuranDashProps) {
           <SSectionHead title={L.verseStatus} />
           {q.marks.map((m, i) => (
             <Pressable key={i} onPress={() => p.onOpenVerse(i)} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 }}>
-              <AyahNo n={i + 1} />
-              <ListBody title={`${L.ayah} ${i + 1}`}>
+              <AyahNo n={q.verseNumbers?.[i] ?? i + 1} />
+              <ListBody title={`${L.ayah} ${q.verseNumbers?.[i] ?? i + 1}`}>
                 <MarkChips marks={m} labels={marksLabels} />
               </ListBody>
             </Pressable>

@@ -4,10 +4,13 @@
  * course contexts as `.list-item`s with an "Active" chip.
  */
 import React from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
-import { Greeting, Section } from "../../components/parts";
+import { Section } from "../../components/parts";
+import { Icon } from "../../components/icons/Icon";
 import { Avatar, Card, Chip, Eyebrow, ListItem, Title } from "../../components/ui";
+import { useI18n } from "../../i18n";
+import { colors as brand } from "../../theme/colors";
 import { useTheme } from "../../theme/ThemeContext";
 import { Muted, PButton, pstyles } from "./parts";
 
@@ -32,6 +35,7 @@ export type ParentChildrenProps = {
   children_: ParentChildRow[];
   /** "Open": select the child and go to Home. */
   onOpen: (id: string) => void;
+  onAdd?: () => void;
   labels?: Partial<Record<keyof typeof defaultLabels, string>>;
 };
 
@@ -44,14 +48,50 @@ const defaultLabels = {
 };
 
 export function ParentChildren(p: ParentChildrenProps) {
-  const L = { ...defaultLabels, ...(p.labels || {}) };
+  const { t, isRtl } = useI18n();
+  const L = {
+    ...defaultLabels,
+    eyebrow: t("nav.children"),
+    title: t("parent.family_learning"),
+    open: t("parent.open"),
+    active: t("parent.active"),
+    ...(p.labels || {}),
+  };
   const { colors } = useTheme();
   return (
     <View>
-      <Greeting>
-        <Eyebrow>{L.eyebrow}</Eyebrow>
-        <Title>{L.title}</Title>
-      </Greeting>
+      <View
+        style={{
+          marginTop: 4,
+          marginBottom: 16,
+          flexDirection: isRtl ? "row-reverse" : "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+        }}
+      >
+        <View style={{ flexShrink: 1, minWidth: 0 }}>
+          <Eyebrow>{L.eyebrow}</Eyebrow>
+          <Title>{L.title}</Title>
+        </View>
+        {p.onAdd ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("parent.add_child")}
+            onPress={p.onAdd}
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 16,
+              backgroundColor: brand.brand,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Icon name="plus" size={22} color={brand.onBrand} strokeWidth={2.2} round />
+          </Pressable>
+        ) : null}
+      </View>
 
       {p.children_.map((c, i) => (
         <Section key={c.id} style={i === 0 ? { marginTop: 6 } : undefined}>

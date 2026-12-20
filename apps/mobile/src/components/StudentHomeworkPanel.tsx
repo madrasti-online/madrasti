@@ -14,7 +14,7 @@ import {
 } from "../api/studySchool";
 import { useKidsTheme } from "../theme/KidsThemeContext";
 import { useTheme } from "../theme/ThemeContext";
-import { ArabicLessonPlayer } from "./study/ArabicLessonPlayer";
+import { LiveLessonPlayer } from "../screens/self/learning/LiveLessonPlayer";
 import { Button, Chip, Empty, Eyebrow, Title } from "./ui";
 
 type Detail =
@@ -25,11 +25,16 @@ type Detail =
 export function StudentHomeworkPanel({
   homework,
   onChanged,
+  subject,
+  embedded = false,
 }: {
   homework: Homework[];
   onChanged: () => void | Promise<void>;
   /** Kept for callers; Quran recording submit lives on the Quran homework screens. */
   quranSubscribed?: boolean;
+  /** School shows class homework. Arabic shows interactive learning. */
+  subject?: "school" | "arabic";
+  embedded?: boolean;
 }) {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -176,7 +181,7 @@ export function StudentHomeworkPanel({
 
   if (lessonOpen) {
     return (
-      <ArabicLessonPlayer
+      <LiveLessonPlayer
         lessonId={lessonOpen.lessonId}
         onBack={() => setLessonOpen(null)}
         onComplete={async () => {
@@ -364,13 +369,17 @@ export function StudentHomeworkPanel({
 
   return (
     <View>
-      <Eyebrow>School</Eyebrow>
-      <Title>{t("nav.tasks")}</Title>
-      <Text style={styles.lead}>Homework from your school — open a real assignment to work on it.</Text>
+      {embedded ? null : (
+        <>
+          <Eyebrow>School</Eyebrow>
+          <Title>{t("nav.tasks")}</Title>
+          <Text style={styles.lead}>Homework from your school — open a real assignment to work on it.</Text>
+        </>
+      )}
       {err ? <Text style={styles.err}>{err}</Text> : null}
 
-      {homework.length ? <Text style={styles.sectionTitle}>Class homework</Text> : null}
-      {homework.map((h) => {
+      {subject !== "arabic" && homework.length ? <Text style={styles.sectionTitle}>Class homework</Text> : null}
+      {(subject === "arabic" ? [] : homework).map((h) => {
         const submitted = Boolean(h.my_submission?.status && h.my_submission.status !== "needs_revision");
         return (
           <View key={h.id} style={styles.cardWrap}>
@@ -391,9 +400,9 @@ export function StudentHomeworkPanel({
           </View>
         );
       })}
-      {!homework.length ? <Empty text="No class homework yet." /> : null}
-      <Text style={[styles.sectionTitle, { marginTop: 18 }]}>Interactive learning</Text>
-      {interactive.map((h) => (
+      {subject !== "arabic" && !homework.length ? <Empty text="No class homework yet." /> : null}
+      {subject === "school" ? null : <Text style={[styles.sectionTitle, { marginTop: 18 }]}>Interactive learning</Text>}
+      {(subject === "school" ? [] : interactive).map((h) => (
         <View key={h.id} style={styles.cardWrap}>
           <View style={[styles.openTag, { backgroundColor: colors.saffron }]}>
             <Text style={styles.openTagText}>Open</Text>
@@ -412,7 +421,7 @@ export function StudentHomeworkPanel({
           </Pressable>
         </View>
       ))}
-      {!interactive.length ? <Empty text="No interactive homework yet." /> : null}
+      {subject !== "school" && !interactive.length ? <Empty text="No interactive homework yet." /> : null}
     </View>
   );
 }
