@@ -25,10 +25,13 @@ type Props = {
   explore?: boolean;
   /** Zip4 Search: logo header, page heading lives in the screen. */
   search?: boolean;
+  /** Quran lesson is open: hide the main tabs. */
+  lesson?: boolean;
+  lessonMenu?: React.ReactNode;
   children: React.ReactNode;
 };
 
-export function GuestShell({ tab, onTab, title, explore = false, search = false, children }: Props) {
+export function GuestShell({ tab, onTab, title, explore = false, search = false, lesson = false, lessonMenu, children }: Props) {
   const { t, isRtl } = useI18n();
   const insets = useSafeAreaInsets();
 
@@ -42,14 +45,18 @@ export function GuestShell({ tab, onTab, title, explore = false, search = false,
       ) : null}
       <ScrollView
         contentContainerStyle={
-          explore || search
-            ? [styles.bodyExplore, { paddingBottom: 110 + Math.max(0, insets.bottom - 14) }]
-            : [styles.body, { paddingBottom: 108 + insets.bottom }]
+          lesson
+            ? [styles.body, { paddingBottom: 148 + insets.bottom }]
+            : explore || search
+              ? [styles.bodyExplore, { paddingBottom: 110 + Math.max(0, insets.bottom - 14) }]
+              : [styles.body, { paddingBottom: 108 + insets.bottom }]
         }
         keyboardShouldPersistTaps="handled"
       >
         {children}
       </ScrollView>
+      {lesson ? lessonMenu : (
+
       <View style={[styles.nav, isRtl && styles.rowRtl, { bottom: Math.max(insets.bottom, 14) }]}>
         {TABS.map(({ id, icon, labelKey }) => {
           const on = tab === id;
@@ -68,6 +75,7 @@ export function GuestShell({ tab, onTab, title, explore = false, search = false,
           );
         })}
       </View>
+      )}
     </View>
   );
 }

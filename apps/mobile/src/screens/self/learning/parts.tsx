@@ -22,13 +22,14 @@ import Svg, { Circle, Defs, Line, LinearGradient as SvgLinear, Mask, Pattern, Re
 import { Icon, type IconName } from "../../../components/icons/Icon";
 import { ICON_DATA } from "../../../components/icons/iconData";
 import { toneColors, useShadow } from "../../../components/ui";
+import { arabicAlign, rtlRow } from "../../../i18n/arabicLayout";
 import { useTheme } from "../../../theme/ThemeContext";
 import type { DesignTokens } from "../../../theme/designTokens";
 import type { SelfArtKind, SelfTone, SelfVerseMarks } from "./types";
 
 /** Arabic lesson and surah text always starts on the right, in every UI language. */
 export function pageDir(): TextStyle {
-  return { writingDirection: "rtl", textAlign: "right" };
+  return arabicAlign();
 }
 
 /** `--m-font-arabic` (IBM Plex Sans Arabic). */
@@ -706,6 +707,7 @@ export function ArabicWords({
   readUpTo = -1,
   trailing,
   hidden = false,
+  onWord,
 }: {
   words: string[];
   fontSize: number;
@@ -714,6 +716,7 @@ export function ArabicWords({
   readUpTo?: number;
   trailing?: React.ReactNode;
   hidden?: boolean;
+  onWord?: (index: number) => void;
 }) {
   const { colors } = useTheme();
   const glyph = Math.round(fontSize * 1.4);
@@ -721,7 +724,7 @@ export function ArabicWords({
     <View
       style={{
         width: "100%",
-        flexDirection: I18nManager.isRTL ? "row" : "row-reverse",
+        ...rtlRow,
         flexWrap: "wrap",
         justifyContent: "flex-start",
         columnGap: Math.round(fontSize * 0.24),
@@ -732,7 +735,14 @@ export function ArabicWords({
         const on = i === active;
         const read = i < readUpTo;
         return (
-          <View key={`${i}-${w}`} style={{ height: lineHeight, justifyContent: "center" }}>
+          <Pressable
+            key={`${i}-${w}`}
+            onPress={onWord ? () => onWord(i) : undefined}
+            disabled={!onWord}
+            accessibilityRole={onWord ? "button" : undefined}
+            accessibilityLabel={onWord ? w : undefined}
+            style={{ height: lineHeight, justifyContent: "center" }}
+          >
             <View style={{ paddingVertical: 2, paddingHorizontal: 4, borderRadius: 8, backgroundColor: on ? colors.select : "transparent" }}>
               <Text
                 style={{
@@ -746,7 +756,7 @@ export function ArabicWords({
                 {w}
               </Text>
             </View>
-          </View>
+          </Pressable>
         );
       })}
       {trailing ? <View style={{ height: lineHeight, justifyContent: "center" }}>{trailing}</View> : null}

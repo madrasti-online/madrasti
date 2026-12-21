@@ -62,7 +62,7 @@ import { useKidsTheme } from "../../src/theme/KidsThemeContext";
 import { useSurfaceBg } from "../../src/theme/useSurfaceBg";
 import { useTheme } from "../../src/theme/ThemeContext";
 import { RoleTabs } from "../../src/screens/wired/RoleTabs";
-import { useFocusMode } from "../../src/screens/self/learning/focusMode";
+import { useFocusDock, useFocusMode } from "../../src/screens/self/learning/focusMode";
 import { TutorWorkPanel } from "../../src/screens/wired/TutorWorkPanel";
 
 const CONNECT_SCHOOL = "/(auth)/connect-school" as Href;
@@ -80,6 +80,7 @@ function AppHomeSession() {
   const assistantScopes = isAssistantAccount(user) ? assistantMobileScopes(user) : null;
   const { colors } = useTheme();
   const focus = useFocusMode();
+  const dock = useFocusDock();
   const kids = useKidsTheme();
   const surfaceBg = useSurfaceBg();
   const { t } = useI18n();
@@ -340,7 +341,7 @@ function AppHomeSession() {
       {focus ? null : <ChildModeBar />}
 
       <ScrollView
-        contentContainerStyle={{ paddingBottom: focus ? 28 : 120, paddingTop: focus ? 12 : 0 }}
+        contentContainerStyle={{ paddingBottom: focus ? 148 : 120, paddingTop: focus ? 12 : 0 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />}
       >
         <Screen>
@@ -542,7 +543,7 @@ function AppHomeSession() {
         </Screen>
       </ScrollView>
 
-      {focus ? null : (
+      {focus ? dock : (
       <BottomNav
         role={kidSafe ? "student" : role}
         teacherKind={isPrivateTutor ? "private" : teacherKind}

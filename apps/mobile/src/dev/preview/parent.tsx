@@ -349,6 +349,8 @@ export const pages: Record<string, PreviewPage> = {
             "1:1": "In the name of Allah, the Entirely Merciful, the Especially Merciful.",
             "1:2": "All praise is due to Allah, Lord of the worlds.",
             "1:3": "The Entirely Merciful, the Especially Merciful.",
+            "1:4": "Master of the Day of Judgment.",
+            "1:5": "It is You we worship and You we ask for help.",
           },
           chapter: {
             chapter_number: 1,
@@ -358,6 +360,8 @@ export const pages: Record<string, PreviewPage> = {
               { verse_number: 1, verse_key: "1:1", text_uthmani: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", words: [{ text: "بِسْمِ" }, { text: "اللَّهِ" }, { text: "الرَّحْمَٰنِ" }, { text: "الرَّحِيمِ" }] },
               { verse_number: 2, verse_key: "1:2", text_uthmani: "الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ", words: [{ text: "الْحَمْدُ" }, { text: "لِلَّهِ" }, { text: "رَبِّ" }, { text: "الْعَالَمِينَ" }] },
               { verse_number: 3, verse_key: "1:3", text_uthmani: "الرَّحْمَٰنِ الرَّحِيمِ", words: [{ text: "الرَّحْمَٰنِ" }, { text: "الرَّحِيمِ" }] },
+              { verse_number: 4, verse_key: "1:4", text_uthmani: "مَالِكِ يَوْمِ الدِّينِ", words: [{ text: "مَالِكِ" }, { text: "يَوْمِ" }, { text: "الدِّينِ" }] },
+              { verse_number: 5, verse_key: "1:5", text_uthmani: "إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ", words: [{ text: "إِيَّاكَ" }, { text: "نَعْبُدُ" }, { text: "وَإِيَّاكَ" }, { text: "نَسْتَعِينُ" }] },
             ],
             timestamps: [],
           },

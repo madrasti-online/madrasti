@@ -155,6 +155,9 @@ function Line({
 
 export function GuestSearch() {
   const { t, locale, isRtl } = useI18n();
+  const ar = locale === "ar";
+  const arText = ar ? styles.arText : null;
+  const rowRtl = ar ? styles.rowRtl : null;
   const [q, setQ] = useState("");
   const [tab, setTab] = useState<"schools" | "tutors">("schools");
   const [subject, setSubject] = useState("");
@@ -393,8 +396,8 @@ export function GuestSearch() {
     const subjectChips = (tutor?.subjects || "").split(",").map((item) => item.trim()).filter(Boolean);
     const reviews: Array<{ name: string; text: string }> = [];
     return (
-      <View style={styles.wrap}>
-        <View style={styles.detailTop}>
+      <View style={[styles.wrap, ar && styles.rtl]}>
+        <View style={[styles.detailTop, ar && styles.rowRtl]}>
           <Pressable onPress={() => setOpen(null)} style={styles.backPill} accessibilityRole="button">
             <ChevronLeft size={16} color={lightTokens.onSolid} />
             <Text style={styles.backPillText}>{t("guest.back_list")}</Text>
@@ -404,7 +407,7 @@ export function GuestSearch() {
           {hero ? <Image source={{ uri: hero }} style={styles.heroTall} /> : <View style={styles.heroTall} />}
           <View style={styles.heroScrim}>
             {sample ? <Text style={styles.heroSample}>{t("guest.sample")}</Text> : null}
-            <Text style={styles.heroName}>{open.title}</Text>
+            <Text style={[styles.heroName, arText]}>{open.title}</Text>
             <View style={styles.heroMeta}>
               {open.city ? (
                 <View style={styles.heroMetaItem}>
@@ -576,14 +579,14 @@ export function GuestSearch() {
   }
 
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, ar && styles.rtl]}>
       <View style={styles.head}>
         <View>
-          <Text style={styles.eyebrow}>Madrasti</Text>
-          <Text style={[styles.headTitle, { fontFamily: display }]}>{t("guest.search_title")}</Text>
+          <Text style={[styles.eyebrow, arText]}>Madrasti</Text>
+          <Text style={[styles.headTitle, { fontFamily: display }, arText]}>{t("guest.search_title")}</Text>
         </View>
       </View>
-      <View style={styles.search}>
+      <View style={[styles.search, rowRtl]}>
         <GuestIcon name="search" size={18} color={lightTokens.brand} />
         <TextInput
           value={q}
@@ -594,18 +597,18 @@ export function GuestSearch() {
           autoComplete="off"
           importantForAutofill="no"
           maxLength={60}
-          style={styles.input}
+          style={[styles.input, arText]}
           accessibilityLabel={t("guest.search")}
         />
       </View>
-      <View style={styles.pills}>
+      <View style={[styles.pills, rowRtl]}>
         <Pressable
           onPress={() => apply({ tab: "schools", q: "" })}
           style={[styles.pill, tab === "schools" && styles.pillOn]}
           accessibilityRole="button"
           accessibilityState={{ selected: tab === "schools" }}
         >
-          <Text style={[styles.pillText, tab === "schools" && styles.pillTextOn]}>{t("guest.schools")}</Text>
+          <Text style={[styles.pillText, tab === "schools" && styles.pillTextOn, arText]}>{t("guest.schools")}</Text>
         </Pressable>
         <Pressable
           onPress={() => apply({ tab: "tutors", q: "" })}
@@ -613,46 +616,46 @@ export function GuestSearch() {
           accessibilityRole="button"
           accessibilityState={{ selected: tab === "tutors" }}
         >
-          <Text style={[styles.pillText, tab === "tutors" && styles.pillTextOn]}>{t("guest.tutors")}</Text>
+          <Text style={[styles.pillText, tab === "tutors" && styles.pillTextOn, arText]}>{t("guest.tutors")}</Text>
         </Pressable>
       </View>
       {tab === "schools" ? (
-        <View style={styles.filters}>
-          <Pressable onPress={() => setSheet("filter")} style={styles.filterBtn} accessibilityRole="button">
+        <View style={[styles.filters, rowRtl]}>
+          <Pressable onPress={() => setSheet("filter")} style={[styles.filterBtn, rowRtl]} accessibilityRole="button">
             {country ? (
               <Image source={{ uri: `https://flagcdn.com/w40/${country.toLowerCase()}.png` }} style={styles.flag} />
             ) : (
               <GuestIcon name="filter" size={18} color={lightTokens.ink} />
             )}
-            <Text style={styles.filterText}>{filterLabel}</Text>
+            <Text style={[styles.filterText, arText]}>{filterLabel}</Text>
           </Pressable>
-          <Pressable onPress={() => void locate()} style={[styles.filterBtn, here && styles.filterOn]} accessibilityRole="button">
+          <Pressable onPress={() => void locate()} style={[styles.filterBtn, rowRtl, here && styles.filterOn]} accessibilityRole="button">
             <GuestIcon name="pin" size={18} color={here ? lightTokens.onSelect : lightTokens.ink} />
-            <Text style={[styles.filterText, here && styles.filterTextOn]}>
+            <Text style={[styles.filterText, arText, here && styles.filterTextOn]}>
               {locating ? t("guest.finding") : here ? t("guest.nearest") : t("guest.find_location")}
             </Text>
           </Pressable>
         </View>
       ) : (
         <>
-          <View style={styles.filters}>
-            <Pressable onPress={() => setSheet("filter")} style={styles.filterBtn} accessibilityRole="button">
+          <View style={[styles.filters, rowRtl]}>
+            <Pressable onPress={() => setSheet("filter")} style={[styles.filterBtn, rowRtl]} accessibilityRole="button">
               <GuestIcon name="filter" size={18} color={lightTokens.ink} />
-              <Text style={styles.filterText}>{filterLabel}</Text>
+              <Text style={[styles.filterText, arText]}>{filterLabel}</Text>
             </Pressable>
-            <Pressable onPress={() => apply({ cheapest: !cheapest })} style={[styles.filterBtn, cheapest && styles.filterOn]} accessibilityRole="button">
+            <Pressable onPress={() => apply({ cheapest: !cheapest })} style={[styles.filterBtn, rowRtl, cheapest && styles.filterOn]} accessibilityRole="button">
               <GuestIcon name="money" size={18} color={cheapest ? lightTokens.onSelect : lightTokens.ink} />
-              <Text style={[styles.filterText, cheapest && styles.filterTextOn]}>{t("guest.lowest_price")}</Text>
+              <Text style={[styles.filterText, arText, cheapest && styles.filterTextOn]}>{t("guest.lowest_price")}</Text>
             </Pressable>
           </View>
-          <Text style={styles.note}>{t("guest.tutors_online")}</Text>
+          <Text style={[styles.note, arText]}>{t("guest.tutors_online")}</Text>
         </>
       )}
-      {locNote ? <Text style={styles.noteText}>{locNote}</Text> : null}
+      {locNote ? <Text style={[styles.noteText, arText]}>{locNote}</Text> : null}
       {loading ? (
         <View style={styles.wait}>
           <ActivityIndicator color={lightTokens.brand} />
-          <Text style={styles.waitMuted}>{t("guest.loading_from")}</Text>
+          <Text style={[styles.waitMuted, arText]}>{t("guest.loading_from")}</Text>
         </View>
       ) : null}
       {!loading && err ? (
@@ -672,7 +675,7 @@ export function GuestSearch() {
           <Text style={styles.waitMuted}>{t("guest.try_another")}</Text>
         </View>
       ) : null}
-      {!loading && !err && rows.length ? <Text style={styles.count}>{`1–${visible.length} / ${rows.length}`}</Text> : null}
+      {!loading && !err && rows.length ? <Text style={[styles.count, arText]}>{`1–${visible.length} / ${rows.length}`}</Text> : null}
       {!loading && !err
         ? visible.map((row) => {
             const km =
@@ -688,11 +691,11 @@ export function GuestSearch() {
                     </View>
                   )}
                   <View style={styles.cardBody}>
-                    <Text style={[styles.cardName, { fontFamily: display }]}>{row.title}</Text>
+                    <Text style={[styles.cardName, { fontFamily: display }, arText]}>{row.title}</Text>
                     {row.nameAr ? <Text style={styles.nameAr}>{row.nameAr}</Text> : null}
-                    <View style={styles.meta}>
+                    <View style={[styles.meta, rowRtl]}>
                       <GuestIcon name="pin" size={14} color={lightTokens.muted} />
-                      <Text style={styles.metaText}>
+                      <Text style={[styles.metaText, arText]}>
                         {row.city}
                         {row.country ? ` · ${countryLabel(row.country, locale)}` : ""}
                       </Text>
@@ -702,14 +705,14 @@ export function GuestSearch() {
                         </View>
                       ) : null}
                     </View>
-                    <View style={styles.chipsRow}>
+                    <View style={[styles.chipsRow, rowRtl]}>
                       {row.verified ? (
                         <View style={styles.chipGood}>
-                          <Text style={styles.chipGoodText}>{t("guest.verified")}</Text>
+                          <Text style={[styles.chipGoodText, arText]}>{t("guest.verified")}</Text>
                         </View>
                       ) : null}
                       <View style={styles.chipAmber}>
-                        <Text style={styles.chipAmberText}>{t("guest.free_to_join")}</Text>
+                        <Text style={[styles.chipAmberText, arText]}>{t("guest.free_to_join")}</Text>
                       </View>
                     </View>
                   </View>
@@ -717,7 +720,7 @@ export function GuestSearch() {
               );
             }
             return (
-              <Pressable key={row.slug} onPress={() => void openRow(row)} style={styles.tutorCard} accessibilityRole="button">
+              <Pressable key={row.slug} onPress={() => void openRow(row)} style={[styles.tutorCard, rowRtl]} accessibilityRole="button">
                 {row.image ? (
                   <Image source={{ uri: row.image }} style={styles.face} />
                 ) : (
@@ -726,9 +729,9 @@ export function GuestSearch() {
                   </View>
                 )}
                 <View style={styles.tutorBody}>
-                  <Text style={[styles.cardName, { fontFamily: display }]}>{row.title}</Text>
-                  <Text style={styles.subjects}>{row.subjects.split(",").map((item) => item.trim()).filter(Boolean).join(" · ")}</Text>
-                  <View style={styles.chipsRow}>
+                  <Text style={[styles.cardName, { fontFamily: display }, arText]}>{row.title}</Text>
+                  <Text style={[styles.subjects, arText]}>{row.subjects.split(",").map((item) => item.trim()).filter(Boolean).join(" · ")}</Text>
+                  <View style={[styles.chipsRow, rowRtl]}>
                     <View style={styles.chipBlue}>
                       <Text style={styles.chipBlueText}>{t("guest.online")}</Text>
                     </View>
@@ -750,7 +753,7 @@ export function GuestSearch() {
         : null}
       {!loading && !err && rows.length > shown ? (
         <Pressable onPress={() => setShown(shown + PAGE_SIZE)} style={styles.more} accessibilityRole="button">
-          <Text style={styles.moreText}>{t("guest.show_more")}</Text>
+          <Text style={[styles.moreText, arText]}>{t("guest.show_more")}</Text>
         </Pressable>
       ) : null}
 
@@ -846,6 +849,9 @@ const cardShadow = {
 
 const styles = StyleSheet.create({
   wrap: { gap: 0 },
+  rtl: {},
+  arText: { textAlign: "right", writingDirection: "rtl" },
+  rowRtl: { flexDirection: "row-reverse" },
   head: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 10, marginTop: 4, marginBottom: 14 },
   eyebrow: { fontSize: 11, fontWeight: "800", color: lightTokens.brand, textTransform: "uppercase" },
   headTitle: { fontSize: 26, lineHeight: 30, fontWeight: "700", color: lightTokens.ink, marginTop: 4 },

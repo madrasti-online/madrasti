@@ -90,6 +90,9 @@ export function LiveQuran({
   usePlayerFocus(playingOpen && Boolean(plan));
   const stopAt = useRef<number | null>(null);
   const reciterId = useRef<number | undefined>(undefined);
+  const playState = useRef({ repeat, group, verse, verses, payload: playerPayload, playing });
+  playState.current = { repeat, group, verse, verses, payload: playerPayload, playing };
+  const playVerseAt = useRef<(index: number) => Promise<void>>(async () => undefined);
 
   const stopAudio = useCallback(() => {
     const p = audioRef.current;
@@ -215,17 +218,21 @@ export function LiveQuran({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [homeworkId]);
 
-  const playCurrent = async () => {
+  const playWord = async (index: number) => {
     const payload = playerPayload;
     const current = verses[verse];
     const url = payload?.audio?.audio_url;
     if (!payload || !current || !url) return;
+    const ts = (payload.timestamps || []).find((t) => t.verse_key === current.verse_key || t.verse_number === current.verse_number);
+    const seg = (ts?.segments || [])[index];
+    const start = seg ? Number(seg[1]) : Number(ts?.timestamp_from);
+    const end = seg ? Number(seg[2]) : Number(ts?.timestamp_to);
+    if (!Number.isFinite(start)) {
+      void playCurrent();
+      return;
+    }
+    stopAudio();
     try {
-      if (playing && audioRef.current) {
-        audioRef.current.pause();
-        setPlaying(false);
-        return;
-      }
       await setAudioModeAsync({
         playsInSilentMode: true,
         allowsRecording: false,
@@ -241,9 +248,57 @@ export function LiveQuran({
             player.pause();
             setPlaying(false);
             setWord(-1);
-            if (repeat) void playCurrent();
           }
-          const ts = (payload.timestamps || []).find((t) => t.verse_key === current.verse_key || t.verse_number === current.verse_number);
+        });
+        audioRef.current = player;
+      }
+      stopAt.current = Number.isFinite(end) ? end : start + 900;
+      await audioRef.current.seekTo(Math.max(0, start) / 1000);
+      setWord(index);
+      audioRef.current.play();
+      setPlaying(true);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : ar ? "تعذّر تشغيل التلاوة" : "Could not play recitation");
+    }
+  };
+
+  const playVerseAtIndex = async (index: number) => {
+    const payload = playState.current.payload;
+    const current = playState.current.verses[index];
+    const url = payload?.audio?.audio_url;
+    if (!payload || !current || !url) return;
+    try {
+      await setAudioModeAsync({
+        playsInSilentMode: true,
+        allowsRecording: false,
+        interruptionMode: "duckOthers",
+        shouldPlayInBackground: false,
+      });
+      if (!audioRef.current) {
+        const player = createAudioPlayer({ uri: url });
+        player.addListener("playbackStatusUpdate", (st) => {
+          setPlaying(!!st.playing);
+          const ms = (st.currentTime || 0) * 1000;
+          const live = playState.current;
+          const verseNow = live.verses[live.verse];
+          if (stopAt.current != null && ms >= stopAt.current) {
+            player.pause();
+            setPlaying(false);
+            setWord(-1);
+            stopAt.current = null;
+            if (live.repeat) {
+              void playVerseAt.current(live.verse);
+              return;
+            }
+            if (live.group) {
+              const next = live.verse + 1 < live.verses.length ? live.verse + 1 : 0;
+              playState.current.verse = next;
+              setVerse(next);
+              void playVerseAt.current(next);
+            }
+            return;
+          }
+          const ts = (live.payload?.timestamps || []).find((t) => t.verse_key === verseNow?.verse_key || t.verse_number === verseNow?.verse_number);
           const segs = ts?.segments || [];
           let hit = -1;
           segs.forEach((seg, i) => {
@@ -255,10 +310,19 @@ export function LiveQuran({
           if (st.didJustFinish) {
             setPlaying(false);
             setWord(-1);
+            if (live.repeat) void playVerseAt.current(live.verse);
+            else if (live.group) {
+              const next = live.verse + 1 < live.verses.length ? live.verse + 1 : 0;
+              playState.current.verse = next;
+              setVerse(next);
+              void playVerseAt.current(next);
+            }
           }
         });
         audioRef.current = player;
       }
+      playState.current.verse = index;
+      setVerse(index);
       const ts = (payload.timestamps || []).find((t) => t.verse_key === current.verse_key || t.verse_number === current.verse_number);
       if (ts?.timestamp_from != null) {
         stopAt.current = ts.timestamp_to != null ? Number(ts.timestamp_to) : null;
@@ -267,9 +331,20 @@ export function LiveQuran({
         stopAt.current = null;
       }
       audioRef.current.play();
+      setPlaying(true);
     } catch (e) {
       setErr(e instanceof Error ? e.message : ar ? "تعذّر تشغيل التلاوة" : "Could not play recitation");
     }
+  };
+  playVerseAt.current = playVerseAtIndex;
+
+  const playCurrent = async () => {
+    if (playState.current.playing && audioRef.current) {
+      audioRef.current.pause();
+      setPlaying(false);
+      return;
+    }
+    await playVerseAtIndex(playState.current.verse);
   };
 
   const setReciter = async (name: string) => {
@@ -308,6 +383,8 @@ export function LiveQuran({
           hide={hide}
           reps={reps}
           recording={recording}
+          chapter={playerPayload?.chapter.chapter_number}
+          verseKey={verses[verse]?.verse_key}
           reciters={reciters.map((r) => (ar && r.name_ar ? r.name_ar : r.name_en))}
           onClose={() => {
             stopAudio();
@@ -322,7 +399,23 @@ export function LiveQuran({
             stopAudio();
             setVerse((n) => Math.max(0, Math.min(verses.length - 1, n + delta)));
           }}
+          onJump={(index) => {
+            stopAudio();
+            setVerse(Math.max(0, Math.min(verses.length - 1, index)));
+          }}
+          onWord={(index) => void playWord(index)}
           onPlay={() => void playCurrent()}
+          onRestart={() => {
+            stopAudio();
+            const startAt = playState.current.repeat ? playState.current.verse : playState.current.group ? 0 : playState.current.verse;
+            void playVerseAt.current(startAt);
+          }}
+          onRepeatMode={(mode) => {
+            setRepeat(mode === "one");
+            setGroup(mode !== "one");
+            playState.current.repeat = mode === "one";
+            playState.current.group = mode !== "one";
+          }}
           onToggle={(k) => {
             if (k === "repeat") setRepeat((v) => !v);
             if (k === "group") setGroup((v) => !v);
@@ -359,10 +452,38 @@ export function LiveQuran({
           }
           labels={{
             demo: "",
-            closePlayer: ar ? "إغلاق" : "Close player",
+            closePlayer: ar ? "خروج" : "Exit",
             ayah: ar ? "آية" : "Ayah",
             play: ar ? "تشغيل" : "Play",
             pause: ar ? "إيقاف" : "Pause",
+            listen: ar ? "استماع" : "Listen",
+            ayahs: ar ? "الآيات" : "Ayahs",
+            repeat: ar ? "تكرار" : "Repeat",
+            memorise: ar ? "احفظ" : "Memorise",
+            recordMenu: ar ? "تسجيل" : "Record",
+            one: ar ? "واحدة" : "One",
+            range: ar ? "مدى" : "Range",
+            all: ar ? "الكل" : "All",
+            verseRepeat: ar ? "آية" : "Verse",
+            groupRepeat: ar ? "مجموعة" : "Group",
+            allRepeat: ar ? "الكل" : "All",
+            newItem: ar ? "جديد" : "New",
+            continueItem: ar ? "متابعة" : "Continue",
+            testItem: ar ? "اختبار" : "Test",
+            saved: ar ? "محفوظ" : "Saved",
+            compare: ar ? "مقارنة" : "Compare",
+            translate: ar ? "ترجمة" : "Translate",
+            translationOff: ar ? "إيقاف" : "Off",
+            changeTranslation: ar ? "تغيير اللغة" : "Change language",
+            cancelTranslation: ar ? "إيقاف الترجمة" : "Turn translation off",
+            chooseTranslation: ar ? "اختر اللغة" : "Choose language",
+            tapWord: ar ? "اضغط أي كلمة لتسمعها" : "Tap a word to hear it",
+            stop: ar ? "إيقاف" : "Stop",
+            recordTab: ar ? "تسجيل" : "Record",
+            record: ar ? "تسجيل" : "Record",
+            stopRecording: ar ? "إيقاف التسجيل" : "Stop recording",
+            repeatVerse: ar ? "كرّر الآية" : "Repeat verse",
+            hideText: ar ? "أخفِ النص" : "Hide text",
           }}
         />
         {err ? <SMuted style={{ textAlign: "right" }}>{err}</SMuted> : null}

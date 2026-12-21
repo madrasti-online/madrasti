@@ -7,6 +7,7 @@ import React, { useEffect, useMemo } from "react";
 import { I18nManager, Text, View } from "react-native";
 
 import { AuthContext, type AuthState } from "../src/auth/AuthContext";
+import { FocusModeProvider } from "../src/screens/self/learning/focusMode";
 import { PreviewFrame } from "../src/dev/PreviewFrame";
 import { pages as parent } from "../src/dev/preview/parent";
 import { pages as self } from "../src/dev/preview/self";
@@ -82,6 +83,7 @@ export default function DesignPreview() {
         rtl={Boolean(q.rtl)}
         from={q.from && q.from in REG ? (q.from as PreviewRole) : undefined}
       >
+      <FocusModeProvider>
       <PreviewFrame
         role={APP_ROLE[role]}
         privateTutor={role === "tutor"}
@@ -92,6 +94,7 @@ export default function DesignPreview() {
       >
         {page.render()}
       </PreviewFrame>
+      </FocusModeProvider>
       </PreviewNavProvider>
     </AuthContext.Provider>
   );

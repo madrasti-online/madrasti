@@ -1,6 +1,6 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { I18nManager, Image, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 
 import { userMessageFromError } from "../../api/client";
 import { selfStudyApi } from "../../api/selfStudy";
@@ -14,6 +14,7 @@ import {
   type StudyLessonPage,
   type StudyLessonPayload,
 } from "../../api/studyLessons";
+import { arabicAlign, rtlRow } from "../../i18n/arabicLayout";
 import { useKidsTheme } from "../../theme/KidsThemeContext";
 import { useTheme } from "../../theme/ThemeContext";
 import { Button, Chip, Empty } from "../ui";
@@ -351,12 +352,12 @@ export function ArabicLessonPlayer({ lessonId, selfStudySessionId, onComplete, o
 
 function makeStyles(colors: ReturnType<typeof useTheme>["colors"], border: string) {
   return StyleSheet.create({
-    topRow: { flexDirection: I18nManager.isRTL ? "row" : "row-reverse", alignItems: "flex-end", gap: 10, marginBottom: 6 },
-    lessonEyebrow: { fontSize: 11, fontWeight: "800", color: colors.brand, textAlign: "right", writingDirection: "rtl" },
-    lessonTitle: { fontFamily: "BricolageGrotesque_700Bold", fontSize: 28, lineHeight: 29.4, color: colors.ink, marginTop: 4, textAlign: "right", writingDirection: "rtl" },
-    meta: { color: colors.muted, fontSize: 12, marginTop: 4, textAlign: "right", writingDirection: "rtl" },
-    hint: { color: colors.muted, marginTop: 8, fontSize: 12, lineHeight: 18, textAlign: "right", writingDirection: "rtl" },
-    err: { color: colors.rose, marginTop: 8, fontSize: 13, textAlign: "right", writingDirection: "rtl" },
+    topRow: { ...rtlRow, alignItems: "flex-end", gap: 10, marginBottom: 6 },
+    lessonEyebrow: { fontSize: 11, fontWeight: "800", color: colors.brand, ...arabicAlign() },
+    lessonTitle: { fontFamily: "BricolageGrotesque_700Bold", fontSize: 28, lineHeight: 29.4, color: colors.ink, marginTop: 4, ...arabicAlign() },
+    meta: { color: colors.muted, fontSize: 12, marginTop: 4, ...arabicAlign() },
+    hint: { color: colors.muted, marginTop: 8, fontSize: 12, lineHeight: 18, ...arabicAlign() },
+    err: { color: colors.rose, marginTop: 8, fontSize: 13, ...arabicAlign() },
     card: {
       marginTop: 12,
       borderWidth: 1.5,
@@ -371,8 +372,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>["colors"], border: strin
       fontFamily: "BricolageGrotesque_700Bold",
       fontSize: 20,
       color: colors.ink,
-      textAlign: "right",
-      writingDirection: "rtl",
+      ...arabicAlign(),
       flex: 1,
     },
     body: {
@@ -380,11 +380,10 @@ function makeStyles(colors: ReturnType<typeof useTheme>["colors"], border: strin
       lineHeight: 38,
       color: colors.ink,
       fontWeight: "600",
-      textAlign: "right",
-      writingDirection: "rtl",
+      ...arabicAlign(),
     },
     defs: { gap: 4, marginTop: 4 },
-    defLine: { color: colors.muted, fontSize: 13, textAlign: "right", writingDirection: "rtl" },
+    defLine: { color: colors.muted, fontSize: 13, ...arabicAlign() },
     audioRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
     nav: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 14 },
     itemHead: { flexDirection: "row", alignItems: "center", gap: 8 },

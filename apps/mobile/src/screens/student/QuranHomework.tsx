@@ -15,10 +15,12 @@ import {
   Repeat2,
   type LucideIcon,
 } from "lucide-react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, I18nManager, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { quranApi } from "../../api/quran";
+import { arabicAlign, rtlRow } from "../../i18n/arabicLayout";
 import { Icon } from "../../components/icons/Icon";
 import { Btn, Card, Greeting, Muted, SectionHead, StudentPage } from "./parts";
 import { HwStatusChip, type QuranHwStatus } from "./StudentHomework";
@@ -77,6 +79,7 @@ const QURAN_STEPS: { id: string; label: string; Icon: LucideIcon }[] = [
 ];
 
 type TranslationEdition = { id: number; language: string; name: string };
+const EDITION_KEY = "quran-translation-edition";
 
 const RTL_LANGUAGE = /arabic|urdu|persian|farsi|hebrew|divehi|pashto|sindhi|uyghur|uighur|dari|kurdish/i;
 
@@ -154,6 +157,23 @@ export function QuranHomework(p: QuranHomeworkProps) {
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogTry, setCatalogTry] = useState(0);
   const [edition, setEdition] = useState<TranslationEdition | null>(null);
+  useEffect(() => {
+    let cancel = false;
+    void AsyncStorage.getItem(EDITION_KEY)
+      .then((raw) => {
+        if (cancel || !raw) return;
+        try {
+          const saved = JSON.parse(raw) as TranslationEdition;
+          if (saved?.id) setEdition(saved);
+        } catch {
+          /* ignore a bad cache */
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancel = true;
+    };
+  }, []);
   const [verses, setVerses] = useState<Record<string, string> | null>(null);
   const [verseError, setVerseError] = useState<string | null>(null);
   const [verseLoading, setVerseLoading] = useState(false);
@@ -224,6 +244,8 @@ export function QuranHomework(p: QuranHomeworkProps) {
     setEdition(next);
     setQuery("");
     setLangOpen(false);
+    if (next) void AsyncStorage.setItem(EDITION_KEY, JSON.stringify(next)).catch(() => undefined);
+    else void AsyncStorage.removeItem(EDITION_KEY).catch(() => undefined);
   };
   const toggleListen = () => {
     if (listening) {
@@ -300,11 +322,11 @@ export function QuranHomework(p: QuranHomeworkProps) {
                     {hideText ? (
                       <Text style={styles.txHidden}>Text hidden · recite from memory</Text>
                     ) : (
-                      <Text style={styles.txArabic}>{a.join(" ")}</Text>
+                      <Text style={[styles.txArabic, arabicAlign()]}>{a.join(" ")}</Text>
                     )}
                   </View>
                   {!hideText && !verseLoading && !verseError ? (
-                    <Text style={[styles.txMeaning, direction === "rtl" ? styles.txRtl : styles.txLtr]}>
+                    <Text style={[styles.txMeaning, direction === "rtl" ? [styles.txRtl, arabicAlign()] : styles.txLtr]}>
                       {meaning || "No translation available for this ayah."}
                     </Text>
                   ) : null}
@@ -319,7 +341,7 @@ export function QuranHomework(p: QuranHomeworkProps) {
               <Text style={{ textAlign: "center", color: c.ink, fontWeight: "700", paddingVertical: 24 }}>Text hidden · recite from memory</Text>
             ) : null}
             {p.hw.ayat.map((a, ai) => (
-              <View key={ai} style={[styles.ayah, { flexDirection: I18nManager.isRTL ? "row" : "row-reverse" }]}>
+              <View key={ai} style={[styles.ayah, rtlRow]}>
                 {!hideText && a.map((w) => {
                   const i = n++;
                   const on = word === i;

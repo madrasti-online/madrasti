@@ -5,8 +5,9 @@
  * Audio is external: `playing` / `word` come from the caller, `onListen` starts it.
  */
 import React from "react";
-import { I18nManager, Image, Text, View } from "react-native";
+import { Image, Text, View } from "react-native";
 
+import { arabicAlign, rtlRow } from "../../../i18n/arabicLayout";
 import { useTheme } from "../../../theme/ThemeContext";
 import {
   AR_FONT_BOLD,
@@ -132,12 +133,12 @@ export function SelfLessonPage(p: SelfLessonPageProps) {
               <ArabicWords words={c.words.map((w) => w[0])} fontSize={32} lineHeight={57.6} active={p.word} />
             ) : null}
             {p.body ? (
-              <Text style={{ fontFamily: AR_FONT_BOLD, fontSize: 26, lineHeight: 44, color: colors.ink, textAlign: "right", writingDirection: "rtl" }}>{p.body}</Text>
+              <Text style={{ fontFamily: AR_FONT_BOLD, fontSize: 26, lineHeight: 44, color: colors.ink, ...arabicAlign() }}>{p.body}</Text>
             ) : null}
             <View style={{ gap: 8, alignItems: "stretch" }}>
               {c.words.map((w, i) => (
-                <View key={`${i}-${w[0]}`} style={{ flexDirection: I18nManager.isRTL ? "row" : "row-reverse", alignItems: "center", justifyContent: "flex-start" }}>
-                  <Text style={{ fontFamily: AR_FONT_BOLD, fontSize: 18, lineHeight: 26, color: colors.ink, marginStart: 8, textAlign: "right", writingDirection: "rtl" }}>{w[0]}</Text>
+                <View key={`${i}-${w[0]}`} style={{ ...rtlRow, alignItems: "center", justifyContent: "flex-start" }}>
+                  <Text style={{ fontFamily: AR_FONT_BOLD, fontSize: 18, lineHeight: 26, color: colors.ink, marginStart: 8, ...arabicAlign() }}>{w[0]}</Text>
                   <Text style={{ fontSize: 13, lineHeight: 17, color: colors.muted, textAlign: "right" }}>{w[1]}</Text>
                 </View>
               ))}
@@ -160,7 +161,7 @@ export function SelfLessonPage(p: SelfLessonPageProps) {
         {top}
         <SSection>
           <SCard>
-            <SH2 style={{ textAlign: "right", writingDirection: "rtl" }}>{c.q}</SH2>
+            <SH2 style={arabicAlign()}>{c.q}</SH2>
             <SelfChoices>
               {c.choices.map((ch, i) => (
                 <SelfChoice

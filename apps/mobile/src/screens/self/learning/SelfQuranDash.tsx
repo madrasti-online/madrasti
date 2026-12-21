@@ -2,6 +2,7 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { arabicAlign } from "../../../i18n/arabicLayout";
 import { useTheme } from "../../../theme/ThemeContext";
 import {
   AR_FONT_BOLD,
@@ -73,7 +74,7 @@ export function SelfQuranDash(p: SelfQuranDashProps) {
       <SSection>
         <QuranHeroPanel>
           <SEyebrow style={{ textAlign: "right", alignSelf: "stretch" }}>{L.currentSurah}</SEyebrow>
-          <Text style={{ fontFamily: AR_FONT_BOLD, fontSize: 32, lineHeight: 48, textAlign: "right", writingDirection: "rtl", marginVertical: 12, color: colors.ink }}>
+          <Text style={{ fontFamily: AR_FONT_BOLD, fontSize: 32, lineHeight: 48, marginVertical: 12, color: colors.ink, ...arabicAlign() }}>
             {q.surahAr}
           </Text>
           <SMuted style={{ textAlign: "right" }}>{`${q.surah} · ${L.target} ${q.target ?? ""}`}</SMuted>

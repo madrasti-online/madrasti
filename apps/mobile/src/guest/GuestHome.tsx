@@ -230,7 +230,7 @@ export function GuestHome({ onTab, onPlans }: Props) {
       </View>
 
       <View style={styles.have}>
-        <Text style={[styles.haveTitle, { fontFamily: display }, arText && { writingDirection: "rtl" }]}>
+        <Text style={[styles.haveTitle, { fontFamily: display }, arText]}>
           {t("guest.new_here")}
         </Text>
         <View style={[styles.two, arabic && styles.rowRtl]}>
@@ -256,7 +256,7 @@ export function GuestHome({ onTab, onPlans }: Props) {
         </Pressable>
       </View>
 
-      <Text style={styles.foot}>{t("guest.foot")}</Text>
+      <Text style={[styles.foot, arText]}>{t("guest.foot")}</Text>
     </View>
   );
 }
@@ -292,8 +292,8 @@ const styles = StyleSheet.create({
     fontFamily: "IBMPlexSansArabic_700Bold",
     fontWeight: "700",
   },
-  dadEn: { right: 8 },
-  dadAr: { left: 8, top: 118 },
+  dadEn: { right: 8, top: 32 },
+  dadAr: { left: 8, top: 110 },
   orbit: {
     position: "absolute",
     top: 36,

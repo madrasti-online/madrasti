@@ -6,6 +6,7 @@ import { router } from "expo-router";
 
 import { directoryApi, mediaUrl, type GuestLesson, type GuestLessonCard, type GuestTask } from "../api/directory";
 import { useI18n } from "../i18n";
+import { arabicAlign } from "../i18n/arabicLayout";
 import { lightTokens } from "../theme/designTokens";
 
 type TaskMark = "yes" | "no" | null;
@@ -409,18 +410,18 @@ const styles = StyleSheet.create({
   backPill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: lightTokens.solid, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 },
   backPillText: { color: lightTokens.onSolid, fontWeight: "700", fontSize: 13 },
   pick: { borderRadius: 24, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, paddingHorizontal: 16, paddingVertical: 14, gap: 4 },
-  pickTitle: { textAlign: "right", writingDirection: "rtl", fontSize: 17, lineHeight: 26, fontWeight: "800", color: lightTokens.ink, fontFamily: "IBMPlexSansArabic_700Bold" },
-  pickCat: { textAlign: "right", writingDirection: "rtl", fontSize: 14, lineHeight: 22, fontWeight: "700", color: lightTokens.ink },
-  pickMeta: { textAlign: "right", writingDirection: "rtl", fontSize: 13, lineHeight: 20, color: lightTokens.muted },
-  title: { fontSize: 22, fontWeight: "700", color: lightTokens.ink, textAlign: "right", writingDirection: "rtl" },
+  pickTitle: { ...arabicAlign(), fontSize: 17, lineHeight: 26, fontWeight: "800", color: lightTokens.ink, fontFamily: "IBMPlexSansArabic_700Bold" },
+  pickCat: { ...arabicAlign(), fontSize: 14, lineHeight: 22, fontWeight: "700", color: lightTokens.ink },
+  pickMeta: { ...arabicAlign(), fontSize: 13, lineHeight: 20, color: lightTokens.muted },
+  title: { fontSize: 22, fontWeight: "700", color: lightTokens.ink, ...arabicAlign() },
   meta: { color: lightTokens.muted, fontSize: 12 },
   card: { borderRadius: 22, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, padding: 14, gap: 10 },
   image: { width: "100%", height: 180, borderRadius: 16, backgroundColor: lightTokens.bg },
-  body: { fontSize: 20, lineHeight: 34, color: lightTokens.ink, textAlign: "right", writingDirection: "rtl", fontFamily: "IBMPlexSansArabic_600SemiBold" },
-  prompt: { fontSize: 16, lineHeight: 26, color: lightTokens.ink, textAlign: "right", writingDirection: "rtl" },
+  body: { fontSize: 20, lineHeight: 34, color: lightTokens.ink, ...arabicAlign(), fontFamily: "IBMPlexSansArabic_600SemiBold" },
+  prompt: { fontSize: 16, lineHeight: 26, color: lightTokens.ink, ...arabicAlign() },
   option: { borderRadius: 14, borderWidth: 1, borderColor: lightTokens.line, padding: 10 },
   optionOn: { borderRadius: 14, borderWidth: 1, borderColor: lightTokens.brand, backgroundColor: lightTokens.brandSoft, padding: 10 },
-  optionText: { color: lightTokens.ink, textAlign: "right", writingDirection: "rtl" },
+  optionText: { color: lightTokens.ink, ...arabicAlign() },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   gold: { borderRadius: 16, backgroundColor: lightTokens.select, alignItems: "center", paddingVertical: 12, paddingHorizontal: 14 },
   goldText: { fontWeight: "800", color: lightTokens.onSelect },
@@ -437,7 +438,7 @@ const styles = StyleSheet.create({
   resultRow: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 12 },
   resultRowOk: { backgroundColor: lightTokens.goodSoft },
   resultRowBad: { backgroundColor: lightTokens.roseSoft },
-  resultPrompt: { flex: 1, fontSize: 14, lineHeight: 22, color: lightTokens.ink, textAlign: "right", writingDirection: "rtl", fontFamily: "IBMPlexSansArabic_600SemiBold" },
+  resultPrompt: { flex: 1, fontSize: 14, lineHeight: 22, color: lightTokens.ink, ...arabicAlign(), fontFamily: "IBMPlexSansArabic_600SemiBold" },
   resultTag: { fontSize: 12, fontWeight: "800" },
   resultTagOk: { color: lightTokens.good },
   resultTagBad: { color: lightTokens.rose },

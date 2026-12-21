@@ -450,7 +450,29 @@ function QuranPlayerPreview({ kind = "new" }: { kind?: "new" | "revision" | "old
           stop();
           setVerse((v) => Math.max(0, Math.min(plan.verses.length - 1, v + d)));
         }}
+        onJump={(index) => {
+          stop();
+          setVerse(index);
+        }}
+        onWord={(index) => setWord(index)}
         onPlay={play}
+        previewTranslation={
+          kind === "new"
+            ? {
+                name: "English",
+                lines: [
+                  "Blessed is He in whose hand is dominion, and He is over all things competent.",
+                  "Who created death and life to test you as to which of you is best in deed — and He is the Exalted in Might, the Forgiving.",
+                  "Who created seven heavens in layers. You do not see in the creation of the Most Merciful any inconsistency. So return your vision: do you see any breaks?",
+                  "Then return your vision twice again. Your vision will return to you humbled while it is fatigued.",
+                ],
+              }
+            : undefined
+        }
+        onRepeatMode={(mode) => {
+          setRepeat(mode === "one");
+          setGroup(mode !== "one");
+        }}
         onToggle={(k) => {
           if (k === "repeat") {
             setRepeat((r) => !r);

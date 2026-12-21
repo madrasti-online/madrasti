@@ -7,6 +7,7 @@ import { BottomNav, type TabId } from "../components/BottomNav";
 import type { AppRole } from "../theme/colors";
 import { selfStudyBg } from "../theme/designTokens";
 import { useTheme } from "../theme/ThemeContext";
+import { useFocusDock } from "../screens/self/learning/focusMode";
 import { usePreviewGo, usePreviewNav } from "./previewNav";
 
 export function PreviewFrame({
@@ -28,6 +29,8 @@ export function PreviewFrame({
   children: React.ReactNode;
 }) {
   const { colors, resolved } = useTheme();
+  const dock = useFocusDock();
+  const lessonDock = Boolean(dock);
   const nav = usePreviewNav();
   const openMenu = usePreviewGo();
   const pageBg = study || tutorStudent ? selfStudyBg[resolved] : colors.bg;
@@ -44,7 +47,7 @@ export function PreviewFrame({
           borderRadius: 28,
         }}
       >
-        {focus ? null : (
+        {focus || lessonDock ? null : (
           <AppHeader
             onOpenNotifications={() => openMenu("notifications")}
             onOpenProfile={() => nav?.goTab("more")}
@@ -52,11 +55,11 @@ export function PreviewFrame({
           />
         )}
         <ScrollView
-          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: focus ? 20 : 8, paddingBottom: focus ? 28 : 110 }}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: focus || lessonDock ? 20 : 8, paddingBottom: focus || lessonDock ? 148 : 110 }}
         >
           {children}
         </ScrollView>
-        {focus ? null : (
+        {lessonDock ? dock : focus ? null : (
           <BottomNav
             role={role}
             teacherKind={privateTutor ? "private" : "school"}

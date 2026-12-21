@@ -13,6 +13,8 @@ export default function GuestStart() {
   const { t } = useI18n();
   const [tab, setTab] = useState<GuestTab>("explore");
   const [plansOpen, setPlansOpen] = useState(false);
+  const [quranLesson, setQuranLesson] = useState(false);
+  const [lessonMenu, setLessonMenu] = useState<React.ReactNode>(null);
   const title =
     plansOpen || tab === "search" || tab === "explore"
       ? undefined
@@ -29,11 +31,14 @@ export default function GuestStart() {
       tab={tab}
       onTab={(next) => {
         setPlansOpen(false);
+        setQuranLesson(false);
         setTab(next);
       }}
-      title={title}
+      title={quranLesson ? undefined : title}
       explore={!plansOpen && tab === "explore"}
       search={!plansOpen && tab === "search"}
+      lesson={quranLesson}
+      lessonMenu={lessonMenu}
     >
       {plansOpen ? <GuestPlans onBack={() => setPlansOpen(false)} /> : null}
       {!plansOpen && tab === "explore" ? (
@@ -47,7 +52,17 @@ export default function GuestStart() {
       ) : null}
       {!plansOpen && tab === "search" ? <GuestSearch /> : null}
       {!plansOpen && tab === "learn" ? <GuestLearn /> : null}
-      {!plansOpen && tab === "quran" ? <GuestQuran /> : null}
+      {!plansOpen && tab === "quran" ? (
+        <GuestQuran
+          onLessonChange={setQuranLesson}
+          onDock={setLessonMenu}
+          onExitMain={() => {
+            setQuranLesson(false);
+            setLessonMenu(null);
+            setTab("explore");
+          }}
+        />
+      ) : null}
       {!plansOpen && tab === "account" ? <GuestAccount /> : null}
     </GuestShell>
   );
