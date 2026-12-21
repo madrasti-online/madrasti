@@ -789,6 +789,9 @@ export function GuestQuran({
     if (!data.audio_url) return;
     const span = wordSpan(data, verse, position);
     if (!span) return;
+    // A tapped word plays once. Leave ayah, page, or surah repeat so the word does not loop.
+    repeatModeRef.current = "off";
+    setRepeatMode("off");
     void playUri(data.audio_url, "reciter", { fromMs: span.from, stopAt: span.to, follow: false });
   };
   const jumpPage = (page: number) => {

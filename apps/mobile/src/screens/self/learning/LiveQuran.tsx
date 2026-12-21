@@ -91,8 +91,16 @@ export function LiveQuran({
   const stopAt = useRef<number | null>(null);
   const reciterId = useRef<number | undefined>(undefined);
   const playState = useRef({ repeat, group, verse, verses, payload: playerPayload, playing });
-  playState.current = { repeat, group, verse, verses, payload: playerPayload, playing };
+  // Verse index is owned by playback and the jump handlers. Copying React state
+  // back over it on every render drops the verse that just finished.
+  playState.current.repeat = repeat;
+  playState.current.group = group;
+  playState.current.verses = verses;
+  playState.current.payload = playerPayload;
+  playState.current.playing = playing;
   const playVerseAt = useRef<(index: number) => Promise<void>>(async () => undefined);
+  const wordClip = useRef(false);
+  const clipDone = useRef(false);
 
   const stopAudio = useCallback(() => {
     const p = audioRef.current;
@@ -204,6 +212,7 @@ export function LiveQuran({
         setPlan(planFromPlayer(row.player, row.player.verses, plan?.reciter || row.player.reciter?.name_en || "", {}));
       }
       setVerse(0);
+      playState.current.verse = 0;
       setHide(false);
       setRecording(false);
       setPlayingOpen(true);
@@ -218,9 +227,60 @@ export function LiveQuran({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [homeworkId]);
 
+  const ensurePlayer = (url: string) => {
+    if (audioRef.current) return audioRef.current;
+    const player = createAudioPlayer({ uri: url });
+    player.addListener("playbackStatusUpdate", (st) => {
+      setPlaying(!!st.playing);
+      const ms = (st.currentTime || 0) * 1000;
+      const live = playState.current;
+      const verseNow = live.verses[live.verse];
+      const finishClip = () => {
+        if (clipDone.current) return;
+        clipDone.current = true;
+        player.pause();
+        setPlaying(false);
+        setWord(-1);
+        stopAt.current = null;
+        if (wordClip.current) {
+          wordClip.current = false;
+          return;
+        }
+        if (live.repeat) {
+          void playVerseAt.current(live.verse);
+          return;
+        }
+        if (live.group) {
+          const next = live.verse + 1 < live.verses.length ? live.verse + 1 : 0;
+          playState.current.verse = next;
+          setVerse(next);
+          void playVerseAt.current(next);
+        }
+      };
+      if (stopAt.current != null && ms >= stopAt.current) {
+        finishClip();
+        return;
+      }
+      if (!wordClip.current) {
+        const ts = (live.payload?.timestamps || []).find((t) => t.verse_key === verseNow?.verse_key || t.verse_number === verseNow?.verse_number);
+        const segs = ts?.segments || [];
+        let hit = -1;
+        segs.forEach((seg, i) => {
+          const start = Number(seg[1]);
+          const end = Number(seg[2]);
+          if (Number.isFinite(start) && ms >= start && (!Number.isFinite(end) || ms <= end)) hit = i;
+        });
+        if (hit >= 0) setWord(hit);
+      }
+      if (st.didJustFinish) finishClip();
+    });
+    audioRef.current = player;
+    return player;
+  };
+
   const playWord = async (index: number) => {
-    const payload = playerPayload;
-    const current = verses[verse];
+    const payload = playState.current.payload;
+    const current = playState.current.verses[playState.current.verse];
     const url = payload?.audio?.audio_url;
     if (!payload || !current || !url) return;
     const ts = (payload.timestamps || []).find((t) => t.verse_key === current.verse_key || t.verse_number === current.verse_number);
@@ -231,7 +291,6 @@ export function LiveQuran({
       void playCurrent();
       return;
     }
-    stopAudio();
     try {
       await setAudioModeAsync({
         playsInSilentMode: true,
@@ -239,23 +298,13 @@ export function LiveQuran({
         interruptionMode: "duckOthers",
         shouldPlayInBackground: false,
       });
-      if (!audioRef.current) {
-        const player = createAudioPlayer({ uri: url });
-        player.addListener("playbackStatusUpdate", (st) => {
-          setPlaying(!!st.playing);
-          const ms = (st.currentTime || 0) * 1000;
-          if (stopAt.current != null && ms >= stopAt.current) {
-            player.pause();
-            setPlaying(false);
-            setWord(-1);
-          }
-        });
-        audioRef.current = player;
-      }
+      const player = ensurePlayer(url);
+      wordClip.current = true;
+      clipDone.current = false;
       stopAt.current = Number.isFinite(end) ? end : start + 900;
-      await audioRef.current.seekTo(Math.max(0, start) / 1000);
+      await player.seekTo(Math.max(0, start) / 1000);
       setWord(index);
-      audioRef.current.play();
+      player.play();
       setPlaying(true);
     } catch (e) {
       setErr(e instanceof Error ? e.message : ar ? "تعذّر تشغيل التلاوة" : "Could not play recitation");
@@ -274,63 +323,19 @@ export function LiveQuran({
         interruptionMode: "duckOthers",
         shouldPlayInBackground: false,
       });
-      if (!audioRef.current) {
-        const player = createAudioPlayer({ uri: url });
-        player.addListener("playbackStatusUpdate", (st) => {
-          setPlaying(!!st.playing);
-          const ms = (st.currentTime || 0) * 1000;
-          const live = playState.current;
-          const verseNow = live.verses[live.verse];
-          if (stopAt.current != null && ms >= stopAt.current) {
-            player.pause();
-            setPlaying(false);
-            setWord(-1);
-            stopAt.current = null;
-            if (live.repeat) {
-              void playVerseAt.current(live.verse);
-              return;
-            }
-            if (live.group) {
-              const next = live.verse + 1 < live.verses.length ? live.verse + 1 : 0;
-              playState.current.verse = next;
-              setVerse(next);
-              void playVerseAt.current(next);
-            }
-            return;
-          }
-          const ts = (live.payload?.timestamps || []).find((t) => t.verse_key === verseNow?.verse_key || t.verse_number === verseNow?.verse_number);
-          const segs = ts?.segments || [];
-          let hit = -1;
-          segs.forEach((seg, i) => {
-            const start = Number(seg[1]);
-            const end = Number(seg[2]);
-            if (Number.isFinite(start) && ms >= start && (!Number.isFinite(end) || ms <= end)) hit = i;
-          });
-          if (hit >= 0) setWord(hit);
-          if (st.didJustFinish) {
-            setPlaying(false);
-            setWord(-1);
-            if (live.repeat) void playVerseAt.current(live.verse);
-            else if (live.group) {
-              const next = live.verse + 1 < live.verses.length ? live.verse + 1 : 0;
-              playState.current.verse = next;
-              setVerse(next);
-              void playVerseAt.current(next);
-            }
-          }
-        });
-        audioRef.current = player;
-      }
+      const player = ensurePlayer(url);
+      wordClip.current = false;
+      clipDone.current = false;
       playState.current.verse = index;
       setVerse(index);
       const ts = (payload.timestamps || []).find((t) => t.verse_key === current.verse_key || t.verse_number === current.verse_number);
       if (ts?.timestamp_from != null) {
         stopAt.current = ts.timestamp_to != null ? Number(ts.timestamp_to) : null;
-        await audioRef.current.seekTo(Math.max(0, Number(ts.timestamp_from)) / 1000);
+        await player.seekTo(Math.max(0, Number(ts.timestamp_from)) / 1000);
       } else {
         stopAt.current = null;
       }
-      audioRef.current.play();
+      player.play();
       setPlaying(true);
     } catch (e) {
       setErr(e instanceof Error ? e.message : ar ? "تعذّر تشغيل التلاوة" : "Could not play recitation");
@@ -397,18 +402,23 @@ export function LiveQuran({
           onSetReciter={(name) => void setReciter(name)}
           onVerse={(delta) => {
             stopAudio();
-            setVerse((n) => Math.max(0, Math.min(verses.length - 1, n + delta)));
+            setVerse((n) => {
+              const next = Math.max(0, Math.min(verses.length - 1, n + delta));
+              playState.current.verse = next;
+              return next;
+            });
           }}
           onJump={(index) => {
             stopAudio();
-            setVerse(Math.max(0, Math.min(verses.length - 1, index)));
+            const next = Math.max(0, Math.min(verses.length - 1, index));
+            playState.current.verse = next;
+            setVerse(next);
           }}
           onWord={(index) => void playWord(index)}
           onPlay={() => void playCurrent()}
           onRestart={() => {
             stopAudio();
-            const startAt = playState.current.repeat ? playState.current.verse : playState.current.group ? 0 : playState.current.verse;
-            void playVerseAt.current(startAt);
+            void playVerseAt.current(playState.current.verse);
           }}
           onRepeatMode={(mode) => {
             setRepeat(mode === "one");
@@ -511,7 +521,10 @@ export function LiveQuran({
         onSetReciter={(name) => void setReciter(name)}
         onStartQuran={() => void openPlayer(null)}
         onOpenVerse={(i) => {
-          void openPlayer(null).then(() => setVerse(i));
+          void openPlayer(null).then(() => {
+            playState.current.verse = i;
+            setVerse(i);
+          });
         }}
         labels={{
           currentSurah: ar ? "السورة الحالية" : "Current Surah",
