@@ -61,6 +61,8 @@ def check_hub_static() -> None:
     assert "Parent/Student" in picker
     assert "schools/register" in school
     assert "invite-school.ps1" not in school
+    assert "Have an invite?" not in school
+    assert "Invite code or link" not in school
     assert "Student logins come from a school or parent invite" in auth
 
 

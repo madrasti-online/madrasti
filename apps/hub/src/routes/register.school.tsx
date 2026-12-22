@@ -47,7 +47,6 @@ function RegisterSchoolPage() {
   const lp = useLocalePath();
   const [step, setStep] = useState<1 | 2>(1);
   const [busy, setBusy] = useState(false);
-  const [inviteCode, setInviteCode] = useState("");
   const [currencies, setCurrencies] = useState<{ code: string; label: string }[]>([]);
   const [form, setForm] = useState({
     full_name: "",
@@ -151,22 +150,12 @@ function RegisterSchoolPage() {
     }
   };
 
-  const openInvite = (e: React.FormEvent) => {
-    e.preventDefault();
-    const raw = inviteCode.trim();
-    if (!raw) return;
-    const fromUrl = raw.match(/[?&](?:code|token)=([^&]+)/i);
-    const value = decodeURIComponent(fromUrl?.[1] || raw).trim();
-    const search = raw.includes("token=") || value.length > 16 ? `token=${encodeURIComponent(value)}` : `code=${encodeURIComponent(value)}`;
-    window.location.assign(`${lp("/invite/school")}?${search}`);
-  };
-
   return (
     <div className="min-h-screen bg-muted/30">
       <div className="mx-auto max-w-lg px-6 py-10">
         <img src={logo.url} alt="مدرستي" className="mb-6 h-12 w-auto object-contain" />
         <h1 className="text-3xl font-extrabold">Register your school</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Create a school account, or continue with an invite.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Create your school account and school profile.</p>
         <div className="mt-6">
           <RegisterRolePicker current="school" />
         </div>
@@ -314,19 +303,6 @@ function RegisterSchoolPage() {
             </div>
           </form>
         )}
-
-        <form onSubmit={openInvite} className="mt-6 space-y-3 rounded-3xl border bg-card p-5">
-          <p className="text-sm font-semibold">Have an invite?</p>
-          <input
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-            placeholder="Invite code or link"
-            value={inviteCode}
-            onChange={(e) => setInviteCode(e.target.value)}
-          />
-          <Button type="submit" variant="outline" className="w-full">
-            Continue with invite
-          </Button>
-        </form>
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
           Already have an account?{" "}
