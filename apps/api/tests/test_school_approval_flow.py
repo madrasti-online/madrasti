@@ -36,6 +36,10 @@ def test_school_welcome_explains_admin_approval() -> None:
     assert "admin will review" in msg["text"].lower()
     assert "الموافقة" in msg["html"]
     assert 'dir="rtl"' in msg["html"]
+    assert "madrasti-logo.png?v=4" in msg["html"]
+    assert "madrasti-logo-white.png" not in msg["html"]
+    assert "max-width:580px" in msg["html"]
+    assert "email-icons/fallback" not in msg["html"]
 
 
 def test_school_approved_explains_setup_publish_and_unpublish() -> None:
@@ -53,3 +57,8 @@ def test_school_approved_explains_setup_publish_and_unpublish() -> None:
     assert "publish" in text
     assert "unpublish" in text
     assert "إلغاء نشر" in msg["html"]
+    assert "madrasti-logo.png?v=4" in msg["html"]
+    assert "madrasti-logo-white.png" not in msg["html"]
+    assert "max-width:580px" in msg["html"]
+    assert "email-icons/fallback" not in msg["html"]
+    assert 'dir="rtl"' in msg["html"]

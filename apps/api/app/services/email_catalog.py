@@ -14,6 +14,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy import select
@@ -1100,6 +1101,20 @@ TEMPLATES: list[Tpl] = [
         },
     ),
 ]
+
+_THEME_DIR = Path(__file__).resolve().parents[1] / "data" / "email_themes"
+
+
+def _attach_theme_html() -> None:
+    """Use the live branded HTML for templates that ship a theme file."""
+    for tpl in TEMPLATES:
+        for lang, bucket in (("en", tpl.en), ("ar", tpl.ar)):
+            path = _THEME_DIR / f"{tpl.key}.{lang}.html"
+            if path.is_file() and not (bucket.get("html") or "").strip():
+                bucket["html"] = path.read_text(encoding="utf-8")
+
+
+_attach_theme_html()
 
 BY_KEY: dict[str, Tpl] = {t.key: t for t in TEMPLATES}
 
