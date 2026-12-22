@@ -646,6 +646,7 @@ export function SchoolStaff({ page }: { page: Page }) {
           <SchoolLocationPicker
             latitude={settings.latitude}
             longitude={settings.longitude}
+            query={[settings.address, settings.postcode, settings.city, settings.country_code].filter(Boolean).join(", ")}
             onPick={(place) =>
               setSettings((prev) => ({
                 ...prev,

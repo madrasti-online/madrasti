@@ -9,11 +9,13 @@ type Place = {
   postcode?: string | undefined;
   city?: string | undefined;
   country_code?: string | undefined;
+  label?: string | undefined;
 };
 
 type Props = {
   latitude: string;
   longitude: string;
+  query?: string;
   onPick: (place: Place) => void;
 };
 
@@ -41,6 +43,22 @@ function parseCoord(value: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+function readAddress(address: {
+  postcode?: string;
+  city?: string;
+  town?: string;
+  village?: string;
+  suburb?: string;
+  country_code?: string;
+} | undefined) {
+  const value = address || {};
+  return {
+    postcode: value.postcode,
+    city: value.city || value.town || value.village || value.suburb,
+    country_code: value.country_code ? value.country_code.toUpperCase() : undefined,
+  };
+}
+
 async function reversePlace(latitude: number, longitude: number): Promise<Place> {
   const place: Place = { latitude, longitude };
   try {
@@ -50,28 +68,70 @@ async function reversePlace(latitude: number, longitude: number): Promise<Place>
     );
     if (!res.ok) return place;
     const data = (await res.json()) as {
-      address?: { postcode?: string; city?: string; town?: string; village?: string; country_code?: string };
+      display_name?: string;
+      address?: { postcode?: string; city?: string; town?: string; village?: string; suburb?: string; country_code?: string };
     };
-    const address = data.address || {};
+    const address = readAddress(data.address);
     place.postcode = address.postcode;
-    place.city = address.city || address.town || address.village;
-    place.country_code = address.country_code ? address.country_code.toUpperCase() : undefined;
+    place.city = address.city;
+    place.country_code = address.country_code;
+    place.label = data.display_name;
   } catch {
     /* coordinates still apply if the place lookup is unavailable */
   }
   return place;
 }
 
-export function SchoolLocationPicker({ latitude, longitude, onPick }: Props) {
+async function searchPlace(query: string): Promise<Place | null> {
+  const q = query.trim();
+  if (!q) return null;
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&q=${encodeURIComponent(q)}`,
+      { headers: { Accept: "application/json" } },
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as Array<{
+      lat?: string;
+      lon?: string;
+      display_name?: string;
+      address?: { postcode?: string; city?: string; town?: string; village?: string; suburb?: string; country_code?: string };
+    }>;
+    const hit = rows[0];
+    const latitude = hit?.lat ? Number(hit.lat) : NaN;
+    const longitude = hit?.lon ? Number(hit.lon) : NaN;
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+    const address = readAddress(hit.address);
+    return {
+      latitude: Number(latitude.toFixed(6)),
+      longitude: Number(longitude.toFixed(6)),
+      postcode: address.postcode,
+      city: address.city,
+      country_code: address.country_code,
+      label: hit.display_name,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function SchoolLocationPicker({ latitude, longitude, query = "", onPick }: Props) {
   const lat = parseCoord(latitude);
   const lng = parseCoord(longitude);
   const [mapOpen, setMapOpen] = useState(false);
   const [locating, setLocating] = useState(false);
-  const [zoom, setZoom] = useState(lat != null && lng != null ? 15 : 5);
+  const [finding, setFinding] = useState(false);
+  const [zoom, setZoom] = useState(16);
   const [center, setCenter] = useState({ lat: lat ?? 51.5074, lng: lng ?? -0.1278 });
+  const [search, setSearch] = useState(query);
+  const [placeLabel, setPlaceLabel] = useState("");
   const mapRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; lat: number; lng: number; moved: boolean } | null>(null);
-  const [size, setSize] = useState({ w: 640, h: 280 });
+  const [size, setSize] = useState({ w: 640, h: 420 });
+
+  useEffect(() => {
+    setSearch(query);
+  }, [query]);
 
   useEffect(() => {
     if (lat == null || lng == null) return;
@@ -81,10 +141,17 @@ export function SchoolLocationPicker({ latitude, longitude, onPick }: Props) {
   useEffect(() => {
     if (!mapOpen || !mapRef.current) return;
     const el = mapRef.current;
-    const update = () => setSize({ w: el.clientWidth || 640, h: el.clientHeight || 280 });
+    const update = () => {
+      const rect = el.getBoundingClientRect();
+      setSize({
+        w: Math.max(1, Math.round(rect.width) || el.clientWidth || 640),
+        h: Math.max(1, Math.round(rect.height) || el.clientHeight || 420),
+      });
+    };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
+    el.scrollIntoView({ block: "nearest" });
     return () => observer.disconnect();
   }, [mapOpen]);
 
@@ -123,12 +190,14 @@ export function SchoolLocationPicker({ latitude, longitude, onPick }: Props) {
     };
   }, [center.lat, center.lng, lat, lng, size.h, size.w, zoom]);
 
-  const applyPoint = async (nextLat: number, nextLng: number) => {
+  const applyPoint = async (nextLat: number, nextLng: number, known?: Place) => {
     const latitudeValue = Number(nextLat.toFixed(6));
     const longitudeValue = Number(nextLng.toFixed(6));
     setCenter({ lat: latitudeValue, lng: longitudeValue });
-    onPick({ latitude: latitudeValue, longitude: longitudeValue });
-    const place = await reversePlace(latitudeValue, longitudeValue);
+    setZoom((current) => Math.max(current, 16));
+    onPick({ latitude: latitudeValue, longitude: longitudeValue, ...known });
+    const place = known?.label ? known : await reversePlace(latitudeValue, longitudeValue);
+    if (place.label) setPlaceLabel(place.label);
     onPick(place);
   };
 
@@ -153,12 +222,34 @@ export function SchoolLocationPicker({ latitude, longitude, onPick }: Props) {
     );
   };
 
-  const openMap = () => {
+  const openMap = async () => {
     setMapOpen(true);
     if (lat != null && lng != null) {
       setCenter({ lat, lng });
-      setZoom(15);
+      setZoom(16);
+      const place = await reversePlace(lat, lng);
+      if (place.label) setPlaceLabel(place.label);
+      return;
     }
+    const found = await searchPlace(query || search);
+    if (!found) {
+      toast.error("Add a postcode or address, or click the map to set the school location");
+      return;
+    }
+    setSearch(found.label || query || search);
+    void applyPoint(found.latitude, found.longitude, found);
+  };
+
+  const findPlace = async () => {
+    setFinding(true);
+    const found = await searchPlace(search);
+    setFinding(false);
+    if (!found) {
+      toast.error("No map location matched that search");
+      return;
+    }
+    setMapOpen(true);
+    void applyPoint(found.latitude, found.longitude, found);
   };
 
   const mapHref =
@@ -172,8 +263,8 @@ export function SchoolLocationPicker({ latitude, longitude, onPick }: Props) {
         <Button type="button" variant="outline" disabled={locating} onClick={useMyLocation}>
           <LocateFixed className="h-4 w-4" /> {locating ? "Finding location…" : "Use my location"}
         </Button>
-        <Button type="button" variant="outline" onClick={openMap}>
-          <MapPinned className="h-4 w-4" /> Choose on map
+        <Button type="button" variant="outline" onClick={() => void openMap()}>
+          <MapPinned className="h-4 w-4" /> {mapOpen ? "Show school on map" : "Choose on map"}
         </Button>
         {mapHref ? (
           <Button type="button" variant="outline" asChild>
@@ -184,10 +275,27 @@ export function SchoolLocationPicker({ latitude, longitude, onPick }: Props) {
         ) : null}
       </div>
       {mapOpen ? (
-        <div className="overflow-hidden rounded-2xl border">
+        <div className="overflow-hidden rounded-2xl border" dir="ltr">
+          <div className="flex gap-2 border-b bg-card p-2">
+            <input
+              className="min-w-0 flex-1 rounded-md border px-3 py-2 text-sm"
+              value={search}
+              placeholder="Search address, postcode, or place"
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void findPlace();
+                }
+              }}
+            />
+            <Button type="button" variant="outline" disabled={finding} onClick={() => void findPlace()}>
+              {finding ? "Finding…" : "Find"}
+            </Button>
+          </div>
           <div
             ref={mapRef}
-            className="relative h-72 w-full cursor-crosshair touch-none bg-muted"
+            className="relative h-[420px] w-full cursor-crosshair touch-none overflow-hidden bg-[#d9e7d3]"
             onPointerDown={(e) => {
               drag.current = { x: e.clientX, y: e.clientY, lat: center.lat, lng: center.lng, moved: false };
               e.currentTarget.setPointerCapture(e.pointerId);
@@ -221,15 +329,24 @@ export function SchoolLocationPicker({ latitude, longitude, onPick }: Props) {
                 src={tile.src}
                 alt=""
                 draggable={false}
-                className="pointer-events-none absolute h-64 w-64 max-w-none"
-                style={{ left: tile.left, top: tile.top }}
+                referrerPolicy="strict-origin-when-cross-origin"
+                className="pointer-events-none absolute max-w-none"
+                style={{ left: tile.left, top: tile.top, width: TILE, height: TILE }}
               />
             ))}
             {marker ? (
-              <span
-                className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-primary shadow"
+              <svg
+                viewBox="0 0 28 40"
+                aria-hidden="true"
+                className="pointer-events-none absolute h-10 w-7 -translate-x-1/2 -translate-y-full text-primary drop-shadow"
                 style={{ left: marker.left, top: marker.top }}
-              />
+              >
+                <path
+                  d="M14 0C6.3 0 0 6.3 0 14c0 10.5 14 26 14 26s14-15.5 14-26C28 6.3 21.7 0 14 0z"
+                  fill="currentColor"
+                />
+                <circle cx="14" cy="14" r="5" fill="white" />
+              </svg>
             ) : null}
             <div className="absolute end-2 top-2 flex flex-col gap-1">
               <button
@@ -251,7 +368,7 @@ export function SchoolLocationPicker({ latitude, longitude, onPick }: Props) {
             </div>
           </div>
           <div className="flex items-center justify-between gap-2 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-            <span>Click the map to set the school location.</span>
+            <span>{placeLabel || "Click the map to set the school location."}</span>
             <span>© OpenStreetMap</span>
           </div>
         </div>

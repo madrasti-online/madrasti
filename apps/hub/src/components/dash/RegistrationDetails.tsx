@@ -512,6 +512,7 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
                       <SchoolLocationPicker
                         latitude={String(data.latitude || "")}
                         longitude={String(data.longitude || "")}
+                        query={[data.addr1, data.postcode, data.city, data.country || data.country_code].filter(Boolean).map(String).join(", ")}
                         onPick={(place) =>
                           setData((d) => ({
                             ...d,
