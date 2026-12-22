@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { redirectLegacyPublic } from "@/lib/legacy-public-redirect";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
   Clock,
@@ -42,12 +42,36 @@ export const Route = createFileRoute("/schools/$slug")({
   beforeLoad: async ({ params }) => redirectLegacyPublic(`/schools/${params.slug}`),
 });
 
-function SchoolPage({ data }: { data: SchoolPageData }) {
-  if (data.source === "catalog") return <CatalogSchoolPage s={data.school} />;
-  return <ApiSchoolPage s={data.api} />;
+function SchoolChrome({ preview, children }: { preview?: boolean; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!preview) return;
+    const root = ref.current;
+    if (!root) return;
+    const show = () => {
+      root.querySelectorAll(".reveal:not(.in)").forEach((el) => el.classList.add("in"));
+    };
+    show();
+    const observer = new MutationObserver(show);
+    observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [preview]);
+  if (preview) {
+    return (
+      <div ref={ref} className="bg-background">
+        {children}
+      </div>
+    );
+  }
+  return <PageShell>{children}</PageShell>;
 }
 
-function ApiSchoolPage({ s }: { s: ApiSchool }) {
+function SchoolPage({ data, preview = false }: { data: SchoolPageData; preview?: boolean }) {
+  if (data.source === "catalog") return <CatalogSchoolPage s={data.school} preview={preview} />;
+  return <ApiSchoolPage s={data.api} preview={preview} />;
+}
+
+function ApiSchoolPage({ s, preview = false }: { s: ApiSchool; preview?: boolean }) {
   const [photo, setPhoto] = useState(0);
   const gallery = [
     ...(s.cover_image_url ? [s.cover_image_url] : []),
@@ -59,7 +83,7 @@ function ApiSchoolPage({ s }: { s: ApiSchool }) {
   const claimed = Boolean(s.is_claimed);
 
   return (
-    <PageShell>
+    <SchoolChrome preview={preview}>
       <div className="relative h-[46vh] min-h-[320px] overflow-hidden bg-gradient-to-br from-teal-800 to-slate-900">
         {hero ? (
           <img src={hero} alt="" className="h-full w-full scale-105 object-cover" />
@@ -119,7 +143,7 @@ function ApiSchoolPage({ s }: { s: ApiSchool }) {
               />
               {gallery.length > 1 ? (
                 <div className="mt-3 grid grid-cols-4 gap-3">
-                  {gallery.slice(0, 8).map((g, i) => (
+                  {gallery.map((g, i) => (
                     <button
                       key={`${g}-${i}`}
                       type="button"
@@ -267,15 +291,15 @@ function ApiSchoolPage({ s }: { s: ApiSchool }) {
           </Panel>
         </aside>
       </div>
-    </PageShell>
+    </SchoolChrome>
   );
 }
 
-function CatalogSchoolPage({ s }: { s: School }) {
+function CatalogSchoolPage({ s, preview = false }: { s: School; preview?: boolean }) {
   const [photo, setPhoto] = useState(0);
   const online = allClasses.filter((c) => s.subjects.includes(c.subject));
   return (
-    <PageShell>
+    <SchoolChrome preview={preview}>
       <div className="relative h-[46vh] min-h-[320px] overflow-hidden">
         <img
           src={s.img}
@@ -459,7 +483,7 @@ function CatalogSchoolPage({ s }: { s: School }) {
           </div>
         </aside>
       </div>
-    </PageShell>
+    </SchoolChrome>
   );
 }
 

@@ -38,6 +38,18 @@ from app.services.email_catalog import send_template
 _UPLOAD_ROOT = Path(__file__).resolve().parents[3] / "uploads"
 _IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 _DOC_KINDS = frozenset({"id", "dbs", "cert", "security", "other"})
+
+
+def _school_gallery(raw: str | None) -> list[str]:
+    if not raw:
+        return []
+    try:
+        data = json.loads(raw)
+    except Exception:
+        return []
+    if not isinstance(data, list):
+        return []
+    return [str(item).strip() for item in data if str(item).strip()]
 TEACHING_CATEGORIES = ("language", "age_group", "level", "subject", "teaching_type")
 
 _optional_bearer = HTTPBearer(auto_error=False)
@@ -197,15 +209,7 @@ def register(router: APIRouter) -> None:
 
         from app.models import ClassGroup
 
-        gallery: list[str] = []
-        raw = getattr(s, "gallery_json", None)
-        if raw:
-            try:
-                data = json.loads(raw)
-                if isinstance(data, list):
-                    gallery = [str(x) for x in data if str(x).strip()]
-            except Exception:
-                gallery = []
+        gallery = _school_gallery(getattr(s, "gallery_json", None))
 
         class_rows = (
             await db.execute(
@@ -1111,6 +1115,7 @@ def register(router: APIRouter) -> None:
                     "is_trusted": school_is_trusted(org.approval_status, getattr(org, "details_json", None)),
                     "logo_url": org.logo_url,
                     "cover_image_url": org.cover_image_url,
+                    "gallery": _school_gallery(getattr(org, "gallery_json", None)),
                     "latitude": float(org.latitude) if org.latitude is not None else None,
                     "longitude": float(org.longitude) if org.longitude is not None else None,
                     "status": org.approval_status or "approved",

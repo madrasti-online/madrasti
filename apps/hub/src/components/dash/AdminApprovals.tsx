@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, ExternalLink, Eye, RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -44,6 +45,7 @@ type SchoolAppRow = {
   ico_number?: string | null;
   logo_url?: string | null;
   cover_image_url?: string | null;
+  gallery?: string[] | null;
   latitude?: number | null;
   longitude?: number | null;
   status: string;
@@ -190,6 +192,7 @@ export function AdminApprovals() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || `Preview failed (${res.status})`);
+      setOpenSchool(null);
       setPreview(data as ApiSchool);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Preview failed");
@@ -460,22 +463,27 @@ export function AdminApprovals() {
         </div>
       </section>
 
-      {preview ? (
-        <div className="fixed inset-0 z-[80] overflow-y-auto bg-background pt-16">
-          <div className="fixed inset-x-0 top-0 z-[90] flex flex-wrap items-center justify-between gap-2 border-b bg-background px-4 py-3">
-            <div>
-              <div className="text-sm font-semibold">Preview · {preview.name}</div>
-              <div className="text-xs text-muted-foreground">
-                {preview.is_listed ? "This is the public school page." : "Not published yet — this is how the school page will look."}
+      {preview && typeof document !== "undefined"
+        ? createPortal(
+            <div className="fixed inset-0 z-[80] flex h-dvh flex-col bg-background pointer-events-auto">
+              <div className="relative z-[90] flex shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-background px-4 py-3">
+                <div>
+                  <div className="text-sm font-semibold">Preview · {preview.name}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {preview.is_listed ? "This is the public school page." : "Not published yet — this is how the school page will look."}
+                  </div>
+                </div>
+                <Button variant="outline" onClick={() => setPreview(null)}>
+                  Back to approvals
+                </Button>
               </div>
-            </div>
-            <Button variant="outline" onClick={() => setPreview(null)}>
-              Back to approvals
-            </Button>
-          </div>
-          <SchoolsSlugPage data={{ source: "api", school: null, api: preview }} />
-        </div>
-      ) : null}
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                <SchoolsSlugPage preview data={{ source: "api", school: null, api: preview }} />
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
 
       <Sheet open={!!openSchool} onOpenChange={(o) => !o && setOpenSchool(null)}>
         <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-xl">
@@ -489,16 +497,38 @@ export function AdminApprovals() {
                 <span className="rounded-full bg-muted px-2.5 py-0.5 font-medium capitalize">{openSchool.status}</span>
                 {openSchool.is_listed ? <span className="text-muted-foreground">Published</span> : null}
               </div>
-              {openSchool.cover_image_url || openSchool.logo_url ? (
-                <div className="overflow-hidden rounded-2xl border">
-                  {openSchool.cover_image_url ? (
-                    <img src={openSchool.cover_image_url} alt="" className="h-32 w-full object-cover" />
-                  ) : null}
-                  {openSchool.logo_url ? (
-                    <img src={openSchool.logo_url} alt="" className="m-3 h-14 w-14 rounded-xl object-cover" />
-                  ) : null}
-                </div>
-              ) : null}
+              {(() => {
+                const gallery = (openSchool.gallery || []).filter((url) => Boolean(url && url.trim()));
+                const images = [
+                  openSchool.logo_url ? { label: "Logo", url: openSchool.logo_url } : null,
+                  openSchool.cover_image_url ? { label: "Cover", url: openSchool.cover_image_url } : null,
+                  ...gallery
+                    .filter((url) => url !== openSchool.logo_url && url !== openSchool.cover_image_url)
+                    .map((url, index) => ({ label: `Gallery ${index + 1}`, url })),
+                ].filter((item): item is { label: string; url: string } => Boolean(item));
+                if (!images.length) {
+                  return <p className="text-sm text-muted-foreground">No images uploaded.</p>;
+                }
+                return (
+                  <div className="space-y-3">
+                    <div className="text-sm font-semibold">Images ({images.length})</div>
+                    <div className="grid grid-cols-2 gap-3">
+                      {images.map((image) => (
+                        <a
+                          key={`${image.label}-${image.url}`}
+                          href={image.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="overflow-hidden rounded-2xl border bg-muted/30"
+                        >
+                          <img src={image.url} alt={image.label} className="aspect-video w-full object-cover" />
+                          <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">{image.label}</div>
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
               <dl className="divide-y rounded-2xl border">
                 {(
                   [
