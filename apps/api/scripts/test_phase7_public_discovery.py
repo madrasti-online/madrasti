@@ -55,10 +55,18 @@ def check_hub_static() -> None:
     auth = (ROOT / "apps/hub/src/routes/auth.tsx").read_text(encoding="utf-8")
     picker = (ROOT / "apps/hub/src/components/auth/RegisterRolePicker.tsx").read_text(encoding="utf-8")
     school = (ROOT / "apps/hub/src/routes/register.school.tsx").read_text(encoding="utf-8")
+    tutor = (ROOT / "apps/hub/src/routes/register.tutor.tsx").read_text(encoding="utf-8")
     header = (ROOT / "apps/hub/src/components/site/SiteHeader.tsx").read_text(encoding="utf-8")
     chooser = (ROOT / "apps/hub/src/components/auth/RegisterChooserPage.tsx").read_text(encoding="utf-8")
-    assert "RegisterRolePicker" in auth
+    assert "RegisterRolePicker" not in auth
+    assert "SocialLoginButtons" in auth
     assert "RegisterRolePicker" in chooser
+    assert "SocialLoginButtons" not in chooser
+    assert "SocialLoginButtons" in school
+    assert "SocialLoginButtons" in tutor
+    assert "RegisterRolePicker" not in school
+    assert "RegisterRolePicker" not in tutor
+    assert "grid-cols-3" not in picker
     assert 'path="/register"' in header
     assert '"/register/school"' in picker
     assert '"/register/tutor"' in picker

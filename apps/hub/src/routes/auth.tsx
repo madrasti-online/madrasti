@@ -10,8 +10,7 @@ import { toast } from "sonner";
 import { Eye, EyeOff, Mail, Lock, User, ArrowLeft, CheckCircle2 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { API_BASE } from "@/lib/api";
-import { SocialLogo } from "@/components/auth/SocialLogos";
-import { RegisterRolePicker } from "@/components/auth/RegisterRolePicker";
+import { SocialLoginButtons } from "@/components/auth/SocialLoginButtons";
 import { useLocalePath } from "@/lib/locale-link";
 import { selfStudyApi } from "@/lib/self-study-api";
 
@@ -93,7 +92,6 @@ export function AuthPage() {
   const [err, setErr] = useState<Record<string, string>>({});
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [oauth, setOauth] = useState<{ id: string; label: string; configured: boolean }[]>([]);
   const navigate = useNavigate();
   const lp = useLocalePath();
   const set = (k: keyof typeof form, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
@@ -102,16 +100,6 @@ export function AuthPage() {
     if (search.engagement && typeof window !== "undefined") {
       window.sessionStorage.setItem("madrasti_engagement_verify", search.engagement);
     }
-    void fetch(`${API_BASE}/auth/oauth/providers`)
-      .then((r) => r.json())
-      .then((d) => setOauth((d.providers || []) as typeof oauth))
-      .catch(() =>
-        setOauth([
-          { id: "google", label: "Google", configured: false },
-          { id: "facebook", label: "Facebook", configured: false },
-          { id: "apple", label: "Apple", configured: false },
-        ]),
-      );
   }, []);
 
   const submit = async (e: React.FormEvent) => {
@@ -209,14 +197,6 @@ export function AuthPage() {
     }
   };
 
-  const social = (id: string, configured: boolean, label: string) => {
-    if (!configured) {
-      toast.error(`${label} login is not configured yet — ask a platform admin to add keys in Settings.`);
-      return;
-    }
-    window.location.href = `${API_BASE}/auth/oauth/${id}/start`;
-  };
-
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="relative hidden overflow-hidden bg-deep p-12 text-deep-foreground lg:flex lg:flex-col lg:justify-between">
@@ -249,39 +229,8 @@ export function AuthPage() {
               <p className="mt-1 text-muted-foreground">{mode === "forgot" ? "Enter your email and we'll send a reset link." : "Use a social account or your email."}</p>
               </div>
 
-              {mode !== "forgot" && (
-                <>
-                  <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    {(oauth.length
-                      ? oauth
-                      : [
-                          { id: "google", label: "Google", configured: false },
-                          { id: "facebook", label: "Facebook", configured: false },
-                          { id: "apple", label: "Apple", configured: false },
-                        ]
-                    ).map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => social(p.id, p.configured, p.label)}
-                        className="flex items-center justify-center gap-2 rounded-xl border bg-card py-3 font-semibold transition hover:-translate-y-0.5 hover:border-primary disabled:opacity-60"
-                        aria-label={`Continue with ${p.label}`}
-                      >
-                        <SocialLogo id={p.id} className="h-5 w-5" />
-                        <span>{p.label}</span>
-                        {!p.configured ? <span className="text-[10px] font-normal text-muted-foreground">off</span> : null}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground"><div className="h-px flex-1 bg-border" />or with email<div className="h-px flex-1 bg-border" /></div>
-                </>
-              )}
+              {mode !== "forgot" && <SocialLoginButtons />}
 
-              {mode === "register" && (
-                <div className="mb-4">
-                  <RegisterRolePicker current="family" size="md" />
-                </div>
-              )}
               {mode === "register" ? (
                 <p className="mb-4 text-sm text-muted-foreground">
                   Parent accounts are created here. Student logins come from a school or parent invite.
@@ -300,7 +249,7 @@ export function AuthPage() {
                 {mode !== "forgot" ? (
                   <Input
                     icon={CheckCircle2}
-                    placeholder="Assessment reference (optional, e.g. MS-7K2P)"
+                    placeholder="Reference code (optional)"
                     value={form.reference}
                     onChange={(v) => set("reference", v.toUpperCase())}
                   />
@@ -317,14 +266,6 @@ export function AuthPage() {
                   {busy ? "Signing in…" : mode === "signin" ? "Sign in" : mode === "register" ? "Create account" : "Send reset link"}
                 </Button>
               </form>
-              {mode === "signin" ? (
-                <div className="mt-8">
-                  <h2 className="text-xl font-extrabold">New to Madrasti?</h2>
-                  <div className="mt-4">
-                    <RegisterRolePicker size="lg" />
-                  </div>
-                </div>
-              ) : null}
               <p className="mt-6 text-center text-sm text-muted-foreground">
                 {mode === "signin" ? (
                   <>
@@ -335,6 +276,10 @@ export function AuthPage() {
                   </>
                 ) : (
                   <>
+                    <a href={lp("/register")} className="font-semibold text-primary">
+                      Back
+                    </a>
+                    {" · "}
                     Already have an account?{" "}
                     <button onClick={() => setMode("signin")} className="font-semibold text-primary">
                       Sign in

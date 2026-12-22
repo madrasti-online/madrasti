@@ -1,4 +1,4 @@
-import { GraduationCap, School, Users } from "lucide-react";
+import { ArrowRight, GraduationCap, School, Users } from "lucide-react";
 import { useLocalePath } from "@/lib/locale-link";
 import { useLang } from "@/lib/i18n";
 
@@ -42,50 +42,38 @@ const OPTIONS: {
   },
 ];
 
-export function RegisterRolePicker({
-  current,
-  size = "lg",
-}: {
-  current?: RegisterRole;
-  size?: "lg" | "md";
-}) {
+export function RegisterRolePicker() {
   const lp = useLocalePath();
   const { t } = useLang();
   const label = (key: string, fallback: string) => {
     const value = t(key);
     return value && value !== key ? value : fallback;
   };
-  const large = size === "lg";
 
   return (
-    <div className={`grid gap-4 ${large ? "md:grid-cols-3" : "sm:grid-cols-3"}`}>
+    <div className="grid gap-4">
       {OPTIONS.map((option) => {
-        const active = option.id === current;
         const Icon = option.icon;
         return (
           <a
             key={option.id}
             href={lp(option.path)}
-            aria-current={active ? "page" : undefined}
-            className={`group flex flex-col rounded-[1.75rem] border bg-card text-start shadow-[var(--shadow-soft)] transition hover:-translate-y-1 hover:border-primary ${
-              large ? "min-h-72 p-8" : "min-h-40 p-4"
-            } ${active ? "border-primary ring-2 ring-primary/20" : ""}`}
+            className="group flex items-center gap-5 rounded-[1.75rem] border bg-card p-5 text-start shadow-[var(--shadow-soft)] transition hover:-translate-y-1 hover:border-primary sm:p-6"
           >
-            <span
-              className={`grid place-items-center rounded-2xl ${
-                large ? "h-16 w-16" : "h-11 w-11"
-              } ${active ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"}`}
-            >
-              <Icon className={large ? "h-8 w-8" : "h-5 w-5"} />
+            <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary transition group-hover:bg-primary group-hover:text-primary-foreground">
+              <Icon className="h-8 w-8" />
             </span>
-            <span className={`mt-5 font-extrabold ${large ? "text-3xl" : "text-lg"}`}>
-              {label(option.titleKey, option.title)}
+            <span className="min-w-0 flex-1">
+              <span className="block text-2xl font-extrabold tracking-tight sm:text-3xl">
+                {label(option.titleKey, option.title)}
+              </span>
+              <span className="mt-1 block text-sm leading-6 text-muted-foreground sm:text-base">
+                {label(option.blurbKey, option.blurb)}
+              </span>
             </span>
-            <span className={`mt-2 text-muted-foreground ${large ? "text-base leading-7" : "text-xs leading-5"}`}>
-              {label(option.blurbKey, option.blurb)}
-            </span>
-            <span className="mt-auto pt-4 text-sm font-semibold text-primary">
+            <span className="hidden items-center gap-1 text-sm font-semibold text-primary sm:inline-flex">
               {label("register.continue", "Continue")}
+              <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
             </span>
           </a>
         );

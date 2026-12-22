@@ -5,7 +5,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { RegisterRolePicker } from "@/components/auth/RegisterRolePicker";
+import { SocialLoginButtons } from "@/components/auth/SocialLoginButtons";
 import logo from "@/assets/madrasti-logo.png.asset.json";
 import { API_BASE } from "@/lib/api";
 import { clearTokens, setTokens } from "@/lib/api-auth";
@@ -156,12 +156,16 @@ function RegisterSchoolPage() {
         <img src={logo.url} alt="مدرستي" className="mb-6 h-12 w-auto object-contain" />
         <h1 className="text-3xl font-extrabold">Register your school</h1>
         <p className="mt-2 text-sm text-muted-foreground">Create your school account and school profile.</p>
-        <div className="mt-6">
-          <RegisterRolePicker current="school" size="md" />
-        </div>
+        <p className="mt-3 text-sm">
+          <a href={lp("/register")} className="font-semibold text-primary">
+            Back
+          </a>
+        </p>
 
         {step === 1 ? (
-          <form onSubmit={goSchoolStep} className="mx-auto max-w-lg space-y-4 rounded-3xl border bg-card p-6 shadow-[var(--shadow-soft)]">
+          <div className="mx-auto mt-6 max-w-lg">
+            <SocialLoginButtons divider="or with your school account" />
+          <form onSubmit={goSchoolStep} className="space-y-4 rounded-3xl border bg-card p-6 shadow-[var(--shadow-soft)]">
             <p className="text-sm font-semibold">Step 1 of 2 · Your account</p>
             {(
               [
@@ -197,6 +201,7 @@ function RegisterSchoolPage() {
               Continue to school details
             </Button>
           </form>
+          </div>
         ) : (
           <form onSubmit={submit} className="mx-auto max-w-lg space-y-4 rounded-3xl border bg-card p-6 shadow-[var(--shadow-soft)]">
             <p className="text-sm font-semibold">Step 2 of 2 · School profile</p>
