@@ -17,8 +17,6 @@ const nav = [
   { path: "/tutors", label: "Tutors", key: "nav.tutors" },
   { path: "/marketplace", label: "Marketplace", key: "nav.marketplace" },
   { path: "/pricing", label: "Pricing", key: "nav.pricing" },
-  { path: "/register/school", label: "For Schools", key: "nav.for_schools" },
-  { path: "/register/tutor", label: "For Teachers", key: "nav.for_teachers" },
 ] as const;
 
 export function SiteHeader() {
