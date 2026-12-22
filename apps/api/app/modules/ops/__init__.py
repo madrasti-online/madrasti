@@ -914,6 +914,13 @@ def register(router: APIRouter) -> None:
     ) -> dict[str, Any]:
         if user.global_role == GlobalRole.platform_admin:
             schools = (await db.execute(select(func.count()).select_from(Organisation))).scalar() or 0
+            pending_school_apps = (
+                await db.execute(
+                    select(func.count())
+                    .select_from(Organisation)
+                    .where(Organisation.approval_status == "pending")
+                )
+            ).scalar() or 0
             tutors = (await db.execute(select(func.count()).select_from(TutorProfile))).scalar() or 0
             users = (await db.execute(select(func.count()).select_from(User))).scalar() or 0
             orders = (
@@ -993,6 +1000,7 @@ def register(router: APIRouter) -> None:
                 "role": "admin",
                 "kpis": [
                     {"label": "Schools", "value": str(schools)},
+                    {"label": "School applications", "value": str(pending_school_apps)},
                     {"label": "Tutors", "value": str(tutors)},
                     {"label": "Users", "value": str(users)},
                     {"label": "Live now", "value": str(live_sessions)},
@@ -1005,6 +1013,7 @@ def register(router: APIRouter) -> None:
                 ],
                 "monitor": {
                     "schools": schools,
+                    "pending_school_applications": pending_school_apps,
                     "tutors": tutors,
                     "users": users,
                     "live_sessions": live_sessions,

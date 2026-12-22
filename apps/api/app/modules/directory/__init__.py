@@ -191,12 +191,7 @@ def register(router: APIRouter) -> None:
             for s in schools
         ]
 
-    @router.get("/schools/{slug}")
-    async def get_school(slug: str, db: AsyncSession = Depends(get_db)) -> dict:
-        result = await db.execute(select(Organisation).where(Organisation.slug == slug))
-        s = result.scalar_one_or_none()
-        if s is None or not s.is_listed:
-            raise HTTPException(status_code=404, detail="School not found")
+    async def _school_public_payload(db: AsyncSession, s: Organisation) -> dict:
         import json
 
         from app.models import ClassGroup
@@ -275,10 +270,20 @@ def register(router: APIRouter) -> None:
             "is_verified": s.is_verified,
             "is_claimed": s.is_claimed,
             "is_featured": bool(getattr(s, "is_featured", False)),
+            "is_listed": bool(s.is_listed),
+            "approval_status": getattr(s, "approval_status", None),
             "latitude": float(s.latitude) if s.latitude is not None else None,
             "longitude": float(s.longitude) if s.longitude is not None else None,
             "place_id": getattr(s, "place_id", None),
         }
+
+    @router.get("/schools/{slug}")
+    async def get_school(slug: str, db: AsyncSession = Depends(get_db)) -> dict:
+        result = await db.execute(select(Organisation).where(Organisation.slug == slug))
+        s = result.scalar_one_or_none()
+        if s is None or not s.is_listed:
+            raise HTTPException(status_code=404, detail="School not found")
+        return await _school_public_payload(db, s)
 
     @router.post("/schools/{slug}/enrol", status_code=201)
     async def enrol_interest(slug: str, payload: SchoolEnrolBody, db: AsyncSession = Depends(get_db)) -> dict:
@@ -1111,6 +1116,19 @@ def register(router: APIRouter) -> None:
             + len([a for a in apps if a.status == "pending"])
             + len([s for s in school_rows if s["status"] == "pending"]),
         }
+
+    @router.get("/school-applications/{org_id}/preview")
+    async def preview_school_application(
+        org_id: int,
+        db: AsyncSession = Depends(get_db),
+        user: User | None = Depends(get_current_user_optional),
+    ) -> dict:
+        """Admin preview of a school page, including schools that are not published yet."""
+        _require_admin_in_prod(user)
+        org = await db.get(Organisation, org_id)
+        if org is None:
+            raise HTTPException(status_code=404, detail="School not found")
+        return await _school_public_payload(db, org)
 
     @router.post("/school-applications/{org_id}/approve")
     async def approve_school_application(

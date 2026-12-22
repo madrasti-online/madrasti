@@ -7,6 +7,7 @@ import {
   Building2,
   CircleAlert,
   CircleCheck,
+  ClipboardList,
   GraduationCap,
   PoundSterling,
   Radio,
@@ -67,6 +68,7 @@ function headers(): HeadersInit {
 
 const COUNT_KPI_META: Record<string, Partial<KpiItem>> = {
   Schools: { icon: Building2, tone: "teal", hint: "Active organisations" },
+  "School applications": { icon: ClipboardList, tone: "amber", hint: "Waiting for review", to: "approvals" },
   Tutors: { icon: GraduationCap, tone: "violet", hint: "Tutor profiles" },
   Users: { icon: Users, tone: "blue", hint: "Platform accounts" },
   "Live now": { icon: Radio, tone: "emerald", hint: "Sessions in progress" },
@@ -384,6 +386,7 @@ export function AdminMonitor() {
 
       <GuideDrawer open={guideOpen} onOpenChange={setGuideOpen} title="Platform monitor">
         <p>Use this page to see tutors, live classes, unpaid students, and cashout queue.</p>
+        <p>School applications counts schools waiting for approval. Open the card, then Preview to see the school page.</p>
         <p>Money KPIs are multi-currency — click Expected profit / Paid / Unpaid / Cashouts to open the Currency ledger (native amounts, no FX mix).</p>
         <p>Cashouts appear in the top bell and under Tutor cashouts — wire the money, then Mark paid to cut it from the tutor wallet.</p>
         <p>Student payments: Confirmed bookings with a price count as Paid for both admin and tutor views.</p>

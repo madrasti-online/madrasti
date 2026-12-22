@@ -3,8 +3,9 @@ import { Check, ExternalLink, Eye, RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "sonner";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, type ApiSchool } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { SchoolsSlugPage } from "@/routes/schools.$slug";
 
 type ClaimRow = {
   id: number;
@@ -110,6 +111,8 @@ export function AdminApprovals() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [openApp, setOpenApp] = useState<TutorAppRow | null>(null);
+  const [preview, setPreview] = useState<ApiSchool | null>(null);
+  const [previewBusy, setPreviewBusy] = useState<number | null>(null);
 
   const headers = (): HeadersInit => {
     const h: Record<string, string> = { "Content-Type": "application/json" };
@@ -164,6 +167,22 @@ export function AdminApprovals() {
       toast.error(e instanceof Error ? e.message : "Action failed");
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const openPreview = async (id: number) => {
+    setPreviewBusy(id);
+    try {
+      const res = await fetch(`${API_BASE}/modules/directory/school-applications/${id}/preview`, {
+        headers: headers(),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `Preview failed (${res.status})`);
+      setPreview(data as ApiSchool);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Preview failed");
+    } finally {
+      setPreviewBusy(null);
     }
   };
 
@@ -286,18 +305,28 @@ export function AdminApprovals() {
                   <td className="max-w-xs px-3 py-2 text-muted-foreground">{s.description || "—"}</td>
                   <td className="px-3 py-2">{s.status}{s.is_listed ? " · published" : ""}</td>
                   <td className="px-3 py-2">
-                    {s.status === "pending" ? (
-                      <div className="flex gap-1">
-                        <Button size="sm" disabled={busyId === `school-${s.id}`} onClick={() => void actSchool(s.id, "approve")}>
-                          <Check className="h-3.5 w-3.5" /> Approve
-                        </Button>
-                        <Button size="sm" variant="outline" disabled={busyId === `school-${s.id}`} onClick={() => void actSchool(s.id, "reject")}>
-                          <X className="h-3.5 w-3.5" /> Reject
-                        </Button>
-                      </div>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">{s.admin_note || "—"}</span>
-                    )}
+                    <div className="flex flex-wrap gap-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={previewBusy === s.id}
+                        onClick={() => void openPreview(s.id)}
+                      >
+                        <Eye className="h-3.5 w-3.5" /> Preview
+                      </Button>
+                      {s.status === "pending" ? (
+                        <>
+                          <Button size="sm" disabled={busyId === `school-${s.id}`} onClick={() => void actSchool(s.id, "approve")}>
+                            <Check className="h-3.5 w-3.5" /> Approve
+                          </Button>
+                          <Button size="sm" variant="outline" disabled={busyId === `school-${s.id}`} onClick={() => void actSchool(s.id, "reject")}>
+                            <X className="h-3.5 w-3.5" /> Reject
+                          </Button>
+                        </>
+                      ) : (
+                        <span className="self-center text-xs text-muted-foreground">{s.admin_note || "—"}</span>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -444,6 +473,23 @@ export function AdminApprovals() {
           </table>
         </div>
       </section>
+
+      {preview ? (
+        <div className="fixed inset-0 z-[80] overflow-y-auto bg-background pt-16">
+          <div className="fixed inset-x-0 top-0 z-[90] flex flex-wrap items-center justify-between gap-2 border-b bg-background px-4 py-3">
+            <div>
+              <div className="text-sm font-semibold">Preview · {preview.name}</div>
+              <div className="text-xs text-muted-foreground">
+                {preview.is_listed ? "This is the public school page." : "Not published yet — this is how the school page will look."}
+              </div>
+            </div>
+            <Button variant="outline" onClick={() => setPreview(null)}>
+              Back to approvals
+            </Button>
+          </div>
+          <SchoolsSlugPage data={{ source: "api", school: null, api: preview }} />
+        </div>
+      ) : null}
 
       <Sheet open={!!openApp} onOpenChange={(o) => !o && setOpenApp(null)}>
         <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-xl">

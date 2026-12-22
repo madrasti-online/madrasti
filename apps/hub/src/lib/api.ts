@@ -31,6 +31,8 @@ export type ApiSchool = {
   is_verified: boolean;
   is_claimed?: boolean;
   is_featured?: boolean;
+  is_listed?: boolean;
+  approval_status?: string | null;
   latitude?: number | null;
   longitude?: number | null;
   place_id?: string | null;
