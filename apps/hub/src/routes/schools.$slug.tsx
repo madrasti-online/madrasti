@@ -136,6 +136,11 @@ function ApiSchoolPage({ s }: { s: ApiSchool }) {
                   ? "School profile is live on Madrasti."
                   : "This school was imported from the public directory. Claim it to add a full profile.")}
             </p>
+            {s.description_ar ? (
+              <p className="mt-3 text-muted-foreground whitespace-pre-wrap" dir="rtl" lang="ar">
+                {s.description_ar}
+              </p>
+            ) : null}
           </Panel>
 
           {classes.length ? (

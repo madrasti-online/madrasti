@@ -18,7 +18,9 @@ export const Route = createFileRoute("/$locale/schools/$slug")({
     const description =
       loaderData?.source === "catalog"
         ? loaderData.school.about
-        : loaderData?.api?.description || "School listing on Madrasti";
+        : (locale === "ar" && loaderData?.api?.description_ar) ||
+          loaderData?.api?.description ||
+          "School listing on Madrasti";
     return {
       ...publicHead({
         locale: locale as PublicLocale,

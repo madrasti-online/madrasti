@@ -25,6 +25,7 @@ type SettingsState = {
   name: string;
   name_ar: string;
   description: string;
+  description_ar: string;
   city: string;
   address: string;
   postcode: string;
@@ -50,6 +51,7 @@ const emptySettings: SettingsState = {
   name: "",
   name_ar: "",
   description: "",
+  description_ar: "",
   city: "",
   address: "",
   postcode: "",
@@ -180,6 +182,7 @@ export function SchoolStaff({ page }: { page: Page }) {
         name: String(s.name || ""),
         name_ar: String(s.name_ar || ""),
         description: String(s.description || ""),
+        description_ar: String(s.description_ar || ""),
         city: String(s.city || ""),
         address: String(s.address || ""),
         postcode: String(s.postcode || ""),
@@ -246,6 +249,7 @@ export function SchoolStaff({ page }: { page: Page }) {
         name: settings.name,
         name_ar: settings.name_ar || null,
         description: settings.description || null,
+        description_ar: settings.description_ar || null,
         city: settings.city || null,
         address: settings.address || null,
         postcode: settings.postcode || null,
@@ -641,6 +645,7 @@ export function SchoolStaff({ page }: { page: Page }) {
           <label className="text-sm">Email<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.email} onChange={(e) => setSettings({ ...settings, email: e.target.value })} /></label>
           <label className="text-sm md:col-span-2">Website<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.website} onChange={(e) => setSettings({ ...settings, website: e.target.value })} /></label>
           <label className="text-sm md:col-span-2">Description<textarea className="mt-1 w-full rounded-md border px-3 py-2" rows={3} value={settings.description} onChange={(e) => setSettings({ ...settings, description: e.target.value })} /></label>
+          <label className="text-sm md:col-span-2">Description (Arabic)<textarea className="mt-1 w-full rounded-md border px-3 py-2" rows={3} dir="rtl" lang="ar" value={settings.description_ar} onChange={(e) => setSettings({ ...settings, description_ar: e.target.value })} /></label>
           <label className="text-sm">Latitude<input className="mt-1 w-full rounded-md border px-3 py-2" inputMode="decimal" value={settings.latitude} onChange={(e) => setSettings({ ...settings, latitude: e.target.value })} /></label>
           <label className="text-sm">Longitude<input className="mt-1 w-full rounded-md border px-3 py-2" inputMode="decimal" value={settings.longitude} onChange={(e) => setSettings({ ...settings, longitude: e.target.value })} /></label>
           <SchoolLocationPicker
