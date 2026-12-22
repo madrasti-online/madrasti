@@ -13,6 +13,7 @@ import re
 from pathlib import Path
 
 ICON_BASE = "https://madrasti.online/email-icons"
+ICON_VERSION = "1"
 ICON_DIR = Path(__file__).resolve().parents[3] / "hub" / "public" / "email-icons"
 MARKER = "<!-- madrasti-gmail:v1 -->"
 _SVG_RE = re.compile(r"<svg\b[\s\S]*?</svg>", re.I)
@@ -43,7 +44,7 @@ def _icon_img(svg: str) -> str:
     key = icon_key(svg)
     if not (ICON_DIR / f"{key}.png").is_file():
         key = "fallback"
-    src = f"{ICON_BASE}/{key}.png"
+    src = f"{ICON_BASE}/{key}.png?v={ICON_VERSION}"
     return (
         f'<img src="{src}" width="{w}" height="{h}" alt="" '
         f'style="display:inline-block;width:{w}px;height:{h}px;border:0;outline:none;'
