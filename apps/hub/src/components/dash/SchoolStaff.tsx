@@ -629,7 +629,7 @@ export function SchoolStaff({ page }: { page: Page }) {
               : settings.approval_status === "pending"
                 ? "Waiting for admin approval"
                 : settings.approval_status === "approved"
-                  ? "Approved. Add classes, then publish from the top of the dashboard."
+                  ? "Approved. Add classes and opening hours, then publish from the top of the dashboard. You can unpublish at any time."
                   : settings.approval_status === "rejected"
                     ? `Rejected${settings.approval_note ? `: ${settings.approval_note}` : ""}`
                     : "Not published. Submit this profile for approval when it is ready."}

@@ -21,6 +21,8 @@ from app.models import (
     Announcement,
     ClaimRequest,
     GlobalRole,
+    Membership,
+    MembershipRole,
     Organisation,
     SchoolEnrolRequest,
     TeachingCatalogOption,
@@ -1125,7 +1127,26 @@ def register(router: APIRouter) -> None:
         org.is_verified = True
         org.is_listed = False
         org.approval_note = (payload.admin_note or "").strip() or None
+        admin_row = (
+            await db.execute(
+                select(User)
+                .join(Membership, Membership.user_id == User.id)
+                .where(
+                    Membership.organisation_id == org.id,
+                    Membership.role == MembershipRole.school_admin,
+                )
+            )
+        ).scalars().first()
         await db.commit()
+        to_email = (admin_row.email if admin_row else None) or org.email
+        send_template(
+            "school_approved",
+            to_email,
+            name=(admin_row.full_name if admin_row else "") or org.name,
+            email=to_email or "",
+            school_name=org.name,
+            action_url=f"{settings.hub_public_url.rstrip('/')}/dashboard",
+        )
         return {
             "ok": True,
             "id": org.id,

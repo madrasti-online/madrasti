@@ -394,6 +394,16 @@ def register(router: APIRouter) -> None:
         await _ensure_school_admin(db, user, org)
         _add_safeguarding_officers(db, org, user, payload)
         await db.commit()
+        from app.services.email_catalog import send_template
+
+        send_template(
+            "school_welcome",
+            user.email,
+            name=user.full_name or "",
+            email=user.email,
+            school_name=org.name,
+            action_url=f"{HUB_BASE}/dashboard/settings",
+        )
         return _school_auth_response(user, org, purpose="register")
 
     @router.post("/school-invites", status_code=201)
@@ -662,6 +672,17 @@ def register(router: APIRouter) -> None:
         invite.accepted_at = datetime.now(timezone.utc)
         invite.organisation_id = org.id
         await db.commit()
+        if invite.purpose != "claim":
+            from app.services.email_catalog import send_template
+
+            send_template(
+                "school_welcome",
+                user.email,
+                name=user.full_name or "",
+                email=user.email,
+                school_name=org.name,
+                action_url=f"{HUB_BASE}/dashboard/settings",
+            )
         return _school_auth_response(user, org, purpose=invite.purpose)
 
     @router.get("/school-invites")

@@ -62,6 +62,7 @@ function DashLayout() {
     is_listed: boolean;
     published_at?: string | null;
     can_publish: boolean;
+    can_unpublish: boolean;
   } | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [safeguardingReady, setSafeguardingReady] = useState<boolean | null>(null);
@@ -198,6 +199,7 @@ function DashLayout() {
             is_listed?: boolean;
             published_at?: string | null;
             can_publish?: boolean;
+            can_unpublish?: boolean;
           };
           if (data.slug && data.is_listed) setSchoolPreview({ slug: data.slug, name: data.name || "School" });
           else setSchoolPreview(null);
@@ -208,6 +210,7 @@ function DashLayout() {
             is_listed: Boolean(data.is_listed),
             published_at: data.published_at ?? null,
             can_publish: Boolean(data.can_publish),
+            can_unpublish: Boolean(data.can_unpublish),
           });
           if (typeof data.safeguarding_ready === "boolean") setSafeguardingReady(data.safeguarding_ready);
         })
@@ -325,6 +328,38 @@ function DashLayout() {
           <button className="lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}><Menu className="h-6 w-6" /></button>
           <div className="text-sm text-muted-foreground">{t("Welcome back,")} <span className="font-semibold text-foreground">{user.name.split(" ")[0] === "Ustadh" || user.name.split(" ")[0] === "Sr." ? user.name : user.name.split(" ")[0]}</span></div>
           <div className="ms-auto flex items-center gap-2">
+            {user.role === "school" && schoolGate?.can_unpublish ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={publishing}
+                onClick={() => {
+                  const token = getAccessToken();
+                  if (!token) return;
+                  setPublishing(true);
+                  void fetch(`${API_BASE}/modules/ops/school/unpublish`, {
+                    method: "POST",
+                    headers: { Authorization: `Bearer ${token}` },
+                  })
+                    .then(async (res) => {
+                      const data = (await res.json().catch(() => ({}))) as { detail?: string };
+                      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Unpublish failed");
+                      setSchoolGate((prev) =>
+                        prev
+                          ? { ...prev, is_listed: false, can_publish: prev.approval_status === "approved", can_unpublish: false }
+                          : prev,
+                      );
+                      setSchoolPreview(null);
+                    })
+                    .catch((err: unknown) => {
+                      window.alert(err instanceof Error ? err.message : "Unpublish failed");
+                    })
+                    .finally(() => setPublishing(false));
+                }}
+              >
+                {publishing ? "Unpublishing…" : "Unpublish"}
+              </Button>
+            ) : null}
             {user.role === "school" && schoolGate?.can_publish ? (
               <Button
                 size="sm"

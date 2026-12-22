@@ -2301,6 +2301,7 @@ def register(router: APIRouter) -> None:
             "is_verified": bool(org.is_verified),
             "published_at": published_at.isoformat() if published_at else None,
             "can_publish": school_approval_status(org) == "approved" and not bool(org.is_listed),
+            "can_unpublish": bool(org.is_listed),
         }
 
     @router.get("/school/frappe")
@@ -2790,6 +2791,21 @@ def register(router: APIRouter) -> None:
             "ok": True,
             "is_listed": True,
             "published_at": org.published_at.isoformat() if org.published_at else None,
+            "slug": org.slug,
+        }
+
+    @router.post("/school/unpublish")
+    async def school_unpublish(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        org = await _school_admin_org(db, user)
+        org.is_listed = False
+        await db.commit()
+        return {
+            "ok": True,
+            "is_listed": False,
+            "published_at": org.published_at.isoformat() if getattr(org, "published_at", None) else None,
             "slug": org.slug,
         }
 
