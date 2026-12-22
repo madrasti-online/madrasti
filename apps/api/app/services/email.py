@@ -366,6 +366,9 @@ def send_email(
         else:
             html, plain = wrap_plain_text(subject, raw)
             text = text or plain
+    from app.services.email_gmail import prepare_email_html
+
+    html = prepare_email_html(html)
     if text is None:
         text = html_to_text(html)
 

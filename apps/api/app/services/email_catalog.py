@@ -1351,10 +1351,12 @@ def render(
             html = f"{html}\n{chunk}" if html else chunk
             text = f"{text}\n{html_to_text(chunk)}".strip()
 
+    from app.services.email_gmail import prepare_email_html
+
     return {
         "key": key,
         "subject": subject,
-        "html": html,
+        "html": prepare_email_html(html),
         "text": text,
         "mailbox": (override or {}).get("mailbox") or tpl.mailbox,
         "enabled": (override or {}).get("enabled", True),

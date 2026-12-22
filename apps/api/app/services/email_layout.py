@@ -121,7 +121,9 @@ def render_section(s: Section) -> str:
     d = "rtl" if s.dir == "rtl" else "ltr"
     align = "right" if d == "rtl" else "left"
     bits: list[str] = [
-        f'<div dir="{d}" style="direction:{d};text-align:{align};font-family:{_font(d)};color:{INK}">'
+        f'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" dir="{d}" '
+        f'style="direction:{d};text-align:{align}"><tr><td dir="{d}" '
+        f'style="direction:{d};text-align:{align};font-family:{_font(d)};color:{INK}">'
     ]
     if s.heading:
         bits.append(
@@ -161,7 +163,7 @@ def render_section(s: Section) -> str:
             )
     if s.note:
         bits.append(f'<p style="margin:6px 0 0;font-size:13px;line-height:1.6;color:{MUTED}">{s.note}</p>')
-    bits.append("</div>")
+    bits.append("</td></tr></table>")
     return "".join(bits)
 
 
@@ -204,8 +206,8 @@ def render_email(
         f'<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">{pre}</div>'
         f'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:{PAGE_BG}">'
         '<tr><td align="center" style="padding:28px 12px">'
-        '<table role="presentation" class="m-wrap" width="600" cellspacing="0" cellpadding="0" border="0" '
-        'style="width:600px;max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;'
+        '<table role="presentation" class="m-wrap" width="100%" cellspacing="0" cellpadding="0" border="0" '
+        'style="width:100%;max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;'
         'box-shadow:0 6px 24px rgba(15,133,148,0.10)">'
         f'<tr><td align="center" bgcolor="{BRAND}" style="background:{BRAND};'
         f'background-image:linear-gradient(135deg,{BRAND} 0%,{BRAND_DARK} 100%);padding:22px 24px">'
