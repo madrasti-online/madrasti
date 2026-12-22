@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { GuideButton, GuideDrawer } from "@/components/dash/GuideDrawer";
+import { SchoolLocationPicker } from "@/components/site/SchoolLocationPicker";
+import { postalField } from "@/lib/postal";
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
@@ -25,6 +27,7 @@ type SettingsState = {
   description: string;
   city: string;
   address: string;
+  postcode: string;
   country_code: string;
   currency: string;
   phone: string;
@@ -49,6 +52,7 @@ const emptySettings: SettingsState = {
   description: "",
   city: "",
   address: "",
+  postcode: "",
   country_code: "GB",
   currency: "gbp",
   phone: "",
@@ -178,6 +182,7 @@ export function SchoolStaff({ page }: { page: Page }) {
         description: String(s.description || ""),
         city: String(s.city || ""),
         address: String(s.address || ""),
+        postcode: String(s.postcode || ""),
         country_code: String(s.country_code || "GB"),
         currency: String(s.currency || "gbp").toLowerCase(),
         phone: String(s.phone || ""),
@@ -243,6 +248,7 @@ export function SchoolStaff({ page }: { page: Page }) {
         description: settings.description || null,
         city: settings.city || null,
         address: settings.address || null,
+        postcode: settings.postcode || null,
         country_code: settings.country_code || null,
         currency: settings.currency || "gbp",
         phone: settings.phone || null,
@@ -272,25 +278,39 @@ export function SchoolStaff({ page }: { page: Page }) {
     toast.success("Submitted for approval");
   };
 
-  const uploadMedia = async (kind: "logo" | "cover" | "gallery", file: File) => {
+  const uploadMedia = async (kind: "logo" | "cover" | "gallery", files: File | File[]) => {
+    const list = Array.isArray(files) ? files : [files];
+    if (!list.length) return;
     setBusy(true);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch(`${API_BASE}/modules/ops/school/media?kind=${kind}`, {
-        method: "POST",
-        headers: headers(false),
-        body: fd,
-      });
-      if (!res.ok) throw new Error((await res.json()).detail || `Upload failed (${res.status})`);
-      const data = (await res.json()) as { logo_url?: string; cover_image_url?: string; gallery?: string[] };
-      setSettings((s) => ({
-        ...s,
-        logo_url: data.logo_url || s.logo_url,
-        cover_image_url: data.cover_image_url || s.cover_image_url,
-        gallery: data.gallery || s.gallery,
-      }));
-      toast.success(kind === "cover" ? "Cover updated" : kind === "logo" ? "Logo updated" : "Gallery photo added");
+      let added = 0;
+      for (const file of list) {
+        const fd = new FormData();
+        fd.append("file", file);
+        const res = await fetch(`${API_BASE}/modules/ops/school/media?kind=${kind}`, {
+          method: "POST",
+          headers: headers(false),
+          body: fd,
+        });
+        if (!res.ok) throw new Error((await res.json()).detail || `Upload failed (${res.status})`);
+        const data = (await res.json()) as { logo_url?: string; cover_image_url?: string; gallery?: string[] };
+        setSettings((s) => ({
+          ...s,
+          logo_url: data.logo_url || s.logo_url,
+          cover_image_url: data.cover_image_url || s.cover_image_url,
+          gallery: data.gallery || s.gallery,
+        }));
+        added += 1;
+      }
+      toast.success(
+        kind === "cover"
+          ? "Cover updated"
+          : kind === "logo"
+            ? "Logo updated"
+            : added === 1
+              ? "Gallery photo added"
+              : `${added} gallery photos added`,
+      );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Upload failed");
     } finally {
@@ -594,13 +614,14 @@ export function SchoolStaff({ page }: { page: Page }) {
 
         <input ref={logoRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadMedia("logo", f); e.target.value = ""; }} />
         <input ref={coverRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadMedia("cover", f); e.target.value = ""; }} />
-        <input ref={galleryRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadMedia("gallery", f); e.target.value = ""; }} />
+        <input ref={galleryRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { const files = Array.from(e.target.files || []); if (files.length) void uploadMedia("gallery", files); e.target.value = ""; }} />
 
         <div className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2">
           <label className="text-sm">Name<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.name} onChange={(e) => setSettings({ ...settings, name: e.target.value })} /></label>
           <label className="text-sm">Arabic name<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.name_ar} onChange={(e) => setSettings({ ...settings, name_ar: e.target.value })} /></label>
           <label className="text-sm">City<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.city} onChange={(e) => setSettings({ ...settings, city: e.target.value })} /></label>
           <label className="text-sm">Country<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.country_code} onChange={(e) => setSettings({ ...settings, country_code: e.target.value })} /></label>
+          <label className="text-sm">{postalField(settings.country_code).label}<input className="mt-1 w-full rounded-md border px-3 py-2" placeholder={postalField(settings.country_code).placeholder} value={settings.postcode} onChange={(e) => setSettings({ ...settings, postcode: e.target.value })} /></label>
           <label className="text-sm">
             Currency
             <select
@@ -620,8 +641,22 @@ export function SchoolStaff({ page }: { page: Page }) {
           <label className="text-sm">Email<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.email} onChange={(e) => setSettings({ ...settings, email: e.target.value })} /></label>
           <label className="text-sm md:col-span-2">Website<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.website} onChange={(e) => setSettings({ ...settings, website: e.target.value })} /></label>
           <label className="text-sm md:col-span-2">Description<textarea className="mt-1 w-full rounded-md border px-3 py-2" rows={3} value={settings.description} onChange={(e) => setSettings({ ...settings, description: e.target.value })} /></label>
-          <label className="text-sm">Latitude<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.latitude} onChange={(e) => setSettings({ ...settings, latitude: e.target.value })} /></label>
-          <label className="text-sm">Longitude<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.longitude} onChange={(e) => setSettings({ ...settings, longitude: e.target.value })} /></label>
+          <label className="text-sm">Latitude<input className="mt-1 w-full rounded-md border px-3 py-2" inputMode="decimal" value={settings.latitude} onChange={(e) => setSettings({ ...settings, latitude: e.target.value })} /></label>
+          <label className="text-sm">Longitude<input className="mt-1 w-full rounded-md border px-3 py-2" inputMode="decimal" value={settings.longitude} onChange={(e) => setSettings({ ...settings, longitude: e.target.value })} /></label>
+          <SchoolLocationPicker
+            latitude={settings.latitude}
+            longitude={settings.longitude}
+            onPick={(place) =>
+              setSettings((prev) => ({
+                ...prev,
+                latitude: String(place.latitude),
+                longitude: String(place.longitude),
+                postcode: place.postcode || prev.postcode,
+                city: prev.city || place.city || "",
+                country_code: place.country_code || prev.country_code,
+              }))
+            }
+          />
           <label className="text-sm md:col-span-2">Google Place ID<input className="mt-1 w-full rounded-md border px-3 py-2 font-mono text-xs" value={settings.place_id} onChange={(e) => setSettings({ ...settings, place_id: e.target.value })} /></label>
           <div className="rounded-xl border px-3 py-2 text-sm md:col-span-2">
             {settings.is_listed
@@ -636,7 +671,7 @@ export function SchoolStaff({ page }: { page: Page }) {
           </div>
           <div className="flex flex-wrap gap-2 md:col-span-2">
             <Button type="button" variant="outline" disabled={busy} onClick={() => galleryRef.current?.click()}>
-              <ImagePlus className="h-4 w-4" /> Add gallery photo
+              <ImagePlus className="h-4 w-4" /> Add gallery photos
             </Button>
           </div>
           {settings.gallery.length > 0 && (

@@ -154,12 +154,12 @@ function ApiSchoolPage({ s }: { s: ApiSchool }) {
             </Panel>
           ) : null}
 
-          {s.address || s.city || (s.latitude != null && s.longitude != null) ? (
+          {s.address || s.city || s.postcode || (s.latitude != null && s.longitude != null) ? (
             <Panel title="Location">
-              {s.address || s.city ? (
+              {s.address || s.city || s.postcode ? (
                 <div className="mb-3 flex gap-2 text-sm">
                   <MapPin className="h-4 w-4 shrink-0 text-primary" />
-                  {[s.address, s.city, s.country_code].filter(Boolean).join(", ")}
+                  {[s.address, s.city, s.postcode, s.country_code].filter(Boolean).join(", ")}
                 </div>
               ) : null}
               <SchoolMap
@@ -227,7 +227,7 @@ function ApiSchoolPage({ s }: { s: ApiSchool }) {
               {(s.address || s.city) && (
                 <div className="flex gap-2">
                   <MapPin className="h-4 w-4 shrink-0 text-primary" />
-                  {[s.address, s.city, s.country_code].filter(Boolean).join(", ")}
+                  {[s.address, s.city, s.postcode, s.country_code].filter(Boolean).join(", ")}
                 </div>
               )}
               {s.phone ? (

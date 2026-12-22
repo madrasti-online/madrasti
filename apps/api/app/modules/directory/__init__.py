@@ -32,6 +32,7 @@ from app.models import (
 )
 from app.modules.registry import ModuleSpec, register_module
 from app.services.account_photo import account_photo
+from app.services.school_location import school_postcode
 from app.services.email_catalog import send_template
 
 _UPLOAD_ROOT = Path(__file__).resolve().parents[3] / "uploads"
@@ -172,6 +173,7 @@ def register(router: APIRouter) -> None:
                 "city": s.city,
                 "country_code": s.country_code,
                 "address": s.address,
+                "postcode": school_postcode(getattr(s, "details_json", None)),
                 "description": s.description,
                 "is_verified": s.is_verified,
                 "is_claimed": s.is_claimed,
@@ -257,6 +259,7 @@ def register(router: APIRouter) -> None:
             "city": s.city,
             "country_code": s.country_code,
             "address": s.address,
+            "postcode": school_postcode(getattr(s, "details_json", None)),
             "description": s.description,
             "description_ar": s.description_ar,
             "phone": getattr(s, "phone", None),

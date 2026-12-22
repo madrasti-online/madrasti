@@ -19,6 +19,7 @@ export type ApiSchool = {
   city?: string | null;
   country_code?: string | null;
   address?: string | null;
+  postcode?: string | null;
   description?: string | null;
   description_ar?: string | null;
   phone?: string | null;

@@ -59,6 +59,7 @@ from app.models import (
     User,
 )
 from app.services.account_photo import account_photo
+from app.services.school_location import clean_coordinate, clean_postcode, details_dict, school_postcode
 from app.services.email_catalog import send_template
 from app.services.push import send_expo_push
 from . import account_documents, payment_details, safeguarding_routes
@@ -497,6 +498,7 @@ class OrgPatch(BaseModel):
     latitude: Decimal | None = None
     longitude: Decimal | None = None
     place_id: str | None = None
+    postcode: str | None = None
     is_listed: bool | None = None
     details: dict[str, Any] | None = None
     contact_first_name: str | None = None
@@ -1282,6 +1284,7 @@ def register(router: APIRouter) -> None:
             "latitude": float(o.latitude) if o.latitude is not None else None,
             "longitude": float(o.longitude) if o.longitude is not None else None,
             "place_id": o.place_id,
+            "postcode": school_postcode(getattr(o, "details_json", None)),
             "join_code": o.join_code,
             "students": students,
             "classes": classes,
@@ -2557,12 +2560,7 @@ def register(router: APIRouter) -> None:
             raise HTTPException(status_code=404, detail="Organisation not found")
         from app.services.currency import normalize_currency
 
-        details: dict = {}
-        if getattr(org, "details_json", None):
-            try:
-                details = json.loads(org.details_json) or {}
-            except Exception:
-                details = {}
+        details = details_dict(getattr(org, "details_json", None))
         uname = (user.full_name or "").strip().split()
         return {
             "id": org.id,
@@ -2584,6 +2582,7 @@ def register(router: APIRouter) -> None:
             "latitude": float(org.latitude) if org.latitude is not None else None,
             "longitude": float(org.longitude) if org.longitude is not None else None,
             "place_id": org.place_id,
+            "postcode": school_postcode(getattr(org, "details_json", None)),
             "is_listed": org.is_listed,
             "is_verified": org.is_verified,
             "approval_status": school_approval_status(org),
@@ -2614,8 +2613,17 @@ def register(router: APIRouter) -> None:
         data.pop("is_listed", None)
         gallery = data.pop("gallery", None)
         details = data.pop("details", None)
+        postcode = data.pop("postcode", None) if "postcode" in data else None
+        postcode_set = "postcode" in payload.model_fields_set
         contact_first = data.pop("contact_first_name", None)
         contact_last = data.pop("contact_last_name", None)
+        try:
+            if "latitude" in data:
+                data["latitude"] = clean_coordinate(data["latitude"], latitude=True)
+            if "longitude" in data:
+                data["longitude"] = clean_coordinate(data["longitude"], latitude=False)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         if "currency" in data and data["currency"] is not None:
             data["currency"] = await resolve_allowed(db, data["currency"])
         for k, v in data.items():
@@ -2625,14 +2633,16 @@ def register(router: APIRouter) -> None:
         if gallery is not None:
             cleaned = [str(x).strip() for x in gallery if str(x).strip()]
             org.gallery_json = json.dumps(cleaned) if cleaned else None
-        existing_details: dict = {}
-        if getattr(org, "details_json", None):
-            try:
-                existing_details = json.loads(org.details_json) or {}
-            except Exception:
-                existing_details = {}
+        existing_details = details_dict(getattr(org, "details_json", None))
         if details is not None and isinstance(details, dict):
             existing_details.update(details)
+        if postcode_set:
+            cleaned_postcode = clean_postcode(postcode if isinstance(postcode, str) or postcode is None else str(postcode))
+            if cleaned_postcode:
+                existing_details["postcode"] = cleaned_postcode
+            else:
+                existing_details.pop("postcode", None)
+            org.details_json = json.dumps(existing_details) if existing_details else None
         if contact_first is not None:
             existing_details["firstName"] = contact_first
         if contact_last is not None:

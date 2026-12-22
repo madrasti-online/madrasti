@@ -321,19 +321,27 @@ export function AdminSchoolEditor({
     );
   };
 
-  const uploadMedia = async (kind: "logo" | "cover" | "gallery", file: File) => {
+  const uploadMedia = async (kind: "logo" | "cover" | "gallery", files: File | File[]) => {
+    const list = Array.isArray(files) ? files : [files];
+    if (!list.length) return;
     setBusy(true);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch(`${API_BASE}/modules/ops/admin/schools/${schoolId}/media?kind=${kind}`, {
-        method: "POST",
-        headers: headers(false),
-        body: fd,
-      });
-      if (!res.ok) throw new Error((await res.json()).detail || `Upload failed (${res.status})`);
-      applyDetail((await res.json()) as SchoolDetail);
-      toast.success(`${kind === "logo" ? "Logo" : kind === "cover" ? "Banner" : "Gallery image"} uploaded`);
+      let added = 0;
+      for (const file of list) {
+        const fd = new FormData();
+        fd.append("file", file);
+        const res = await fetch(`${API_BASE}/modules/ops/admin/schools/${schoolId}/media?kind=${kind}`, {
+          method: "POST",
+          headers: headers(false),
+          body: fd,
+        });
+        if (!res.ok) throw new Error((await res.json()).detail || `Upload failed (${res.status})`);
+        applyDetail((await res.json()) as SchoolDetail);
+        added += 1;
+      }
+      toast.success(
+        kind === "logo" ? "Logo uploaded" : kind === "cover" ? "Banner uploaded" : added === 1 ? "Gallery image uploaded" : `${added} gallery images uploaded`,
+      );
       onChanged?.();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Upload failed");
@@ -580,7 +588,7 @@ export function AdminSchoolEditor({
 
               <input ref={logoRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadMedia("logo", f); e.target.value = ""; }} />
               <input ref={coverRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadMedia("cover", f); e.target.value = ""; }} />
-              <input ref={galleryRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadMedia("gallery", f); e.target.value = ""; }} />
+              <input ref={galleryRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { const files = Array.from(e.target.files || []); if (files.length) void uploadMedia("gallery", files); e.target.value = ""; }} />
 
               <div className="grid gap-2">
                 <Button type="button" variant="outline" disabled={busy} onClick={() => logoRef.current?.click()}>

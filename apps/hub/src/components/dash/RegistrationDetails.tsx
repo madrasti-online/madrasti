@@ -13,6 +13,8 @@ import {
 } from "@/data/registration";
 import { toast } from "sonner";
 import { API_BASE, fetchTeachingOptionLabels, mediaUrl } from "@/lib/api";
+import { SchoolLocationPicker } from "@/components/site/SchoolLocationPicker";
+import { postalField } from "@/lib/postal";
 import { getAccessToken } from "@/lib/api-auth";
 import type { Step } from "@/components/wizard/Wizard";
 
@@ -151,6 +153,9 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
             school_name: s.name || details.school_name || details.publicName || "",
             school_name_ar: s.name_ar || details.school_name_ar || "",
             city: s.city || details.city || "",
+            postcode: s.postcode || details.postcode || "",
+            latitude: s.latitude != null ? String(s.latitude) : String(details.latitude || ""),
+            longitude: s.longitude != null ? String(s.longitude) : String(details.longitude || ""),
             description: s.description || details.description || "",
             currency: (s.currency || details.currency || "gbp").toString().toUpperCase(),
             publicName: details.publicName || s.name || "",
@@ -240,6 +245,9 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
           address: address || undefined,
           description: next.description || undefined,
           country_code: countryCode || undefined,
+          postcode: next.postcode || null,
+          ...(next.latitude ? { latitude: Number(next.latitude) } : {}),
+          ...(next.longitude ? { longitude: Number(next.longitude) } : {}),
           currency: typeof next.currency === "string" ? next.currency.toLowerCase() : undefined,
           phone: next.mobile || next.phone || next.publicPhone || undefined,
           email: next.email || next.publicEmail || undefined,
@@ -463,16 +471,72 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
                   </label>
                 </div>
               )}
-              {selected?.fields.map((f) => (
-                <FieldView
-                  key={f.key}
-                  f={f}
-                  value={data[f.key] as Parameters<typeof FieldView>[0]["value"]}
-                  onChange={(v) => setData((d) => ({ ...d, [f.key]: v }))}
-                  uploadEnabled={role === "tutor"}
-                  uploadRole={role}
-                />
-              ))}
+              {selected?.fields.map((f) => {
+                if (role === "school" && f.key === "postcode") {
+                  const postal = postalField(String(data.country || data.country_code || ""));
+                  return (
+                    <label key={f.key} className="text-sm">
+                      {postal.label}
+                      <input
+                        className="mt-1 w-full rounded-md border bg-background px-3 py-2"
+                        placeholder={postal.placeholder}
+                        value={String(data.postcode || "")}
+                        onChange={(e) => setData((d) => ({ ...d, postcode: e.target.value }))}
+                      />
+                    </label>
+                  );
+                }
+                if (role === "school" && f.key === "map") {
+                  return (
+                    <div key={f.key} className="md:col-span-2">
+                      <div className="mb-2 grid gap-3 sm:grid-cols-2">
+                        <label className="text-sm">
+                          Latitude
+                          <input
+                            className="mt-1 w-full rounded-md border bg-background px-3 py-2"
+                            inputMode="decimal"
+                            value={String(data.latitude || "")}
+                            onChange={(e) => setData((d) => ({ ...d, latitude: e.target.value, map: `${e.target.value}, ${d.longitude || ""}` }))}
+                          />
+                        </label>
+                        <label className="text-sm">
+                          Longitude
+                          <input
+                            className="mt-1 w-full rounded-md border bg-background px-3 py-2"
+                            inputMode="decimal"
+                            value={String(data.longitude || "")}
+                            onChange={(e) => setData((d) => ({ ...d, longitude: e.target.value, map: `${d.latitude || ""}, ${e.target.value}` }))}
+                          />
+                        </label>
+                      </div>
+                      <SchoolLocationPicker
+                        latitude={String(data.latitude || "")}
+                        longitude={String(data.longitude || "")}
+                        onPick={(place) =>
+                          setData((d) => ({
+                            ...d,
+                            latitude: String(place.latitude),
+                            longitude: String(place.longitude),
+                            map: `${place.latitude}, ${place.longitude}`,
+                            postcode: place.postcode || d.postcode,
+                            city: d.city || place.city || "",
+                          }))
+                        }
+                      />
+                    </div>
+                  );
+                }
+                return (
+                  <FieldView
+                    key={f.key}
+                    f={f}
+                    value={data[f.key] as Parameters<typeof FieldView>[0]["value"]}
+                    onChange={(v) => setData((d) => ({ ...d, [f.key]: v }))}
+                    uploadEnabled={role === "tutor"}
+                    uploadRole={role}
+                  />
+                );
+              })}
             </div>
           )}
 
