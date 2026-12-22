@@ -52,6 +52,10 @@ export type SchoolDetail = {
   latitude?: number | null;
   longitude?: number | null;
   place_id?: string | null;
+  company_registered_name?: string | null;
+  company_number?: string | null;
+  ico_number?: string | null;
+  is_trusted?: boolean;
   join_code?: string | null;
   join_url?: string | null;
   students?: number;
@@ -168,6 +172,9 @@ type FormState = {
   latitude: string;
   longitude: string;
   place_id: string;
+  company_registered_name: string;
+  company_number: string;
+  ico_number: string;
   is_listed: boolean;
   is_featured: boolean;
 };
@@ -190,6 +197,9 @@ function toForm(s: SchoolDetail): FormState {
     latitude: s.latitude != null ? String(s.latitude) : "",
     longitude: s.longitude != null ? String(s.longitude) : "",
     place_id: s.place_id || "",
+    company_registered_name: s.company_registered_name || "",
+    company_number: s.company_number || "",
+    ico_number: s.ico_number || "",
     is_listed: Boolean(s.is_listed),
     is_featured: Boolean(s.is_featured),
   };
@@ -314,6 +324,9 @@ export function AdminSchoolEditor({
         latitude: form.latitude ? Number(form.latitude) : null,
         longitude: form.longitude ? Number(form.longitude) : null,
         place_id: form.place_id || null,
+        company_registered_name: form.company_registered_name || null,
+        company_number: form.company_number || null,
+        ico_number: form.ico_number || null,
         is_listed: form.is_listed,
         is_featured: form.is_featured,
       },
@@ -534,6 +547,9 @@ export function AdminSchoolEditor({
                 <label className="text-sm">City<input className="mt-1 w-full rounded-md border px-3 py-2" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} /></label>
                 <label className="text-sm">Country<input className="mt-1 w-full rounded-md border px-3 py-2" value={form.country_code} onChange={(e) => setForm({ ...form, country_code: e.target.value })} /></label>
                 <label className="text-sm sm:col-span-2">Address<input className="mt-1 w-full rounded-md border px-3 py-2" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></label>
+                <label className="text-sm sm:col-span-2">Company registered name<input className="mt-1 w-full rounded-md border px-3 py-2" value={form.company_registered_name} onChange={(e) => setForm({ ...form, company_registered_name: e.target.value })} /></label>
+                <label className="text-sm">Company number<input className="mt-1 w-full rounded-md border px-3 py-2" value={form.company_number} onChange={(e) => setForm({ ...form, company_number: e.target.value })} /></label>
+                <label className="text-sm">ICO number<input className="mt-1 w-full rounded-md border px-3 py-2" value={form.ico_number} onChange={(e) => setForm({ ...form, ico_number: e.target.value })} /></label>
                 <label className="text-sm sm:col-span-2">Description<textarea className="mt-1 w-full rounded-md border px-3 py-2" rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
                 <label className="text-sm sm:col-span-2">Description (Arabic)<textarea className="mt-1 w-full rounded-md border px-3 py-2" rows={3} dir="rtl" lang="ar" value={form.description_ar} onChange={(e) => setForm({ ...form, description_ar: e.target.value })} /></label>
                 <label className="text-sm">Phone<input className="mt-1 w-full rounded-md border px-3 py-2" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>

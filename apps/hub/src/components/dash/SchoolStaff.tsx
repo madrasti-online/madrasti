@@ -40,6 +40,10 @@ type SettingsState = {
   latitude: string;
   longitude: string;
   place_id: string;
+  company_registered_name: string;
+  company_number: string;
+  ico_number: string;
+  is_trusted: boolean;
   is_listed: boolean;
   approval_status: string;
   approval_note: string;
@@ -66,6 +70,10 @@ const emptySettings: SettingsState = {
   latitude: "",
   longitude: "",
   place_id: "",
+  company_registered_name: "",
+  company_number: "",
+  ico_number: "",
+  is_trusted: false,
   is_listed: false,
   approval_status: "approved",
   approval_note: "",
@@ -165,6 +173,7 @@ export function SchoolStaff({ page }: { page: Page }) {
   const logoRef = useRef<HTMLInputElement>(null);
   const coverRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
+  const [termsAccepted, setTermsAccepted] = useState(false);
 
   const teacherOptions = rows
     .filter((r) => String(r.role) === "teacher")
@@ -197,6 +206,10 @@ export function SchoolStaff({ page }: { page: Page }) {
         latitude: s.latitude != null ? String(s.latitude) : "",
         longitude: s.longitude != null ? String(s.longitude) : "",
         place_id: String(s.place_id || ""),
+        company_registered_name: String(s.company_registered_name || ""),
+        company_number: String(s.company_number || ""),
+        ico_number: String(s.ico_number || ""),
+        is_trusted: Boolean(s.is_trusted),
         is_listed: Boolean(s.is_listed),
         approval_status: String(s.approval_status || "approved"),
         approval_note: String(s.approval_note || ""),
@@ -264,6 +277,9 @@ export function SchoolStaff({ page }: { page: Page }) {
         latitude: settings.latitude ? Number(settings.latitude) : null,
         longitude: settings.longitude ? Number(settings.longitude) : null,
         place_id: settings.place_id || null,
+        company_registered_name: settings.company_registered_name || null,
+        company_number: settings.company_number || null,
+        ico_number: settings.ico_number || null,
       }),
     });
     if (!res.ok) throw new Error("Save failed");
@@ -271,10 +287,12 @@ export function SchoolStaff({ page }: { page: Page }) {
   };
 
   const submitApproval = async () => {
+    if (!termsAccepted) throw new Error("Accept the Terms & Conditions before submitting for approval");
     await saveSettings();
     const res = await fetch(`${API_BASE}/modules/ops/school/submit-approval`, {
       method: "POST",
       headers: headers(),
+      body: JSON.stringify({ terms_accepted: true }),
     });
     const data = (await res.json().catch(() => ({}))) as { detail?: string };
     if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Submit failed");
@@ -586,50 +604,22 @@ export function SchoolStaff({ page }: { page: Page }) {
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-3xl border bg-card">
-          <div className="relative h-44 bg-gradient-to-br from-teal-800 to-slate-900 md:h-56">
-            {settings.cover_image_url ? (
-              <img src={settings.cover_image_url} alt="" className="h-full w-full object-cover opacity-80" />
-            ) : null}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" />
-            <div className="absolute end-4 top-4 flex gap-2">
-              <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => coverRef.current?.click()}>
-                <ImagePlus className="h-4 w-4" /> Change cover
-              </Button>
-              <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => logoRef.current?.click()}>
-                <Upload className="h-4 w-4" /> Change logo
-              </Button>
-            </div>
-            <div className="absolute bottom-4 start-4 flex items-end gap-3 text-white">
-              {settings.logo_url ? (
-                <img src={settings.logo_url} alt="" className="h-14 w-14 rounded-2xl border-2 border-white/40 object-cover" />
-              ) : (
-                <div className="grid h-14 w-14 place-items-center rounded-2xl bg-white/20 font-bold">
-                  {(settings.name || "?").slice(0, 2).toUpperCase()}
-                </div>
-              )}
-              <div>
-                <div className="text-xl font-bold">{settings.name || "School"}</div>
-                <div className="text-sm opacity-90">{[settings.city, settings.country_code].filter(Boolean).join(", ")}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
         <input ref={logoRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadMedia("logo", f); e.target.value = ""; }} />
         <input ref={coverRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadMedia("cover", f); e.target.value = ""; }} />
         <input ref={galleryRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { const files = Array.from(e.target.files || []); if (files.length) void uploadMedia("gallery", files); e.target.value = ""; }} />
 
-        <div className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2">
-          <label className="text-sm">Name<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.name} onChange={(e) => setSettings({ ...settings, name: e.target.value })} /></label>
-          <label className="text-sm">Arabic name<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.name_ar} onChange={(e) => setSettings({ ...settings, name_ar: e.target.value })} /></label>
-          <label className="text-sm">City<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.city} onChange={(e) => setSettings({ ...settings, city: e.target.value })} /></label>
-          <label className="text-sm">Country<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.country_code} onChange={(e) => setSettings({ ...settings, country_code: e.target.value })} /></label>
-          <label className="text-sm">{postalField(settings.country_code).label}<input className="mt-1 w-full rounded-md border px-3 py-2" placeholder={postalField(settings.country_code).placeholder} value={settings.postcode} onChange={(e) => setSettings({ ...settings, postcode: e.target.value })} /></label>
+        <section className="grid gap-3 rounded-3xl border border-[#d7ebe3] bg-[#f4faf7] p-4 md:grid-cols-2 md:p-5">
+          <h2 className="text-base font-semibold md:col-span-2">School name and address</h2>
+          <label className="text-sm">Name<input className="mt-1 w-full rounded-md border bg-white px-3 py-2" value={settings.name} onChange={(e) => setSettings({ ...settings, name: e.target.value })} /></label>
+          <label className="text-sm">Arabic name<input className="mt-1 w-full rounded-md border bg-white px-3 py-2" value={settings.name_ar} onChange={(e) => setSettings({ ...settings, name_ar: e.target.value })} /></label>
+          <label className="text-sm md:col-span-2">Address<input className="mt-1 w-full rounded-md border bg-white px-3 py-2" value={settings.address} onChange={(e) => setSettings({ ...settings, address: e.target.value })} /></label>
+          <label className="text-sm">City<input className="mt-1 w-full rounded-md border bg-white px-3 py-2" value={settings.city} onChange={(e) => setSettings({ ...settings, city: e.target.value })} /></label>
+          <label className="text-sm">Country<input className="mt-1 w-full rounded-md border bg-white px-3 py-2" value={settings.country_code} onChange={(e) => setSettings({ ...settings, country_code: e.target.value })} /></label>
+          <label className="text-sm">{postalField(settings.country_code).label}<input className="mt-1 w-full rounded-md border bg-white px-3 py-2" placeholder={postalField(settings.country_code).placeholder} value={settings.postcode} onChange={(e) => setSettings({ ...settings, postcode: e.target.value })} /></label>
           <label className="text-sm">
             Currency
             <select
-              className="mt-1 w-full rounded-md border px-3 py-2"
+              className="mt-1 w-full rounded-md border bg-white px-3 py-2"
               value={settings.currency}
               onChange={(e) => setSettings({ ...settings, currency: e.target.value })}
             >
@@ -640,14 +630,11 @@ export function SchoolStaff({ page }: { page: Page }) {
               ))}
             </select>
           </label>
-          <label className="text-sm md:col-span-2">Address<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.address} onChange={(e) => setSettings({ ...settings, address: e.target.value })} /></label>
-          <label className="text-sm">Phone<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.phone} onChange={(e) => setSettings({ ...settings, phone: e.target.value })} /></label>
-          <label className="text-sm">Email<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.email} onChange={(e) => setSettings({ ...settings, email: e.target.value })} /></label>
-          <label className="text-sm md:col-span-2">Website<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.website} onChange={(e) => setSettings({ ...settings, website: e.target.value })} /></label>
-          <label className="text-sm md:col-span-2">Description<textarea className="mt-1 w-full rounded-md border px-3 py-2" rows={3} value={settings.description} onChange={(e) => setSettings({ ...settings, description: e.target.value })} /></label>
-          <label className="text-sm md:col-span-2">Description (Arabic)<textarea className="mt-1 w-full rounded-md border px-3 py-2" rows={3} dir="rtl" lang="ar" value={settings.description_ar} onChange={(e) => setSettings({ ...settings, description_ar: e.target.value })} /></label>
-          <label className="text-sm">Latitude<input className="mt-1 w-full rounded-md border px-3 py-2" inputMode="decimal" value={settings.latitude} onChange={(e) => setSettings({ ...settings, latitude: e.target.value })} /></label>
-          <label className="text-sm">Longitude<input className="mt-1 w-full rounded-md border px-3 py-2" inputMode="decimal" value={settings.longitude} onChange={(e) => setSettings({ ...settings, longitude: e.target.value })} /></label>
+          <label className="text-sm">Phone<input className="mt-1 w-full rounded-md border bg-white px-3 py-2" value={settings.phone} onChange={(e) => setSettings({ ...settings, phone: e.target.value })} /></label>
+          <label className="text-sm">Email<input className="mt-1 w-full rounded-md border bg-white px-3 py-2" value={settings.email} onChange={(e) => setSettings({ ...settings, email: e.target.value })} /></label>
+          <label className="text-sm md:col-span-2">Website<input className="mt-1 w-full rounded-md border bg-white px-3 py-2" value={settings.website} onChange={(e) => setSettings({ ...settings, website: e.target.value })} /></label>
+          <label className="text-sm">Latitude<input className="mt-1 w-full rounded-md border bg-white px-3 py-2" inputMode="decimal" value={settings.latitude} onChange={(e) => setSettings({ ...settings, latitude: e.target.value })} /></label>
+          <label className="text-sm">Longitude<input className="mt-1 w-full rounded-md border bg-white px-3 py-2" inputMode="decimal" value={settings.longitude} onChange={(e) => setSettings({ ...settings, longitude: e.target.value })} /></label>
           <SchoolLocationPicker
             latitude={settings.latitude}
             longitude={settings.longitude}
@@ -663,27 +650,65 @@ export function SchoolStaff({ page }: { page: Page }) {
               }))
             }
           />
-          <label className="text-sm md:col-span-2">Google Place ID<input className="mt-1 w-full rounded-md border px-3 py-2 font-mono text-xs" value={settings.place_id} onChange={(e) => setSettings({ ...settings, place_id: e.target.value })} /></label>
-          <div className="rounded-xl border px-3 py-2 text-sm md:col-span-2">
-            {settings.is_listed
-              ? "Published in the public directory"
-              : settings.approval_status === "pending"
-                ? "Waiting for admin approval"
-                : settings.approval_status === "approved"
-                  ? "Approved. Add classes and opening hours, then publish from the top of the dashboard. You can unpublish at any time."
-                  : settings.approval_status === "rejected"
-                    ? `Rejected${settings.approval_note ? `: ${settings.approval_note}` : ""}`
-                    : "Not published. Submit this profile for approval when it is ready."}
+          <label className="text-sm md:col-span-2">Google Place ID<input className="mt-1 w-full rounded-md border bg-white px-3 py-2 font-mono text-xs" value={settings.place_id} onChange={(e) => setSettings({ ...settings, place_id: e.target.value })} /></label>
+        </section>
+
+        <section className="grid gap-3 rounded-3xl border border-[#d9e3f2] bg-[#f4f7fc] p-4 md:grid-cols-2 md:p-5">
+          <h2 className="text-base font-semibold md:col-span-2">Registered company</h2>
+          <label className="text-sm md:col-span-2">Company registered name<input className="mt-1 w-full rounded-md border bg-white px-3 py-2" value={settings.company_registered_name} onChange={(e) => setSettings({ ...settings, company_registered_name: e.target.value })} /></label>
+          <label className="text-sm">Company number<input className="mt-1 w-full rounded-md border bg-white px-3 py-2" value={settings.company_number} onChange={(e) => setSettings({ ...settings, company_number: e.target.value })} /></label>
+          <label className="text-sm">ICO number<input className="mt-1 w-full rounded-md border bg-white px-3 py-2" value={settings.ico_number} onChange={(e) => setSettings({ ...settings, ico_number: e.target.value })} /></label>
+          {settings.is_trusted ? (
+            <p className="text-sm font-medium text-emerald-800 md:col-span-2">Trusted badge is on because this approved school has an ICO number.</p>
+          ) : (
+            <p className="text-sm text-muted-foreground md:col-span-2">Add an ICO number. After approval, the school shows a Trusted badge.</p>
+          )}
+        </section>
+
+        <section className="grid gap-3 rounded-3xl border border-[#efe4d2] bg-[#fbf8f2] p-4 md:p-5">
+          <h2 className="text-base font-semibold">Description</h2>
+          <label className="text-sm">Description (English)<textarea className="mt-1 w-full rounded-md border bg-white px-3 py-2" rows={4} value={settings.description} onChange={(e) => setSettings({ ...settings, description: e.target.value })} /></label>
+          <label className="text-sm">Description (Arabic)<textarea className="mt-1 w-full rounded-md border bg-white px-3 py-2" rows={4} dir="rtl" lang="ar" value={settings.description_ar} onChange={(e) => setSettings({ ...settings, description_ar: e.target.value })} /></label>
+        </section>
+
+        <section className="space-y-3 rounded-3xl border border-[#e6ddf0] bg-[#f8f5fb] p-4 md:p-5">
+          <h2 className="text-base font-semibold">Images</h2>
+          <div className="overflow-hidden rounded-2xl border bg-white">
+            <div className="relative h-44 bg-gradient-to-br from-teal-800 to-slate-900 md:h-56">
+              {settings.cover_image_url ? (
+                <img src={settings.cover_image_url} alt="" className="h-full w-full object-cover opacity-80" />
+              ) : null}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" />
+              <div className="absolute end-4 top-4 flex gap-2">
+                <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => coverRef.current?.click()}>
+                  <ImagePlus className="h-4 w-4" /> Change cover
+                </Button>
+                <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => logoRef.current?.click()}>
+                  <Upload className="h-4 w-4" /> Change logo
+                </Button>
+              </div>
+              <div className="absolute bottom-4 start-4 flex items-end gap-3 text-white">
+                {settings.logo_url ? (
+                  <img src={settings.logo_url} alt="" className="h-14 w-14 rounded-2xl border-2 border-white/40 object-cover" />
+                ) : (
+                  <div className="grid h-14 w-14 place-items-center rounded-2xl bg-white/20 font-bold">
+                    {(settings.name || "?").slice(0, 2).toUpperCase()}
+                  </div>
+                )}
+                <div>
+                  <div className="text-xl font-bold">{settings.name || "School"}</div>
+                  <div className="text-sm opacity-90">{[settings.city, settings.country_code].filter(Boolean).join(", ")}</div>
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2 md:col-span-2">
-            <Button type="button" variant="outline" disabled={busy} onClick={() => galleryRef.current?.click()}>
-              <ImagePlus className="h-4 w-4" /> Add gallery photos
-            </Button>
-          </div>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => galleryRef.current?.click()}>
+            <ImagePlus className="h-4 w-4" /> Add gallery photos
+          </Button>
           {settings.gallery.length > 0 && (
-            <div className="grid grid-cols-3 gap-2 md:col-span-2 sm:grid-cols-4">
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {settings.gallery.map((g, i) => (
-                <div key={`${g}-${i}`} className="relative overflow-hidden rounded-lg border">
+                <div key={`${g}-${i}`} className="relative overflow-hidden rounded-lg border bg-white">
                   <img src={g} alt="" className="aspect-square w-full object-cover" />
                   <button
                     type="button"
@@ -697,13 +722,41 @@ export function SchoolStaff({ page }: { page: Page }) {
               ))}
             </div>
           )}
+        </section>
+
+        <div className="rounded-2xl border bg-card px-3 py-2 text-sm">
+          {settings.is_listed
+            ? "Published in the public directory"
+            : settings.approval_status === "pending"
+              ? "Waiting for admin approval"
+              : settings.approval_status === "approved"
+                ? "Approved. Add classes and opening hours, then publish from the top of the dashboard. You can unpublish at any time."
+                : settings.approval_status === "rejected"
+                  ? `Rejected${settings.approval_note ? `: ${settings.approval_note}` : ""}`
+                  : "Not published. Submit this profile for approval when it is ready."}
         </div>
+        {settings.approval_status === "draft" || settings.approval_status === "rejected" ? (
+          <label className="flex items-center justify-between gap-3 rounded-2xl border bg-[#f8f5fb] px-4 py-3 text-sm">
+            <span>
+              I agree to the{" "}
+              <a href="/terms" className="font-semibold text-primary" target="_blank" rel="noreferrer">
+                Terms & Conditions
+              </a>{" "}
+              and{" "}
+              <a href="/privacy" className="font-semibold text-primary" target="_blank" rel="noreferrer">
+                Privacy Policy
+              </a>
+              .
+            </span>
+            <Switch checked={termsAccepted} onCheckedChange={setTermsAccepted} />
+          </label>
+        ) : null}
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => void saveSettings().catch((e) => toast.error(String(e)))}>
             <Save className="h-4 w-4" /> Save
           </Button>
           {settings.approval_status === "draft" || settings.approval_status === "rejected" ? (
-            <Button variant="outline" onClick={() => void submitApproval().catch((e) => toast.error(e instanceof Error ? e.message : String(e)))}>
+            <Button variant="outline" disabled={!termsAccepted} onClick={() => void submitApproval().catch((e) => toast.error(e instanceof Error ? e.message : String(e)))}>
               <Send className="h-4 w-4" /> Submit for approval
             </Button>
           ) : null}

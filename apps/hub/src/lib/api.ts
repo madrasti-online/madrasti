@@ -29,6 +29,8 @@ export type ApiSchool = {
   cover_image_url?: string | null;
   gallery?: string[];
   is_verified: boolean;
+  is_trusted?: boolean;
+  ico_number?: string | null;
   is_claimed?: boolean;
   is_featured?: boolean;
   is_listed?: boolean;

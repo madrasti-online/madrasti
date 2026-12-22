@@ -67,6 +67,9 @@ function RegisterSchoolPage() {
     deputy_position: "",
     deputy_email: "",
     deputy_phone: "",
+    company_registered_name: "",
+    company_number: "",
+    ico_number: "",
   });
   const [err, setErr] = useState<Record<string, string>>({});
 
@@ -130,6 +133,10 @@ function RegisterSchoolPage() {
           deputy_position: school.data.deputy_position || undefined,
           deputy_email: school.data.deputy_email || undefined,
           deputy_phone: school.data.deputy_phone || undefined,
+          company_registered_name: form.company_registered_name.trim() || undefined,
+          company_number: form.company_number.trim() || undefined,
+          ico_number: form.ico_number.trim() || undefined,
+          terms_accepted: true,
         }),
       });
       const data = await res.json();
@@ -194,7 +201,17 @@ function RegisterSchoolPage() {
                 onChange={(e) => set("terms", e.target.checked)}
                 className="mt-0.5 h-4 w-4 accent-[var(--primary)]"
               />
-              <span>I agree to the Terms & Conditions and Privacy Policy.</span>
+              <span>
+                I agree to the{" "}
+                <a href={lp("/terms")} className="font-semibold text-primary" target="_blank" rel="noreferrer">
+                  Terms & Conditions
+                </a>{" "}
+                and{" "}
+                <a href={lp("/privacy")} className="font-semibold text-primary" target="_blank" rel="noreferrer">
+                  Privacy Policy
+                </a>
+                .
+              </span>
             </label>
             {err.terms ? <p className="text-sm text-destructive">{err.terms}</p> : null}
             <Button type="submit" className="h-12 w-full rounded-full font-semibold">
@@ -203,8 +220,10 @@ function RegisterSchoolPage() {
           </form>
           </div>
         ) : (
-          <form onSubmit={submit} className="mx-auto max-w-lg space-y-4 rounded-3xl border bg-card p-6 shadow-[var(--shadow-soft)]">
+          <form onSubmit={submit} className="mx-auto mt-6 max-w-lg space-y-4">
             <p className="text-sm font-semibold">Step 2 of 2 · School profile</p>
+            <div className="space-y-3 rounded-3xl border border-[#d7ebe3] bg-[#f4faf7] p-5">
+            <p className="text-sm font-semibold">School name and address</p>
             {(
               [
                 ["school_name", "School name", "text"],
@@ -216,7 +235,7 @@ function RegisterSchoolPage() {
                 {label}
                 <input
                   type={type}
-                  className="w-full rounded-md border bg-background px-3 py-2"
+                  className="w-full rounded-md border bg-white px-3 py-2"
                   value={form[key]}
                   onChange={(e) => set(key, e.target.value)}
                 />
@@ -226,7 +245,7 @@ function RegisterSchoolPage() {
             <label className="block space-y-1 text-sm font-medium">
               School currency
               <select
-                className="w-full rounded-md border bg-background px-3 py-2"
+                className="w-full rounded-md border bg-white px-3 py-2"
                 value={form.currency}
                 onChange={(e) => set("currency", e.target.value)}
               >
@@ -246,8 +265,25 @@ function RegisterSchoolPage() {
               </select>
               {err.currency ? <span className="text-destructive">{err.currency}</span> : null}
             </label>
+            </div>
 
-            <div className="space-y-3 rounded-2xl border bg-secondary/40 p-4">
+            <div className="space-y-3 rounded-3xl border border-[#d9e3f2] bg-[#f4f7fc] p-5">
+              <p className="text-sm font-semibold">Registered company</p>
+              <label className="block space-y-1 text-sm font-medium">
+                Company registered name
+                <input className="w-full rounded-md border bg-white px-3 py-2" value={form.company_registered_name} onChange={(e) => set("company_registered_name", e.target.value)} />
+              </label>
+              <label className="block space-y-1 text-sm font-medium">
+                Company number
+                <input className="w-full rounded-md border bg-white px-3 py-2" value={form.company_number} onChange={(e) => set("company_number", e.target.value)} />
+              </label>
+              <label className="block space-y-1 text-sm font-medium">
+                ICO number
+                <input className="w-full rounded-md border bg-white px-3 py-2" value={form.ico_number} onChange={(e) => set("ico_number", e.target.value)} />
+              </label>
+            </div>
+
+            <div className="space-y-3 rounded-3xl border border-[#efe4d2] bg-[#fbf8f2] p-5">
               <p className="text-sm font-semibold">Designated Safeguarding Lead (required)</p>
               {(
                 [

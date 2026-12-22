@@ -44,11 +44,12 @@ function SchoolsPage() {
           country_code: s.country_code,
           description: s.description,
           is_verified: s.is_verified,
+          is_trusted: Boolean(s.is_trusted),
           is_featured: Boolean(s.is_featured),
           subjects: (s.description || "").split("·")[0]?.split(",").map((x) => x.trim()).filter(Boolean) ?? [],
           img: undefined as string | undefined,
         }))
-      : fallback.map((s) => ({ ...s, is_featured: false }));
+      : fallback.map((s) => ({ ...s, is_featured: false, is_trusted: false }));
 
   return (
     <PageShell>
@@ -86,6 +87,7 @@ function SchoolsPage() {
                 <h2 className="flex items-center gap-1 font-display text-lg font-bold">
                   {s.name}
                   {s.is_verified ? <BadgeCheck className="h-4 w-4 text-primary" /> : null}
+                  {s.is_trusted ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800">Trusted</span> : null}
                   {"is_featured" in s && s.is_featured ? (
                     <span className="ms-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">Featured</span>
                   ) : null}

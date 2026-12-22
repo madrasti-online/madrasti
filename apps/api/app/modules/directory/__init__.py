@@ -32,7 +32,7 @@ from app.models import (
 )
 from app.modules.registry import ModuleSpec, register_module
 from app.services.account_photo import account_photo
-from app.services.school_location import school_postcode
+from app.services.school_location import school_company, school_is_trusted, school_postcode
 from app.services.email_catalog import send_template
 
 _UPLOAD_ROOT = Path(__file__).resolve().parents[3] / "uploads"
@@ -176,6 +176,7 @@ def register(router: APIRouter) -> None:
                 "postcode": school_postcode(getattr(s, "details_json", None)),
                 "description": s.description,
                 "is_verified": s.is_verified,
+                "is_trusted": school_is_trusted(getattr(s, "approval_status", None), getattr(s, "details_json", None)),
                 "is_claimed": s.is_claimed,
                 "is_featured": bool(getattr(s, "is_featured", False)),
                 "latitude": float(s.latitude) if s.latitude is not None else None,
@@ -268,6 +269,8 @@ def register(router: APIRouter) -> None:
             "announcements": announcements_out,
             "join_code": s.join_code if s.is_claimed else None,
             "is_verified": s.is_verified,
+            "is_trusted": school_is_trusted(getattr(s, "approval_status", None), getattr(s, "details_json", None)),
+            "ico_number": school_company(getattr(s, "details_json", None)).get("ico_number"),
             "is_claimed": s.is_claimed,
             "is_featured": bool(getattr(s, "is_featured", False)),
             "is_listed": bool(s.is_listed),
@@ -1099,6 +1102,8 @@ def register(router: APIRouter) -> None:
                     "email": org.email,
                     "phone": org.phone,
                     "description": org.description,
+                    **school_company(getattr(org, "details_json", None)),
+                    "is_trusted": school_is_trusted(org.approval_status, getattr(org, "details_json", None)),
                     "logo_url": org.logo_url,
                     "cover_image_url": org.cover_image_url,
                     "status": org.approval_status or "approved",

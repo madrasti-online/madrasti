@@ -232,6 +232,10 @@ class RegisterSchoolBody(BaseModel):
     deputy_position: str | None = Field(default=None, max_length=120)
     deputy_email: EmailStr | None = None
     deputy_phone: str | None = Field(default=None, max_length=64)
+    company_registered_name: str | None = Field(default=None, max_length=200)
+    company_number: str | None = Field(default=None, max_length=40)
+    ico_number: str | None = Field(default=None, max_length=40)
+    terms_accepted: bool = False
 
 
 _school_register_hits: dict[str, list[float]] = {}
@@ -367,6 +371,8 @@ def register(router: APIRouter) -> None:
                 status_code=400,
                 detail="Confirm safeguarding responsibilities before the school can go live",
             )
+        if not payload.terms_accepted:
+            raise HTTPException(status_code=400, detail="Accept the Terms & Conditions to register")
         email = str(payload.email).strip().lower()
         if _school_register_rate_limited(email):
             raise HTTPException(status_code=429, detail="Too many registration attempts. Try again later.")
@@ -393,6 +399,22 @@ def register(router: APIRouter) -> None:
         )
         await _ensure_school_admin(db, user, org)
         _add_safeguarding_officers(db, org, user, payload)
+        import json
+
+        from app.services.school_location import apply_company_details, details_dict
+
+        details = details_dict(getattr(org, "details_json", None))
+        apply_company_details(
+            details,
+            {
+                "company_registered_name": payload.company_registered_name,
+                "company_number": payload.company_number,
+                "ico_number": payload.ico_number,
+            },
+        )
+        details["terms_accepted"] = True
+        details["terms_accepted_at"] = datetime.now(timezone.utc).isoformat()
+        org.details_json = json.dumps(details)
         await db.commit()
         from app.services.email_catalog import send_template
 

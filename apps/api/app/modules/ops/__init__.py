@@ -59,7 +59,15 @@ from app.models import (
     User,
 )
 from app.services.account_photo import account_photo
-from app.services.school_location import clean_coordinate, clean_postcode, details_dict, school_postcode
+from app.services.school_location import (
+    apply_company_details,
+    clean_coordinate,
+    clean_postcode,
+    details_dict,
+    school_company,
+    school_is_trusted,
+    school_postcode,
+)
 from app.services.email_catalog import send_template
 from app.services.push import send_expo_push
 from . import account_documents, payment_details, safeguarding_routes
@@ -499,6 +507,9 @@ class OrgPatch(BaseModel):
     longitude: Decimal | None = None
     place_id: str | None = None
     postcode: str | None = None
+    company_registered_name: str | None = None
+    company_number: str | None = None
+    ico_number: str | None = None
     is_listed: bool | None = None
     details: dict[str, Any] | None = None
     contact_first_name: str | None = None
@@ -546,6 +557,9 @@ class AdminSchoolPatch(BaseModel):
     latitude: Decimal | None = None
     longitude: Decimal | None = None
     place_id: str | None = None
+    company_registered_name: str | None = None
+    company_number: str | None = None
+    ico_number: str | None = None
     is_listed: bool | None = None
     is_verified: bool | None = None
     is_featured: bool | None = None
@@ -1294,6 +1308,8 @@ def register(router: APIRouter) -> None:
             "longitude": float(o.longitude) if o.longitude is not None else None,
             "place_id": o.place_id,
             "postcode": school_postcode(getattr(o, "details_json", None)),
+            **school_company(getattr(o, "details_json", None)),
+            "is_trusted": school_is_trusted(school_approval_status(o), getattr(o, "details_json", None)),
             "join_code": o.join_code,
             "students": students,
             "classes": classes,
@@ -1569,11 +1585,20 @@ def register(router: APIRouter) -> None:
         if not org:
             raise HTTPException(status_code=404, detail="School not found")
         data = payload.model_dump(exclude_unset=True)
+        company_payload = {
+            key: data.pop(key)
+            for key in ("company_registered_name", "company_number", "ico_number")
+            if key in data
+        }
         if data.get("is_listed") is True and school_approval_status(org) != "approved":
             raise HTTPException(status_code=400, detail="Approve the school before it can be listed")
         if data.get("is_listed") is True and getattr(org, "published_at", None) is None:
             org.published_at = datetime.now(timezone.utc)
         _apply_school_fields(org, data)
+        if company_payload:
+            details = details_dict(getattr(org, "details_json", None))
+            apply_company_details(details, company_payload)
+            org.details_json = json.dumps(details) if details else None
         await db.commit()
         await db.refresh(org)
         return await _school_detail_payload(db, org)
@@ -2592,6 +2617,8 @@ def register(router: APIRouter) -> None:
             "longitude": float(org.longitude) if org.longitude is not None else None,
             "place_id": org.place_id,
             "postcode": school_postcode(getattr(org, "details_json", None)),
+            **school_company(getattr(org, "details_json", None)),
+            "is_trusted": school_is_trusted(school_approval_status(org), getattr(org, "details_json", None)),
             "is_listed": org.is_listed,
             "is_verified": org.is_verified,
             "approval_status": school_approval_status(org),
@@ -2624,6 +2651,11 @@ def register(router: APIRouter) -> None:
         details = data.pop("details", None)
         postcode = data.pop("postcode", None) if "postcode" in data else None
         postcode_set = "postcode" in payload.model_fields_set
+        company_payload = {
+            key: data.pop(key)
+            for key in ("company_registered_name", "company_number", "ico_number")
+            if key in data
+        }
         contact_first = data.pop("contact_first_name", None)
         contact_last = data.pop("contact_last_name", None)
         try:
@@ -2645,6 +2677,9 @@ def register(router: APIRouter) -> None:
         existing_details = details_dict(getattr(org, "details_json", None))
         if details is not None and isinstance(details, dict):
             existing_details.update(details)
+        if company_payload:
+            apply_company_details(existing_details, company_payload)
+            org.details_json = json.dumps(existing_details) if existing_details else None
         if postcode_set:
             cleaned_postcode = clean_postcode(postcode if isinstance(postcode, str) or postcode is None else str(postcode))
             if cleaned_postcode:
@@ -2762,6 +2797,7 @@ def register(router: APIRouter) -> None:
 
     @router.post("/school/submit-approval")
     async def school_submit_approval(
+        payload: dict | None = None,
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
@@ -2773,6 +2809,12 @@ def register(router: APIRouter) -> None:
             raise HTTPException(status_code=409, detail="This school is already waiting for approval")
         if not (org.description or "").strip():
             raise HTTPException(status_code=400, detail="Add a school description before submitting for approval")
+        if not bool((payload or {}).get("terms_accepted")):
+            raise HTTPException(status_code=400, detail="Accept the Terms & Conditions before submitting for approval")
+        details = details_dict(getattr(org, "details_json", None))
+        details["terms_accepted"] = True
+        details["terms_accepted_at"] = datetime.now(timezone.utc).isoformat()
+        org.details_json = json.dumps(details)
         org.approval_status = "pending"
         org.approval_note = None
         org.submitted_at = datetime.now(timezone.utc)

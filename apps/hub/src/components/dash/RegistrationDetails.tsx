@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Camera, CheckCircle2, Save, Send, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { FieldView } from "@/components/wizard/Wizard";
 import {
@@ -80,6 +81,7 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
   const [status, setStatus] = useState("Draft");
   const [steps, setSteps] = useState<Step[]>(registrationDetails[role]);
   const [saving, setSaving] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [uploading, setUploading] = useState(false);
   const selected = section === null ? undefined : steps[section];
   const isContact =
@@ -319,10 +321,15 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
     }
     try {
       if (role === "school") {
+        if (!termsAccepted) {
+          toast.error("Accept the Terms & Conditions before submitting for approval");
+          return;
+        }
         await persist(data, false);
         const res = await fetch(`${API_BASE}/modules/ops/school/submit-approval`, {
           method: "POST",
           headers: headers(),
+          body: JSON.stringify({ terms_accepted: true }),
         });
         const out = (await res.json().catch(() => ({}))) as { detail?: string };
         if (!res.ok) throw new Error(typeof out.detail === "string" ? out.detail : "Submit failed");
@@ -355,11 +362,27 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
         </div>
         <Button
           onClick={() => void submit()}
-          disabled={role === "school" ? status === "Waiting for approval" || status === "Approved" || status === "Listed" : status === "Listed"}
+          disabled={role === "school" ? status === "Waiting for approval" || status === "Approved" || status === "Listed" || !termsAccepted : status === "Listed"}
         >
           <Send /> {role === "school" ? "Submit for approval" : "Submit / publish"}
         </Button>
       </div>
+      {role === "school" && status !== "Waiting for approval" && status !== "Approved" && status !== "Listed" ? (
+        <label className="flex items-center justify-between gap-3 rounded-2xl border bg-[#f8f5fb] px-4 py-3 text-sm">
+          <span>
+            I agree to the{" "}
+            <a href="/terms" className="font-semibold text-primary" target="_blank" rel="noreferrer">
+              Terms & Conditions
+            </a>{" "}
+            and{" "}
+            <a href="/privacy" className="font-semibold text-primary" target="_blank" rel="noreferrer">
+              Privacy Policy
+            </a>
+            .
+          </span>
+          <Switch checked={termsAccepted} onCheckedChange={setTermsAccepted} />
+        </label>
+      ) : null}
 
       <div className="overflow-hidden rounded-3xl border bg-card shadow-sm">
         {steps.map((s, i) => {

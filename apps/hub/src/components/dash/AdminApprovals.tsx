@@ -34,6 +34,9 @@ type SchoolAppRow = {
   email?: string | null;
   phone?: string | null;
   description?: string | null;
+  company_registered_name?: string | null;
+  company_number?: string | null;
+  ico_number?: string | null;
   logo_url?: string | null;
   status: string;
   admin_note?: string | null;
@@ -302,7 +305,12 @@ export function AdminApprovals() {
                     <div>{s.email || "—"}</div>
                     <div className="text-xs text-muted-foreground">{s.phone || "—"}</div>
                   </td>
-                  <td className="max-w-xs px-3 py-2 text-muted-foreground">{s.description || "—"}</td>
+                  <td className="max-w-xs px-3 py-2 text-muted-foreground">
+                    <div>{s.description || "—"}</div>
+                    <div className="mt-1 text-xs">
+                      {[s.company_registered_name, s.company_number, s.ico_number ? `ICO ${s.ico_number}` : ""].filter(Boolean).join(" · ") || "No company details"}
+                    </div>
+                  </td>
                   <td className="px-3 py-2">{s.status}{s.is_listed ? " · published" : ""}</td>
                   <td className="px-3 py-2">
                     <div className="flex flex-wrap gap-1">

@@ -72,6 +72,11 @@ function ApiSchoolPage({ s }: { s: ApiSchool }) {
                 <BadgeCheck className="h-3.5 w-3.5" /> Verified
               </span>
             ) : null}
+            {s.is_trusted ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-xs font-bold">
+                <BadgeCheck className="h-3.5 w-3.5" /> Trusted
+              </span>
+            ) : null}
             {s.is_featured ? (
               <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold">Featured</span>
             ) : null}
