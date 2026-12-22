@@ -177,14 +177,14 @@ TEMPLATES: list[Tpl] = [
         button_var="action_url",
         sample={**_SAMPLE_PERSON, "action_url": "https://madrasti.online/reset-password?token=sample"},
         en={
-            "subject": "Welcome to Madrasti — your tutor account is approved",
+            "subject": "✅ Welcome to Madrasti — your tutor account is approved 🎉",
             "heading": "You are approved, {{name}}!",
             "body": "Congratulations — your tutor application has been approved and your profile is now verified on Madrasti.\n\nYour sign-in email is **{{email}}**.\n\nPress the button to get started, then complete your profile, add your classes and start receiving bookings.",
             "button": "Get started",
             "note": "",
         },
         ar={
-            "subject": "أهلاً بك في مدرستي — تمت الموافقة على حساب المعلّم",
+            "subject": "✅ أهلاً بك في مدرستي — تمت الموافقة على حساب المعلّم 🎉",
             "heading": "تمت الموافقة على طلبك يا {{name}}!",
             "body": "مبارك — تمت الموافقة على طلبك للتدريس وأصبح ملفك موثّقاً في مدرستي.\n\nبريد تسجيل الدخول الخاص بك: **{{email}}**\n\nاضغط على الزر للبدء، ثم أكمل ملفك الشخصي وأضف صفوفك وابدأ باستقبال الحجوزات.",
             "button": "ابدأ الآن",
@@ -308,14 +308,14 @@ TEMPLATES: list[Tpl] = [
             "action_url": "https://madrasti.online/dashboard",
         },
         en={
-            "subject": "{{school_name}} is approved — you can set up and publish",
+            "subject": "🎉 {{school_name}} is approved — you can set up and publish ✅",
             "heading": "Your school is approved",
             "body": "Hello {{name}},\n\n**{{school_name}}** has been approved. The school is still not public.\n\nSign in with **{{email}}** and finish the setup.\n\n1. Add your classes.\n\n2. Add opening hours and the other required school details.\n\n3. Add lessons and any other information families should see.\n\nWhen the school is ready, press **Publish** at the top of the dashboard. You need at least one class before publishing.\n\nYou can unpublish the school at any time from the same place. Unpublishing hides the public page until you publish again.",
             "button": "Open dashboard",
             "note": "",
         },
         ar={
-            "subject": "تمت الموافقة على {{school_name}} — يمكنك الإعداد والنشر",
+            "subject": "🎉 تمت الموافقة على {{school_name}} — يمكنك الإعداد والنشر ✅",
             "heading": "تمت الموافقة على مدرستك",
             "body": "مرحباً {{name}}،\n\nتمت الموافقة على **{{school_name}}**. المدرسة ما زالت غير ظاهرة للعامة.\n\nسجّل الدخول باستخدام **{{email}}** وأكمل الإعداد.\n\n1. أضف الصفوف.\n\n2. أضف ساعات العمل وبقية بيانات المدرسة المطلوبة.\n\n3. أضف الدروس وأي معلومات أخرى ينبغي أن تراها العائلات.\n\nعندما تكون المدرسة جاهزة، اضغط **نشر** أعلى لوحة التحكم. تحتاج إلى صف واحد على الأقل قبل النشر.\n\nيمكنك إلغاء نشر المدرسة في أي وقت من المكان نفسه. إلغاء النشر يخفي الصفحة العامة حتى تنشرها مرة أخرى.",
             "button": "فتح لوحة التحكم",

@@ -99,6 +99,7 @@ def _mobile_css() -> str:
         "html,body{margin:0!important;padding:0!important;width:100%!important}"
         "table{border-collapse:collapse}"
         "img{border:0;outline:none;text-decoration:none;max-width:100%;height:auto}"
+        ".email-keep-white,.email-keep-white a,.email-keep-white span{color:#ffffff!important;text-decoration:none!important}"
         "@media only screen and (max-width:620px){"
         ".m-wrap{width:100%!important;max-width:100%!important}"
         ".m-pad{padding-left:16px!important;padding-right:16px!important}"
@@ -134,9 +135,37 @@ def _prepare_fragment(fragment: str, arabic: bool) -> str:
     )
 
 
+_EMAIL_KEEP_RE = re.compile(
+    r'(<div\b[^>]*(?:class="[^"]*email-keep-white[^"]*"|border:1px dashed rgba\(255,255,255,0\.45\))[^>]*>)([\s\S]*?)(</div>)',
+    re.I,
+)
+_ADDR_RE = re.compile(r"([A-Za-z0-9._%+\-]+)@([A-Za-z0-9.\-]+\.[A-Za-z]{2,})")
+
+
+def _keep_approval_email_white(html: str) -> str:
+    """Stop mail clients turning the sign-in address blue on the dark approval card."""
+
+    def repl(match: re.Match[str]) -> str:
+        open_tag = match.group(1)
+        if "email-keep-white" not in open_tag:
+            if 'class="' in open_tag:
+                open_tag = open_tag.replace('class="', 'class="email-keep-white ', 1)
+            else:
+                open_tag = open_tag.replace("<div", '<div class="email-keep-white"', 1)
+        inner = _ADDR_RE.sub(r"\1&#8203;@&#8203;\2", match.group(2))
+        if "color:#ffffff" not in inner.replace(" ", ""):
+            inner = (
+                '<span style="color:#ffffff!important;text-decoration:none!important">'
+                f"{inner}</span>"
+            )
+        return open_tag + inner + match.group(3)
+
+    return _EMAIL_KEEP_RE.sub(repl, html or "")
+
+
 def prepare_email_html(html: str) -> str:
     """Return Gmail-safe HTML: PNG icons, one document, Arabic right-to-left, fluid width."""
-    raw = html or ""
+    raw = _keep_approval_email_white(html or "")
     if MARKER in raw and "<svg" not in raw.lower():
         return raw
     docs = _documents(raw)
@@ -151,6 +180,7 @@ def prepare_email_html(html: str) -> str:
         '<html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         '<meta name="x-apple-disable-message-reformatting">'
+        '<meta name="format-detection" content="telephone=no,email=no,address=no">'
         f"{_mobile_css()}</head>"
         '<body style="margin:0;padding:0;background:#eef4f7;-webkit-text-size-adjust:100%">'
         f"{body}</body></html>"
