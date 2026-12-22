@@ -1226,6 +1226,42 @@
     "blog.published": {
       "en": "Published",
       "text": "Published"
+    },
+    "register.choose_title": {
+      "en": "Choose how to join",
+      "text": "Choose how to join"
+    },
+    "register.choose_lead": {
+      "en": "School, tutor, or student and parent.",
+      "text": "School, tutor, or student and parent."
+    },
+    "register.role_school": {
+      "en": "School",
+      "text": "School"
+    },
+    "register.role_school_blurb": {
+      "en": "For schools managing students, staff, classes, and families.",
+      "text": "For schools managing students, staff, classes, and families."
+    },
+    "register.role_tutor": {
+      "en": "Tutor",
+      "text": "Tutor"
+    },
+    "register.role_tutor_blurb": {
+      "en": "For teachers who offer lessons and manage their students.",
+      "text": "For teachers who offer lessons and manage their students."
+    },
+    "register.role_family": {
+      "en": "Student / Parent",
+      "text": "Student / Parent"
+    },
+    "register.role_family_blurb": {
+      "en": "For parents and students joining lessons and following progress.",
+      "text": "For parents and students joining lessons and following progress."
+    },
+    "register.already": {
+      "en": "Already have an account?",
+      "text": "Already have an account?"
     }
   }
 }

@@ -53,7 +53,7 @@ export function SiteHeader() {
             {label("nav.sign_in", "Sign In")}
           </LocaleLink>
           <LocaleLink
-            path="/auth?mode=register"
+            path="/register"
             className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5"
           >
             {label("nav.register", "Register")}

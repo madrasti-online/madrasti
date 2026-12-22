@@ -26,8 +26,8 @@ function TutorRegisterPage() {
 
   return (
     <>
-      <div className="mx-auto max-w-md px-6 pt-6">
-        <RegisterRolePicker current="tutor" />
+      <div className="mx-auto max-w-3xl px-6 pt-6">
+        <RegisterRolePicker current="tutor" size="md" />
       </div>
       <Wizard
         title="Tutor registration"

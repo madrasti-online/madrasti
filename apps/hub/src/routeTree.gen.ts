@@ -59,6 +59,7 @@ import { Route as InviteStudentRouteImport } from './routes/invite.student'
 import { Route as InviteTeacherRouteImport } from './routes/invite.teacher'
 import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as MarketplacePayRouteImport } from './routes/marketplace.pay'
+import { Route as RegisterIndexRouteImport } from './routes/register.index'
 import { Route as RegisterSchoolRouteImport } from './routes/register.school'
 import { Route as RegisterTutorRouteImport } from './routes/register.tutor'
 import { Route as SchoolsIndexRouteImport } from './routes/schools.index'
@@ -79,6 +80,7 @@ import { Route as LocaleBlogIndexRouteImport } from './routes/$locale.blog.index
 import { Route as LocaleBlogSlugRouteImport } from './routes/$locale.blog.$slug'
 import { Route as LocaleClassesIndexRouteImport } from './routes/$locale.classes.index'
 import { Route as LocaleClassesSlugRouteImport } from './routes/$locale.classes.$slug'
+import { Route as LocaleRegisterIndexRouteImport } from './routes/$locale.register.index'
 import { Route as LocaleRegisterSchoolRouteImport } from './routes/$locale.register.school'
 import { Route as LocaleRegisterTutorRouteImport } from './routes/$locale.register.tutor'
 import { Route as LocaleSchoolsIndexRouteImport } from './routes/$locale.schools.index'
@@ -348,6 +350,11 @@ const MarketplacePayRoute = MarketplacePayRouteImport.update({
   path: '/pay',
   getParentRoute: () => MarketplaceRoute,
 } as any)
+const RegisterIndexRoute = RegisterIndexRouteImport.update({
+  id: '/register/',
+  path: '/register/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RegisterSchoolRoute = RegisterSchoolRouteImport.update({
   id: '/register/school',
   path: '/register/school',
@@ -446,6 +453,11 @@ const LocaleClassesIndexRoute = LocaleClassesIndexRouteImport.update({
 const LocaleClassesSlugRoute = LocaleClassesSlugRouteImport.update({
   id: '/classes/$slug',
   path: '/classes/$slug',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleRegisterIndexRoute = LocaleRegisterIndexRouteImport.update({
+  id: '/register/',
+  path: '/register/',
   getParentRoute: () => LocaleRoute,
 } as any)
 const LocaleRegisterSchoolRoute = LocaleRegisterSchoolRouteImport.update({
@@ -604,6 +616,7 @@ export interface FileRoutesByFullPath {
   '/$locale/': typeof LocaleIndexRoute
   '/classes/': typeof ClassesIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/register/': typeof RegisterIndexRoute
   '/schools/': typeof SchoolsIndexRoute
   '/study/': typeof StudyIndexRoute
   '/tutors/': typeof TutorsIndexRoute
@@ -623,6 +636,7 @@ export interface FileRoutesByFullPath {
   '/study/quran/revision': typeof StudyQuranRevisionRoute
   '/$locale/blog/': typeof LocaleBlogIndexRoute
   '/$locale/classes/': typeof LocaleClassesIndexRoute
+  '/$locale/register/': typeof LocaleRegisterIndexRoute
   '/$locale/schools/': typeof LocaleSchoolsIndexRoute
   '/$locale/tutors/': typeof LocaleTutorsIndexRoute
   '/study/creation/': typeof StudyCreationIndexRoute
@@ -689,6 +703,7 @@ export interface FileRoutesByTo {
   '/$locale': typeof LocaleIndexRoute
   '/classes': typeof ClassesIndexRoute
   '/dashboard': typeof DashboardIndexRoute
+  '/register': typeof RegisterIndexRoute
   '/schools': typeof SchoolsIndexRoute
   '/study': typeof StudyIndexRoute
   '/tutors': typeof TutorsIndexRoute
@@ -708,6 +723,7 @@ export interface FileRoutesByTo {
   '/study/quran/revision': typeof StudyQuranRevisionRoute
   '/$locale/blog': typeof LocaleBlogIndexRoute
   '/$locale/classes': typeof LocaleClassesIndexRoute
+  '/$locale/register': typeof LocaleRegisterIndexRoute
   '/$locale/schools': typeof LocaleSchoolsIndexRoute
   '/$locale/tutors': typeof LocaleTutorsIndexRoute
   '/study/creation': typeof StudyCreationIndexRoute
@@ -780,6 +796,7 @@ export interface FileRoutesById {
   '/$locale/': typeof LocaleIndexRoute
   '/classes/': typeof ClassesIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/register/': typeof RegisterIndexRoute
   '/schools/': typeof SchoolsIndexRoute
   '/study/': typeof StudyIndexRoute
   '/tutors/': typeof TutorsIndexRoute
@@ -799,6 +816,7 @@ export interface FileRoutesById {
   '/study/quran/revision': typeof StudyQuranRevisionRoute
   '/$locale/blog/': typeof LocaleBlogIndexRoute
   '/$locale/classes/': typeof LocaleClassesIndexRoute
+  '/$locale/register/': typeof LocaleRegisterIndexRoute
   '/$locale/schools/': typeof LocaleSchoolsIndexRoute
   '/$locale/tutors/': typeof LocaleTutorsIndexRoute
   '/study/creation/': typeof StudyCreationIndexRoute
@@ -872,6 +890,7 @@ export interface FileRouteTypes {
     | '/$locale/'
     | '/classes/'
     | '/dashboard/'
+    | '/register/'
     | '/schools/'
     | '/study/'
     | '/tutors/'
@@ -891,6 +910,7 @@ export interface FileRouteTypes {
     | '/study/quran/revision'
     | '/$locale/blog/'
     | '/$locale/classes/'
+    | '/$locale/register/'
     | '/$locale/schools/'
     | '/$locale/tutors/'
     | '/study/creation/'
@@ -957,6 +977,7 @@ export interface FileRouteTypes {
     | '/$locale'
     | '/classes'
     | '/dashboard'
+    | '/register'
     | '/schools'
     | '/study'
     | '/tutors'
@@ -976,6 +997,7 @@ export interface FileRouteTypes {
     | '/study/quran/revision'
     | '/$locale/blog'
     | '/$locale/classes'
+    | '/$locale/register'
     | '/$locale/schools'
     | '/$locale/tutors'
     | '/study/creation'
@@ -1047,6 +1069,7 @@ export interface FileRouteTypes {
     | '/$locale/'
     | '/classes/'
     | '/dashboard/'
+    | '/register/'
     | '/schools/'
     | '/study/'
     | '/tutors/'
@@ -1066,6 +1089,7 @@ export interface FileRouteTypes {
     | '/study/quran/revision'
     | '/$locale/blog/'
     | '/$locale/classes/'
+    | '/$locale/register/'
     | '/$locale/schools/'
     | '/$locale/tutors/'
     | '/study/creation/'
@@ -1111,6 +1135,7 @@ export interface RootRouteChildren {
   TutorInviteTokenRoute: typeof TutorInviteTokenRoute
   TutorsSlugRoute: typeof TutorsSlugRoute
   ClassesIndexRoute: typeof ClassesIndexRoute
+  RegisterIndexRoute: typeof RegisterIndexRoute
   SchoolsIndexRoute: typeof SchoolsIndexRoute
   TutorsIndexRoute: typeof TutorsIndexRoute
 }
@@ -1467,6 +1492,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarketplacePayRouteImport
       parentRoute: typeof MarketplaceRoute
     }
+    '/register/': {
+      id: '/register/'
+      path: '/register'
+      fullPath: '/register/'
+      preLoaderRoute: typeof RegisterIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/register/school': {
       id: '/register/school'
       path: '/register/school'
@@ -1605,6 +1637,13 @@ declare module '@tanstack/react-router' {
       path: '/classes/$slug'
       fullPath: '/$locale/classes/$slug'
       preLoaderRoute: typeof LocaleClassesSlugRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/register/': {
+      id: '/$locale/register/'
+      path: '/register'
+      fullPath: '/$locale/register/'
+      preLoaderRoute: typeof LocaleRegisterIndexRouteImport
       parentRoute: typeof LocaleRoute
     }
     '/$locale/register/school': {
@@ -1761,6 +1800,7 @@ interface LocaleRouteChildren {
   LocaleTutorsSlugRoute: typeof LocaleTutorsSlugRoute
   LocaleBlogIndexRoute: typeof LocaleBlogIndexRoute
   LocaleClassesIndexRoute: typeof LocaleClassesIndexRoute
+  LocaleRegisterIndexRoute: typeof LocaleRegisterIndexRoute
   LocaleSchoolsIndexRoute: typeof LocaleSchoolsIndexRoute
   LocaleTutorsIndexRoute: typeof LocaleTutorsIndexRoute
 }
@@ -1790,6 +1830,7 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocaleTutorsSlugRoute: LocaleTutorsSlugRoute,
   LocaleBlogIndexRoute: LocaleBlogIndexRoute,
   LocaleClassesIndexRoute: LocaleClassesIndexRoute,
+  LocaleRegisterIndexRoute: LocaleRegisterIndexRoute,
   LocaleSchoolsIndexRoute: LocaleSchoolsIndexRoute,
   LocaleTutorsIndexRoute: LocaleTutorsIndexRoute,
 }
@@ -1965,6 +2006,7 @@ const rootRouteChildren: RootRouteChildren = {
   TutorInviteTokenRoute: TutorInviteTokenRoute,
   TutorsSlugRoute: TutorsSlugRoute,
   ClassesIndexRoute: ClassesIndexRoute,
+  RegisterIndexRoute: RegisterIndexRoute,
   SchoolsIndexRoute: SchoolsIndexRoute,
   TutorsIndexRoute: TutorsIndexRoute,
 }

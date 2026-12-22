@@ -152,16 +152,16 @@ function RegisterSchoolPage() {
 
   return (
     <div className="min-h-screen bg-muted/30">
-      <div className="mx-auto max-w-lg px-6 py-10">
+      <div className="mx-auto max-w-3xl px-6 py-10">
         <img src={logo.url} alt="مدرستي" className="mb-6 h-12 w-auto object-contain" />
         <h1 className="text-3xl font-extrabold">Register your school</h1>
         <p className="mt-2 text-sm text-muted-foreground">Create your school account and school profile.</p>
         <div className="mt-6">
-          <RegisterRolePicker current="school" />
+          <RegisterRolePicker current="school" size="md" />
         </div>
 
         {step === 1 ? (
-          <form onSubmit={goSchoolStep} className="space-y-4 rounded-3xl border bg-card p-6 shadow-[var(--shadow-soft)]">
+          <form onSubmit={goSchoolStep} className="mx-auto max-w-lg space-y-4 rounded-3xl border bg-card p-6 shadow-[var(--shadow-soft)]">
             <p className="text-sm font-semibold">Step 1 of 2 · Your account</p>
             {(
               [
@@ -198,7 +198,7 @@ function RegisterSchoolPage() {
             </Button>
           </form>
         ) : (
-          <form onSubmit={submit} className="space-y-4 rounded-3xl border bg-card p-6 shadow-[var(--shadow-soft)]">
+          <form onSubmit={submit} className="mx-auto max-w-lg space-y-4 rounded-3xl border bg-card p-6 shadow-[var(--shadow-soft)]">
             <p className="text-sm font-semibold">Step 2 of 2 · School profile</p>
             {(
               [

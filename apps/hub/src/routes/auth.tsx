@@ -12,6 +12,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { API_BASE } from "@/lib/api";
 import { SocialLogo } from "@/components/auth/SocialLogos";
 import { RegisterRolePicker } from "@/components/auth/RegisterRolePicker";
+import { useLocalePath } from "@/lib/locale-link";
 import { selfStudyApi } from "@/lib/self-study-api";
 
 type Mode = "signin" | "register" | "forgot";
@@ -94,6 +95,7 @@ export function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [oauth, setOauth] = useState<{ id: string; label: string; configured: boolean }[]>([]);
   const navigate = useNavigate();
+  const lp = useLocalePath();
   const set = (k: keyof typeof form, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
 
   useEffect(() => {
@@ -231,7 +233,7 @@ export function AuthPage() {
       </div>
 
       <div className="flex items-center justify-center px-6 py-12">
-        <div key={mode} className="w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div key={mode} className={`w-full animate-in fade-in slide-in-from-bottom-4 duration-500 ${mode === "forgot" ? "max-w-md" : "max-w-3xl"}`}>
           <Link to="/" className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"><ArrowLeft className="h-4 w-4" /> Back to home</Link>
           {sent ? (
             <div className="text-center">
@@ -242,8 +244,10 @@ export function AuthPage() {
             </div>
           ) : (
             <>
+              <div className="mx-auto max-w-md">
               <h1 className="text-3xl font-extrabold">{mode === "signin" ? "Welcome back" : mode === "register" ? "Create your account" : "Reset your password"}</h1>
               <p className="mt-1 text-muted-foreground">{mode === "forgot" ? "Enter your email and we'll send a reset link." : "Use a social account or your email."}</p>
+              </div>
 
               {mode !== "forgot" && (
                 <>
@@ -273,14 +277,18 @@ export function AuthPage() {
                 </>
               )}
 
-              {mode === "register" && <RegisterRolePicker current="family" />}
+              {mode === "register" && (
+                <div className="mb-4">
+                  <RegisterRolePicker current="family" size="md" />
+                </div>
+              )}
               {mode === "register" ? (
                 <p className="mb-4 text-sm text-muted-foreground">
                   Parent accounts are created here. Student logins come from a school or parent invite.
                 </p>
               ) : null}
 
-              <form onSubmit={submit} className="space-y-4" noValidate>
+              <form onSubmit={submit} className="mx-auto max-w-md space-y-4" noValidate>
                 {mode === "register" && <Input icon={User} placeholder="Full name" value={form.name} onChange={(v) => set("name", v)} error={err["name"]} />}
                 <Input icon={Mail} type={mode === "signin" ? "text" : "email"} placeholder={mode === "signin" ? "Email or username" : "Email address"} value={form.email} onChange={(v) => set("email", v)} error={err["email"]} />
                 {mode !== "forgot" && (
@@ -309,8 +317,30 @@ export function AuthPage() {
                   {busy ? "Signing in…" : mode === "signin" ? "Sign in" : mode === "register" ? "Create account" : "Send reset link"}
                 </Button>
               </form>
+              {mode === "signin" ? (
+                <div className="mt-8">
+                  <h2 className="text-xl font-extrabold">New to Madrasti?</h2>
+                  <div className="mt-4">
+                    <RegisterRolePicker size="lg" />
+                  </div>
+                </div>
+              ) : null}
               <p className="mt-6 text-center text-sm text-muted-foreground">
-                {mode === "signin" ? <>New to Madrasti? <button onClick={() => setMode("register")} className="font-semibold text-primary">Register</button></> : <>Already have an account? <button onClick={() => setMode("signin")} className="font-semibold text-primary">Sign in</button></>}
+                {mode === "signin" ? (
+                  <>
+                    New to Madrasti?{" "}
+                    <a href={lp("/register")} className="font-semibold text-primary">
+                      Register
+                    </a>
+                  </>
+                ) : (
+                  <>
+                    Already have an account?{" "}
+                    <button onClick={() => setMode("signin")} className="font-semibold text-primary">
+                      Sign in
+                    </button>
+                  </>
+                )}
               </p>
             </>
           )}
