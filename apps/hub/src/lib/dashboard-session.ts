@@ -38,9 +38,12 @@ export async function getDashboardUser(): Promise<DashboardUser | null> {
         role = "student";
         if (!available.includes("student")) available.push("student");
       } else if (apiUser.account_kind === "parent") {
-        if (!available.includes("parent")) available.push("parent");
-        const schoolStaff = (apiUser.memberships || []).some((m) => m.role !== "parent");
-        if (!schoolStaff && !apiUser.tutor_profile) role = available.includes("parent") ? "parent" : role;
+        const schoolStaff = (apiUser.memberships || []).some((m) => m.role !== "parent" && m.role !== "student");
+        const studentOnly = (apiUser.memberships || []).some((m) => m.role === "student");
+        if (!schoolStaff && !apiUser.tutor_profile && !studentOnly) {
+          if (!available.includes("parent")) available.push("parent");
+          role = "parent";
+        }
       } else if (role === "parent" && !(apiUser.memberships || []).length && !apiUser.tutor_profile) {
         try {
           const access = await fetchStudentMenuAccess();

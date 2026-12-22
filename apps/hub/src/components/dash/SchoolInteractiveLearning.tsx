@@ -660,7 +660,7 @@ export function SchoolInteractiveLearning({
                 <div className="rounded-lg border p-3">In progress: {String(monitor.in_progress)}</div>
                 <div className="rounded-lg border p-3">Completed: {String(monitor.completed)} ({String(monitor.completion_percent)}%)</div>
               </div>
-              <div className="overflow-auto rounded-xl border">
+              <div className="studio-table overflow-auto rounded-xl border">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-muted text-left">

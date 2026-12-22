@@ -28,16 +28,24 @@ type SchoolAppRow = {
   id: number;
   kind: "school_application";
   name: string;
+  name_ar?: string | null;
   slug: string;
   city?: string | null;
   country_code?: string | null;
+  address?: string | null;
+  postcode?: string | null;
   email?: string | null;
   phone?: string | null;
+  website?: string | null;
   description?: string | null;
+  description_ar?: string | null;
   company_registered_name?: string | null;
   company_number?: string | null;
   ico_number?: string | null;
   logo_url?: string | null;
+  cover_image_url?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   status: string;
   admin_note?: string | null;
   is_listed?: boolean;
@@ -114,6 +122,7 @@ export function AdminApprovals() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [openApp, setOpenApp] = useState<TutorAppRow | null>(null);
+  const [openSchool, setOpenSchool] = useState<SchoolAppRow | null>(null);
   const [preview, setPreview] = useState<ApiSchool | null>(null);
   const [previewBusy, setPreviewBusy] = useState<number | null>(null);
 
@@ -201,6 +210,7 @@ export function AdminApprovals() {
       if (!res.ok) throw new Error(data.detail || `Failed (${res.status})`);
       toast.success(data.message || `${action}d`);
       setNote("");
+      setOpenSchool(null);
       await load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Action failed");
@@ -250,10 +260,10 @@ export function AdminApprovals() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="space-y-3">
         <div>
           <h1 className="text-3xl font-bold">Approvals</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
             Review school applications, listing claims, and tutor applications. Approving a school does not publish it.
           </p>
         </div>
@@ -281,66 +291,34 @@ export function AdminApprovals() {
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">School applications ({schools.length})</h2>
-        <div className="overflow-x-auto rounded-2xl border bg-card">
-          <table className="w-full min-w-[800px] text-left text-sm">
+        <div className="overflow-x-hidden rounded-2xl border bg-card">
+          <table className="w-full table-fixed text-start text-sm">
             <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
-                <th className="px-3 py-2">School</th>
-                <th className="px-3 py-2">Contact</th>
-                <th className="px-3 py-2">Profile</th>
-                <th className="px-3 py-2">Status</th>
-                <th className="px-3 py-2">Actions</th>
+                <th className="w-[42%] px-3 py-2 text-start">School name</th>
+                <th className="w-[42%] px-3 py-2 text-start">Email</th>
+                <th className="w-[16%] px-3 py-2 text-start">Open</th>
               </tr>
             </thead>
             <tbody>
               {schools.map((s) => (
                 <tr key={s.id} className="border-b last:border-0">
-                  <td className="px-3 py-2">
-                    <div className="font-medium">{s.name}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {[s.city, s.country_code].filter(Boolean).join(", ") || s.slug}
-                    </div>
+                  <td className="px-3 py-3">
+                    <button type="button" className="break-words text-start font-medium" onClick={() => setOpenSchool(s)}>
+                      {s.name}
+                    </button>
                   </td>
-                  <td className="px-3 py-2">
-                    <div>{s.email || "—"}</div>
-                    <div className="text-xs text-muted-foreground">{s.phone || "—"}</div>
-                  </td>
-                  <td className="max-w-xs px-3 py-2 text-muted-foreground">
-                    <div>{s.description || "—"}</div>
-                    <div className="mt-1 text-xs">
-                      {[s.company_registered_name, s.company_number, s.ico_number ? `ICO ${s.ico_number}` : ""].filter(Boolean).join(" · ") || "No company details"}
-                    </div>
-                  </td>
-                  <td className="px-3 py-2">{s.status}{s.is_listed ? " · published" : ""}</td>
-                  <td className="px-3 py-2">
-                    <div className="flex flex-wrap gap-1">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={previewBusy === s.id}
-                        onClick={() => void openPreview(s.id)}
-                      >
-                        <Eye className="h-3.5 w-3.5" /> Preview
-                      </Button>
-                      {s.status === "pending" ? (
-                        <>
-                          <Button size="sm" disabled={busyId === `school-${s.id}`} onClick={() => void actSchool(s.id, "approve")}>
-                            <Check className="h-3.5 w-3.5" /> Approve
-                          </Button>
-                          <Button size="sm" variant="outline" disabled={busyId === `school-${s.id}`} onClick={() => void actSchool(s.id, "reject")}>
-                            <X className="h-3.5 w-3.5" /> Reject
-                          </Button>
-                        </>
-                      ) : (
-                        <span className="self-center text-xs text-muted-foreground">{s.admin_note || "—"}</span>
-                      )}
-                    </div>
+                  <td className="break-words px-3 py-3">{s.email || "—"}</td>
+                  <td className="px-3 py-3">
+                    <Button size="sm" variant="outline" onClick={() => setOpenSchool(s)}>
+                      <Eye className="h-3.5 w-3.5" /> Open
+                    </Button>
                   </td>
                 </tr>
               ))}
               {schools.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-3 py-8 text-center text-muted-foreground">
+                  <td colSpan={3} className="px-3 py-8 text-center text-muted-foreground">
                     No school applications
                   </td>
                 </tr>
@@ -353,7 +331,7 @@ export function AdminApprovals() {
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Listing claims ({claims.length})</h2>
         <div className="overflow-x-auto rounded-2xl border bg-card">
-          <table className="w-full min-w-[800px] text-left text-sm">
+          <table className="w-full min-w-[800px] text-start text-sm whitespace-normal">
             <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
                 <th className="px-3 py-2">Listing</th>
@@ -418,7 +396,7 @@ export function AdminApprovals() {
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Tutor applications ({apps.length})</h2>
         <div className="overflow-x-auto rounded-2xl border bg-card">
-          <table className="w-full min-w-[900px] text-left text-sm">
+          <table className="w-full min-w-[900px] text-start text-sm whitespace-normal">
             <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
                 <th className="px-3 py-2">Applicant</th>
@@ -498,6 +476,87 @@ export function AdminApprovals() {
           <SchoolsSlugPage data={{ source: "api", school: null, api: preview }} />
         </div>
       ) : null}
+
+      <Sheet open={!!openSchool} onOpenChange={(o) => !o && setOpenSchool(null)}>
+        <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-xl">
+          <SheetHeader className="pb-4 text-start">
+            <SheetTitle>{openSchool?.name || "School application"}</SheetTitle>
+            <SheetDescription>{openSchool?.email || "School application details"}</SheetDescription>
+          </SheetHeader>
+          {openSchool ? (
+            <div className="flex flex-1 flex-col gap-5 pb-6">
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="rounded-full bg-muted px-2.5 py-0.5 font-medium capitalize">{openSchool.status}</span>
+                {openSchool.is_listed ? <span className="text-muted-foreground">Published</span> : null}
+              </div>
+              {openSchool.cover_image_url || openSchool.logo_url ? (
+                <div className="overflow-hidden rounded-2xl border">
+                  {openSchool.cover_image_url ? (
+                    <img src={openSchool.cover_image_url} alt="" className="h-32 w-full object-cover" />
+                  ) : null}
+                  {openSchool.logo_url ? (
+                    <img src={openSchool.logo_url} alt="" className="m-3 h-14 w-14 rounded-xl object-cover" />
+                  ) : null}
+                </div>
+              ) : null}
+              <dl className="divide-y rounded-2xl border">
+                {(
+                  [
+                    ["School name", openSchool.name],
+                    ["Arabic name", openSchool.name_ar],
+                    ["Email", openSchool.email],
+                    ["Phone", openSchool.phone],
+                    ["Website", openSchool.website],
+                    ["Address", openSchool.address],
+                    ["City", openSchool.city],
+                    ["Country", openSchool.country_code],
+                    ["Postcode", openSchool.postcode],
+                    ["Company registered name", openSchool.company_registered_name],
+                    ["Company number", openSchool.company_number],
+                    ["ICO number", openSchool.ico_number],
+                    ["Description (English)", openSchool.description],
+                    ["Description (Arabic)", openSchool.description_ar],
+                    ["Latitude", openSchool.latitude],
+                    ["Longitude", openSchool.longitude],
+                    ["Submitted", openSchool.submitted_at ? new Date(openSchool.submitted_at).toLocaleString() : null],
+                    ["Admin note", openSchool.admin_note],
+                  ] as const
+                ).map(([label, value]) => (
+                  <div key={label} className="grid gap-0.5 px-3 py-2.5 sm:grid-cols-[160px_1fr] sm:gap-3">
+                    <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</dt>
+                    <dd className="whitespace-pre-wrap break-words text-sm" dir={label.includes("Arabic") ? "rtl" : undefined}>
+                      {value == null || value === "" ? "—" : String(value)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="mt-auto flex flex-wrap gap-2 border-t pt-4">
+                <Button
+                  variant="outline"
+                  disabled={previewBusy === openSchool.id}
+                  onClick={() => void openPreview(openSchool.id)}
+                >
+                  <Eye className="h-3.5 w-3.5" /> Preview page
+                </Button>
+                {openSchool.status === "pending" ? (
+                  <>
+                    <Button disabled={busyId === `school-${openSchool.id}`} onClick={() => void actSchool(openSchool.id, "approve")}>
+                      <Check className="h-3.5 w-3.5" /> Approve
+                    </Button>
+                    <Button
+                      variant="outline"
+                      disabled={busyId === `school-${openSchool.id}`}
+                      onClick={() => void actSchool(openSchool.id, "reject")}
+                    >
+                      <X className="h-3.5 w-3.5" /> Reject
+                    </Button>
+                  </>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+        </SheetContent>
+      </Sheet>
 
       <Sheet open={!!openApp} onOpenChange={(o) => !o && setOpenApp(null)}>
         <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-xl">

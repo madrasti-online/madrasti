@@ -113,7 +113,10 @@ def _tokens_for(user: User) -> TokenResponse:
 async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_db)) -> TokenResponse:
     existing = await db.execute(select(User).where(User.email == payload.email.lower()))
     if existing.scalar_one_or_none():
-        raise HTTPException(status_code=400, detail="Email already registered")
+        raise HTTPException(
+            status_code=400,
+            detail="This email already has a profile. Use a different email for another account.",
+        )
 
     user = User(
         email=payload.email.lower(),
@@ -194,6 +197,13 @@ async def save_onboarding(
 
     if is_child_login(user):
         raise HTTPException(status_code=403, detail="A child login cannot change account kind")
+    roles = {m.role.value for m in (user.memberships or [])}
+    school_staff = roles & {"school_admin", "school_manager", "accountant", "teacher", "assistant"}
+    if school_staff or user.tutor_profile is not None:
+        raise HTTPException(
+            status_code=400,
+            detail="This email already has a profile. Use a different email for a parent or learner account.",
+        )
     if payload.account_kind not in ACCOUNT_KINDS or payload.account_kind == "child":
         raise HTTPException(status_code=400, detail="Choose parent or adult learner")
     journeys = parse_journeys(None)

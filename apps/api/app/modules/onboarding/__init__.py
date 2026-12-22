@@ -10,6 +10,7 @@ from openpyxl import load_workbook
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
 from app.core.deps import get_current_user
@@ -378,7 +379,10 @@ def register(router: APIRouter) -> None:
             raise HTTPException(status_code=429, detail="Too many registration attempts. Try again later.")
         existing = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
         if existing is not None:
-            raise HTTPException(status_code=400, detail="Email already registered")
+            raise HTTPException(
+                status_code=400,
+                detail="This email already has a profile. Use a different email for another account.",
+            )
         currency = await resolve_allowed(db, payload.currency)
         user = User(
             email=email,
@@ -386,6 +390,7 @@ def register(router: APIRouter) -> None:
             full_name=payload.full_name.strip(),
             preferred_language="en",
             global_role=GlobalRole.user,
+            account_kind="school",
         )
         db.add(user)
         await db.flush()
@@ -640,10 +645,35 @@ def register(router: APIRouter) -> None:
                 status_code=400,
                 detail="Confirm safeguarding responsibilities before the school can go live",
             )
-        existing = (await db.execute(select(User).where(User.email == invite.email))).scalar_one_or_none()
+        existing = (
+            await db.execute(
+                select(User)
+                .where(User.email == invite.email)
+                .options(selectinload(User.memberships), selectinload(User.tutor_profile))
+            )
+        ).scalar_one_or_none()
         currency = await resolve_allowed(db, payload.currency)
 
         if existing is not None:
+            roles = {m.role for m in (existing.memberships or [])}
+            other_profile = (
+                MembershipRole.parent in roles
+                or MembershipRole.student in roles
+                or existing.tutor_profile is not None
+                or (existing.account_kind or "") in {"parent", "adult_learner", "child", "tutor"}
+            )
+            school_staff = roles & {
+                MembershipRole.school_admin,
+                MembershipRole.school_manager,
+                MembershipRole.accountant,
+                MembershipRole.teacher,
+                MembershipRole.assistant,
+            }
+            if other_profile and not school_staff:
+                raise HTTPException(
+                    status_code=400,
+                    detail="This email already has a profile. Use a different email for the school account.",
+                )
             if payload.full_name.strip():
                 existing.full_name = payload.full_name.strip()
             user = existing
@@ -657,6 +687,7 @@ def register(router: APIRouter) -> None:
                 full_name=payload.full_name.strip(),
                 preferred_language="en",
                 global_role=GlobalRole.user,
+                account_kind="school",
             )
             db.add(user)
             await db.flush()

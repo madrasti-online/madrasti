@@ -12,8 +12,15 @@ from app.models import FamilyChild, MembershipRole, StudentProfile, User
 from app.models.self_study import SelfStudyLearner
 from app.services.family import is_child_login
 
-ACCOUNT_KINDS = {"parent", "adult_learner", "child"}
+ACCOUNT_KINDS = {"parent", "adult_learner", "child", "school", "tutor"}
 JOURNEYS = {"school", "self_study", "quran", "tutor_student"}
+SCHOOL_STAFF_ROLES = {
+    MembershipRole.school_admin,
+    MembershipRole.school_manager,
+    MembershipRole.accountant,
+    MembershipRole.teacher,
+    MembershipRole.assistant,
+}
 
 
 def parse_journeys(raw: str | None) -> list[str]:
@@ -42,23 +49,36 @@ def dump_journeys(values: list[str] | None) -> str:
     return json.dumps(clean)
 
 
-async def infer_account_kind(db: AsyncSession, user: User) -> str:
-    if is_child_login(user):
-        return "child"
-    roles = {m.role for m in (user.memberships or [])}
-    if MembershipRole.parent in roles:
-        return "parent"
+def _membership_roles(user: User) -> set:
+    return {m.role for m in (user.memberships or [])}
+
+
+async def _has_family_parent_links(db: AsyncSession, user: User) -> bool:
     owned = (
         await db.execute(select(FamilyChild.id).where(FamilyChild.parent_user_id == user.id).limit(1))
     ).scalar_one_or_none()
     if owned is not None:
-        return "parent"
+        return True
     student = (
         await db.execute(
             select(StudentProfile.id).where(StudentProfile.parent_user_id == user.id).limit(1)
         )
     ).scalar_one_or_none()
-    if student is not None:
+    return student is not None
+
+
+async def infer_account_kind(db: AsyncSession, user: User) -> str:
+    if is_child_login(user):
+        return "child"
+    roles = _membership_roles(user)
+    # One email is one profile. A school or tutor login is not also a parent login.
+    if roles & SCHOOL_STAFF_ROLES:
+        return "school"
+    if user.tutor_profile is not None:
+        return "tutor"
+    if MembershipRole.parent in roles:
+        return "parent"
+    if await _has_family_parent_links(db, user):
         return "parent"
     learner = (
         await db.execute(select(SelfStudyLearner).where(SelfStudyLearner.user_id == user.id).limit(1))
@@ -106,7 +126,15 @@ async def infer_journeys(db: AsyncSession, user: User, kind: str) -> list[str]:
 async def ensure_user_identity(db: AsyncSession, user: User) -> None:
     changed = False
     kind = (user.account_kind or "").strip()
-    if kind not in ACCOUNT_KINDS:
+    roles = _membership_roles(user)
+    school_or_tutor = bool(roles & SCHOOL_STAFF_ROLES) or user.tutor_profile is not None
+    mislabeled_parent = (
+        kind == "parent"
+        and school_or_tutor
+        and MembershipRole.parent not in roles
+        and not await _has_family_parent_links(db, user)
+    )
+    if kind not in ACCOUNT_KINDS or mislabeled_parent:
         user.account_kind = await infer_account_kind(db, user)
         changed = True
         kind = user.account_kind or "parent"
