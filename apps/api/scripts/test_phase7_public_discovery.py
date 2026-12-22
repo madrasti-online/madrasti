@@ -53,9 +53,15 @@ def check_hub_static() -> None:
     assert "Weekly Arabic report" in parent_ss or "تقرير العربية الأسبوعي" in parent_ss
 
     auth = (ROOT / "apps/hub/src/routes/auth.tsx").read_text(encoding="utf-8")
-    assert 'navigate({ to: "/register/school" })' in auth
-    assert 'navigate({ to: "/register/tutor" })' in auth
-    assert "Student accounts are created from a" in auth
+    picker = (ROOT / "apps/hub/src/components/auth/RegisterRolePicker.tsx").read_text(encoding="utf-8")
+    school = (ROOT / "apps/hub/src/routes/register.school.tsx").read_text(encoding="utf-8")
+    assert "RegisterRolePicker" in auth
+    assert '"/register/school"' in picker
+    assert '"/register/tutor"' in picker
+    assert "Parent/Student" in picker
+    assert "schools/register" in school
+    assert "invite-school.ps1" not in school
+    assert "Student logins come from a school or parent invite" in auth
 
 
 async def check_mark_rest_absent() -> None:

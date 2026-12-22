@@ -11,6 +11,7 @@ import { Eye, EyeOff, Mail, Lock, User, ArrowLeft, CheckCircle2 } from "lucide-r
 import { BrandLogo } from "@/components/BrandLogo";
 import { API_BASE } from "@/lib/api";
 import { SocialLogo } from "@/components/auth/SocialLogos";
+import { RegisterRolePicker } from "@/components/auth/RegisterRolePicker";
 import { selfStudyApi } from "@/lib/self-study-api";
 
 type Mode = "signin" | "register" | "forgot";
@@ -31,7 +32,6 @@ export const Route = createFileRoute("/auth")({
   },
 });
 
-const roles = ["Parent", "Student", "Tutor", "School"] as const;
 async function claimEngagementIfPresent(token?: string) {
   const t =
     token ||
@@ -88,7 +88,6 @@ export function AuthPage() {
   };
   const [mode, setMode] = useState<Mode>(search.mode ?? "signin");
   const [show, setShow] = useState(false);
-  const [role, setRole] = useState<(typeof roles)[number]>("Parent");
   const [form, setForm] = useState({ name: "", email: "", password: "", terms: false, reference: search.ref || "" });
   const [err, setErr] = useState<Record<string, string>>({});
   const [sent, setSent] = useState(false);
@@ -190,8 +189,8 @@ export function AuthPage() {
         preferred_language: "en",
       });
       setTokens(tokens);
-      const accountKind = role === "Student" ? "adult_learner" : "parent";
-      const startingJourney = role === "Student" ? "self_study" : "school";
+      const accountKind = "parent";
+      const startingJourney = "school";
       await fetch(`${API_BASE}/auth/onboarding`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokens.access_token}` },
@@ -199,7 +198,7 @@ export function AuthPage() {
       });
       await claimAssessmentIfPresent(search.claim, form.reference.trim() || search.ref);
       await claimEngagementIfPresent(search.engagement);
-      toast.success(`Welcome! Your ${role} account is ready.`);
+      toast.success("Welcome! Your Parent/Student account is ready.");
       void navigate({ to: "/dashboard" });
     } catch (error) {
       setErr({ email: error instanceof Error ? error.message : "Could not register" });
@@ -274,39 +273,13 @@ export function AuthPage() {
                 </>
               )}
 
-              {mode === "register" && (
-                <div className="mb-4 grid grid-cols-4 gap-2">
-                  {roles.map((r) => (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => {
-                        setRole(r);
-                        if (r === "School") void navigate({ to: "/register/school" });
-                        if (r === "Tutor") void navigate({ to: "/register/tutor" });
-                      }}
-                      className={`rounded-xl border py-2 text-sm font-semibold transition ${role === r ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:border-primary"}`}
-                    >
-                      {r}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {mode === "register" && role === "Student" ? (
-                <div className="mb-4 rounded-xl border bg-card p-3 text-sm text-muted-foreground">
-                  Student accounts are created from a <b>school or parent invite</b> — not this form. Ask your school for a login link, or ask a parent to mint one from My children.
-                </div>
-              ) : null}
-              {mode === "register" && (role === "School" || role === "Tutor") ? (
-                <Link
-                  to={role === "School" ? "/register/school" : "/register/tutor"}
-                  className="mb-4 block rounded-xl bg-secondary p-3 text-sm font-semibold text-secondary-foreground"
-                >
-                  Continue {role.toLowerCase()} registration →
-                </Link>
+              {mode === "register" && <RegisterRolePicker current="family" />}
+              {mode === "register" ? (
+                <p className="mb-4 text-sm text-muted-foreground">
+                  Parent accounts are created here. Student logins come from a school or parent invite.
+                </p>
               ) : null}
 
-              {mode === "register" && (role === "School" || role === "Tutor" || role === "Student") ? null : (
               <form onSubmit={submit} className="space-y-4" noValidate>
                 {mode === "register" && <Input icon={User} placeholder="Full name" value={form.name} onChange={(v) => set("name", v)} error={err["name"]} />}
                 <Input icon={Mail} type={mode === "signin" ? "text" : "email"} placeholder={mode === "signin" ? "Email or username" : "Email address"} value={form.email} onChange={(v) => set("email", v)} error={err["email"]} />
@@ -336,7 +309,6 @@ export function AuthPage() {
                   {busy ? "Signing in…" : mode === "signin" ? "Sign in" : mode === "register" ? "Create account" : "Send reset link"}
                 </Button>
               </form>
-              )}
               <p className="mt-6 text-center text-sm text-muted-foreground">
                 {mode === "signin" ? <>New to Madrasti? <button onClick={() => setMode("register")} className="font-semibold text-primary">Register</button></> : <>Already have an account? <button onClick={() => setMode("signin")} className="font-semibold text-primary">Sign in</button></>}
               </p>

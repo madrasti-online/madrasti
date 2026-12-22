@@ -215,7 +215,186 @@ class AcceptSchoolInviteBody(BaseModel):
     deputy_phone: str | None = Field(default=None, max_length=64)
 
 
+class RegisterSchoolBody(BaseModel):
+    email: EmailStr
+    full_name: str = Field(min_length=2, max_length=200)
+    password: str = Field(min_length=8, max_length=128)
+    school_name: str = Field(min_length=2, max_length=200)
+    city: str | None = Field(default=None, max_length=120)
+    country_code: str | None = Field(default=None, max_length=2)
+    currency: str | None = Field(default=None, max_length=3)
+    dsl_full_name: str = Field(min_length=2, max_length=200)
+    dsl_position: str = Field(min_length=2, max_length=120)
+    dsl_email: EmailStr
+    dsl_phone: str = Field(min_length=6, max_length=64)
+    dsl_confirmed: bool = False
+    deputy_full_name: str | None = Field(default=None, max_length=200)
+    deputy_position: str | None = Field(default=None, max_length=120)
+    deputy_email: EmailStr | None = None
+    deputy_phone: str | None = Field(default=None, max_length=64)
+
+
+_school_register_hits: dict[str, list[float]] = {}
+
+
+def _school_register_rate_limited(email: str) -> bool:
+    import time
+
+    now = time.monotonic()
+    key = email.lower().strip()
+    recent = [t for t in _school_register_hits.get(key, []) if now - t < 3600]
+    limited = len(recent) >= 5
+    if not limited:
+        recent.append(now)
+    _school_register_hits[key] = recent
+    return limited
+
+
+async def _unique_org_slug(db: AsyncSession, school_name: str) -> str:
+    base_slug = _slugify(school_name)
+    slug = base_slug
+    n = 2
+    while (await db.execute(select(Organisation).where(Organisation.slug == slug))).scalar_one_or_none() is not None:
+        slug = f"{base_slug}-{n}"
+        n += 1
+    return slug
+
+
+async def _create_new_school_org(
+    db: AsyncSession,
+    *,
+    school_name: str,
+    city: str | None,
+    country_code: str | None,
+    currency: str,
+    email: str | None = None,
+) -> Organisation:
+    org = Organisation(
+        name=school_name.strip(),
+        slug=await _unique_org_slug(db, school_name),
+        org_type=OrgType.school,
+        city=city,
+        country_code=(country_code or "").upper() or None,
+        currency=currency,
+        email=(email or "").strip().lower() or None,
+        is_listed=True,
+        is_verified=False,
+        is_claimed=True,
+    )
+    db.add(org)
+    await db.flush()
+    return org
+
+
+async def _ensure_school_admin(db: AsyncSession, user: User, org: Organisation) -> None:
+    already = (
+        await db.execute(
+            select(Membership).where(
+                Membership.user_id == user.id,
+                Membership.organisation_id == org.id,
+                Membership.role == MembershipRole.school_admin,
+            )
+        )
+    ).scalar_one_or_none()
+    if already is None:
+        db.add(
+            Membership(
+                user_id=user.id,
+                organisation_id=org.id,
+                role=MembershipRole.school_admin,
+            )
+        )
+
+
+def _add_safeguarding_officers(db: AsyncSession, org: Organisation, user: User, payload: AcceptSchoolInviteBody | RegisterSchoolBody) -> None:
+    from app.models.ops import SafeguardingOfficer
+
+    db.add(
+        SafeguardingOfficer(
+            scope="school",
+            organisation_id=org.id,
+            user_id=user.id,
+            role="dsl",
+            full_name=payload.dsl_full_name.strip(),
+            position=payload.dsl_position.strip(),
+            email=str(payload.dsl_email).strip(),
+            phone=payload.dsl_phone.strip(),
+            confirmed=True,
+            is_active=True,
+            updated_by_user_id=user.id,
+        )
+    )
+    if payload.deputy_full_name and payload.deputy_email:
+        db.add(
+            SafeguardingOfficer(
+                scope="school",
+                organisation_id=org.id,
+                user_id=None,
+                role="deputy",
+                full_name=payload.deputy_full_name.strip(),
+                position=(payload.deputy_position or "").strip() or None,
+                email=str(payload.deputy_email).strip(),
+                phone=(payload.deputy_phone or "").strip() or None,
+                confirmed=True,
+                is_active=True,
+                updated_by_user_id=user.id,
+            )
+        )
+
+
+def _school_auth_response(user: User, org: Organisation, purpose: str | None = None) -> dict:
+    extra = {"role": user.global_role.value, "lang": user.preferred_language}
+    out = {
+        "access_token": create_token(subject=str(user.id), token_type="access", extra=extra),
+        "refresh_token": create_token(subject=str(user.id), token_type="refresh", extra=extra),
+        "token_type": "bearer",
+        "organisation": {"id": org.id, "name": org.name, "slug": org.slug},
+        "user": {"id": user.id, "email": user.email, "full_name": user.full_name},
+    }
+    if purpose:
+        out["purpose"] = purpose
+    return out
+
+
 def register(router: APIRouter) -> None:
+    @router.post("/schools/register", status_code=201)
+    async def register_school(payload: RegisterSchoolBody, db: AsyncSession = Depends(get_db)) -> dict:
+        from app.services.currency import resolve_allowed
+
+        if not payload.dsl_confirmed:
+            raise HTTPException(
+                status_code=400,
+                detail="Confirm safeguarding responsibilities before the school can go live",
+            )
+        email = str(payload.email).strip().lower()
+        if _school_register_rate_limited(email):
+            raise HTTPException(status_code=429, detail="Too many registration attempts. Try again later.")
+        existing = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+        if existing is not None:
+            raise HTTPException(status_code=400, detail="Email already registered")
+        currency = await resolve_allowed(db, payload.currency)
+        user = User(
+            email=email,
+            password_hash=hash_password(payload.password.strip()),
+            full_name=payload.full_name.strip(),
+            preferred_language="en",
+            global_role=GlobalRole.user,
+        )
+        db.add(user)
+        await db.flush()
+        org = await _create_new_school_org(
+            db,
+            school_name=payload.school_name,
+            city=payload.city,
+            country_code=payload.country_code,
+            currency=currency,
+            email=email,
+        )
+        await _ensure_school_admin(db, user, org)
+        _add_safeguarding_officers(db, org, user, payload)
+        await db.commit()
+        return _school_auth_response(user, org, purpose="register")
+
     @router.post("/school-invites", status_code=201)
     async def create_school_invite(
         payload: CreateSchoolInviteBody,
@@ -467,92 +646,22 @@ def register(router: APIRouter) -> None:
             org.currency = currency
         else:
             school_name = (payload.school_name or invite.school_name_hint or "New School").strip()
-            base_slug = _slugify(school_name)
-            slug = base_slug
-            n = 2
-            while (
-                await db.execute(select(Organisation).where(Organisation.slug == slug))
-            ).scalar_one_or_none() is not None:
-                slug = f"{base_slug}-{n}"
-                n += 1
-            org = Organisation(
-                name=school_name,
-                slug=slug,
-                org_type=OrgType.school,
+            org = await _create_new_school_org(
+                db,
+                school_name=school_name,
                 city=payload.city,
-                country_code=(payload.country_code or "").upper() or None,
+                country_code=payload.country_code,
                 currency=currency,
-                is_listed=True,
-                is_verified=False,
-                is_claimed=True,
+                email=invite.email,
             )
-            db.add(org)
-            await db.flush()
 
-        already = (
-            await db.execute(
-                select(Membership).where(
-                    Membership.user_id == user.id,
-                    Membership.organisation_id == org.id,
-                    Membership.role == MembershipRole.school_admin,
-                )
-            )
-        ).scalar_one_or_none()
-        if already is None:
-            db.add(
-                Membership(
-                    user_id=user.id,
-                    organisation_id=org.id,
-                    role=MembershipRole.school_admin,
-                )
-            )
-        from app.models.ops import SafeguardingOfficer
-
-        db.add(
-            SafeguardingOfficer(
-                scope="school",
-                organisation_id=org.id,
-                user_id=user.id,
-                role="dsl",
-                full_name=payload.dsl_full_name.strip(),
-                position=payload.dsl_position.strip(),
-                email=str(payload.dsl_email).strip(),
-                phone=payload.dsl_phone.strip(),
-                confirmed=True,
-                is_active=True,
-                updated_by_user_id=user.id,
-            )
-        )
-        if payload.deputy_full_name and payload.deputy_email:
-            db.add(
-                SafeguardingOfficer(
-                    scope="school",
-                    organisation_id=org.id,
-                    user_id=None,
-                    role="deputy",
-                    full_name=payload.deputy_full_name.strip(),
-                    position=(payload.deputy_position or "").strip() or None,
-                    email=str(payload.deputy_email).strip(),
-                    phone=(payload.deputy_phone or "").strip() or None,
-                    confirmed=True,
-                    is_active=True,
-                    updated_by_user_id=user.id,
-                )
-            )
+        await _ensure_school_admin(db, user, org)
+        _add_safeguarding_officers(db, org, user, payload)
         invite.status = "accepted"
         invite.accepted_at = datetime.now(timezone.utc)
         invite.organisation_id = org.id
         await db.commit()
-
-        extra = {"role": user.global_role.value, "lang": user.preferred_language}
-        return {
-            "access_token": create_token(subject=str(user.id), token_type="access", extra=extra),
-            "refresh_token": create_token(subject=str(user.id), token_type="refresh", extra=extra),
-            "token_type": "bearer",
-            "organisation": {"id": org.id, "name": org.name, "slug": org.slug},
-            "user": {"id": user.id, "email": user.email, "full_name": user.full_name},
-            "purpose": invite.purpose,
-        }
+        return _school_auth_response(user, org, purpose=invite.purpose)
 
     @router.get("/school-invites")
     async def list_school_invites(

@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { redirectLegacyPublic } from "@/lib/legacy-public-redirect";
 
 import { Wizard, type Step } from "@/components/wizard/Wizard";
+import { RegisterRolePicker } from "@/components/auth/RegisterRolePicker";
 import { applyTeachingCatalog, tutorSignupSteps } from "@/data/registration";
 import { fetchTeachingOptionLabels } from "@/lib/api";
 import { useLang } from "@/lib/i18n";
@@ -24,12 +25,17 @@ function TutorRegisterPage() {
   }, [lang]);
 
   return (
-    <Wizard
-      title="Tutor registration"
-      steps={steps}
-      role="tutor"
-      statuses={["Draft", "Upload documents", "Submit for approval"]}
-    />
+    <>
+      <div className="mx-auto max-w-md px-6 pt-6">
+        <RegisterRolePicker current="tutor" />
+      </div>
+      <Wizard
+        title="Tutor registration"
+        steps={steps}
+        role="tutor"
+        statuses={["Draft", "Upload documents", "Submit for approval"]}
+      />
+    </>
   );
 }
 
