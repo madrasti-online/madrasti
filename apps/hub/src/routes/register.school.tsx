@@ -142,7 +142,7 @@ function RegisterSchoolPage() {
         token_type: data.token_type || "bearer",
       });
       toast.success(`${data.organisation?.name || "School"} registered`);
-      void navigate({ to: "/dashboard" });
+      void navigate({ to: "/dashboard/$page", params: { page: "settings" }, search: {} });
     } catch (error) {
       setErr({ form: error instanceof Error ? error.message : "Registration failed" });
     } finally {

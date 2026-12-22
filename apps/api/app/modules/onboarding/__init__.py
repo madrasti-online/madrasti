@@ -277,9 +277,10 @@ async def _create_new_school_org(
         country_code=(country_code or "").upper() or None,
         currency=currency,
         email=(email or "").strip().lower() or None,
-        is_listed=True,
+        is_listed=False,
         is_verified=False,
         is_claimed=True,
+        approval_status="draft",
     )
     db.add(org)
     await db.flush()

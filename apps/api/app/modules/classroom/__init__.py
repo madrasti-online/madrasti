@@ -196,6 +196,9 @@ async def _org_for_staff(db: AsyncSession, user: User, organisation_id: int | No
     org = (await db.execute(select(Organisation).where(Organisation.id == oid))).scalar_one_or_none()
     if org is None:
         raise HTTPException(status_code=404, detail="Organisation not found")
+    from app.core.management_access import require_school_operations
+
+    await require_school_operations(db, org)
     await require_school_module(db, org, "classroom")
     return org
 

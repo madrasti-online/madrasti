@@ -32,6 +32,11 @@ class Organisation(Base):
     service_radius_km: Mapped[Decimal | None] = mapped_column(Numeric(8, 2), nullable=True)
     is_listed: Mapped[bool] = mapped_column(Boolean, default=True)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    # draft | pending | approved | rejected. Existing schools stay approved.
+    approval_status: Mapped[str] = mapped_column(String(16), default="approved")
+    approval_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     is_claimed: Mapped[bool] = mapped_column(Boolean, default=False)
     is_featured: Mapped[bool] = mapped_column(Boolean, default=False)
     # Super Admin keeps this school unlocked without a paid Management subscription.

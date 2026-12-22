@@ -162,7 +162,17 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
             publicListing: details.publicListing ?? s.is_listed,
             package: packageName,
           });
-          setStatus(s.is_listed ? "Listed" : "Draft");
+          setStatus(
+            s.is_listed
+              ? "Listed"
+              : s.approval_status === "pending"
+                ? "Waiting for approval"
+                : s.approval_status === "approved"
+                  ? "Approved"
+                  : s.approval_status === "rejected"
+                    ? "Rejected"
+                    : "Draft",
+          );
         }
       } catch {
         /* ignore */
@@ -220,8 +230,6 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
         next.cover && typeof next.cover === "object" && "url" in (next.cover as object)
           ? String((next.cover as { url: string }).url)
           : undefined;
-      const listedFlag =
-        typeof next.publicListing === "boolean" ? Boolean(next.publicListing) : listed;
       const res = await fetch(`${API_BASE}/modules/ops/school/settings`, {
         method: "PATCH",
         headers: headers(),
@@ -238,7 +246,6 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
           website: next.website || undefined,
           logo_url: logoUrl,
           cover_image_url: coverUrl,
-          is_listed: listedFlag,
           contact_first_name: next.firstName || null,
           contact_last_name: next.lastName || null,
           details: next,
@@ -301,6 +308,18 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
       return;
     }
     try {
+      if (role === "school") {
+        await persist(data, false);
+        const res = await fetch(`${API_BASE}/modules/ops/school/submit-approval`, {
+          method: "POST",
+          headers: headers(),
+        });
+        const out = (await res.json().catch(() => ({}))) as { detail?: string };
+        if (!res.ok) throw new Error(typeof out.detail === "string" ? out.detail : "Submit failed");
+        setStatus("Waiting for approval");
+        toast.success("Submitted for approval");
+        return;
+      }
       await persist(data, true);
       setStatus("Listed");
       toast.success("Submitted — your listing is now live in the directory.");
@@ -324,8 +343,11 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
             Saved to your live account
           </p>
         </div>
-        <Button onClick={() => void submit()} disabled={status === "Listed"}>
-          <Send /> Submit / publish
+        <Button
+          onClick={() => void submit()}
+          disabled={role === "school" ? status === "Waiting for approval" || status === "Approved" || status === "Listed" : status === "Listed"}
+        >
+          <Send /> {role === "school" ? "Submit for approval" : "Submit / publish"}
         </Button>
       </div>
 

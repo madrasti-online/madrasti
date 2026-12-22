@@ -134,6 +134,22 @@ async def ensure_invite_columns(conn: AsyncConnection) -> None:
             await conn.execute(
                 text("ALTER TABLE organisations ADD COLUMN management_demo TINYINT(1) NOT NULL DEFAULT 0")
             )
+        if "approval_status" not in org_cols:
+            await conn.execute(
+                text("ALTER TABLE organisations ADD COLUMN approval_status VARCHAR(16) NOT NULL DEFAULT 'approved'")
+            )
+        if "approval_note" not in org_cols:
+            await conn.execute(text("ALTER TABLE organisations ADD COLUMN approval_note TEXT NULL"))
+        if "submitted_at" not in org_cols:
+            await conn.execute(text("ALTER TABLE organisations ADD COLUMN submitted_at DATETIME NULL"))
+        if "published_at" not in org_cols:
+            await conn.execute(text("ALTER TABLE organisations ADD COLUMN published_at DATETIME NULL"))
+            await conn.execute(
+                text(
+                    "UPDATE organisations SET published_at = COALESCE(created_at, UTC_TIMESTAMP()) "
+                    "WHERE published_at IS NULL"
+                )
+            )
         hr_org_alters: list[str] = []
         if "frappe_company" not in org_cols:
             hr_org_alters.append("ADD COLUMN frappe_company VARCHAR(140) NULL")

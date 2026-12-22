@@ -144,11 +144,34 @@ async def management_open(db: AsyncSession, org: Organisation) -> bool:
     return float(sub.amount_gbp or 0) > 0
 
 
+def school_approval_status(org: Organisation) -> str:
+    return (getattr(org, "approval_status", None) or "approved").strip().lower() or "approved"
+
+
+def school_in_setup(org: Organisation) -> bool:
+    """Approved, never published: the school may add classes and lessons before going public."""
+    return school_approval_status(org) == "approved" and not bool(org.is_listed) and getattr(org, "published_at", None) is None
+
+
 async def require_management(db: AsyncSession, org: Organisation) -> None:
     if await school_suspended(db, org):
         raise HTTPException(status_code=403, detail=SUSPENDED_DETAIL)
     if not await management_open(db, org):
         raise HTTPException(status_code=403, detail=LOCKED_DETAIL)
+
+
+async def require_school_operations(db: AsyncSession, org: Organisation) -> None:
+    """Classes and lessons wait for admin approval. Setup stays open until the school publishes."""
+    if await school_suspended(db, org):
+        raise HTTPException(status_code=403, detail=SUSPENDED_DETAIL)
+    if school_approval_status(org) != "approved":
+        raise HTTPException(
+            status_code=403,
+            detail="Admin approval is required before adding classes and lessons",
+        )
+    if school_in_setup(org):
+        return
+    await require_management(db, org)
 
 
 async def hr_finance_status(db: AsyncSession, org: Organisation) -> dict:

@@ -19,7 +19,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
 from app.core.deps import get_current_user
-from app.core.management_access import management_open, require_management
+from app.core.management_access import management_open, require_management, school_approval_status
 from app.core.security import hash_password
 from app.db.session import get_db
 from app.models import (
@@ -1288,6 +1288,9 @@ def register(router: APIRouter) -> None:
             "staff": staff,
             "is_listed": o.is_listed,
             "is_verified": o.is_verified,
+            "approval_status": school_approval_status(o),
+            "approval_note": getattr(o, "approval_note", None),
+            "published_at": o.published_at.isoformat() if getattr(o, "published_at", None) else None,
             "is_featured": o.is_featured,
             "is_claimed": o.is_claimed,
             "created_at": o.created_at.isoformat() if o.created_at else None,
@@ -1531,8 +1534,10 @@ def register(router: APIRouter) -> None:
         while slug in slugs:
             slug = f"{base}-{n}"[:180]
             n += 1
-        org = Organisation(slug=slug, is_claimed=False)
+        org = Organisation(slug=slug, is_claimed=False, approval_status="approved")
         _apply_school_fields(org, payload.model_dump())
+        if org.is_listed:
+            org.published_at = datetime.now(timezone.utc)
         if not org.country_code:
             org.country_code = "GB"
         db.add(org)
@@ -1551,7 +1556,12 @@ def register(router: APIRouter) -> None:
         org = await db.get(Organisation, org_id)
         if not org:
             raise HTTPException(status_code=404, detail="School not found")
-        _apply_school_fields(org, payload.model_dump(exclude_unset=True))
+        data = payload.model_dump(exclude_unset=True)
+        if data.get("is_listed") is True and school_approval_status(org) != "approved":
+            raise HTTPException(status_code=400, detail="Approve the school before it can be listed")
+        if data.get("is_listed") is True and getattr(org, "published_at", None) is None:
+            org.published_at = datetime.now(timezone.utc)
+        _apply_school_fields(org, data)
         await db.commit()
         await db.refresh(org)
         return await _school_detail_payload(db, org)
@@ -2278,12 +2288,19 @@ def register(router: APIRouter) -> None:
             raise HTTPException(status_code=404, detail="Organisation not found")
         from app.services.safeguarding import school_has_dsl
 
+        published_at = getattr(org, "published_at", None)
         return {
             "open": await management_open(db, org),
             "demo": bool(getattr(org, "management_demo", False)),
             "name": org.name,
             "slug": org.slug,
             "safeguarding_ready": await school_has_dsl(db, org.id),
+            "approval_status": school_approval_status(org),
+            "approval_note": getattr(org, "approval_note", None),
+            "is_listed": bool(org.is_listed),
+            "is_verified": bool(org.is_verified),
+            "published_at": published_at.isoformat() if published_at else None,
+            "can_publish": school_approval_status(org) == "approved" and not bool(org.is_listed),
         }
 
     @router.get("/school/frappe")
@@ -2533,7 +2550,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org_id = await _school_org_id(db, user)
+        org_id = await _school_org_id(db, user, enforce_management=False)
         org = await db.get(Organisation, org_id)
         if not org:
             raise HTTPException(status_code=404, detail="Organisation not found")
@@ -2568,6 +2585,10 @@ def register(router: APIRouter) -> None:
             "place_id": org.place_id,
             "is_listed": org.is_listed,
             "is_verified": org.is_verified,
+            "approval_status": school_approval_status(org),
+            "approval_note": getattr(org, "approval_note", None),
+            "submitted_at": org.submitted_at.isoformat() if getattr(org, "submitted_at", None) else None,
+            "published_at": org.published_at.isoformat() if getattr(org, "published_at", None) else None,
             "join_code": org.join_code,
             "details": details,
             "contact_first_name": details.get("firstName") or (uname[0] if uname else ""),
@@ -2584,11 +2605,12 @@ def register(router: APIRouter) -> None:
     ) -> dict:
         from app.services.currency import resolve_allowed
 
-        org_id = await _school_org_id(db, user)
+        org_id = await _school_org_id(db, user, enforce_management=False)
         org = await db.get(Organisation, org_id)
         if not org:
             raise HTTPException(status_code=404, detail="Organisation not found")
         data = payload.model_dump(exclude_unset=True)
+        data.pop("is_listed", None)
         gallery = data.pop("gallery", None)
         details = data.pop("details", None)
         contact_first = data.pop("contact_first_name", None)
@@ -2646,9 +2668,7 @@ def register(router: APIRouter) -> None:
                 }
             org.details_json = json.dumps(existing_details) if existing_details else None
             await _apply_school_package(db, org.id, existing_details.get("package"))
-            # public listing toggle from registration
-            if "publicListing" in existing_details:
-                org.is_listed = bool(existing_details.get("publicListing"))
+            existing_details.pop("publicListing", None)
         full = " ".join(
             p for p in [
                 str(existing_details.get("firstName") or contact_first or "").strip(),
@@ -2670,7 +2690,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org_id = await _school_org_id(db, user)
+        org_id = await _school_org_id(db, user, enforce_management=False)
         org = await db.get(Organisation, org_id)
         if not org:
             raise HTTPException(status_code=404, detail="Organisation not found")
@@ -2703,6 +2723,74 @@ def register(router: APIRouter) -> None:
             "name": (uploaded or {}).get("name") if isinstance(uploaded, dict) else (file.filename or "file"),
             "kind": kind_l,
             "details": details,
+        }
+
+    async def _school_admin_org(db: AsyncSession, user: User) -> Organisation:
+        result = await db.execute(
+            select(Membership).where(
+                Membership.user_id == user.id,
+                Membership.role == MembershipRole.school_admin,
+            )
+        )
+        membership = result.scalars().first()
+        if membership is None:
+            raise HTTPException(status_code=403, detail="School admin only")
+        org = await db.get(Organisation, membership.organisation_id)
+        if org is None:
+            raise HTTPException(status_code=404, detail="Organisation not found")
+        return org
+
+    @router.post("/school/submit-approval")
+    async def school_submit_approval(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        org = await _school_admin_org(db, user)
+        status = school_approval_status(org)
+        if status == "approved":
+            raise HTTPException(status_code=409, detail="This school is already approved")
+        if status == "pending":
+            raise HTTPException(status_code=409, detail="This school is already waiting for approval")
+        if not (org.description or "").strip():
+            raise HTTPException(status_code=400, detail="Add a school description before submitting for approval")
+        org.approval_status = "pending"
+        org.approval_note = None
+        org.submitted_at = datetime.now(timezone.utc)
+        org.is_listed = False
+        await _notify_platform_admins(
+            db,
+            title="School waiting for approval",
+            body=f"{org.name} submitted its profile for review.",
+            kind="school_approval",
+        )
+        await db.commit()
+        return {
+            "ok": True,
+            "approval_status": org.approval_status,
+            "submitted_at": org.submitted_at.isoformat() if org.submitted_at else None,
+        }
+
+    @router.post("/school/publish")
+    async def school_publish(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        org = await _school_admin_org(db, user)
+        if school_approval_status(org) != "approved":
+            raise HTTPException(status_code=403, detail="Admin approval is required before publishing")
+        class_count = (
+            await db.execute(select(func.count()).select_from(ClassGroup).where(ClassGroup.organisation_id == org.id))
+        ).scalar_one()
+        if int(class_count or 0) < 1:
+            raise HTTPException(status_code=400, detail="Add at least one class before publishing the school")
+        org.is_listed = True
+        org.published_at = datetime.now(timezone.utc)
+        await db.commit()
+        return {
+            "ok": True,
+            "is_listed": True,
+            "published_at": org.published_at.isoformat() if org.published_at else None,
+            "slug": org.slug,
         }
 
     @router.get("/school/subscription")

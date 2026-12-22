@@ -16,7 +16,7 @@ from app.core.deps import get_current_user
 from app.core.management_access import (
     LOCKED_DETAIL,
     management_open,
-    require_management,
+    require_school_operations,
     require_student_capacity,
 )
 from app.core.security import hash_password, verify_password
@@ -273,7 +273,7 @@ async def _org_for_user(
     org = (await db.execute(select(Organisation).where(Organisation.id == oid))).scalar_one_or_none()
     if org is None:
         raise HTTPException(status_code=404, detail="Organisation not found")
-    await require_management(db, org)
+    await require_school_operations(db, org)
     from app.services.school_packages import require_school_module
 
     await require_school_module(db, org, "academic")

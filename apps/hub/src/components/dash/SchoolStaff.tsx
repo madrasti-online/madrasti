@@ -37,6 +37,8 @@ type SettingsState = {
   longitude: string;
   place_id: string;
   is_listed: boolean;
+  approval_status: string;
+  approval_note: string;
   slug: string;
   join_code: string;
 };
@@ -58,7 +60,9 @@ const emptySettings: SettingsState = {
   latitude: "",
   longitude: "",
   place_id: "",
-  is_listed: true,
+  is_listed: false,
+  approval_status: "approved",
+  approval_note: "",
   slug: "",
   join_code: "",
 };
@@ -186,6 +190,8 @@ export function SchoolStaff({ page }: { page: Page }) {
         longitude: s.longitude != null ? String(s.longitude) : "",
         place_id: String(s.place_id || ""),
         is_listed: Boolean(s.is_listed),
+        approval_status: String(s.approval_status || "approved"),
+        approval_note: String(s.approval_note || ""),
         slug: String(s.slug || ""),
         join_code: String(s.join_code || ""),
       });
@@ -248,11 +254,22 @@ export function SchoolStaff({ page }: { page: Page }) {
         latitude: settings.latitude ? Number(settings.latitude) : null,
         longitude: settings.longitude ? Number(settings.longitude) : null,
         place_id: settings.place_id || null,
-        is_listed: settings.is_listed,
       }),
     });
     if (!res.ok) throw new Error("Save failed");
     toast.success("School settings saved");
+  };
+
+  const submitApproval = async () => {
+    await saveSettings();
+    const res = await fetch(`${API_BASE}/modules/ops/school/submit-approval`, {
+      method: "POST",
+      headers: headers(),
+    });
+    const data = (await res.json().catch(() => ({}))) as { detail?: string };
+    if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Submit failed");
+    setSettings((prev) => ({ ...prev, approval_status: "pending", approval_note: "" }));
+    toast.success("Submitted for approval");
   };
 
   const uploadMedia = async (kind: "logo" | "cover" | "gallery", file: File) => {
@@ -606,10 +623,17 @@ export function SchoolStaff({ page }: { page: Page }) {
           <label className="text-sm">Latitude<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.latitude} onChange={(e) => setSettings({ ...settings, latitude: e.target.value })} /></label>
           <label className="text-sm">Longitude<input className="mt-1 w-full rounded-md border px-3 py-2" value={settings.longitude} onChange={(e) => setSettings({ ...settings, longitude: e.target.value })} /></label>
           <label className="text-sm md:col-span-2">Google Place ID<input className="mt-1 w-full rounded-md border px-3 py-2 font-mono text-xs" value={settings.place_id} onChange={(e) => setSettings({ ...settings, place_id: e.target.value })} /></label>
-          <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm md:col-span-2">
-            <span>Listed in public directory</span>
-            <Switch checked={settings.is_listed} onCheckedChange={(v) => setSettings({ ...settings, is_listed: v })} />
-          </label>
+          <div className="rounded-xl border px-3 py-2 text-sm md:col-span-2">
+            {settings.is_listed
+              ? "Published in the public directory"
+              : settings.approval_status === "pending"
+                ? "Waiting for admin approval"
+                : settings.approval_status === "approved"
+                  ? "Approved. Add classes, then publish from the top of the dashboard."
+                  : settings.approval_status === "rejected"
+                    ? `Rejected${settings.approval_note ? `: ${settings.approval_note}` : ""}`
+                    : "Not published. Submit this profile for approval when it is ready."}
+          </div>
           <div className="flex flex-wrap gap-2 md:col-span-2">
             <Button type="button" variant="outline" disabled={busy} onClick={() => galleryRef.current?.click()}>
               <ImagePlus className="h-4 w-4" /> Add gallery photo
@@ -633,9 +657,16 @@ export function SchoolStaff({ page }: { page: Page }) {
             </div>
           )}
         </div>
-        <Button onClick={() => void saveSettings().catch((e) => toast.error(String(e)))}>
-          <Save className="h-4 w-4" /> Save
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => void saveSettings().catch((e) => toast.error(String(e)))}>
+            <Save className="h-4 w-4" /> Save
+          </Button>
+          {settings.approval_status === "draft" || settings.approval_status === "rejected" ? (
+            <Button variant="outline" onClick={() => void submitApproval().catch((e) => toast.error(e instanceof Error ? e.message : String(e)))}>
+              <Send className="h-4 w-4" /> Submit for approval
+            </Button>
+          ) : null}
+        </div>
       </div>
     );
   }

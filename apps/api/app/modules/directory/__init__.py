@@ -1033,10 +1033,21 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User | None = Depends(get_current_user_optional),
     ) -> dict:
-        """Combined admin queue: claims + tutor applications."""
+        """Combined admin queue: claims + tutor applications + school applications."""
         _require_admin_in_prod(user)
         claims_stmt = select(ClaimRequest).order_by(ClaimRequest.created_at.desc()).limit(limit)
         apps_stmt = select(TutorApplication).order_by(TutorApplication.created_at.desc()).limit(limit)
+        school_stmt = (
+            select(Organisation)
+            .where(
+                or_(
+                    Organisation.approval_status == "pending",
+                    Organisation.submitted_at.is_not(None),
+                )
+            )
+            .order_by(Organisation.submitted_at.desc(), Organisation.id.desc())
+            .limit(limit)
+        )
         if status_filter and status_filter != "all":
             claims_stmt = select(ClaimRequest).where(ClaimRequest.status == status_filter).order_by(
                 ClaimRequest.created_at.desc()
@@ -1044,18 +1055,110 @@ def register(router: APIRouter) -> None:
             apps_stmt = select(TutorApplication).where(TutorApplication.status == status_filter).order_by(
                 TutorApplication.created_at.desc()
             ).limit(limit)
+            school_stmt = (
+                select(Organisation)
+                .where(Organisation.approval_status == status_filter, Organisation.submitted_at.is_not(None))
+                .order_by(Organisation.submitted_at.desc(), Organisation.id.desc())
+                .limit(limit)
+            )
+            if status_filter == "pending":
+                school_stmt = (
+                    select(Organisation)
+                    .where(Organisation.approval_status == "pending")
+                    .order_by(Organisation.submitted_at.desc(), Organisation.id.desc())
+                    .limit(limit)
+                )
 
         claims = (await db.execute(claims_stmt)).scalars().all()
         apps = (await db.execute(apps_stmt)).scalars().all()
+        schools = (await db.execute(school_stmt)).scalars().all()
         claim_rows = []
         for c in claims:
             name = await _listing_name(db, c.listing_type, c.listing_id)
             claim_rows.append(_claim_out(c, name))
+        school_rows = []
+        for org in schools:
+            school_rows.append(
+                {
+                    "id": org.id,
+                    "kind": "school_application",
+                    "name": org.name,
+                    "slug": org.slug,
+                    "city": org.city,
+                    "country_code": org.country_code,
+                    "email": org.email,
+                    "phone": org.phone,
+                    "description": org.description,
+                    "logo_url": org.logo_url,
+                    "cover_image_url": org.cover_image_url,
+                    "status": org.approval_status or "approved",
+                    "admin_note": org.approval_note,
+                    "is_listed": bool(org.is_listed),
+                    "submitted_at": org.submitted_at.isoformat() if org.submitted_at else None,
+                    "created_at": org.created_at.isoformat() if org.created_at else None,
+                }
+            )
         return {
             "claims": claim_rows,
             "tutor_applications": [_app_out(a) for a in apps],
+            "school_applications": school_rows,
             "pending_count": len([c for c in claims if c.status == "pending"])
-            + len([a for a in apps if a.status == "pending"]),
+            + len([a for a in apps if a.status == "pending"])
+            + len([s for s in school_rows if s["status"] == "pending"]),
+        }
+
+    @router.post("/school-applications/{org_id}/approve")
+    async def approve_school_application(
+        org_id: int,
+        payload: ReviewBody | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User | None = Depends(get_current_user_optional),
+    ) -> dict:
+        _require_admin_in_prod(user)
+        payload = payload or ReviewBody()
+        org = await db.get(Organisation, org_id)
+        if org is None:
+            raise HTTPException(status_code=404, detail="School not found")
+        if (org.approval_status or "") != "pending":
+            raise HTTPException(status_code=409, detail=f"School application is {org.approval_status or 'not pending'}")
+        org.approval_status = "approved"
+        org.is_verified = True
+        org.is_listed = False
+        org.approval_note = (payload.admin_note or "").strip() or None
+        await db.commit()
+        return {
+            "ok": True,
+            "id": org.id,
+            "approval_status": org.approval_status,
+            "is_listed": False,
+            "message": "School approved. The school can add classes, then publish.",
+        }
+
+    @router.post("/school-applications/{org_id}/reject")
+    async def reject_school_application(
+        org_id: int,
+        payload: ReviewBody | None = None,
+        db: AsyncSession = Depends(get_db),
+        user: User | None = Depends(get_current_user_optional),
+    ) -> dict:
+        _require_admin_in_prod(user)
+        payload = payload or ReviewBody()
+        org = await db.get(Organisation, org_id)
+        if org is None:
+            raise HTTPException(status_code=404, detail="School not found")
+        if (org.approval_status or "") != "pending":
+            raise HTTPException(status_code=409, detail=f"School application is {org.approval_status or 'not pending'}")
+        org.approval_status = "rejected"
+        org.is_verified = False
+        org.is_listed = False
+        org.approval_note = (payload.admin_note or "").strip() or "Rejected by admin"
+        await db.commit()
+        return {
+            "ok": True,
+            "id": org.id,
+            "approval_status": org.approval_status,
+            "is_listed": False,
+            "message": "School application rejected",
         }
 
     def _catalog_out(row: TeachingCatalogOption) -> dict:

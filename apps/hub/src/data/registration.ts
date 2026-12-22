@@ -37,7 +37,7 @@ const schoolOriginalSteps: Step[] = [
     { key: "branchEmail", label: "Branch email", type: "email" }, { key: "capacity", label: "Student capacity", type: "number" },
     { key: "openDays", label: "Opening days", type: "multi", options: dayList },
     { key: "openTime", label: "Opening time", type: "time" }, { key: "closeTime", label: "Closing time", type: "time" },
-    t("publicListing", "Public listing enabled"), t("regOpen", "Registration open"),
+    t("regOpen", "Registration open"),
   ]},
   { title: "Branches", sub: "Add any extra locations (optional).", fields: [
     { key: "branches", label: "Branches", type: "repeat", fields: [

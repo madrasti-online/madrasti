@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Bell, ExternalLink, Home, LogOut, Menu, School, X } from "lucide-react";
+import { Bell, ExternalLink, Home, LogOut, Menu, School, Upload, X } from "lucide-react";
 import { clearDemoUser, roleLabel, type Role } from "@/lib/demo-accounts";
 import { getDashboardUser, signOutLocal, switchDashboardRole, type DashboardUser } from "@/lib/dashboard-session";
 import { supabase } from "@/integrations/supabase/client";
@@ -56,9 +56,21 @@ function DashLayout() {
   };
   const [schoolPreview, setSchoolPreview] = useState<{ slug: string; name: string } | null>(null);
   const [managementOpen, setManagementOpen] = useState<boolean | null>(null);
+  const [schoolGate, setSchoolGate] = useState<{
+    approval_status: string;
+    approval_note?: string | null;
+    is_listed: boolean;
+    published_at?: string | null;
+    can_publish: boolean;
+  } | null>(null);
+  const [publishing, setPublishing] = useState(false);
   const [safeguardingReady, setSafeguardingReady] = useState<boolean | null>(null);
   const [hrFinance, setHrFinance] = useState<{ open: boolean; export_only: boolean; mode: string } | null>(null);
   const HR_PAGES = new Set(["hr", "finance", "expenses", "teacherPay", "leave", "accounting", "reports", "hrSettings"]);
+  const PROFILE_PAGES = new Set(["dashboard", "settings", "registration", "account", "theme", "safeguarding", "reportSafety"]);
+  const approvalStatus = schoolGate?.approval_status || "approved";
+  const setupOpen = approvalStatus === "approved" && !schoolGate?.is_listed && !schoolGate?.published_at;
+  const profileOpen = Boolean(params.page && PROFILE_PAGES.has(params.page));
   const [tutorSlug, setTutorSlug] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<DashNotification[]>([]);
@@ -176,9 +188,27 @@ function DashLayout() {
       void fetch(`${API_BASE}/modules/ops/school/management`, { headers })
         .then(async (res) => {
           if (!res.ok) return;
-          const data = (await res.json()) as { slug?: string; name?: string; open?: boolean; safeguarding_ready?: boolean };
-          if (data.slug) setSchoolPreview({ slug: data.slug, name: data.name || "School" });
+          const data = (await res.json()) as {
+            slug?: string;
+            name?: string;
+            open?: boolean;
+            safeguarding_ready?: boolean;
+            approval_status?: string;
+            approval_note?: string | null;
+            is_listed?: boolean;
+            published_at?: string | null;
+            can_publish?: boolean;
+          };
+          if (data.slug && data.is_listed) setSchoolPreview({ slug: data.slug, name: data.name || "School" });
+          else setSchoolPreview(null);
           setManagementOpen(Boolean(data.open));
+          setSchoolGate({
+            approval_status: data.approval_status || "approved",
+            approval_note: data.approval_note ?? null,
+            is_listed: Boolean(data.is_listed),
+            published_at: data.published_at ?? null,
+            can_publish: Boolean(data.can_publish),
+          });
           if (typeof data.safeguarding_ready === "boolean") setSafeguardingReady(data.safeguarding_ready);
         })
         .catch(() => undefined);
@@ -295,6 +325,34 @@ function DashLayout() {
           <button className="lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}><Menu className="h-6 w-6" /></button>
           <div className="text-sm text-muted-foreground">{t("Welcome back,")} <span className="font-semibold text-foreground">{user.name.split(" ")[0] === "Ustadh" || user.name.split(" ")[0] === "Sr." ? user.name : user.name.split(" ")[0]}</span></div>
           <div className="ms-auto flex items-center gap-2">
+            {user.role === "school" && schoolGate?.can_publish ? (
+              <Button
+                size="sm"
+                disabled={publishing}
+                onClick={() => {
+                  const token = getAccessToken();
+                  if (!token) return;
+                  setPublishing(true);
+                  void fetch(`${API_BASE}/modules/ops/school/publish`, {
+                    method: "POST",
+                    headers: { Authorization: `Bearer ${token}` },
+                  })
+                    .then(async (res) => {
+                      const data = (await res.json().catch(() => ({}))) as { detail?: string; slug?: string };
+                      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Publish failed");
+                      setSchoolGate((prev) => (prev ? { ...prev, is_listed: true, can_publish: false, published_at: new Date().toISOString() } : prev));
+                      if (data.slug) setSchoolPreview({ slug: data.slug, name: "School" });
+                    })
+                    .catch((err: unknown) => {
+                      window.alert(err instanceof Error ? err.message : "Publish failed");
+                    })
+                    .finally(() => setPublishing(false));
+                }}
+              >
+                <Upload className="h-3.5 w-3.5" />
+                {publishing ? "Publishing…" : "Publish"}
+              </Button>
+            ) : null}
             {schoolPreview ? (
               <Link
                 to="/schools/$slug"
@@ -391,7 +449,20 @@ function DashLayout() {
                 Subscribe to the annual HR & Finance module to open staff, fees, expenses, teacher pay, and reports for this school.
               </p>
             </section>
-          ) : isSchoolRole && managementOpen === false && params.page !== "safeguarding" && params.page !== "reportSafety" && !HR_PAGES.has(params.page || "") ? (
+          ) : isSchoolRole && schoolGate && approvalStatus !== "approved" && !profileOpen ? (
+            <section className="mx-auto max-w-lg rounded-2xl border bg-card p-6">
+              <h1 className="text-2xl font-bold">{approvalStatus === "pending" ? "Waiting for approval" : "Complete your school profile"}</h1>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {approvalStatus === "pending"
+                  ? "Your school profile is with the admin. Classes and lessons open after approval. Publishing stays with you after that."
+                  : "Update the school images, description, and details, then submit the profile for approval."}
+              </p>
+              {schoolGate.approval_note ? <p className="mt-2 text-sm">{schoolGate.approval_note}</p> : null}
+              <Button className="mt-4" onClick={() => void navigate({ to: "/dashboard/$page", params: { page: "settings" }, search: {} })}>
+                Open school profile
+              </Button>
+            </section>
+          ) : isSchoolRole && managementOpen === false && !setupOpen && params.page !== "safeguarding" && params.page !== "reportSafety" && !HR_PAGES.has(params.page || "") && !(approvalStatus !== "approved" && profileOpen) ? (
             <section className="mx-auto max-w-lg rounded-2xl border bg-card p-6">
               <h1 className="text-2xl font-bold">Management is locked</h1>
               <p className="mt-2 text-sm text-muted-foreground">

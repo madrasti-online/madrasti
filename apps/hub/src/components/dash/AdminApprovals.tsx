@@ -23,6 +23,23 @@ type ClaimRow = {
 
 type AppDoc = { url: string; name: string; kind: string; description?: string };
 
+type SchoolAppRow = {
+  id: number;
+  kind: "school_application";
+  name: string;
+  slug: string;
+  city?: string | null;
+  country_code?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  description?: string | null;
+  logo_url?: string | null;
+  status: string;
+  admin_note?: string | null;
+  is_listed?: boolean;
+  submitted_at?: string | null;
+};
+
 type TutorAppRow = {
   id: number;
   kind: "tutor_application";
@@ -89,6 +106,7 @@ export function AdminApprovals() {
   const [status, setStatus] = useState("pending");
   const [claims, setClaims] = useState<ClaimRow[]>([]);
   const [apps, setApps] = useState<TutorAppRow[]>([]);
+  const [schools, setSchools] = useState<SchoolAppRow[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [openApp, setOpenApp] = useState<TutorAppRow | null>(null);
@@ -106,9 +124,10 @@ export function AdminApprovals() {
       { headers: headers() },
     );
     if (!res.ok) throw new Error(`Load failed (${res.status})`);
-    const data = (await res.json()) as { claims: ClaimRow[]; tutor_applications: TutorAppRow[] };
+    const data = (await res.json()) as { claims: ClaimRow[]; tutor_applications: TutorAppRow[]; school_applications?: SchoolAppRow[] };
     setClaims(data.claims || []);
     setApps(data.tutor_applications || []);
+    setSchools(data.school_applications || []);
   };
 
   const refresh = async () => {
@@ -139,6 +158,26 @@ export function AdminApprovals() {
         await navigator.clipboard.writeText(data.invite_url);
         toast.message("Invite link copied");
       }
+      setNote("");
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Action failed");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const actSchool = async (id: number, action: "approve" | "reject") => {
+    setBusyId(`school-${id}`);
+    try {
+      const res = await fetch(`${API_BASE}/modules/directory/school-applications/${id}/${action}`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({ admin_note: note.trim() || undefined }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `Failed (${res.status})`);
+      toast.success(data.message || `${action}d`);
       setNote("");
       await load();
     } catch (e) {
@@ -193,7 +232,7 @@ export function AdminApprovals() {
         <div>
           <h1 className="text-3xl font-bold">Approvals</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Review listing claims and tutor applications. Open an application to see the full form and uploaded documents before you approve.
+            Review school applications, listing claims, and tutor applications. Approving a school does not publish it.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -217,6 +256,62 @@ export function AdminApprovals() {
           placeholder="Reason or internal note"
         />
       </label>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">School applications ({schools.length})</h2>
+        <div className="overflow-x-auto rounded-2xl border bg-card">
+          <table className="w-full min-w-[800px] text-left text-sm">
+            <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2">School</th>
+                <th className="px-3 py-2">Contact</th>
+                <th className="px-3 py-2">Profile</th>
+                <th className="px-3 py-2">Status</th>
+                <th className="px-3 py-2">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {schools.map((s) => (
+                <tr key={s.id} className="border-b last:border-0">
+                  <td className="px-3 py-2">
+                    <div className="font-medium">{s.name}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {[s.city, s.country_code].filter(Boolean).join(", ") || s.slug}
+                    </div>
+                  </td>
+                  <td className="px-3 py-2">
+                    <div>{s.email || "—"}</div>
+                    <div className="text-xs text-muted-foreground">{s.phone || "—"}</div>
+                  </td>
+                  <td className="max-w-xs px-3 py-2 text-muted-foreground">{s.description || "—"}</td>
+                  <td className="px-3 py-2">{s.status}{s.is_listed ? " · published" : ""}</td>
+                  <td className="px-3 py-2">
+                    {s.status === "pending" ? (
+                      <div className="flex gap-1">
+                        <Button size="sm" disabled={busyId === `school-${s.id}`} onClick={() => void actSchool(s.id, "approve")}>
+                          <Check className="h-3.5 w-3.5" /> Approve
+                        </Button>
+                        <Button size="sm" variant="outline" disabled={busyId === `school-${s.id}`} onClick={() => void actSchool(s.id, "reject")}>
+                          <X className="h-3.5 w-3.5" /> Reject
+                        </Button>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">{s.admin_note || "—"}</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {schools.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-3 py-8 text-center text-muted-foreground">
+                    No school applications
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Listing claims ({claims.length})</h2>
