@@ -11,6 +11,7 @@ alwaysApply: true
 ## Always
 
 - Every code change is committed and pushed to the approved branch **before or together with** deploying it.
+- When the user asks for a fix or change, deploy it in the same session. Do not stop at a local fix, and do not ask whether to deploy.
 - Deploy the live server (`voxbulk.com:/www/madrasti`, not a git repo) **from that commit** — never from an uncommitted working tree.
 - Before deploying, check the server for files changed since the last deploy (`find apps -newer <marker>`); if any exist, bring them into git first instead of overwriting them.
 - After any hot-fix made directly on the server, copy the same change into the repo, commit and push it in the same session.
