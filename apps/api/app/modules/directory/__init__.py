@@ -476,7 +476,7 @@ def register(router: APIRouter) -> None:
                 continue
             if not tutor_matches_subject(t.subjects, subject_catalog, subject):
                 continue
-            langs = tutor_languages(getattr(t, "details_json", None), t.country_code)
+            langs = tutor_languages(getattr(t, "details_json", None), t.country_code, t.subjects)
             if not language_match(langs, language, language_catalog):
                 continue
             filtered.append((t, avatar, user_phone, user_email, langs))
@@ -530,7 +530,7 @@ def register(router: APIRouter) -> None:
         t, avatar, user_phone, user_email = row
         cur = normalize_currency(getattr(t, "currency", None) or "gbp")
         rate = float(t.rate_from_gbp) if getattr(t, "rate_from_gbp", None) is not None else None
-        langs = tutor_languages(getattr(t, "details_json", None), t.country_code)
+        langs = tutor_languages(getattr(t, "details_json", None), t.country_code, t.subjects)
         ui = display_lang(ui_lang=lang, country_code=t.country_code, languages=langs)
         subject_catalog = await catalog_by_code(db, "subject")
         visible = visible_tutor_subjects(t.subjects, subject_catalog, ui)

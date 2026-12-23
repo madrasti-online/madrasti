@@ -184,13 +184,31 @@ def school_languages(details_json: str | None, country_code: str | None) -> list
     return langs
 
 
-def tutor_languages(details_json: str | None, country_code: str | None) -> list[str]:
+LANGUAGE_SUBJECTS = {
+    "arabic": "Arabic",
+    "english": "English",
+    "turkish": "Turkish",
+    "french": "French",
+    "urdu": "Urdu",
+    "german": "German",
+    "quran": "Quran",
+    "العربية": "Arabic",
+    "الإنجليزية": "English",
+}
+
+
+def tutor_languages(details_json: str | None, country_code: str | None, subjects: str | None = None) -> list[str]:
     data = details_dict(details_json)
     langs: list[str] = []
     for key in ("teachLangs", "otherLangs", "prefLang", "languages"):
         for item in _as_list(data.get(key)):
             if item not in langs:
                 langs.append(item)
+    if not langs:
+        for part in _as_list(subjects):
+            mapped = LANGUAGE_SUBJECTS.get(normalize_token(part))
+            if mapped and mapped not in langs:
+                langs.append(mapped)
     if not langs:
         mapped = country_language(country_code)
         if mapped:

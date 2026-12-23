@@ -48,7 +48,9 @@ def test_school_and_tutor_languages_fall_back_to_location() -> None:
     assert school_languages('{"defaultLang":"Arabic"}', "GB") == ["Arabic"]
     assert school_languages(None, "SA") == ["Arabic"]
     assert tutor_languages('{"teachLangs":["Arabic","English"]}', "GB") == ["Arabic", "English"]
+    assert tutor_languages(None, "GB", "Arabic, Quran") == ["Arabic", "Quran"]
     assert tutor_languages(None, "TR") == ["Turkish"]
+    assert display_lang(ui_lang="en", country_code="GB", languages=tutor_languages(None, "GB", "Arabic, Quran")) == "ar"
 
 
 def test_hidden_catalog_subjects_stay_off_public_discovery() -> None:
