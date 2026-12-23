@@ -555,6 +555,36 @@ async def save_trial_settings(db: AsyncSession, *, enabled: bool, days: int) -> 
     return {"enabled": enabled, "days": days}
 
 
+TRIAL_REMINDER_DAYS = (14, 7, 1)
+
+
+def trial_reminder_marks(remaining: int, already: set[str]) -> list[int]:
+    due = [mark for mark in TRIAL_REMINDER_DAYS if remaining > 0 and remaining <= mark and str(mark) not in already]
+    return due
+
+
+async def school_admin_contact(db: AsyncSession, org: Organisation) -> tuple[str | None, str]:
+    from app.models import Membership, MembershipRole
+
+    admin = (
+        await db.execute(
+            select(User)
+            .join(Membership, Membership.user_id == User.id)
+            .where(Membership.organisation_id == org.id, Membership.role == MembershipRole.school_admin)
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    email = (admin.email if admin and admin.email else None) or (org.email or None)
+    name = (admin.full_name if admin and admin.full_name else "") or org.name
+    return email, name
+
+
+def _hub_modules_url() -> str:
+    from app.core.config import settings as app_settings
+
+    return f"{app_settings.hub_public_url.rstrip('/')}/dashboard/modules"
+
+
 async def start_school_trial(db: AsyncSession, org: Organisation) -> dict:
     settings = await trial_settings(db)
     if not settings["enabled"]:
@@ -574,8 +604,84 @@ async def start_school_trial(db: AsyncSession, org: Organisation) -> dict:
     sub.amount_gbp = 0
     sub.renews_on = (date.today() + timedelta(days=settings["days"])).isoformat()
     org.school_trial_started_on = date.today().isoformat()
+    org.school_trial_notified = None
     await db.commit()
+    email, _name = await school_admin_contact(db, org)
+    from app.services.email_catalog import send_template
+
+    send_template(
+        "school_trial_welcome",
+        email,
+        school_name=org.name,
+        days=str(settings["days"]),
+        ends_on=sub.renews_on,
+        url=_hub_modules_url(),
+    )
     return {"ok": True, "trial_ends_on": sub.renews_on, "days": settings["days"]}
+
+
+async def maybe_start_school_trial(db: AsyncSession, org: Organisation) -> dict | None:
+    settings = await trial_settings(db)
+    if not settings["enabled"]:
+        return None
+    try:
+        return await start_school_trial(db, org)
+    except HTTPException:
+        return None
+
+
+async def send_trial_reminders(db: AsyncSession) -> dict:
+    from app.core.management_access import _latest_subscription
+    from app.services.email_catalog import send_template
+
+    today = date.today()
+    orgs = (
+        await db.execute(select(Organisation).where(Organisation.school_trial_started_on.is_not(None)))
+    ).scalars().all()
+    sent: list[dict] = []
+    for org in orgs:
+        sub = await _latest_subscription(db, org.id)
+        if sub is None or sub.status != "Trial" or not sub.renews_on:
+            continue
+        try:
+            renews = date.fromisoformat(sub.renews_on[:10])
+        except ValueError:
+            continue
+        remaining = (renews - today).days
+        already = {part for part in (getattr(org, "school_trial_notified", None) or "").split(",") if part}
+        due = trial_reminder_marks(remaining, already)
+        if not due:
+            continue
+        email, _name = await school_admin_contact(db, org)
+        mark = min(due)
+        send_template(
+            "school_trial_ending",
+            email,
+            school_name=org.name,
+            days=str(remaining),
+            ends_on=sub.renews_on[:10],
+            url=_hub_modules_url(),
+        )
+        already.update(str(item) for item in due)
+        org.school_trial_notified = ",".join(sorted(already, key=lambda item: int(item) if item.isdigit() else 0))
+        sent.append({"organisation_id": org.id, "days": remaining, "mark": mark, "email": email})
+    await db.commit()
+    return {"sent": sent}
+
+
+async def trial_reminder_loop(session_factory) -> None:
+    import asyncio
+    import logging
+
+    log = logging.getLogger("madrasti.billing")
+    await asyncio.sleep(30)
+    while True:
+        try:
+            async with session_factory() as session:
+                await send_trial_reminders(session)
+        except Exception:  # noqa: BLE001
+            log.exception("Trial reminders failed")
+        await asyncio.sleep(6 * 3600)
 
 
 async def school_billing_snapshot(db: AsyncSession, org: Organisation) -> dict:
@@ -625,6 +731,7 @@ async def school_billing_snapshot(db: AsyncSession, org: Organisation) -> dict:
             for row in invoices
         ],
         "requests": [request_out(row, bank=bank if row.status == "awaiting" else None) for row in requests],
+        "rates": [rate_out(row) for row in await list_rates(db)],
         "trial": await trial_settings(db),
         "trial_used": bool(getattr(org, "school_trial_started_on", None)),
         "trial_active": trial_active,

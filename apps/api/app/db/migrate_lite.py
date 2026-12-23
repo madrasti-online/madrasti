@@ -70,6 +70,9 @@ async def ensure_school_subscription_billing(conn: AsyncConnection) -> None:
     org_cols = await _existing_columns(conn, "organisations")
     if org_cols and "school_trial_started_on" not in org_cols:
         await conn.execute(text("ALTER TABLE organisations ADD COLUMN school_trial_started_on VARCHAR(16) NULL"))
+        org_cols.add("school_trial_started_on")
+    if org_cols and "school_trial_notified" not in org_cols:
+        await conn.execute(text("ALTER TABLE organisations ADD COLUMN school_trial_notified VARCHAR(32) NULL"))
     cols = await _existing_columns(conn, "school_subscriptions")
     if not cols:
         return

@@ -75,10 +75,16 @@ async def lifespan(_app: FastAPI):
         logging.getLogger("madrasti.email").exception("Could not load email settings at startup")
 
     from app.services.tutor_connections import observer
+    from app.services.billing import trial_reminder_loop
+
     watcher = asyncio.create_task(observer(AsyncSessionLocal)) if settings.livekit_enabled else None
+    reminder_task = asyncio.create_task(trial_reminder_loop(AsyncSessionLocal))
     try:
         yield
     finally:
+        reminder_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await reminder_task
         if watcher:
             watcher.cancel()
             with suppress(asyncio.CancelledError):

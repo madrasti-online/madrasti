@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { GraduationCap, School, Users } from "lucide-react";
+import { GraduationCap, School } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { LocaleLink } from "@/components/site/LocaleLink";
@@ -13,7 +13,7 @@ export type PricingRate = {
   unit: string;
 };
 
-type Audience = "student" | "tutor" | "school";
+type Audience = "tutor" | "school";
 
 const CORE_BANDS = [
   { code: "core_100", max: 100, labelKey: "pricing.band_100", label: "Up to 100" },
@@ -52,9 +52,13 @@ function bandForStudents(count: number) {
 export function PricingWizard({
   rates,
   commissionPercent,
+  trialEnabled = false,
+  trialDays = 30,
 }: {
   rates: PricingRate[];
   commissionPercent: number;
+  trialEnabled?: boolean;
+  trialDays?: number;
 }) {
   const { t } = useLang();
   const label = (key: string, fallback: string) => (t(key) !== key ? t(key) : fallback);
@@ -69,8 +73,6 @@ export function PricingWizard({
   const [interactive, setInteractive] = useState(false);
   const [live, setLive] = useState(false);
   const [liveHours, setLiveHours] = useState(8);
-  const [arabicHours, setArabicHours] = useState(4);
-  const [recordingHours, setRecordingHours] = useState(0);
   const [lessonPrice, setLessonPrice] = useState(20);
   const [lessonHours, setLessonHours] = useState(8);
 
@@ -79,7 +81,6 @@ export function PricingWizard({
   const interactivePrice = interactive ? price("interactive_learning") : 0;
   const yearlyTotal = corePrice + interactivePrice;
   const liveEstimate = live ? Math.max(0, liveHours) * price("live_class_hour") : 0;
-  const studentTotal = Math.max(0, arabicHours) * price("arabic_hour") + Math.max(0, recordingHours) * price("recording_hour");
   const familyPays = Math.max(0, lessonPrice) * Math.max(0, lessonHours);
   const commission = (familyPays * Math.max(0, commissionPercent)) / 100;
   const tutorKeeps = familyPays - commission;
@@ -93,12 +94,6 @@ export function PricingWizard({
   const audiences = useMemo(
     () =>
       [
-        {
-          id: "student" as const,
-          icon: Users,
-          title: label("pricing.who_student", "Student"),
-          blurb: label("pricing.who_student_blurb", "Self-study Arabic and Quran at home."),
-        },
         {
           id: "tutor" as const,
           icon: GraduationCap,
@@ -136,7 +131,7 @@ export function PricingWizard({
       </ol>
 
       {step === 0 ? (
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
           {audiences.map((item) => {
             const Icon = item.icon;
             return (
@@ -260,41 +255,6 @@ export function PricingWizard({
         </div>
       ) : null}
 
-      {step === 1 && audience === "student" ? (
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-          <section className="space-y-4 rounded-[1.75rem] border bg-card p-6">
-            <h2 className="text-2xl font-extrabold">{label("pricing.student_q", "What does the student need?")}</h2>
-            <div className="rounded-2xl bg-muted/60 p-4">
-              <p className="font-semibold">{label("pricing.quran_free", "Quran self-study")}</p>
-              <p className="text-sm text-muted-foreground">{label("pricing.free", "Free")}</p>
-            </div>
-            <label className="block text-sm font-medium">
-              {label("pricing.arabic_hours", "Arabic self-study hours")} · {money(price("arabic_hour"))}{" "}
-              {label("pricing.per_hour", "per hour")}
-              <input
-                className="mt-2 w-32 rounded-xl border px-3 py-2"
-                type="number"
-                min="0"
-                value={arabicHours}
-                onChange={(e) => setArabicHours(Number(e.target.value))}
-              />
-            </label>
-            <label className="block text-sm font-medium">
-              {label("pricing.recording_hours", "Quran recording hours")} · {money(price("recording_hour"))}{" "}
-              {label("pricing.per_hour", "per hour")}
-              <input
-                className="mt-2 w-32 rounded-xl border px-3 py-2"
-                type="number"
-                min="0"
-                value={recordingHours}
-                onChange={(e) => setRecordingHours(Number(e.target.value))}
-              />
-            </label>
-          </section>
-          <TotalCard title={label("pricing.prepaid_total", "Prepaid total")} amount={studentTotal} />
-        </div>
-      ) : null}
-
       {step === 1 && audience === "tutor" ? (
         <div className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
           <section className="space-y-4 rounded-[1.75rem] border bg-card p-6">
@@ -363,30 +323,6 @@ export function PricingWizard({
               ) : null}
             </ul>
           ) : null}
-          {audience === "student" ? (
-            <ul className="mt-4 space-y-2 text-sm">
-              <li className="flex justify-between gap-4">
-                <span>{label("pricing.quran_free", "Quran self-study")}</span>
-                <span>{label("pricing.free", "Free")}</span>
-              </li>
-              <li className="flex justify-between gap-4">
-                <span>
-                  {label("pricing.arabic_hours", "Arabic self-study hours")} · {arabicHours}
-                </span>
-                <span>{money(Math.max(0, arabicHours) * price("arabic_hour"))}</span>
-              </li>
-              <li className="flex justify-between gap-4">
-                <span>
-                  {label("pricing.recording_hours", "Quran recording hours")} · {recordingHours}
-                </span>
-                <span>{money(Math.max(0, recordingHours) * price("recording_hour"))}</span>
-              </li>
-              <li className="flex justify-between gap-4 border-t pt-3 text-lg font-extrabold">
-                <span>{label("pricing.prepaid_total", "Prepaid total")}</span>
-                <span>{money(studentTotal)}</span>
-              </li>
-            </ul>
-          ) : null}
           {audience === "tutor" ? (
             <ul className="mt-4 space-y-2 text-sm">
               <li className="flex justify-between gap-4">
@@ -411,15 +347,23 @@ export function PricingWizard({
           ) : null}
           <div className="mt-6">
             <LocaleLink
-              path={audience === "school" ? "/register/school" : audience === "tutor" ? "/register/tutor" : "/auth?mode=register"}
+              path={audience === "school" ? "/register/school" : "/register/tutor"}
               className="inline-flex rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
             >
               {audience === "school"
                 ? label("pricing.start_school", "Register your school")
-                : audience === "tutor"
-                  ? label("pricing.start_tutor", "Register as a tutor")
-                  : label("pricing.start_student", "Create a family account")}
+                : label("pricing.start_tutor", "Register as a tutor")}
             </LocaleLink>
+            {audience === "school" ? (
+              <p className="mt-3 text-sm text-muted-foreground">
+                {trialEnabled
+                  ? label(
+                      "pricing.trial_note",
+                      `Register with no card. A ${trialDays}-day free Core trial can start when you create the school.`,
+                    )
+                  : label("pricing.no_card", "Register with no card. Core opens after the bank transfer is marked received.")}
+              </p>
+            ) : null}
           </div>
         </section>
       ) : null}

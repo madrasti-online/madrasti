@@ -916,8 +916,8 @@
       "text": "Pricing | Madrasti"
     },
     "pricing.meta_description": {
-      "en": "Compare plans for schools, tutors and self-study learners.",
-      "text": "Compare plans for schools, tutors and self-study learners."
+      "en": "See school and tutor prices. Students pay the fee shown on the class.",
+      "text": "See school and tutor prices. Students pay the fee shown on the class."
     },
     "pricing.blurb": {
       "en": "Choose the plan that fits your school, your teaching or your family.",
@@ -976,7 +976,8 @@
       "text": "What's included"
     },
     "pricing.wizard_title": { "en": "See your price", "text": "See your price" },
-    "pricing.wizard_blurb": { "en": "Say who this is for. We ask a few questions and show the total.", "text": "Say who this is for. We ask a few questions and show the total." },
+    "pricing.wizard_blurb": { "en": "Choose school or tutor. Students join a class and pay the fee shown on that class.", "text": "Choose school or tutor. Students join a class and pay the fee shown on that class." },
+    "pricing.student_note": { "en": "Students do not buy a platform plan. They enroll in a class and pay the fee shown there.", "text": "Students do not buy a platform plan. They enroll in a class and pay the fee shown there." },
     "pricing.step_who": { "en": "Who", "text": "Who" },
     "pricing.step_details": { "en": "Details", "text": "Details" },
     "pricing.step_total": { "en": "Total", "text": "Total" },
@@ -1024,6 +1025,8 @@
     "pricing.tutor_keeps": { "en": "You receive", "text": "You receive" },
     "pricing.family_pays": { "en": "Families pay", "text": "Families pay" },
     "pricing.start_school": { "en": "Register your school", "text": "Register your school" },
+    "pricing.trial_note": { "en": "Register with no card. The free Core trial can start when you create the school.", "text": "Register with no card. The free Core trial can start when you create the school." },
+    "pricing.no_card": { "en": "Register with no card. Core opens after the bank transfer is marked received.", "text": "Register with no card. Core opens after the bank transfer is marked received." },
     "pricing.start_student": { "en": "Create a family account", "text": "Create a family account" },
     "pricing.start_tutor": { "en": "Register as a tutor", "text": "Register as a tutor" },
     "cookie.banner_title": {

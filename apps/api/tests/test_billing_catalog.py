@@ -30,6 +30,17 @@ def test_core_cards_include_family_and_push() -> None:
     assert all(row[2].strip() for row in FREE_MODULE_CARDS)
 
 
+def test_trial_reminder_marks_catch_up() -> None:
+    from app.services.billing import trial_reminder_marks
+
+    assert trial_reminder_marks(14, set()) == [14]
+    assert trial_reminder_marks(10, set()) == [14]
+    assert trial_reminder_marks(7, {"14"}) == [7]
+    assert trial_reminder_marks(1, {"14", "7"}) == [1]
+    assert trial_reminder_marks(0, set()) == []
+    assert trial_reminder_marks(6, {"14", "7"}) == []
+
+
 def test_public_catalog_is_yearly_core() -> None:
     catalog = catalog_by_code()
     assert catalog["free_listing"]["price_gbp"] == 0

@@ -65,7 +65,11 @@ router_billing = APIRouter()
 @router_billing.get("/billing/catalog")
 async def public_catalog(db: AsyncSession = Depends(get_db)) -> dict:
     rates = [billing.rate_out(row) for row in await billing.list_rates(db)]
-    return {"rates": rates, "bank_ready": (await billing.bank_details(db))["ready"]}
+    return {
+        "rates": rates,
+        "bank_ready": (await billing.bank_details(db))["ready"],
+        "trial": await billing.trial_settings(db),
+    }
 
 
 @router_billing.get("/school/billing")

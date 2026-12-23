@@ -26,13 +26,17 @@ function PricingPage() {
   const label = (key: string, fallback: string) => (t(key) !== key ? t(key) : fallback);
   const [rates, setRates] = useState<PricingRate[]>([]);
   const [commission, setCommission] = useState(30);
+  const [trialEnabled, setTrialEnabled] = useState(false);
+  const [trialDays, setTrialDays] = useState(30);
 
   useEffect(() => {
     void fetch(`${API_BASE}/pricing/catalog`)
       .then((res) => (res.ok ? res.json() : { rates: [] }))
-      .then((data: { rates?: PricingRate[]; tutor_commission_percent?: number }) => {
+      .then((data: { rates?: PricingRate[]; tutor_commission_percent?: number; trial?: { enabled?: boolean; days?: number } }) => {
         setRates(Array.isArray(data.rates) ? data.rates : []);
         if (typeof data.tutor_commission_percent === "number") setCommission(data.tutor_commission_percent);
+        setTrialEnabled(Boolean(data.trial?.enabled));
+        if (typeof data.trial?.days === "number") setTrialDays(data.trial.days);
       })
       .catch(() => setRates([]));
   }, []);
@@ -44,9 +48,12 @@ function PricingPage() {
           {label("pricing.wizard_title", "See your price")}
         </h1>
         <p className="mt-3 max-w-2xl text-muted-foreground">
-          {label("pricing.wizard_blurb", "Say who this is for. We ask a few questions and show the total.")}
+          {label("pricing.wizard_blurb", "Choose school or tutor. Students join a class and pay the fee shown on that class.")}
         </p>
-        <PricingWizard rates={rates} commissionPercent={commission} />
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+          {label("pricing.student_note", "Students do not buy a platform plan. They enroll in a class and pay the fee shown there.")}
+        </p>
+        <PricingWizard rates={rates} commissionPercent={commission} trialEnabled={trialEnabled} trialDays={trialDays} />
       </div>
     </PageShell>
   );

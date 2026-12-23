@@ -38,6 +38,7 @@ function RegisterSchoolPage() {
   const [step, setStep] = useState<1 | 2>(1);
   const [busy, setBusy] = useState(false);
   const [currencies, setCurrencies] = useState<{ code: string; label: string }[]>([]);
+  const [trial, setTrial] = useState<{ enabled: boolean; days: number }>({ enabled: false, days: 30 });
   const [form, setForm] = useState({
     full_name: "",
     email: "",
@@ -64,6 +65,13 @@ function RegisterSchoolPage() {
         };
         setCurrencies(data.enabled || []);
         if (data.default) setForm((f) => ({ ...f, currency: data.default || f.currency }));
+      })
+      .catch(() => undefined);
+    void fetch(`${API_BASE}/pricing/catalog`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { trial?: { enabled?: boolean; days?: number } } | null) => {
+        if (!data?.trial) return;
+        setTrial({ enabled: Boolean(data.trial.enabled), days: Number(data.trial.days) || 30 });
       })
       .catch(() => undefined);
   }, []);
@@ -120,8 +128,12 @@ function RegisterSchoolPage() {
         refresh_token: data.refresh_token,
         token_type: data.token_type || "bearer",
       });
-      toast.success(`${data.organisation?.name || "School"} registered`);
-      void navigate({ to: "/dashboard/$page", params: { page: "settings" }, search: {} });
+      toast.success(
+        data.trial?.trial_ends_on
+          ? `Welcome. Free trial ends ${data.trial.trial_ends_on}. No card needed.`
+          : `${data.organisation?.name || "School"} registered`,
+      );
+      void navigate({ to: "/dashboard/$page", params: { page: data.trial ? "modules" : "settings" }, search: {} });
     } catch (error) {
       setErr({ form: error instanceof Error ? error.message : "Registration failed" });
     } finally {
@@ -134,7 +146,16 @@ function RegisterSchoolPage() {
       <div className="mx-auto max-w-3xl px-6 py-10">
         <img src={logo.url} alt="مدرستي" className="mb-6 h-12 w-auto object-contain" />
         <h1 className="text-3xl font-extrabold">Register your school</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Create your school account and school profile.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Create your school account and school profile. No card is needed.</p>
+        {trial.enabled ? (
+          <p className="mt-2 rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm">
+            A {trial.days}-day free Core trial is open. It starts when you register, and we welcome you by email. Reminders go out 2 weeks, 1 week, and 1 day before it ends.
+          </p>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Core opens after you request it and the bank transfer is marked received.
+          </p>
+        )}
         <p className="mt-3 text-sm">
           <a href={lp("/register")} className="font-semibold text-primary">
             Back

@@ -916,8 +916,8 @@
       "text": "الأسعار | مدرستي"
     },
     "pricing.meta_description": {
-      "en": "Compare plans for schools, tutors and self-study learners.",
-      "text": "قارن الخطط المخصصة للمدارس والمعلمين ومتعلمي التعلّم الذاتي."
+      "en": "See school and tutor prices. Students pay the fee shown on the class.",
+      "text": "اعرف أسعار المدارس والمعلّمين. يدفع الطلاب الرسوم الظاهرة على الصف."
     },
     "pricing.blurb": {
       "en": "Choose the plan that fits your school, your teaching or your family.",
@@ -976,7 +976,8 @@
       "text": "ما الذي تشمله الخطة"
     },
     "pricing.wizard_title": { "en": "See your price", "text": "اعرف سعرك" },
-    "pricing.wizard_blurb": { "en": "Say who this is for. We ask a few questions and show the total.", "text": "حدّد لمن هذا السعر. نطرح أسئلة قصيرة ونعرض المجموع." },
+    "pricing.wizard_blurb": { "en": "Choose school or tutor. Students join a class and pay the fee shown on that class.", "text": "اختر مدرسة أو معلّماً. ينضم الطلاب إلى صف ويدفعون الرسوم الظاهرة عليه." },
+    "pricing.student_note": { "en": "Students do not buy a platform plan. They enroll in a class and pay the fee shown there.", "text": "لا يشتري الطلاب خطة من المنصة. يسجّلون في صف ويدفعون الرسوم الظاهرة هناك." },
     "pricing.step_who": { "en": "Who", "text": "لمن" },
     "pricing.step_details": { "en": "Details", "text": "التفاصيل" },
     "pricing.step_total": { "en": "Total", "text": "المجموع" },
@@ -1024,6 +1025,8 @@
     "pricing.tutor_keeps": { "en": "You receive", "text": "تستلم" },
     "pricing.family_pays": { "en": "Families pay", "text": "تدفع الأسر" },
     "pricing.start_school": { "en": "Register your school", "text": "سجّل مدرستك" },
+    "pricing.trial_note": { "en": "Register with no card. The free Core trial can start when you create the school.", "text": "سجّل بلا بطاقة. يمكن أن تبدأ التجربة المجانية للباقة الأساسية عند إنشاء المدرسة." },
+    "pricing.no_card": { "en": "Register with no card. Core opens after the bank transfer is marked received.", "text": "سجّل بلا بطاقة. تُفتح الباقة الأساسية بعد تأكيد التحويل البنكي." },
     "pricing.start_student": { "en": "Create a family account", "text": "أنشئ حساب أسرة" },
     "pricing.start_tutor": { "en": "Register as a tutor", "text": "سجّل كمعلّم" },
     "cookie.banner_title": {

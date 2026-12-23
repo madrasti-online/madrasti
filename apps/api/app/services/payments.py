@@ -39,10 +39,18 @@ class PaymentSession:
     raw: dict | None = None
 
 
+def _flag_on(key: str, *, ready: bool) -> bool:
+    raw = (_p(key) or "").strip().lower()
+    if not raw:
+        return ready
+    return raw in ("1", "true", "yes", "on")
+
+
 def available_providers() -> list[dict]:
     out: list[dict] = []
     stripe_key = (_p("stripe_secret_key") or "").strip()
-    if stripe_key:
+    stripe_on = _flag_on("stripe_enabled", ready=bool(stripe_key))
+    if stripe_key and stripe_on:
         out.append(
             {
                 "id": "stripe",
@@ -53,7 +61,8 @@ def available_providers() -> list[dict]:
         )
     else:
         out.append({"id": "stripe", "label": "Card (Stripe)", "configured": False})
-    if (_p("paypal_client_id") or "").strip() and (_p("paypal_client_secret") or "").strip():
+    paypal_ready = bool((_p("paypal_client_id") or "").strip() and (_p("paypal_client_secret") or "").strip())
+    if paypal_ready and _flag_on("paypal_enabled", ready=True):
         out.append(
             {
                 "id": "paypal",

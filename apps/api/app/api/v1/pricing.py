@@ -13,7 +13,7 @@ router = APIRouter(prefix="/pricing", tags=["pricing"])
 
 @router.get("/catalog")
 async def billing_catalog(db: AsyncSession = Depends(get_db)) -> dict:
-    from app.services.billing import bank_details, list_rates, rate_out
+    from app.services.billing import bank_details, list_rates, rate_out, trial_settings
 
     commission = 30.0
     from app.models.hr_finance import PlatformHrSettings
@@ -25,6 +25,7 @@ async def billing_catalog(db: AsyncSession = Depends(get_db)) -> dict:
         "rates": [rate_out(row) for row in await list_rates(db)],
         "bank_ready": (await bank_details(db))["ready"],
         "tutor_commission_percent": commission,
+        "trial": await trial_settings(db),
     }
 
 

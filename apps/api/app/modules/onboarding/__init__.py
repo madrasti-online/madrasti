@@ -425,7 +425,13 @@ def register(router: APIRouter) -> None:
             school_name=org.name,
             action_url=f"{HUB_BASE}/dashboard/settings",
         )
-        return _school_auth_response(user, org, purpose="register")
+        from app.services.billing import maybe_start_school_trial
+
+        trial = await maybe_start_school_trial(db, org)
+        out = _school_auth_response(user, org, purpose="register")
+        if trial:
+            out["trial"] = trial
+        return out
 
     @router.post("/school-invites", status_code=201)
     async def create_school_invite(
@@ -724,6 +730,13 @@ def register(router: APIRouter) -> None:
                 school_name=org.name,
                 action_url=f"{HUB_BASE}/dashboard/settings",
             )
+            from app.services.billing import maybe_start_school_trial
+
+            trial = await maybe_start_school_trial(db, org)
+            out = _school_auth_response(user, org, purpose=invite.purpose)
+            if trial:
+                out["trial"] = trial
+            return out
         return _school_auth_response(user, org, purpose=invite.purpose)
 
     @router.get("/school-invites")

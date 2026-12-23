@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Plus, PlugZap, RefreshCw, Save, ShieldCheck, Trash2 } from "lucide-react";
+import { ChevronDown, Plus, PlugZap, RefreshCw, Save, ShieldCheck, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -125,6 +125,7 @@ export function AdminPlatformSettings() {
   const [mailboxTab, setMailboxTab] = useState<string>("noreply");
   const [testTo, setTestTo] = useState("");
   const [guideOpen, setGuideOpen] = useState(false);
+  const [openPayment, setOpenPayment] = useState<string | null>(null);
 
   const headers = (): HeadersInit => {
     const h: Record<string, string> = { "Content-Type": "application/json" };
@@ -174,12 +175,12 @@ export function AdminPlatformSettings() {
     void load().catch((e) => toast.error(e instanceof Error ? e.message : "Load failed"));
   }, []);
 
-  const saveKeys = async (keys: string[]) => {
+  const saveKeys = async (keys: string[], overrides?: Record<string, string>) => {
     const payload: Record<string, string | null> = {};
     for (const key of keys) {
       const r = rowByKey[key];
       if (!r) continue;
-      const v = draft[key];
+      const v = overrides && key in overrides ? overrides[key] : draft[key];
       if (r.secret && !v) continue;
       payload[key] = v ?? "";
     }
@@ -409,8 +410,6 @@ export function AdminPlatformSettings() {
     );
   };
 
-  const paymentKeys = rows.filter((r) => r.group === "payments").map((r) => r.key);
-
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -464,7 +463,7 @@ export function AdminPlatformSettings() {
         {tab === "payments" ? (
           <div className="space-y-3">
             <p className="font-medium text-foreground">Payments</p>
-            <p>Configure Stripe, PayPal, and optional bank wire. Test each provider after saving.</p>
+            <p>Open a payment card to set details. Each method stays off until you switch it on and save.</p>
           </div>
         ) : null}
         {tab === "status" ? (
@@ -689,106 +688,201 @@ export function AdminPlatformSettings() {
         </TabsContent>
 
         {/* PAYMENTS */}
-        <TabsContent value="payments" className="mt-5 space-y-5">
+        <TabsContent value="payments" className="mt-5 space-y-4">
           <section className="rounded-2xl border bg-card p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-semibold">Payment providers</h2>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {(["stripe", "paypal", "bank_wire"] as const).map((id) => (
-                  <Button
-                    key={id}
-                    size="sm"
-                    variant="outline"
-                    disabled={testing === id}
-                    onClick={() =>
-                      void (async () => {
-                        setTesting(id);
-                        try {
-                          await saveKeys(paymentKeys);
-                          const result = await runTest(id);
-                          if (result.ok) toast.success(result.detail);
-                          else toast.error(result.detail);
-                        } catch (e) {
-                          toast.error(e instanceof Error ? e.message : "Test failed");
-                        } finally {
-                          setTesting(null);
-                        }
-                      })()
-                    }
-                  >
-                    <PlugZap className="h-4 w-4" /> Test {id.replace("_", " ")}
-                  </Button>
-                ))}
-                <Button disabled={busy} onClick={() => void saveTab(paymentKeys, "Payments")}>
-                  <Save className="h-4 w-4" /> Save payments
-                </Button>
-              </div>
+              <h2 className="text-lg font-semibold">Checkout</h2>
+              <Button disabled={busy} onClick={() => void saveTab(["payments_currency", "payments_currencies"], "Checkout")}>
+                <Save className="h-4 w-4" /> Save checkout
+              </Button>
             </div>
-            <div className="mt-4 space-y-4">
-              <div className="rounded-xl border bg-muted/20 p-4">
-                <p className="text-sm font-medium">Allowed currencies for schools &amp; tutors</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Schools and tutors pick one of these. No conversion — old invoices keep their original currency.
-                </p>
-                <div className="mt-3 flex flex-wrap gap-3">
-                  {(
-                    [
-                      ["usd", "USD"],
-                      ["cad", "CAD"],
-                      ["eur", "EUR"],
-                      ["gbp", "GBP"],
-                      ["sek", "SEK"],
-                      ["nok", "NOK"],
-                    ] as const
-                  ).map(([code, label]) => {
-                    let enabled: string[] = [];
-                    try {
-                      const parsed = JSON.parse(draft.payments_currencies || "[]");
-                      if (Array.isArray(parsed)) enabled = parsed.map((x) => String(x).toLowerCase());
-                    } catch {
-                      enabled = (draft.payments_currencies || "")
-                        .split(",")
-                        .map((x) => x.trim().toLowerCase())
-                        .filter(Boolean);
-                    }
-                    if (!enabled.length) enabled = ["usd", "cad", "eur", "gbp", "sek", "nok"];
-                    const on = enabled.includes(code);
-                    return (
-                      <label key={code} className="flex items-center gap-2 text-sm">
-                        <Switch
-                          checked={on}
-                          onCheckedChange={(checked) => {
-                            const next = checked
-                              ? [...new Set([...enabled, code])]
-                              : enabled.filter((c) => c !== code);
-                            setDraft((d) => ({
-                              ...d,
-                              payments_currencies: JSON.stringify(next.length ? next : [code]),
-                            }));
-                          }}
-                        />
-                        {label}
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {paymentKeys
-                  .filter((key) => key !== "payments_currencies")
-                  .map((key) => (
-                    <div key={key}>{field(key)}</div>
-                  ))}
-              </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div>{field("payments_currency")}</div>
             </div>
-            <div className="mt-4 space-y-2">
-              {(["stripe", "paypal", "bank_wire"] as const).map((id) => (
-                <ResultBanner key={id} result={testResults[id] || null} />
-              ))}
+            <div className="mt-4 rounded-xl border bg-muted/20 p-4">
+              <p className="text-sm font-medium">Allowed currencies for schools and tutors</p>
+              <div className="mt-3 flex flex-wrap gap-3">
+                {(
+                  [
+                    ["usd", "USD"],
+                    ["cad", "CAD"],
+                    ["eur", "EUR"],
+                    ["gbp", "GBP"],
+                    ["sek", "SEK"],
+                    ["nok", "NOK"],
+                  ] as const
+                ).map(([code, label]) => {
+                  let enabled: string[] = [];
+                  try {
+                    const parsed = JSON.parse(draft.payments_currencies || "[]");
+                    if (Array.isArray(parsed)) enabled = parsed.map((x) => String(x).toLowerCase());
+                  } catch {
+                    enabled = (draft.payments_currencies || "")
+                      .split(",")
+                      .map((x) => x.trim().toLowerCase())
+                      .filter(Boolean);
+                  }
+                  if (!enabled.length) enabled = ["usd", "cad", "eur", "gbp", "sek", "nok"];
+                  const on = enabled.includes(code);
+                  return (
+                    <label key={code} className="flex items-center gap-2 text-sm">
+                      <Switch
+                        checked={on}
+                        onCheckedChange={(checked) => {
+                          const next = checked
+                            ? [...new Set([...enabled, code])]
+                            : enabled.filter((c) => c !== code);
+                          setDraft((d) => ({
+                            ...d,
+                            payments_currencies: JSON.stringify(next.length ? next : [code]),
+                          }));
+                        }}
+                      />
+                      {label}
+                    </label>
+                  );
+                })}
+              </div>
             </div>
           </section>
+
+          {(
+            [
+              {
+                id: "stripe",
+                title: "Stripe",
+                blurb: "Card payments",
+                enabledKey: "stripe_enabled",
+                ready: Boolean(rowByKey.stripe_secret_key?.configured),
+                keys: ["stripe_enabled", "stripe_secret_key", "stripe_publishable_key", "stripe_webhook_secret"],
+                fields: ["stripe_publishable_key", "stripe_secret_key", "stripe_webhook_secret"],
+              },
+              {
+                id: "paypal",
+                title: "PayPal",
+                blurb: "PayPal checkout",
+                enabledKey: "paypal_enabled",
+                ready: Boolean(rowByKey.paypal_client_id?.configured && rowByKey.paypal_client_secret?.configured),
+                keys: ["paypal_enabled", "paypal_client_id", "paypal_client_secret", "paypal_mode"],
+                fields: ["paypal_client_id", "paypal_client_secret", "paypal_mode"],
+              },
+              {
+                id: "bank_wire",
+                title: "Bank transfer",
+                blurb: "Schools pay by transfer. Access opens after you mark it received.",
+                enabledKey: "bank_wire_enabled",
+                ready: false,
+                keys: [
+                  "bank_wire_enabled",
+                  "bank_account_name",
+                  "bank_name",
+                  "bank_sort_code",
+                  "bank_account_number",
+                  "bank_iban",
+                  "bank_bic",
+                  "bank_instructions",
+                ],
+                fields: [
+                  "bank_account_name",
+                  "bank_name",
+                  "bank_sort_code",
+                  "bank_account_number",
+                  "bank_iban",
+                  "bank_bic",
+                  "bank_instructions",
+                ],
+              },
+            ] as const
+          ).map((card) => {
+            const raw = (draft[card.enabledKey] || "").toLowerCase();
+            const on = raw === "true" || raw === "1" || (!raw && card.ready);
+            const open = openPayment === card.id;
+            return (
+              <section key={card.id} className={`rounded-2xl border bg-card ${open ? "border-primary/40 shadow-sm" : ""}`}>
+                <button
+                  type="button"
+                  className="flex w-full items-center justify-between gap-3 px-5 py-4 text-start"
+                  onClick={() => setOpenPayment(open ? null : card.id)}
+                >
+                  <span>
+                    <span className="block text-lg font-semibold">{card.title}</span>
+                    <span className="mt-1 block text-sm text-muted-foreground">{card.blurb}</span>
+                  </span>
+                  <span className="flex items-center gap-3">
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                        on ? "bg-emerald-50 text-emerald-700" : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {on ? "Enabled" : "Off"}
+                    </span>
+                    <ChevronDown className={`h-4 w-4 transition ${open ? "rotate-180" : ""}`} />
+                  </span>
+                </button>
+                {open ? (
+                  <div className="space-y-4 border-t px-5 py-4">
+                    <div className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2">
+                      <span className="text-sm font-medium">{on ? "Enabled" : "Disabled"}</span>
+                      <Switch
+                        checked={on}
+                        onCheckedChange={(checked) =>
+                          setDraft((d) => ({ ...d, [card.enabledKey]: checked ? "true" : "false" }))
+                        }
+                      />
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      {card.fields.map((key) => (
+                        <div key={key} className={key === "bank_instructions" ? "sm:col-span-2" : undefined}>
+                          {field(key, undefined, key === "bank_instructions")}
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        disabled={busy}
+                        onClick={() => {
+                          const flag = on ? "true" : "false";
+                          setDraft((d) => ({ ...d, [card.enabledKey]: flag }));
+                          void saveKeys([...card.keys], { [card.enabledKey]: flag })
+                            .then(async () => {
+                              toast.success(`${card.title} saved`);
+                              await loadReadiness();
+                            })
+                            .catch((e) => toast.error(e instanceof Error ? e.message : "Save failed"));
+                        }}
+                      >
+                        <Save className="h-4 w-4" /> Save {card.title}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        disabled={testing === card.id}
+                        onClick={() =>
+                          void (async () => {
+                            setTesting(card.id);
+                            try {
+                              const flag = on ? "true" : "false";
+                              setDraft((d) => ({ ...d, [card.enabledKey]: flag }));
+                              await saveKeys([...card.keys], { [card.enabledKey]: flag });
+                              const result = await runTest(card.id);
+                              if (result.ok) toast.success(result.detail);
+                              else toast.error(result.detail);
+                            } catch (e) {
+                              toast.error(e instanceof Error ? e.message : "Test failed");
+                            } finally {
+                              setTesting(null);
+                            }
+                          })()
+                        }
+                      >
+                        <PlugZap className="h-4 w-4" /> {testing === card.id ? "Testing…" : "Save and test"}
+                      </Button>
+                    </div>
+                    <ResultBanner result={testResults[card.id] || null} />
+                  </div>
+                ) : null}
+              </section>
+            );
+          })}
         </TabsContent>
 
         {/* STATUS */}

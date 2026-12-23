@@ -11,9 +11,11 @@ from app.models.platform_setting import PlatformSetting
 # Keys admins can edit. Values fall back to env/config when DB empty.
 SETTING_META: dict[str, dict] = {
     # Payments
+    "stripe_enabled": {"group": "payments", "label": "Enable Stripe", "secret": False},
     "stripe_secret_key": {"group": "payments", "label": "Stripe secret key", "secret": True},
     "stripe_publishable_key": {"group": "payments", "label": "Stripe publishable key", "secret": False},
     "stripe_webhook_secret": {"group": "payments", "label": "Stripe webhook secret", "secret": True},
+    "paypal_enabled": {"group": "payments", "label": "Enable PayPal", "secret": False},
     "paypal_client_id": {"group": "payments", "label": "PayPal client ID", "secret": False},
     "paypal_client_secret": {"group": "payments", "label": "PayPal client secret", "secret": True},
     "paypal_mode": {"group": "payments", "label": "PayPal mode (sandbox|live)", "secret": False},
@@ -163,9 +165,11 @@ async def upsert_settings(db: AsyncSession, updates: dict[str, str | None]) -> N
 
 
 PAYMENT_KEYS = [
+    "stripe_enabled",
     "stripe_secret_key",
     "stripe_publishable_key",
     "stripe_webhook_secret",
+    "paypal_enabled",
     "paypal_client_id",
     "paypal_client_secret",
     "paypal_mode",

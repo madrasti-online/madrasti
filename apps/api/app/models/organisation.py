@@ -42,6 +42,7 @@ class Organisation(Base):
     # Super Admin keeps this school unlocked without a paid Management subscription.
     management_demo: Mapped[bool] = mapped_column(Boolean, default=False)
     school_trial_started_on: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    school_trial_notified: Mapped[str | None] = mapped_column(String(32), nullable=True)
     # HR & Finance / Frappe / commission / school gateway (secrets stay on API)
     frappe_company: Mapped[str | None] = mapped_column(String(140), nullable=True)
     commission_percent: Mapped[Decimal | None] = mapped_column(Numeric(6, 3), nullable=True)
