@@ -94,6 +94,31 @@ def test_school_subscribe_product_opens_selected_parts() -> None:
     assert route.index("await db.commit()") < route.index("billing.request_out(row")
 
 
+def test_school_bank_transfer_email_has_reference() -> None:
+    from app.services.email_catalog import BY_KEY, render
+
+    tpl = BY_KEY["school_bank_transfer"]
+    assert tpl.code_var == "reference"
+    rendered = render(
+        "school_bank_transfer",
+        {
+            "name": "Aisha",
+            "school_name": "Test School",
+            "amount": "£320.00",
+            "reference": "MDR-5",
+            "account_name": "Madrasti Ltd",
+            "bank_name": "Example Bank",
+            "sort_code": "12-34-56",
+            "account_number": "12345678",
+            "url": "https://madrasti.online/dashboard/modules",
+        },
+        lang="en",
+    )
+    assert "MDR-5" in rendered["subject"]
+    assert "12345678" in rendered["html"]
+    assert "MDR-5" in rendered["html"]
+
+
 def test_public_catalog_is_yearly_core() -> None:
     catalog = catalog_by_code()
     assert catalog["free_listing"]["price_gbp"] == 0

@@ -15,6 +15,9 @@ type Req = {
   payment_reference: string;
   organisation_id: number | null;
   payer_user_id: number | null;
+  school_name?: string;
+  payer_email?: string;
+  payer_name?: string;
 };
 
 const PRODUCT_NAMES: Record<string, string> = {
@@ -192,11 +195,12 @@ export function AdminSchoolModules() {
           <div key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4 text-sm">
             <div>
               <div className="font-medium">
-                {productName(row.product_code)} · £{Number(row.amount_gbp).toFixed(2)}
+                {row.payment_reference} · {productName(row.product_code)} · £{Number(row.amount_gbp).toFixed(2)}
               </div>
               <div className="text-muted-foreground">
-                Reference {row.payment_reference} · {statusLabel(row.status)}
+                {row.school_name || "School"} · {row.payer_name || row.payer_email || "Payer"} · {statusLabel(row.status)}
               </div>
+              {row.payer_email ? <div className="text-muted-foreground">{row.payer_email}</div> : null}
             </div>
             {row.status === "awaiting" ? (
               <div className="flex gap-2">

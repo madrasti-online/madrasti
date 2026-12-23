@@ -346,13 +346,23 @@ export function SchoolModules() {
       </div>
       <GuideDrawer open={guide} onOpenChange={setGuide} title="Modules" description="Core modules and add-ons.">
         <p>Choose Core and any add-ons, then click Subscribe. The next screen shows the table. You can remove an add-on before you subscribe again.</p>
-        <p>The second Subscribe opens bank transfer. Core and yearly add-ons stay closed until the transfer is marked received.</p>
+        <p>The second Subscribe opens bank transfer. Put the payment reference on the transfer. Core and yearly add-ons stay closed until the transfer is marked received.</p>
+        <p>The same reference and bank details are emailed to the school.</p>
         <p>Live classroom shows the cost per hour. Enabling it is an agreement to pay the invoice issued at the end of the month for hours used. Nothing is charged until classes are used.</p>
         <p>The free trial needs no card. Reminders go out 2 weeks, 1 week, and 1 day before it ends.</p>
       </GuideDrawer>
 
       {snap ? (
         <>
+          {snap.trial_active && snap.trial_ends_on ? (
+            <section className="rounded-2xl border border-primary/30 bg-primary/5 p-5">
+              <h2 className="text-xl font-semibold">Welcome to your free trial</h2>
+              <p className="mt-2 text-sm">
+                Core is open until {snap.trial_ends_on}. No card was needed. Add-ons stay separate.
+              </p>
+            </section>
+          ) : null}
+
           {pay ? (
             <section className="rounded-[1.75rem] border bg-card p-5">
               <div className="flex flex-wrap items-start gap-4 rtl:flex-row-reverse">
@@ -360,8 +370,8 @@ export function SchoolModules() {
                   <span className="inline-flex rounded-full bg-primary px-4 py-1.5 text-sm font-extrabold tracking-wide text-primary-foreground">
                     SUBSCRIBE
                   </span>
-                  <h2 className="mt-3 text-3xl font-extrabold">Bank transfer</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">Pay the yearly total with the reference below. Live classroom is not in this amount.</p>
+                  <h2 className="mt-3 text-3xl font-extrabold">Payment</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">Choose bank transfer, then pay with the reference below.</p>
                 </div>
                 <aside className="min-w-[220px] rounded-[1.5rem] bg-primary p-5 text-primary-foreground" dir="ltr">
                   <p className="text-sm font-semibold opacity-90">Total to pay</p>
@@ -371,22 +381,41 @@ export function SchoolModules() {
               <div className="mt-5">
                 <LinesTable lines={paymentLines()} />
               </div>
+              <div className="mt-5 rounded-2xl border border-primary bg-primary/5 p-4">
+                <p className="text-sm font-semibold text-primary">Payment method</p>
+                <p className="mt-1 text-lg font-extrabold">Bank transfer</p>
+              </div>
               <div className="mt-5 rounded-2xl border bg-background p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Payment reference</p>
-                <p className="text-3xl font-extrabold">{pay.payment_reference}</p>
-                <p className="mt-2 text-sm">Use this reference on the transfer so it can be marked received.</p>
+                <p className="text-4xl font-extrabold" dir="ltr">{pay.payment_reference}</p>
+                <p className="mt-2 text-sm">Put this reference on the bank transfer so it can be matched to this school.</p>
                 {bank?.ready ? (
                   <>
                     <BankLines bank={bank} />
                     {bank.instructions ? <p className="mt-3 text-sm text-muted-foreground">{bank.instructions}</p> : null}
                   </>
                 ) : (
-                  <p className="mt-3 text-sm">
-                    Bank details are not ready. Keep this reference. The account details will show here after they are saved.
-                  </p>
+                  <p className="mt-3 text-sm">Bank account details are not saved yet. Keep this reference.</p>
                 )}
                 <p className="mt-4 text-sm font-medium">Waiting for the transfer to be marked received.</p>
               </div>
+              {snap.trial_available ? (
+                <div className="mt-5 rounded-2xl border p-4">
+                  <p className="font-semibold">Free trial</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Open Core for {snap.trial?.days || 30} days with no card.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="mt-3 h-12 rounded-2xl px-6 text-base font-semibold"
+                    disabled={busy}
+                    onClick={() => void post("/school/billing/trial")}
+                  >
+                    Start {snap.trial?.days || 30}-day free trial
+                  </Button>
+                </div>
+              ) : null}
             </section>
           ) : review ? (
             <section className="rounded-[1.75rem] border bg-card p-5">
@@ -442,17 +471,7 @@ export function SchoolModules() {
             </section>
           ) : (
             <>
-              {snap.trial_active && snap.trial_ends_on ? (
-                <section className="rounded-2xl border border-primary/30 bg-primary/5 p-5">
-                  <h2 className="text-xl font-semibold">Welcome to your free trial</h2>
-                  <p className="mt-2 text-sm">
-                    Core is open until {snap.trial_ends_on}. No card was needed. Add-ons stay separate. Before the trial
-                    ends we email 2 weeks, 1 week, and 1 day ahead.
-                  </p>
-                </section>
-              ) : null}
-
-              <section className="rounded-[1.75rem] border bg-card p-5">
+                  <section className="rounded-[1.75rem] border bg-card p-5">
                 <div className="flex flex-wrap items-start gap-4 rtl:flex-row-reverse">
                   <div className="min-w-0 flex-1">
                     <span className="inline-flex rounded-full bg-primary px-4 py-1.5 text-sm font-extrabold tracking-wide text-primary-foreground">
@@ -547,12 +566,25 @@ export function SchoolModules() {
                   </div>
                 </div>
 
-                <div className="mt-5 flex flex-wrap gap-2">
-                  {snap.trial_available ? (
-                    <Button variant="outline" disabled={busy} onClick={() => void post("/school/billing/trial")}>
+                {snap.trial_available ? (
+                  <div className="mt-5 rounded-2xl border border-primary/30 bg-primary/5 p-4">
+                    <p className="text-lg font-extrabold">Free trial</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Open Core for {snap.trial?.days || 30} days. No card needed.
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="mt-3 h-12 rounded-2xl px-6 text-base font-semibold"
+                      disabled={busy}
+                      onClick={() => void post("/school/billing/trial")}
+                    >
                       Start {snap.trial?.days || 30}-day free trial
                     </Button>
-                  ) : null}
+                  </div>
+                ) : null}
+
+                <div className="mt-5 flex flex-wrap gap-2">
                   <Button
                     className="h-12 rounded-2xl bg-primary px-8 text-base font-extrabold text-primary-foreground shadow-sm hover:bg-primary/90"
                     disabled={busy || !canSubscribe}

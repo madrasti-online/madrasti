@@ -596,6 +596,35 @@ async def school_admin_contact(db: AsyncSession, org: Organisation) -> tuple[str
     return email, name
 
 
+async def send_school_payment_email(
+    db: AsyncSession,
+    org: Organisation,
+    user: User,
+    row: BankTransferRequest,
+) -> dict:
+    bank = await bank_details(db)
+    from app.services.email_catalog import send_template
+
+    note = ""
+    if not bank.get("ready"):
+        note = "Bank account details are not saved yet. Keep this reference. The account details will be sent when they are saved."
+    return send_template(
+        "school_bank_transfer",
+        user.email,
+        name=(user.full_name or "").strip() or org.name,
+        school_name=org.name,
+        amount=f"£{float(row.amount_gbp or 0):.2f}",
+        reference=row.payment_reference,
+        account_name=bank.get("account_name") or "",
+        bank_name=bank.get("bank_name") or "",
+        sort_code=bank.get("sort_code") or "",
+        account_number=bank.get("account_number") or "",
+        iban=bank.get("iban") or "",
+        bank_note=note,
+        url=_hub_modules_url(),
+    )
+
+
 def _hub_modules_url() -> str:
     from app.core.config import settings as app_settings
 

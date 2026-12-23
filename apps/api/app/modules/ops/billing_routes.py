@@ -228,6 +228,7 @@ async def subscribe_school(
     if row is not None:
         await db.refresh(row)
         payment = billing.request_out(row, bank=await billing.bank_details(db))
+        await billing.send_school_payment_email(db, org, user, row)
     return {"payment": payment, "live_agreed": bool(body.live), "amount_gbp": float(amount)}
 
 
@@ -429,7 +430,16 @@ async def admin_requests(db: AsyncSession = Depends(get_db), user: User = Depend
     rows = (
         await db.execute(select(BankTransferRequest).order_by(BankTransferRequest.id.desc()).limit(200))
     ).scalars().all()
-    return [billing.request_out(row) for row in rows]
+    out = []
+    for row in rows:
+        item = billing.request_out(row)
+        org = await db.get(Organisation, row.organisation_id) if row.organisation_id else None
+        payer = await db.get(User, row.payer_user_id) if row.payer_user_id else None
+        item["school_name"] = org.name if org else ""
+        item["payer_email"] = payer.email if payer else ""
+        item["payer_name"] = (payer.full_name if payer else "") or ""
+        out.append(item)
+    return out
 
 
 @router_billing.post("/admin/billing/requests/{request_id}/received")

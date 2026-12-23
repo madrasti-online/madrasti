@@ -776,7 +776,12 @@ export function AdminPlatformSettings() {
                 title: "Bank transfer",
                 blurb: "Schools pay by transfer. Access opens after you mark it received. Use the real account name, sort code, and account number.",
                 enabledKey: "bank_wire_enabled",
-                ready: false,
+                ready: Boolean(
+                  (draft.bank_account_name || "").trim() &&
+                    (draft.bank_name || "").trim() &&
+                    (((draft.bank_sort_code || "").trim() && (draft.bank_account_number || "").trim()) ||
+                      (draft.bank_iban || "").trim()),
+                ),
                 keys: [
                   "bank_wire_enabled",
                   "bank_account_name",
