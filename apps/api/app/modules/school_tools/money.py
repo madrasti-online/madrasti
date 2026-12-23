@@ -148,7 +148,7 @@ async def _send_reminder(db: AsyncSession, ctx: Ctx, inv: FeeInvoice, parent: Us
 def register_money(router: APIRouter) -> None:
     @router.get("/fees")
     async def fees_board(db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="fees")
         ctx.require_fees()
         from app.services.school_packages import require_school_module
 
@@ -244,7 +244,7 @@ def register_money(router: APIRouter) -> None:
 
     @router.post("/fees/invoices", status_code=201)
     async def create_invoices(body: CreateInvoicesBody, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="fees")
         ctx.require_fees()
         from app.services.school_packages import require_school_module
 
@@ -357,7 +357,7 @@ def register_money(router: APIRouter) -> None:
     async def edit_invoice(
         invoice_id: int, body: EditInvoiceBody, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
     ) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="fees")
         ctx.require_fees()
         from app.services.school_packages import require_school_module
 
@@ -381,7 +381,7 @@ def register_money(router: APIRouter) -> None:
     async def mark_paid(
         invoice_id: int, body: MarkPaidBody, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
     ) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="fees")
         ctx.require_fees()
         from app.services.school_packages import require_school_module
 
@@ -422,7 +422,7 @@ def register_money(router: APIRouter) -> None:
     async def cancel_invoice(
         invoice_id: int, body: CancelBody, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
     ) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="fees")
         ctx.require_fees()
         from app.services.school_packages import require_school_module
 
@@ -439,7 +439,7 @@ def register_money(router: APIRouter) -> None:
 
     @router.post("/fees/invoices/{invoice_id}/remind")
     async def remind_invoice(invoice_id: int, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="fees")
         ctx.require_fees()
         from app.services.school_packages import require_school_module
 
@@ -454,7 +454,7 @@ def register_money(router: APIRouter) -> None:
 
     @router.post("/fees/remind-overdue")
     async def remind_overdue(db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="fees")
         ctx.require_fees()
         from app.services.school_packages import require_school_module
 

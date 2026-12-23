@@ -194,6 +194,13 @@ async def _staff_membership(db: AsyncSession, user: User, *, manage: bool) -> Me
             status_code=403,
             detail="School administrators only" if manage else "School staff only",
         )
+    org = await db.get(Organisation, m.organisation_id)
+    if org is not None:
+        from app.core.management_access import require_school_operations
+        from app.services.school_modules import require_school_feature
+
+        await require_school_operations(db, org)
+        await require_school_feature(db, org, "classes")
     return m
 
 
@@ -671,7 +678,9 @@ def register(router: APIRouter) -> None:
         m = await _staff_membership(db, user, manage=True)
         org = await db.get(Organisation, m.organisation_id)
         if org is not None:
-            await require_management(db, org)
+            from app.services.school_modules import require_school_feature
+
+            await require_school_feature(db, org, "classes")
         data = _clean(body.model_dump())
         a = SchoolActivity(organisation_id=m.organisation_id, created_by_user_id=user.id, **data)
         db.add(a)

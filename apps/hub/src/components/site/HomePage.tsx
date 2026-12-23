@@ -4,7 +4,7 @@ import { PageShell } from "@/components/site/SiteHeader";
 import { LocaleLink } from "@/components/site/LocaleLink";
 import { HomeHero } from "@/components/site/HomeHero";
 import { schools as cSchools, classes as cClasses, tutors as cTutors } from "@/data/catalog";
-import { fetchTutors, mediaUrl } from "@/lib/api";
+import { API_BASE, fetchTutors, mediaUrl } from "@/lib/api";
 import { selfStudyApi } from "@/lib/self-study-api";
 import { useLang } from "@/lib/i18n";
 import { usePublicI18n } from "@/lib/public-i18n";
@@ -489,6 +489,13 @@ export function HomePage() {
   const { t, opt, lang } = useLang();
   const [favourites, setFavourites] = useState<Set<string>>(new Set());
   const [compare, setCompare] = useState<Set<string>>(new Set());
+  const [banners, setBanners] = useState<{ id: number; name: string; message: string; school_name: string; slug: string }[]>([]);
+  useEffect(() => {
+    void fetch(`${API_BASE}/modules/ops/marketing/banners`)
+      .then(async (res) => (res.ok ? ((await res.json()) as typeof banners) : []))
+      .then((rows) => setBanners(Array.isArray(rows) ? rows : []))
+      .catch(() => setBanners([]));
+  }, []);
   const { data: apiTutors } = useQuery({
     queryKey: ["home-tutors"],
     queryFn: () => fetchTutors({ limit: 8 }),
@@ -833,25 +840,27 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* FEATURED / SPONSORED */}
-      <section id="sponsored" className="mx-auto max-w-7xl px-6 pb-20">
-        <div className="reveal relative overflow-hidden rounded-[2rem] border-2 border-accent/60 bg-card p-8 md:p-12">
-          <div className="pattern absolute inset-0 opacity-40 [mask-image:radial-gradient(ellipse_at_right,black,transparent_75%)]" />
-          <div className="relative flex flex-wrap items-center justify-between gap-8">
-            <div className="max-w-xl">
-              <span className="rounded-full bg-accent px-3 py-1 text-[11px] font-bold text-accent-foreground">{t("Sponsored")}</span>
-              <h3 className="mt-4 font-display text-2xl font-extrabold md:text-3xl">{t("Hifz programme for ages 6–18")}</h3>
-              <p className="mt-3 text-muted-foreground">
-                {t("Madina Quran Academy runs weekend Hifz and Tajweed tracks with small groups and weekly parent updates.")}
-              </p>
-              <button className="mt-6 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5">
-                {t("View School")}
-              </button>
+      {banners.length ? (
+        <section id="sponsored" className="mx-auto max-w-7xl space-y-4 px-6 pb-20">
+          {banners.map((banner) => (
+            <div key={banner.id} className="reveal relative overflow-hidden rounded-[2rem] border-2 border-accent/60 bg-card p-8 md:p-12">
+              <div className="pattern absolute inset-0 opacity-40 [mask-image:radial-gradient(ellipse_at_right,black,transparent_75%)]" />
+              <div className="relative max-w-xl">
+                <span className="rounded-full bg-accent px-3 py-1 text-[11px] font-bold text-accent-foreground">{t("Sponsored")}</span>
+                <h3 className="mt-4 font-display text-2xl font-extrabold md:text-3xl">{banner.name}</h3>
+                <p className="mt-3 text-muted-foreground">{banner.message}</p>
+                <p className="mt-2 text-sm font-medium">{banner.school_name}</p>
+                <LocaleLink
+                  path={`/schools/${banner.slug}`}
+                  className="mt-6 inline-flex rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground"
+                >
+                  {t("View School")}
+                </LocaleLink>
+              </div>
             </div>
-            <img src={school2} alt="Madina Quran Academy" loading="lazy" width={1024} height={768} className="hidden w-80 rounded-2xl object-cover shadow-[var(--shadow-soft)] md:block" />
-          </div>
-        </div>
-      </section>
+          ))}
+        </section>
+      ) : null}
 
       {/* REVIEWS */}
       <section id="reviews" className="bg-muted py-20">

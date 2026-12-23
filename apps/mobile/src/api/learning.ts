@@ -200,5 +200,5 @@ export const learningApi = {
       method: "POST",
       body: JSON.stringify({ send_push: true, send_email: true, ...body }),
     }),
-  announcementsMine: () => api<{ id: number; title: string; body: string; school_name?: string }[]>("/modules/announcements/mine"),
+  announcementsMine: () => api<{ id: number; title: string; body: string; school_name?: string }[]>("/modules/announcements/mine?channel=mobile"),
 };

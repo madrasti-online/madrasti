@@ -135,17 +135,11 @@ def parse_grandfather(raw: str | None) -> set[str]:
 
 
 async def school_module_codes(db: AsyncSession, org: Organisation) -> set[str]:
-    from app.core.management_access import school_in_setup
+    from app.services.school_modules import legacy_codes_for_school
 
     if await _demo_open(db, org):
         return set(ALL_SCHOOL_MODULES)
-    if school_in_setup(org):
-        return set(ALL_SCHOOL_MODULES)
-    sub = await _latest_subscription(db, org.id)
-    if sub is None or not _subscription_current(sub, date.today()):
-        return set()
-    pkg = await db.get(SubscriptionPackage, sub.package_id) if sub.package_id else None
-    return modules_for_package(pkg) | parse_grandfather(getattr(sub, "grandfather_modules_json", None))
+    return await legacy_codes_for_school(db, org)
 
 
 async def school_has_module(db: AsyncSession, org: Organisation, module_code: str) -> bool:

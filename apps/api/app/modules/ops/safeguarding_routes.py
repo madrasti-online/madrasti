@@ -131,6 +131,11 @@ class ConfigBody(BaseModel):
 async def _school_admin_org(db: AsyncSession, user: User) -> int:
     for m in user.memberships or []:
         if m.role in (MembershipRole.school_admin, MembershipRole.school_manager):
+            org = await db.get(Organisation, m.organisation_id)
+            if org is not None:
+                from app.services.school_modules import require_school_feature
+
+                await require_school_feature(db, org, "safeguarding")
             return m.organisation_id
     raise HTTPException(status_code=403, detail="School administrator only")
 
@@ -194,6 +199,25 @@ async def safeguarding_list(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> list[dict]:
+    if user.global_role != GlobalRole.platform_admin:
+        org_id = await sg.school_org_id_for(db, user)
+        if org_id:
+            org = await db.get(Organisation, org_id)
+            if org is not None:
+                from app.services.school_modules import school_module_open
+
+                staff = any(
+                    m.organisation_id == org_id and m.role in (
+                        MembershipRole.school_admin,
+                        MembershipRole.school_manager,
+                        MembershipRole.teacher,
+                        MembershipRole.accountant,
+                        MembershipRole.assistant,
+                    )
+                    for m in (user.memberships or [])
+                )
+                if staff and not await school_module_open(db, org, "safeguarding"):
+                    raise HTTPException(status_code=403, detail="Safeguarding module subscription required")
     rows = await sg.list_visible_cases(
         db,
         user,
@@ -293,6 +317,25 @@ async def safeguarding_get(
 ) -> dict:
     c = await _load_case(db, case_id)
     role = await sg.require_view(db, user, c)
+    if role != "reporter" and user.global_role != GlobalRole.platform_admin and c.organisation_id:
+        org = await db.get(Organisation, c.organisation_id)
+        staff = any(
+            m.organisation_id == c.organisation_id
+            and m.role
+            in (
+                MembershipRole.school_admin,
+                MembershipRole.school_manager,
+                MembershipRole.teacher,
+                MembershipRole.accountant,
+                MembershipRole.assistant,
+            )
+            for m in (user.memberships or [])
+        )
+        if org is not None and staff:
+            from app.services.school_modules import school_module_open
+
+            if not await school_module_open(db, org, "safeguarding"):
+                raise HTTPException(status_code=403, detail="Safeguarding module subscription required")
     await sg.audit(db, c.id, c.organisation_id, user.id, "view", role)
     await db.commit()
     if role == "reporter":

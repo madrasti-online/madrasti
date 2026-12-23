@@ -445,7 +445,13 @@ async def _notify_platform_admins(
     return len(admins)
 
 
-async def _school_org_id(db: AsyncSession, user: User, *, enforce_management: bool = True) -> int:
+async def _school_org_id(
+    db: AsyncSession,
+    user: User,
+    *,
+    enforce_management: bool = True,
+    module: str | None = None,
+) -> int:
     result = await db.execute(
         select(Membership).where(
             Membership.user_id == user.id,
@@ -463,7 +469,14 @@ async def _school_org_id(db: AsyncSession, user: User, *, enforce_management: bo
     m = result.scalars().first()
     if not m:
         raise HTTPException(status_code=403, detail="School staff only")
-    if enforce_management:
+    if module:
+        org = await db.get(Organisation, m.organisation_id)
+        if org is None:
+            raise HTTPException(status_code=404, detail="Organisation not found")
+        from app.services.school_modules import require_school_feature
+
+        await require_school_feature(db, org, module)
+    elif enforce_management:
         org = await db.get(Organisation, m.organisation_id)
         if org is None:
             raise HTTPException(status_code=404, detail="Organisation not found")
@@ -514,6 +527,7 @@ class OrgPatch(BaseModel):
     details: dict[str, Any] | None = None
     contact_first_name: str | None = None
     contact_last_name: str | None = None
+    teaching: list[dict[str, Any]] | None = None
 
 
 class AdminSchoolCreate(BaseModel):
@@ -1045,7 +1059,7 @@ def register(router: APIRouter) -> None:
         try:
             from datetime import timedelta
 
-            org_id = await _school_org_id(db, user)
+            org_id = await _school_org_id(db, user, enforce_management=False)
             org = await db.get(Organisation, org_id)
             students = (
                 await db.execute(
@@ -2346,7 +2360,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        await _school_org_id(db, user)
+        await _school_org_id(db, user, enforce_management=False)
         return _frappe_health()
 
     @router.get("/admin/frappe")
@@ -2363,7 +2377,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org_id = await _school_org_id(db, user)
+        org_id = await _school_org_id(db, user, module="hr_finance")
         students = (
             await db.execute(
                 select(StudentProfile).where(StudentProfile.organisation_id == org_id).order_by(StudentProfile.full_name)
@@ -2627,6 +2641,7 @@ def register(router: APIRouter) -> None:
             "published_at": org.published_at.isoformat() if getattr(org, "published_at", None) else None,
             "join_code": org.join_code,
             "details": details,
+            "teaching": details.get("teaching") if isinstance(details.get("teaching"), list) else [],
             "contact_first_name": details.get("firstName") or (uname[0] if uname else ""),
             "contact_last_name": details.get("lastName") or (" ".join(uname[1:]) if len(uname) > 1 else ""),
             "contact_email": org.email or user.email,
@@ -2649,6 +2664,8 @@ def register(router: APIRouter) -> None:
         data.pop("is_listed", None)
         gallery = data.pop("gallery", None)
         details = data.pop("details", None)
+        teaching = data.pop("teaching", None) if "teaching" in data else None
+        teaching_set = "teaching" in payload.model_fields_set
         postcode = data.pop("postcode", None) if "postcode" in data else None
         postcode_set = "postcode" in payload.model_fields_set
         company_payload = {
@@ -2679,6 +2696,22 @@ def register(router: APIRouter) -> None:
             existing_details.update(details)
         if company_payload:
             apply_company_details(existing_details, company_payload)
+            org.details_json = json.dumps(existing_details) if existing_details else None
+        if teaching_set:
+            from app.models.ops import TeachingCatalogOption
+            from app.services.school_modules import clean_teaching
+
+            allowed = set(
+                (
+                    await db.execute(
+                        select(TeachingCatalogOption.code).where(
+                            TeachingCatalogOption.category == "subject",
+                            TeachingCatalogOption.is_active.is_(True),
+                        )
+                    )
+                ).scalars().all()
+            )
+            existing_details["teaching"] = clean_teaching(teaching, allowed)
             org.details_json = json.dumps(existing_details) if existing_details else None
         if postcode_set:
             cleaned_postcode = clean_postcode(postcode if isinstance(postcode, str) or postcode is None else str(postcode))
@@ -2840,11 +2873,11 @@ def register(router: APIRouter) -> None:
         org = await _school_admin_org(db, user)
         if school_approval_status(org) != "approved":
             raise HTTPException(status_code=403, detail="Admin approval is required before publishing")
-        class_count = (
-            await db.execute(select(func.count()).select_from(ClassGroup).where(ClassGroup.organisation_id == org.id))
-        ).scalar_one()
-        if int(class_count or 0) < 1:
-            raise HTTPException(status_code=400, detail="Add at least one class before publishing the school")
+        from app.services.school_modules import teaching_from_details
+
+        teaching = teaching_from_details(getattr(org, "details_json", None))
+        if not any(isinstance(item, dict) and item.get("days") for item in teaching):
+            raise HTTPException(status_code=400, detail="Add the subjects and days this school teaches before publishing")
         org.is_listed = True
         org.published_at = datetime.now(timezone.utc)
         await db.commit()
@@ -2875,7 +2908,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org_id = await _school_org_id(db, user)
+        org_id = await _school_org_id(db, user, enforce_management=False)
         sub = (
             await db.execute(
                 select(SchoolSubscription)
@@ -2897,6 +2930,158 @@ def register(router: APIRouter) -> None:
                 "package": _package_out(pkg) if pkg else None,
             },
         }
+
+    @router.get("/school/modules")
+    async def school_modules_catalog(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        from app.services.school_modules import FREE_PAGES, PAGE_MODULE, list_offers, offer_out, open_module_codes
+
+        org_id = await _school_org_id(db, user, enforce_management=False)
+        org = await db.get(Organisation, org_id)
+        if org is None:
+            raise HTTPException(status_code=404, detail="Organisation not found")
+        opened = await open_module_codes(db, org)
+        offers = [offer_out(row) | {"open": row.code in opened} for row in await list_offers(db)]
+        return {
+            "free_pages": sorted(FREE_PAGES),
+            "page_module": PAGE_MODULE,
+            "open_modules": sorted(opened),
+            "modules": offers,
+        }
+
+    @router.post("/school/modules/checkout")
+    async def school_modules_checkout(
+        payload: dict,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        from app.services.platform_settings import payment_config_dict
+        from app.services.school_modules import list_offers, open_module_codes
+
+        org_id = await _school_org_id(db, user, enforce_management=False)
+        org = await db.get(Organisation, org_id)
+        if org is None:
+            raise HTTPException(status_code=404, detail="Organisation not found")
+        if not any(m.organisation_id == org_id and m.role == MembershipRole.school_admin for m in (user.memberships or [])):
+            raise HTTPException(status_code=403, detail="Only the school admin can subscribe")
+        codes = [str(code) for code in (payload.get("codes") or []) if str(code).strip()]
+        offers = {row.code: row for row in await list_offers(db)}
+        opened = await open_module_codes(db, org)
+        chosen = []
+        for code in codes:
+            if code not in offers:
+                raise HTTPException(status_code=400, detail=f"Unknown module {code}")
+            if code not in opened:
+                chosen.append(offers[code])
+        if not chosen:
+            raise HTTPException(status_code=400, detail="Select at least one module that is not already open")
+        cfg = await payment_config_dict(db)
+        key = (cfg.get("stripe_secret_key") or "").strip()
+        if not key:
+            raise HTTPException(status_code=503, detail="Stripe is not configured")
+        import stripe
+
+        stripe.api_key = key
+        session = stripe.checkout.Session.create(
+            mode="subscription",
+            customer_email=user.email,
+            line_items=[
+                {
+                    "quantity": 1,
+                    "price_data": {
+                        "currency": "gbp",
+                        "unit_amount": int(Decimal(str(row.price_gbp or 0)) * 100),
+                        "recurring": {"interval": "month"},
+                        "product_data": {"name": row.name},
+                    },
+                }
+                for row in chosen
+            ],
+            success_url=f"{settings.hub_public_url.rstrip('/')}/dashboard/modules?status=success",
+            cancel_url=f"{settings.hub_public_url.rstrip('/')}/dashboard/modules?status=cancel",
+            metadata={
+                "madrasti_kind": "school_modules",
+                "organisation_id": str(org.id),
+                "module_codes": ",".join(row.code for row in chosen),
+            },
+            client_reference_id=f"school_modules:{org.id}",
+        )
+        return {"provider": "stripe", "pay_url": session.url, "session_id": session.id}
+
+    @router.get("/admin/school-modules")
+    async def admin_school_modules(
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> list[dict]:
+        from app.services.school_modules import list_offers, offer_out
+
+        _require_admin(user)
+        return [offer_out(row) for row in await list_offers(db, active_only=False)]
+
+    @router.patch("/admin/school-modules/{code}")
+    async def admin_patch_school_module(
+        code: str,
+        payload: dict,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        from app.models.school_module import SchoolModuleOffer
+        from app.services.school_modules import offer_out
+
+        _require_admin(user)
+        row = (
+            await db.execute(select(SchoolModuleOffer).where(SchoolModuleOffer.code == code))
+        ).scalar_one_or_none()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Module not found")
+        if "name" in payload and str(payload.get("name") or "").strip():
+            row.name = str(payload["name"]).strip()[:120]
+        if "description" in payload and str(payload.get("description") or "").strip():
+            row.description = str(payload["description"]).strip()
+        if "price_gbp" in payload:
+            row.price_gbp = Decimal(str(payload["price_gbp"]))
+        if "is_active" in payload:
+            row.is_active = bool(payload["is_active"])
+        await db.commit()
+        await db.refresh(row)
+        return offer_out(row)
+
+    @router.get("/marketing/banners")
+    async def public_marketing_banners(db: AsyncSession = Depends(get_db)) -> list[dict]:
+        from app.services.school_modules import school_module_open
+
+        rows = (
+            await db.execute(
+                select(MarketingCampaign)
+                .where(
+                    MarketingCampaign.channel == "ads",
+                    MarketingCampaign.status == "Active",
+                    MarketingCampaign.organisation_id.is_not(None),
+                )
+                .order_by(MarketingCampaign.updated_at.desc())
+                .limit(8)
+            )
+        ).scalars().all()
+        out = []
+        for row in rows:
+            org = await db.get(Organisation, row.organisation_id) if row.organisation_id else None
+            if org is None or not org.is_listed:
+                continue
+            if not await school_module_open(db, org, "marketing"):
+                continue
+            out.append(
+                {
+                    "id": row.id,
+                    "name": row.name,
+                    "message": row.message,
+                    "school_name": org.name,
+                    "slug": org.slug,
+                    "logo_url": org.logo_url,
+                }
+            )
+        return out
 
     def _staff_docs_list(raw: str | None) -> list[dict]:
         if not raw:
@@ -3056,7 +3241,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> list[dict]:
-        org_id = await _school_org_id(db, user)
+        org_id = await _school_org_id(db, user, module="students")
         students = (
             await db.execute(select(StudentProfile).where(StudentProfile.organisation_id == org_id))
         ).scalars().all()
@@ -3133,7 +3318,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org_id = await _school_org_id(db, user)
+        org_id = await _school_org_id(db, user, module="students")
         email_l = email.strip().lower()
         year = datetime.now(timezone.utc).year
         year_start = date(year, 1, 1)
@@ -3258,7 +3443,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org_id = await _school_org_id(db, user)
+        org_id = await _school_org_id(db, user, module="students")
         parent_user: User | None = None
         if payload.user_id:
             parent_user = (
@@ -3300,7 +3485,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> list[dict]:
-        org_id = await _school_org_id(db, user)
+        org_id = await _school_org_id(db, user, enforce_management=False)
         stmt = (
             select(SchoolEnrolRequest)
             .where(SchoolEnrolRequest.organisation_id == org_id)
@@ -3331,7 +3516,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org_id = await _school_org_id(db, user)
+        org_id = await _school_org_id(db, user, enforce_management=False)
         row = (
             await db.execute(
                 select(SchoolEnrolRequest).where(
@@ -3353,7 +3538,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org_id = await _school_org_id(db, user)
+        org_id = await _school_org_id(db, user, enforce_management=False)
         row = (
             await db.execute(
                 select(SchoolEnrolRequest).where(
@@ -3374,7 +3559,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> list[dict]:
-        org_id = await _school_org_id(db, user)
+        org_id = await _school_org_id(db, user, module="staff")
         rows = (
             await db.execute(
                 select(Membership)
@@ -3425,7 +3610,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org_id = await _school_org_id(db, user)
+        org_id = await _school_org_id(db, user, module="staff")
         mem = (
             await db.execute(
                 select(Membership)
@@ -3461,7 +3646,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org_id = await _school_org_id(db, user)
+        org_id = await _school_org_id(db, user, module="staff")
         org = await db.get(Organisation, org_id)
         if not org:
             raise HTTPException(status_code=404, detail="Organisation not found")
@@ -3582,7 +3767,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org_id = await _school_org_id(db, user)
+        org_id = await _school_org_id(db, user, module="staff")
         mem = (
             await db.execute(
                 select(Membership)
@@ -3658,7 +3843,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org_id = await _school_org_id(db, user)
+        org_id = await _school_org_id(db, user, module="staff")
         org = await db.get(Organisation, org_id)
         if not org:
             raise HTTPException(status_code=404, detail="Organisation not found")
@@ -3694,7 +3879,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org_id = await _school_org_id(db, user)
+        org_id = await _school_org_id(db, user, module="staff")
         if user_id == user.id and payload.freeze:
             raise HTTPException(status_code=400, detail="You cannot freeze your own account")
         mem = (
@@ -3722,7 +3907,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org_id = await _school_org_id(db, user)
+        org_id = await _school_org_id(db, user, module="staff")
         mem = (
             await db.execute(
                 select(Membership).where(
@@ -3770,7 +3955,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org_id = await _school_org_id(db, user)
+        org_id = await _school_org_id(db, user, module="staff")
         mem = (
             await db.execute(
                 select(Membership).where(
@@ -5635,6 +5820,18 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> list[dict]:
+        if any(
+            m.role
+            in (
+                MembershipRole.school_admin,
+                MembershipRole.school_manager,
+                MembershipRole.teacher,
+                MembershipRole.accountant,
+                MembershipRole.assistant,
+            )
+            for m in (user.memberships or [])
+        ):
+            await _school_org_id(db, user, module="messages")
         rows = (
             await db.execute(
                 select(DirectMessage)
@@ -5670,11 +5867,21 @@ def register(router: APIRouter) -> None:
         user: User = Depends(get_current_user),
     ) -> dict:
         org_id = payload.organisation_id
-        if org_id is None:
-            try:
-                org_id = await _school_org_id(db, user)
-            except HTTPException:
-                org_id = None
+        school_staff = any(
+            m.role
+            in (
+                MembershipRole.school_admin,
+                MembershipRole.school_manager,
+                MembershipRole.teacher,
+                MembershipRole.accountant,
+                MembershipRole.assistant,
+            )
+            for m in (user.memberships or [])
+        )
+        if school_staff:
+            org_id = await _school_org_id(db, user, module="messages")
+        elif org_id is None:
+            org_id = None
         org_name = None
         if org_id:
             org = (await db.execute(select(Organisation).where(Organisation.id == org_id))).scalar_one_or_none()
@@ -5761,7 +5968,13 @@ def register(router: APIRouter) -> None:
                 out.append(_campaign_out(c, org.name if org else None))
             return out
 
-        org_id = await _school_org_id(db, user)
+        org_id = await _school_org_id(db, user, enforce_management=False)
+        org = await db.get(Organisation, org_id)
+        if org is None:
+            raise HTTPException(status_code=404, detail="Organisation not found")
+        from app.services.school_modules import require_school_feature
+
+        await require_school_feature(db, org, "marketing")
         rows = (
             await db.execute(
                 select(MarketingCampaign)
@@ -5785,7 +5998,13 @@ def register(router: APIRouter) -> None:
 
         org_id: int | None = None
         if user.global_role != GlobalRole.platform_admin:
-            org_id = await _school_org_id(db, user)
+            org_id = await _school_org_id(db, user, enforce_management=False)
+            org = await db.get(Organisation, org_id)
+            if org is None:
+                raise HTTPException(status_code=404, detail="Organisation not found")
+            from app.services.school_modules import require_school_feature
+
+            await require_school_feature(db, org, "marketing")
 
         c = MarketingCampaign(
             organisation_id=org_id,
@@ -5813,9 +6032,15 @@ def register(router: APIRouter) -> None:
         if not c:
             raise HTTPException(status_code=404, detail="Campaign not found")
         if user.global_role != GlobalRole.platform_admin:
-            org_id = await _school_org_id(db, user)
+            org_id = await _school_org_id(db, user, enforce_management=False)
             if c.organisation_id != org_id:
                 raise HTTPException(status_code=403, detail="Not your campaign")
+            org = await db.get(Organisation, org_id)
+            if org is None:
+                raise HTTPException(status_code=404, detail="Organisation not found")
+            from app.services.school_modules import require_school_feature
+
+            await require_school_feature(db, org, "marketing")
         data = payload.model_dump(exclude_unset=True)
         if "channel" in data and data["channel"] not in ("email", "sms", "in_app", "ads"):
             raise HTTPException(status_code=400, detail="Invalid channel")
@@ -5837,9 +6062,15 @@ def register(router: APIRouter) -> None:
         if not c:
             raise HTTPException(status_code=404, detail="Campaign not found")
         if user.global_role != GlobalRole.platform_admin:
-            org_id = await _school_org_id(db, user)
+            org_id = await _school_org_id(db, user, enforce_management=False)
             if c.organisation_id != org_id:
                 raise HTTPException(status_code=403, detail="Not your campaign")
+            org = await db.get(Organisation, org_id)
+            if org is None:
+                raise HTTPException(status_code=404, detail="Organisation not found")
+            from app.services.school_modules import require_school_feature
+
+            await require_school_feature(db, org, "marketing")
         await db.delete(c)
         await db.commit()
         return Response(status_code=204)

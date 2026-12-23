@@ -7,6 +7,7 @@ import { AdminInvites } from "@/components/dash/AdminInvites";
 import { AdminApprovals } from "@/components/dash/AdminApprovals";
 import { SchoolOps } from "@/components/dash/SchoolOps";
 import { SchoolModules } from "@/components/dash/SchoolModules";
+import { AdminSchoolModules } from "@/components/dash/AdminSchoolModules";
 import { SchoolInteractiveLearning } from "@/components/dash/SchoolInteractiveLearning";
 import { SchoolParents } from "@/components/dash/SchoolParents";
 import { SchoolJoinQr } from "@/components/dash/SchoolJoinQr";
@@ -173,6 +174,7 @@ function PageView() {
     if (page.startsWith("ce")) return <AdminEngagement page={page} />;
     if (page === "hrFinanceAdmin") return <AdminHrFinance />;
     if (page === "teachingCatalog") return <AdminTeachingCatalog />;
+    if (page === "schoolModules") return <AdminSchoolModules />;
     if (page === "emailTemplates") return <AdminEmailTemplates />;
     if (page === "legalPolicies") return <AdminLegalPolicies />;
     if (page === "publicI18n") return <AdminPublicI18n />;

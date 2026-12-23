@@ -165,7 +165,6 @@ const school_assistant: PageSpec[] = [
 const school_manager: PageSpec[] = school.filter(
   (p) =>
     ![
-      "modules",
       "theme",
       "hrSettings",
       "roles",
@@ -231,6 +230,7 @@ const admin: PageSpec[] = [
   P("Growth", "blog", "Blog", "Newspaper"),
   P("Growth", "seo", "SEO & indexing", "Search"),
   P("System", "teachingCatalog", "Teaching catalog", "BookOpen"),
+  P("System", "schoolModules", "School modules", "Blocks"),
   P("System", "emailTemplates", "Email templates", "Mails"),
   P("System", "legalPolicies", "Legal & Trust", "Scale"),
   P("System", "publicI18n", "Public translations", "Languages"),

@@ -77,10 +77,11 @@ async def _org_for_staff(db: AsyncSession, user: User, organisation_id: int | No
     if org is None:
         raise HTTPException(status_code=404, detail="Organisation not found")
     await require_assistant_scope(db, user, org.id, "announcements")
-    from app.core.management_access import require_management
+    from app.core.management_access import school_approval_status
     from app.services.school_packages import require_school_module
 
-    await require_management(db, org)
+    if school_approval_status(org) != "approved":
+        raise HTTPException(status_code=403, detail="Admin approval is required before announcements")
     await require_school_module(db, org, "announcements")
     return org
 
@@ -127,6 +128,7 @@ def register(router: APIRouter) -> None:
     @router.get("/mine")
     async def parent_announcements(
         limit: int = Query(50, ge=1, le=200),
+        channel: str | None = None,
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> list[dict]:
@@ -145,6 +147,14 @@ def register(router: APIRouter) -> None:
                 .limit(limit)
             )
         ).all()
+        if (channel or "").strip().lower() == "mobile":
+            from app.services.school_modules import school_module_open
+
+            kept = []
+            for announcement, org in rows:
+                if await school_module_open(db, org, "mobile_app"):
+                    kept.append((announcement, org))
+            rows = kept
         return [_out(a, org.name) for a, org in rows]
 
     @router.post("", status_code=201)

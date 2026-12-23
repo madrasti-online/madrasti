@@ -285,8 +285,7 @@ export function SchoolInteractiveLearning({
         <div className="rounded-xl border bg-card p-6 space-y-3">
           <h2 className="font-bold text-lg">Subscription required</h2>
           <p className="text-sm text-muted-foreground">
-            Interactive Learning is locked for this school. Enable the <code>interactive_learning</code> package option
-            and <code>STUDY_SCHOOL_SURFACES_ENABLED</code> for testing.
+            Interactive Learning is a paid module. Open Modules to read what it includes and subscribe.
           </p>
           <div className="text-sm">
             Status: {String(status?.mode || "locked")} · School surfaces:{" "}

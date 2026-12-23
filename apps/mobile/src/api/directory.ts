@@ -163,10 +163,10 @@ function query(params: Record<string, string | undefined>): string {
 
 export const directoryApi = {
   schools(params: { q?: string; country?: string; city?: string; limit?: string }) {
-    return api<DirectorySchool[]>(`/modules/directory/schools${query(params)}`, { auth: false });
+    return api<DirectorySchool[]>(`/modules/directory/schools${query({ ...params, channel: "mobile" })}`, { auth: false });
   },
   school(slug: string) {
-    return api<DirectorySchool>(`/modules/directory/schools/${encodeURIComponent(slug)}`, { auth: false });
+    return api<DirectorySchool>(`/modules/directory/schools/${encodeURIComponent(slug)}?channel=mobile`, { auth: false });
   },
   tutors(params: { q?: string; country?: string; city?: string; limit?: string }) {
     return api<DirectoryTutor[]>(`/modules/directory/tutors${query(params)}`, { auth: false });

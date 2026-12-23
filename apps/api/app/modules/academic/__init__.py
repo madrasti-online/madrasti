@@ -255,6 +255,7 @@ async def _org_for_user(
     *,
     scope: str | None = "students",
     class_id: int | None = None,
+    feature: str = "classes",
 ) -> Organisation:
     from app.services.assistant_access import require_assistant_scope
     from app.services.staff_org import resolve_staff_organisation_id
@@ -274,9 +275,9 @@ async def _org_for_user(
     if org is None:
         raise HTTPException(status_code=404, detail="Organisation not found")
     await require_school_operations(db, org)
-    from app.services.school_packages import require_school_module
+    from app.services.school_modules import require_school_feature
 
-    await require_school_module(db, org, "academic")
+    await require_school_feature(db, org, feature)
     if scope:
         await require_assistant_scope(db, user, org.id, scope, class_id=class_id)
     return org
@@ -1488,7 +1489,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> list[dict]:
-        org = await _org_for_user(db, user, organisation_id)
+        org = await _org_for_user(db, user, organisation_id, feature="students")
         rows = (
             await db.execute(
                 select(StudentProfile)
@@ -1530,7 +1531,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org = await _org_for_user(db, user, organisation_id)
+        org = await _org_for_user(db, user, organisation_id, feature="students")
         first = (payload.first_name or "").strip() or None
         last = (payload.last_name or "").strip() or None
         if not first and not last and not (payload.full_name or "").strip():
@@ -1597,7 +1598,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org = await _org_for_user(db, user, organisation_id)
+        org = await _org_for_user(db, user, organisation_id, feature="students")
         row = (
             await db.execute(
                 select(StudentProfile).where(
@@ -1734,7 +1735,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org = await _org_for_user(db, user, organisation_id)
+        org = await _org_for_user(db, user, organisation_id, feature="students")
         row = (
             await db.execute(
                 select(StudentProfile).where(
@@ -1771,7 +1772,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org = await _org_for_user(db, user, organisation_id)
+        org = await _org_for_user(db, user, organisation_id, feature="students")
         row = (
             await db.execute(
                 select(StudentProfile).where(
@@ -1803,7 +1804,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org = await _org_for_user(db, user, organisation_id)
+        org = await _org_for_user(db, user, organisation_id, feature="students")
         row = (
             await db.execute(
                 select(StudentProfile).where(
@@ -2213,7 +2214,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> list[dict]:
-        org = await _org_for_user(db, user, organisation_id)
+        org = await _org_for_user(db, user, organisation_id, feature="students")
         rows = (
             await db.execute(
                 select(ParentInvite)
@@ -2244,7 +2245,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org = await _org_for_user(db, user, organisation_id)
+        org = await _org_for_user(db, user, organisation_id, feature="students")
         invite = ParentInvite(
             organisation_id=org.id,
             email=payload.email.lower().strip(),
@@ -2402,7 +2403,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org = await _org_for_user(db, user, organisation_id)
+        org = await _org_for_user(db, user, organisation_id, feature="students")
         if not _is_school_admin(user, org.id):
             raise HTTPException(status_code=403, detail="School admin only")
         invite = (
@@ -2439,7 +2440,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org = await _org_for_user(db, user, organisation_id)
+        org = await _org_for_user(db, user, organisation_id, feature="students")
         if not _is_school_admin(user, org.id):
             raise HTTPException(status_code=403, detail="School admin only")
         invite = (
@@ -2465,7 +2466,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> list[dict]:
-        org = await _org_for_user(db, user, organisation_id)
+        org = await _org_for_user(db, user, organisation_id, feature="students")
         if not _is_school_admin(user, org.id) and user.global_role != GlobalRole.platform_admin:
             raise HTTPException(status_code=403, detail="School admin only")
         rows = (
@@ -2499,7 +2500,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org = await _org_for_user(db, user, organisation_id)
+        org = await _org_for_user(db, user, organisation_id, feature="students")
         student = (
             await db.execute(
                 select(StudentProfile).where(
@@ -2731,7 +2732,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> list[dict]:
-        org = await _org_for_user(db, user, organisation_id)
+        org = await _org_for_user(db, user, organisation_id, feature="staff")
         if not _is_school_admin(user, org.id):
             raise HTTPException(status_code=403, detail="School admin only")
         rows = (
@@ -2765,7 +2766,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org = await _org_for_user(db, user, organisation_id)
+        org = await _org_for_user(db, user, organisation_id, feature="staff")
         if not _is_school_admin(user, org.id):
             raise HTTPException(status_code=403, detail="School admin only")
         email = payload.email.lower().strip()
@@ -2969,7 +2970,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org = await _org_for_user(db, user, organisation_id)
+        org = await _org_for_user(db, user, organisation_id, feature="staff")
         if not _is_school_admin(user, org.id):
             raise HTTPException(status_code=403, detail="School admin only")
         invite = (
@@ -3007,7 +3008,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org = await _org_for_user(db, user, organisation_id)
+        org = await _org_for_user(db, user, organisation_id, feature="staff")
         if not _is_school_admin(user, org.id):
             raise HTTPException(status_code=403, detail="School admin only")
         invite = (
@@ -3033,7 +3034,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org = await _org_for_user(db, user, organisation_id)
+        org = await _org_for_user(db, user, organisation_id, feature="staff")
         invite = (
             await db.execute(
                 select(StudentInvite).where(
@@ -3073,7 +3074,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org = await _org_for_user(db, user, organisation_id)
+        org = await _org_for_user(db, user, organisation_id, feature="staff")
         invite = (
             await db.execute(
                 select(StudentInvite).where(
@@ -3119,7 +3120,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org = await _org_for_user(db, user, organisation_id)
+        org = await _org_for_user(db, user, organisation_id, feature="students")
         code = await _ensure_join_code(db, org)
         await db.commit()
         return {
@@ -3135,7 +3136,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        org = await _org_for_user(db, user, organisation_id)
+        org = await _org_for_user(db, user, organisation_id, feature="students")
         org.join_code = None
         code = await _ensure_join_code(db, org)
         await db.commit()
@@ -3167,7 +3168,7 @@ def register(router: APIRouter) -> None:
         user: User = Depends(get_current_user),
     ) -> dict:
         """School staff set the PIN parents use after scanning the QR to link children."""
-        org = await _org_for_user(db, user, payload.organisation_id)
+        org = await _org_for_user(db, user, payload.organisation_id, feature="students")
         org.parent_link_password_hash = hash_password(payload.password)
         await db.commit()
         return {"organisation_id": org.id, "school_name": org.name, "link_password_set": True}

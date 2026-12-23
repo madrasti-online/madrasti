@@ -55,7 +55,6 @@ function DashLayout() {
     window.location.assign(`/dashboard/${first}`);
   };
   const [schoolPreview, setSchoolPreview] = useState<{ slug: string; name: string } | null>(null);
-  const [managementOpen, setManagementOpen] = useState<boolean | null>(null);
   const [schoolGate, setSchoolGate] = useState<{
     approval_status: string;
     approval_note?: string | null;
@@ -67,11 +66,17 @@ function DashLayout() {
   const [publishing, setPublishing] = useState(false);
   const [safeguardingReady, setSafeguardingReady] = useState<boolean | null>(null);
   const [hrFinance, setHrFinance] = useState<{ open: boolean; export_only: boolean; mode: string } | null>(null);
-  const HR_PAGES = new Set(["hr", "finance", "expenses", "teacherPay", "leave", "accounting", "reports", "hrSettings"]);
-  const PROFILE_PAGES = new Set(["dashboard", "settings", "registration", "account", "theme", "safeguarding", "reportSafety"]);
+  const HR_PAGES = new Set(["hr", "expenses", "teacherPay", "leave", "accounting", "reports", "hrSettings"]);
+  const PROFILE_PAGES = new Set(["dashboard", "home", "settings", "registration", "account", "theme", "reportSafety", "availability"]);
+  const FREE_PAGES = new Set(["dashboard", "home", "settings", "registration", "account", "theme", "announcements", "enquiries", "modules", "reportSafety", "availability"]);
   const approvalStatus = schoolGate?.approval_status || "approved";
-  const setupOpen = approvalStatus === "approved" && !schoolGate?.is_listed && !schoolGate?.published_at;
   const profileOpen = Boolean(params.page && PROFILE_PAGES.has(params.page));
+  const [moduleGate, setModuleGate] = useState<{
+    free_pages: string[];
+    page_module: Record<string, string>;
+    open_modules: string[];
+    modules: { code: string; name: string; description: string; price_gbp: number }[];
+  } | null>(null);
   const [tutorSlug, setTutorSlug] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<DashNotification[]>([]);
@@ -88,6 +93,11 @@ function DashLayout() {
     user.role === "school_accountant" ||
     user.role === "school_teacher" ||
     user.role === "school_assistant";
+  const pageModule = params.page ? moduleGate?.page_module[params.page] : undefined;
+  const lockedModule =
+    isSchoolRole && approvalStatus === "approved" && pageModule && moduleGate && !moduleGate.open_modules.includes(pageModule)
+      ? moduleGate.modules.find((row) => row.code === pageModule) || null
+      : null;
   const unreadN = notifications.filter((n) => !n.read).length;
 
   const loadNotifications = async () => {
@@ -203,7 +213,6 @@ function DashLayout() {
           };
           if (data.slug && data.is_listed) setSchoolPreview({ slug: data.slug, name: data.name || "School" });
           else setSchoolPreview(null);
-          setManagementOpen(Boolean(data.open));
           setSchoolGate({
             approval_status: data.approval_status || "approved",
             approval_note: data.approval_note ?? null,
@@ -213,6 +222,12 @@ function DashLayout() {
             can_unpublish: Boolean(data.can_unpublish),
           });
           if (typeof data.safeguarding_ready === "boolean") setSafeguardingReady(data.safeguarding_ready);
+        })
+        .catch(() => undefined);
+      void fetch(`${API_BASE}/modules/ops/school/modules`, { headers })
+        .then(async (res) => {
+          if (!res.ok) return;
+          setModuleGate((await res.json()) as typeof moduleGate);
         })
         .catch(() => undefined);
       void fetch(`${API_BASE}/modules/hr_finance/status`, { headers })
@@ -265,7 +280,9 @@ function DashLayout() {
               <div key={p.id} className={`group flex items-center rounded-lg ${active ? "bg-card text-primary shadow-[var(--shadow-soft)]" : "hover:bg-card/10"}`}>
                 <Link to="/dashboard/$page" params={{ page: p.id }} search={{}} onClick={() => setOpen(false)} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-sm font-medium">
                   <DIcon name={p.icon} className="h-4 w-4 shrink-0" /><span>{t(p.label)}</span>
-                  {isSchoolRole && HR_PAGES.has(p.id) && hrFinance && !hrFinance.open && !hrFinance.export_only ? (
+                  {isSchoolRole && moduleGate?.page_module[p.id] && !moduleGate.open_modules.includes(moduleGate.page_module[p.id] || "") ? (
+                    <DIcon name="Lock" className="ms-auto h-3.5 w-3.5 opacity-60" />
+                  ) : isSchoolRole && HR_PAGES.has(p.id) && hrFinance && !hrFinance.open && !hrFinance.export_only ? (
                     <DIcon name="Lock" className="ms-auto h-3.5 w-3.5 opacity-60" />
                   ) : null}
                 </Link>
@@ -497,16 +514,22 @@ function DashLayout() {
                 Open school profile
               </Button>
             </section>
-          ) : isSchoolRole && managementOpen === false && !setupOpen && params.page !== "safeguarding" && params.page !== "reportSafety" && !HR_PAGES.has(params.page || "") && !(approvalStatus !== "approved" && profileOpen) ? (
+          ) : isSchoolRole && approvalStatus === "approved" && params.page && !FREE_PAGES.has(params.page) && !moduleGate ? (
             <section className="mx-auto max-w-lg rounded-2xl border bg-card p-6">
-              <h1 className="text-2xl font-bold">Management is locked</h1>
-              <p className="mt-2 text-sm text-muted-foreground">
-                This school needs an active Management subscription. The public listing stays up, and parents can install the app, but they cannot connect until the school subscribes.
-              </p>
+              <p className="text-sm text-muted-foreground">Loading modules…</p>
+            </section>
+          ) : lockedModule ? (
+            <section className="mx-auto max-w-lg rounded-2xl border bg-card p-6">
+              <h1 className="text-2xl font-bold">{lockedModule.name} is closed</h1>
+              <p className="mt-2 text-sm text-muted-foreground">{lockedModule.description}</p>
+              <p className="mt-3 text-sm font-medium">£{Number(lockedModule.price_gbp).toFixed(2)} / month</p>
+              <Button className="mt-4" onClick={() => void navigate({ to: "/dashboard/$page", params: { page: "modules" }, search: {} })}>
+                Open Modules
+              </Button>
             </section>
           ) : (
             <>
-              {isSchoolRole && user.role === "school" && safeguardingReady === false ? (
+              {isSchoolRole && user.role === "school" && moduleGate?.open_modules.includes("safeguarding") && safeguardingReady === false ? (
                 <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm">
                   Appoint a Designated Safeguarding Lead under Safeguarding. Reporting stays available.
                 </div>

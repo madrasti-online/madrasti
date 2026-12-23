@@ -691,7 +691,7 @@ def register_people(router: APIRouter) -> None:
 
     @router.get("/enquiries")
     async def enquiries(db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> list[dict]:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module=None)
         ctx.require_manager()
         rows = (
             await db.execute(

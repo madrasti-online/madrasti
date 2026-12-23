@@ -49,7 +49,18 @@ type SettingsState = {
   approval_note: string;
   slug: string;
   join_code: string;
+  teaching: { subject_code: string; days: string[] }[];
 };
+
+const WEEKDAYS = [
+  ["mon", "Mon"],
+  ["tue", "Tue"],
+  ["wed", "Wed"],
+  ["thu", "Thu"],
+  ["fri", "Fri"],
+  ["sat", "Sat"],
+  ["sun", "Sun"],
+] as const;
 
 const emptySettings: SettingsState = {
   name: "",
@@ -79,6 +90,7 @@ const emptySettings: SettingsState = {
   approval_note: "",
   slug: "",
   join_code: "",
+  teaching: [],
 };
 
 const CURRENCY_OPTIONS = [
@@ -174,6 +186,7 @@ export function SchoolStaff({ page }: { page: Page }) {
   const coverRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [subjects, setSubjects] = useState<{ code: string; label: string; label_ar?: string | null }[]>([]);
 
   const teacherOptions = rows
     .filter((r) => String(r.role) === "teacher")
@@ -215,7 +228,13 @@ export function SchoolStaff({ page }: { page: Page }) {
         approval_note: String(s.approval_note || ""),
         slug: String(s.slug || ""),
         join_code: String(s.join_code || ""),
+        teaching: Array.isArray(s.teaching) ? (s.teaching as { subject_code: string; days: string[] }[]) : [],
       });
+      const catalog = await fetch(`${API_BASE}/modules/directory/teaching-options?category=subject`);
+      if (catalog.ok) {
+        const data = (await catalog.json()) as { options?: { subject?: { code: string; label: string; label_ar?: string | null }[] } };
+        setSubjects(data.options?.subject || []);
+      }
       return;
     }
     if (page === "messages") {
@@ -255,6 +274,9 @@ export function SchoolStaff({ page }: { page: Page }) {
   }, [page]);
 
   const saveSettings = async () => {
+    if (settings.teaching.some((row) => !row.days.length)) {
+      throw new Error("Choose at least one day for each subject");
+    }
     const res = await fetch(`${API_BASE}/modules/ops/school/settings`, {
       method: "PATCH",
       headers: headers(),
@@ -280,6 +302,7 @@ export function SchoolStaff({ page }: { page: Page }) {
         company_registered_name: settings.company_registered_name || null,
         company_number: settings.company_number || null,
         ico_number: settings.ico_number || null,
+        teaching: settings.teaching,
       }),
     });
     if (!res.ok) throw new Error("Save failed");
@@ -669,6 +692,59 @@ export function SchoolStaff({ page }: { page: Page }) {
           <h2 className="text-base font-semibold">Description</h2>
           <label className="text-sm">Description (English)<textarea className="mt-1 w-full rounded-md border bg-white px-3 py-2" rows={4} value={settings.description} onChange={(e) => setSettings({ ...settings, description: e.target.value })} /></label>
           <label className="text-sm">Description (Arabic)<textarea className="mt-1 w-full rounded-md border bg-white px-3 py-2" rows={4} dir="rtl" lang="ar" value={settings.description_ar} onChange={(e) => setSettings({ ...settings, description_ar: e.target.value })} /></label>
+        </section>
+
+        <section className="space-y-3 rounded-3xl border border-[#dce8df] bg-[#f4faf6] p-4 md:p-5">
+          <h2 className="text-base font-semibold">What this school teaches</h2>
+          {subjects.map((subject) => {
+            const current = settings.teaching.find((row) => row.subject_code === subject.code);
+            const on = Boolean(current);
+            return (
+              <div key={subject.code} className="rounded-2xl border bg-white p-3">
+                <label className="flex items-center justify-between gap-3 text-sm font-medium">
+                  <span>{subject.label}</span>
+                  <Switch
+                    checked={on}
+                    onCheckedChange={(value) =>
+                      setSettings({
+                        ...settings,
+                        teaching: value
+                          ? [...settings.teaching.filter((row) => row.subject_code !== subject.code), { subject_code: subject.code, days: [] }]
+                          : settings.teaching.filter((row) => row.subject_code !== subject.code),
+                      })
+                    }
+                  />
+                </label>
+                {on ? (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {WEEKDAYS.map(([key, label]) => {
+                      const days = current?.days || [];
+                      const active = days.includes(key);
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          className={`rounded-full border px-3 py-1 text-xs font-semibold ${active ? "border-primary bg-primary text-primary-foreground" : "bg-white"}`}
+                          onClick={() =>
+                            setSettings({
+                              ...settings,
+                              teaching: settings.teaching.map((row) =>
+                                row.subject_code === subject.code
+                                  ? { ...row, days: active ? row.days.filter((day) => day !== key) : [...row.days, key] }
+                                  : row,
+                              ),
+                            })
+                          }
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
         </section>
 
         <section className="space-y-3 rounded-3xl border border-[#e6ddf0] bg-[#f8f5fb] p-4 md:p-5">

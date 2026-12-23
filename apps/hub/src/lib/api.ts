@@ -52,6 +52,12 @@ export type ApiSchool = {
     author_name?: string | null;
     created_at?: string | null;
   }[];
+  teaching?: {
+    subject_code: string;
+    label: string;
+    label_ar?: string | null;
+    days: string[];
+  }[];
 };
 
 export type ApiTutor = {

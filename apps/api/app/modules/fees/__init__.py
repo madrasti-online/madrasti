@@ -92,11 +92,11 @@ async def _org_for_staff(db: AsyncSession, user: User, organisation_id: int | No
     org = (await db.execute(select(Organisation).where(Organisation.id == oid))).scalar_one_or_none()
     if org is None:
         raise HTTPException(status_code=404, detail="Organisation not found")
-    if not (await management_open(db, org) or await hr_finance_open(db, org)):
-        await require_management(db, org)
-    from app.services.school_packages import require_school_module
+    from app.core.management_access import require_school_operations
+    from app.services.school_modules import require_school_feature
 
-    await require_school_module(db, org, "fees")
+    await require_school_operations(db, org)
+    await require_school_feature(db, org, "fees")
     return org
 
 

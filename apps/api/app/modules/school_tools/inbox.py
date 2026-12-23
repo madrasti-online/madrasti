@@ -112,7 +112,7 @@ async def _deliver(
 def register_inbox(router: APIRouter) -> None:
     @router.get("/inbox")
     async def school_inbox(db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="messages")
         ctx.require_scope("parent_messages")
         staff_ids, office = await office_emails(db, ctx)
         rows = (
@@ -212,7 +212,7 @@ def register_inbox(router: APIRouter) -> None:
 
     @router.post("/inbox/read")
     async def school_inbox_read(body: ReadBody, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="messages")
         _, office = await office_emails(db, ctx)
         other = (await users_by_email(db, {body.email.strip().lower()})).get(body.email.strip().lower())
         if other is None or not office:
@@ -233,7 +233,7 @@ def register_inbox(router: APIRouter) -> None:
 
     @router.post("/inbox/send", status_code=201)
     async def school_send(body: SendBody, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="messages")
         to = body.to_email.strip().lower()
         if "@" not in to:
             raise HTTPException(status_code=400, detail="Enter a valid email")
@@ -254,7 +254,7 @@ def register_inbox(router: APIRouter) -> None:
 
     @router.get("/contacts")
     async def school_contacts(db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="messages")
         kids = await _children_by_email(db, ctx)
         accounts = await users_by_email(db, set(kids))
         parents = []
@@ -281,7 +281,7 @@ def register_inbox(router: APIRouter) -> None:
 
     @router.post("/messages/broadcast", status_code=201)
     async def broadcast(body: BroadcastBody, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="messages")
         ctx.require_scope("announcements")
         if body.target == "all":
             ctx.require_manager()

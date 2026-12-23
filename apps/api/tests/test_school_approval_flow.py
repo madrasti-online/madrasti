@@ -53,7 +53,7 @@ def test_school_approved_explains_setup_publish_and_unpublish() -> None:
         },
     )
     text = msg["text"].lower()
-    assert "opening hours" in text
+    assert "subjects and days" in text
     assert "publish" in text
     assert "unpublish" in text
     assert "إلغاء نشر" in msg["html"]

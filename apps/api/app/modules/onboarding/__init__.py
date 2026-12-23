@@ -205,10 +205,10 @@ class AcceptSchoolInviteBody(BaseModel):
     city: str | None = Field(default=None, max_length=120)
     country_code: str | None = Field(default=None, max_length=2)
     currency: str | None = Field(default=None, max_length=3)
-    dsl_full_name: str = Field(min_length=2, max_length=200)
-    dsl_position: str = Field(min_length=2, max_length=120)
-    dsl_email: EmailStr
-    dsl_phone: str = Field(min_length=6, max_length=64)
+    dsl_full_name: str | None = Field(default=None, max_length=200)
+    dsl_position: str | None = Field(default=None, max_length=120)
+    dsl_email: EmailStr | None = None
+    dsl_phone: str | None = Field(default=None, max_length=64)
     dsl_confirmed: bool = False
     deputy_full_name: str | None = Field(default=None, max_length=200)
     deputy_position: str | None = Field(default=None, max_length=120)
@@ -224,10 +224,10 @@ class RegisterSchoolBody(BaseModel):
     city: str | None = Field(default=None, max_length=120)
     country_code: str | None = Field(default=None, max_length=2)
     currency: str | None = Field(default=None, max_length=3)
-    dsl_full_name: str = Field(min_length=2, max_length=200)
-    dsl_position: str = Field(min_length=2, max_length=120)
-    dsl_email: EmailStr
-    dsl_phone: str = Field(min_length=6, max_length=64)
+    dsl_full_name: str | None = Field(default=None, max_length=200)
+    dsl_position: str | None = Field(default=None, max_length=120)
+    dsl_email: EmailStr | None = None
+    dsl_phone: str | None = Field(default=None, max_length=64)
     dsl_confirmed: bool = False
     deputy_full_name: str | None = Field(default=None, max_length=200)
     deputy_position: str | None = Field(default=None, max_length=120)
@@ -367,11 +367,6 @@ def register(router: APIRouter) -> None:
     async def register_school(payload: RegisterSchoolBody, db: AsyncSession = Depends(get_db)) -> dict:
         from app.services.currency import resolve_allowed
 
-        if not payload.dsl_confirmed:
-            raise HTTPException(
-                status_code=400,
-                detail="Confirm safeguarding responsibilities before the school can go live",
-            )
         if not payload.terms_accepted:
             raise HTTPException(status_code=400, detail="Accept the Terms & Conditions to register")
         email = str(payload.email).strip().lower()
@@ -403,7 +398,6 @@ def register(router: APIRouter) -> None:
             email=email,
         )
         await _ensure_school_admin(db, user, org)
-        _add_safeguarding_officers(db, org, user, payload)
         import json
 
         from app.services.school_location import apply_company_details, details_dict
@@ -640,11 +634,6 @@ def register(router: APIRouter) -> None:
         from app.services.currency import resolve_allowed
 
         invite = await _load_invite(db, token=payload.token, code=payload.code)
-        if not payload.dsl_confirmed:
-            raise HTTPException(
-                status_code=400,
-                detail="Confirm safeguarding responsibilities before the school can go live",
-            )
         existing = (
             await db.execute(
                 select(User)
@@ -720,7 +709,6 @@ def register(router: APIRouter) -> None:
             )
 
         await _ensure_school_admin(db, user, org)
-        _add_safeguarding_officers(db, org, user, payload)
         invite.status = "accepted"
         invite.accepted_at = datetime.now(timezone.utc)
         invite.organisation_id = org.id

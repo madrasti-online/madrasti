@@ -310,14 +310,14 @@ TEMPLATES: list[Tpl] = [
         en={
             "subject": "🎉 {{school_name}} is approved — you can set up and publish ✅",
             "heading": "Your school is approved",
-            "body": "Hello {{name}},\n\n**{{school_name}}** has been approved. The school is still not public.\n\nSign in with **{{email}}** and finish the setup.\n\n1. Add your classes.\n\n2. Add opening hours and the other required school details.\n\n3. Add lessons and any other information families should see.\n\nWhen the school is ready, press **Publish** at the top of the dashboard. You need at least one class before publishing.\n\nYou can unpublish the school at any time from the same place. Unpublishing hides the public page until you publish again.",
+            "body": "Hello {{name}},\n\n**{{school_name}}** has been approved. The school is still not public.\n\nSign in with **{{email}}** and finish the setup.\n\n1. Add the subjects and days the school teaches.\n\n2. Add the description, images, and other school details families should see.\n\n3. Website listing and announcements are free. Other tools open from Modules after you subscribe.\n\nWhen the school is ready, press **Publish** at the top of the dashboard.\n\nYou can unpublish the school at any time from the same place. Unpublishing hides the public page until you publish again.",
             "button": "Open dashboard",
             "note": "",
         },
         ar={
             "subject": "🎉 تمت الموافقة على {{school_name}} — يمكنك الإعداد والنشر ✅",
             "heading": "تمت الموافقة على مدرستك",
-            "body": "مرحباً {{name}}،\n\nتمت الموافقة على **{{school_name}}**. المدرسة ما زالت غير ظاهرة للعامة.\n\nسجّل الدخول باستخدام **{{email}}** وأكمل الإعداد.\n\n1. أضف الصفوف.\n\n2. أضف ساعات العمل وبقية بيانات المدرسة المطلوبة.\n\n3. أضف الدروس وأي معلومات أخرى ينبغي أن تراها العائلات.\n\nعندما تكون المدرسة جاهزة، اضغط **نشر** أعلى لوحة التحكم. تحتاج إلى صف واحد على الأقل قبل النشر.\n\nيمكنك إلغاء نشر المدرسة في أي وقت من المكان نفسه. إلغاء النشر يخفي الصفحة العامة حتى تنشرها مرة أخرى.",
+            "body": "مرحباً {{name}}،\n\nتمت الموافقة على **{{school_name}}**. المدرسة ما زالت غير ظاهرة للعامة.\n\nسجّل الدخول باستخدام **{{email}}** وأكمل الإعداد.\n\n1. أضف المواد والأيام التي تدرّسها المدرسة.\n\n2. أضف الوصف والصور وبقية بيانات المدرسة التي ينبغي أن تراها العائلات.\n\n3. ظهور المدرسة والإعلانات على الموقع مجاني. الأدوات الأخرى تُفتح من صفحة الوحدات بعد الاشتراك.\n\nعندما تكون المدرسة جاهزة، اضغط **نشر** أعلى لوحة التحكم.\n\nيمكنك إلغاء نشر المدرسة في أي وقت من المكان نفسه. إلغاء النشر يخفي الصفحة العامة حتى تنشرها مرة أخرى.",
             "button": "فتح لوحة التحكم",
             "note": "",
         },

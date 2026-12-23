@@ -339,6 +339,25 @@ def register(router: APIRouter) -> None:
             return {"ok": True, "ignored": event["type"]}
         session = event["data"]["object"]
         meta = session.get("metadata") or {}
+        if meta.get("madrasti_kind") == "school_modules":
+            from app.models import Organisation
+            from app.services.school_modules import activate_modules, list_offers
+
+            paid = session.get("payment_status") in ("paid", "no_payment_required") or session.get("status") == "complete"
+            org_id = meta.get("organisation_id")
+            codes = [part for part in str(meta.get("module_codes") or "").split(",") if part]
+            if paid and org_id and str(org_id).isdigit() and codes:
+                org = await db.get(Organisation, int(org_id))
+                if org is not None:
+                    offers = {row.code: row for row in await list_offers(db, active_only=False)}
+                    await activate_modules(
+                        db,
+                        org,
+                        codes,
+                        amount_by_code={code: offers[code].price_gbp for code in codes if code in offers},
+                    )
+                    await db.commit()
+            return {"ok": True}
         if session.get("mode") == "subscription" or meta.get("madrasti_kind") == "school_subscription":
             from app.models import Organisation, SubscriptionPackage
             from app.services.school_packages import activate_school_package

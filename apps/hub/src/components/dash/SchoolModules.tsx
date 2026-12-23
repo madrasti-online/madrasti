@@ -1,148 +1,108 @@
-import { useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 
 type Mod = {
   code: string;
   name: string;
-  description?: string | null;
-  kind: string;
-  enabled: boolean;
-  locked: boolean;
-  can_change?: boolean;
-  can_enable?: boolean;
+  description: string;
+  price_gbp: number;
+  open: boolean;
 };
+
+function headers(): HeadersInit {
+  const h: Record<string, string> = { "Content-Type": "application/json" };
+  const t = getAccessToken();
+  if (t) h["Authorization"] = `Bearer ${t}`;
+  return h;
+}
 
 export function SchoolModules() {
   const [rows, setRows] = useState<Mod[]>([]);
-  const [busy, setBusy] = useState<string | null>(null);
-
-  const headers = (): HeadersInit => {
-    const h: Record<string, string> = { "Content-Type": "application/json" };
-    const t = getAccessToken();
-    if (t) h.Authorization = `Bearer ${t}`;
-    return h;
-  };
+  const [openCode, setOpenCode] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Record<string, boolean>>({});
+  const [busy, setBusy] = useState(false);
 
   const load = async () => {
-    const res = await fetch(`${API_BASE}/modules/org`, { headers: headers() });
-    if (!res.ok) throw new Error(`Load failed (${res.status}) — sign in as school staff`);
-    const list = (await res.json()) as Mod[];
-    // Transport add-on deferred — hide until we offer routes
-    setRows(list.filter((m) => m.code !== "transport"));
+    const res = await fetch(`${API_BASE}/modules/ops/school/modules`, { headers: headers() });
+    if (!res.ok) throw new Error(`Could not load modules (${res.status})`);
+    const data = (await res.json()) as { modules: Mod[] };
+    setRows(data.modules || []);
   };
 
   useEffect(() => {
     void load().catch((e) => toast.error(e instanceof Error ? e.message : "Load failed"));
   }, []);
 
-  const toggle = async (m: Mod) => {
-    if (m.locked) return;
-    setBusy(m.code);
+  const selected = useMemo(() => rows.filter((row) => picked[row.code] && !row.open), [rows, picked]);
+  const total = selected.reduce((sum, row) => sum + Number(row.price_gbp || 0), 0);
+  const opened = rows.find((row) => row.code === openCode) || null;
+
+  const subscribe = async () => {
+    if (!selected.length) {
+      toast.error("Select at least one module");
+      return;
+    }
+    setBusy(true);
     try {
-      const res = await fetch(`${API_BASE}/modules/org/${encodeURIComponent(m.code)}/toggle`, {
+      const res = await fetch(`${API_BASE}/modules/ops/school/modules/checkout`, {
         method: "POST",
         headers: headers(),
-        body: JSON.stringify({ enabled: !m.enabled }),
+        body: JSON.stringify({ codes: selected.map((row) => row.code) }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `Failed (${res.status})`);
-      toast.success(`${m.name}: ${data.enabled ? "Enabled" : "Disabled"}`);
-      await load();
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Checkout failed");
+      if (data.pay_url) window.location.href = data.pay_url;
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Toggle failed");
+      toast.error(e instanceof Error ? e.message : "Checkout failed");
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-bold">Modules</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Turn paid school modules on or off. Core modules stay enabled.
-          </p>
-        </div>
-        <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>
-          <RefreshCw className="h-4 w-4" /> Refresh
+        <h1 className="text-3xl font-bold">Modules</h1>
+        <Button disabled={busy || selected.length === 0} onClick={() => void subscribe()}>
+          Subscribe{selected.length ? ` · £${total.toFixed(2)}` : ""}
         </Button>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border bg-card">
-        <table className="w-full min-w-[640px] text-left text-sm">
-          <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
-            <tr>
-              <th className="px-3 py-2">Module</th>
-              <th className="px-3 py-2">Description</th>
-              <th className="px-3 py-2">Kind</th>
-              <th className="px-3 py-2">Status</th>
-              <th className="px-3 py-2">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((m) => (
-              <tr key={m.code} className="border-b last:border-0">
-                <td className="px-3 py-2 font-medium">{m.name}</td>
-                <td className="px-3 py-2 text-muted-foreground">{m.description || "—"}</td>
-                <td className="px-3 py-2">{m.kind}</td>
-                <td className="px-3 py-2">{m.enabled ? "Enabled" : "Disabled"}</td>
-                <td className="px-3 py-2">
-                  {m.locked ? (
-                    <span className="text-xs text-muted-foreground">Core</span>
-                  ) : m.enabled && m.can_change ? (
-                    <Button size="sm" variant="outline" disabled={busy === m.code} onClick={() => void toggle(m)}>
-                      Disable
-                    </Button>
-                  ) : !m.enabled && m.can_enable ? (
-                    <div className="flex gap-2">
-                      <Button size="sm" variant="outline" disabled={busy === m.code} onClick={() => void toggle(m)}>
-                        Enable
-                      </Button>
-                      <Button
-                        size="sm"
-                        disabled={busy === m.code}
-                        onClick={() => {
-                          setBusy(m.code);
-                          void fetch(`${API_BASE}/modules/org/${encodeURIComponent(m.code)}/checkout`, {
-                            method: "POST",
-                            headers: headers(),
-                            body: JSON.stringify({ enabled: true }),
-                          })
-                            .then(async (res) => {
-                              const data = await res.json();
-                              if (!res.ok) throw new Error(data.detail || "Checkout failed");
-                              if (data.pay_url) window.location.href = data.pay_url;
-                            })
-                            .catch((e) => toast.error(e instanceof Error ? e.message : "Checkout failed"))
-                            .finally(() => setBusy(null));
-                        }}
-                      >
-                        Checkout
-                      </Button>
-                    </div>
-                  ) : (
-                    <span className="text-xs text-muted-foreground">
-                      {m.can_change === false ? "Ask the school admin" : "Needs an active subscription"}
-                    </span>
-                  )}
-                </td>
-              </tr>
-            ))}
-            {rows.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-3 py-8 text-center text-muted-foreground">
-                  No modules
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
+      <div className="grid gap-3 md:grid-cols-2">
+        {rows.map((row) => (
+          <article key={row.code} className="rounded-2xl border bg-card p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-semibold">{row.name}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">£{Number(row.price_gbp).toFixed(2)} / month</p>
+              </div>
+              {row.open ? (
+                <span className="text-xs font-semibold text-emerald-700">Open</span>
+              ) : (
+                <Switch
+                  checked={Boolean(picked[row.code])}
+                  onCheckedChange={(value) => setPicked((prev) => ({ ...prev, [row.code]: value }))}
+                />
+              )}
+            </div>
+            <Button className="mt-3" size="sm" variant="outline" onClick={() => setOpenCode(row.code)}>
+              Open
+            </Button>
+          </article>
+        ))}
       </div>
+
+      {opened ? (
+        <section className="rounded-2xl border bg-card p-5">
+          <h2 className="text-xl font-bold">{opened.name}</h2>
+          <p className="mt-2 text-sm text-muted-foreground">{opened.description}</p>
+          <p className="mt-3 text-sm font-medium">£{Number(opened.price_gbp).toFixed(2)} / month</p>
+        </section>
+      ) : null}
     </div>
   );
 }

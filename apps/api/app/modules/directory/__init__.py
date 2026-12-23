@@ -150,6 +150,7 @@ def register(router: APIRouter) -> None:
         featured: bool | None = None,
         limit: int = Query(48, ge=1, le=200),
         offset: int = Query(0, ge=0),
+        channel: str | None = None,
         db: AsyncSession = Depends(get_db),
     ) -> list[dict]:
         stmt = select(Organisation).where(Organisation.is_listed.is_(True))
@@ -176,6 +177,14 @@ def register(router: APIRouter) -> None:
             stmt.order_by(Organisation.is_featured.desc(), Organisation.name).offset(offset).limit(limit)
         )
         schools = result.scalars().all()
+        if (channel or "").strip().lower() == "mobile":
+            from app.services.school_modules import school_module_open
+
+            visible = []
+            for school in schools:
+                if await school_module_open(db, school, "mobile_app"):
+                    visible.append(school)
+            schools = visible
         return [
             {
                 "id": s.id,
@@ -208,6 +217,7 @@ def register(router: APIRouter) -> None:
         import json
 
         from app.models import ClassGroup
+        from app.services.school_modules import public_teaching
 
         gallery = _school_gallery(getattr(s, "gallery_json", None))
 
@@ -271,6 +281,7 @@ def register(router: APIRouter) -> None:
             "gallery": gallery,
             "classes": classes_out,
             "announcements": announcements_out,
+            "teaching": await public_teaching(db, getattr(s, "details_json", None)),
             "join_code": s.join_code if s.is_claimed else None,
             "is_verified": s.is_verified,
             "is_trusted": school_is_trusted(getattr(s, "approval_status", None), getattr(s, "details_json", None)),
@@ -285,11 +296,16 @@ def register(router: APIRouter) -> None:
         }
 
     @router.get("/schools/{slug}")
-    async def get_school(slug: str, db: AsyncSession = Depends(get_db)) -> dict:
+    async def get_school(slug: str, channel: str | None = None, db: AsyncSession = Depends(get_db)) -> dict:
         result = await db.execute(select(Organisation).where(Organisation.slug == slug))
         s = result.scalar_one_or_none()
         if s is None or not s.is_listed:
             raise HTTPException(status_code=404, detail="School not found")
+        if (channel or "").strip().lower() == "mobile":
+            from app.services.school_modules import school_module_open
+
+            if not await school_module_open(db, s, "mobile_app"):
+                raise HTTPException(status_code=404, detail="School not found")
         return await _school_public_payload(db, s)
 
     @router.post("/schools/{slug}/enrol", status_code=201)

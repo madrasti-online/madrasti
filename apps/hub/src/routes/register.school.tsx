@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { SocialLoginButtons } from "@/components/auth/SocialLoginButtons";
 import logo from "@/assets/madrasti-logo.png.asset.json";
 import { API_BASE } from "@/lib/api";
@@ -31,15 +30,6 @@ const schoolSchema = z.object({
   city: z.string().trim().max(120).optional(),
   country_code: z.string().trim().length(2, "Use 2-letter country code"),
   currency: z.string().trim().min(3, "Select currency"),
-  dsl_full_name: z.string().trim().min(2, "Enter the safeguarding lead’s name"),
-  dsl_position: z.string().trim().min(2, "Enter their position"),
-  dsl_email: z.string().trim().email("Enter a valid email"),
-  dsl_phone: z.string().trim().min(6, "Enter a telephone number"),
-  dsl_confirmed: z.literal(true, { errorMap: () => ({ message: "Confirm safeguarding responsibilities" }) }),
-  deputy_full_name: z.string().trim().optional(),
-  deputy_position: z.string().trim().optional(),
-  deputy_email: z.string().trim().optional(),
-  deputy_phone: z.string().trim().optional(),
 });
 
 function RegisterSchoolPage() {
@@ -58,15 +48,6 @@ function RegisterSchoolPage() {
     city: "",
     country_code: "GB",
     currency: "gbp",
-    dsl_full_name: "",
-    dsl_position: "",
-    dsl_email: "",
-    dsl_phone: "",
-    dsl_confirmed: false,
-    deputy_full_name: "",
-    deputy_position: "",
-    deputy_email: "",
-    deputy_phone: "",
     company_registered_name: "",
     company_number: "",
     ico_number: "",
@@ -124,15 +105,6 @@ function RegisterSchoolPage() {
           city: school.data.city || undefined,
           country_code: school.data.country_code.toUpperCase(),
           currency: school.data.currency.toLowerCase(),
-          dsl_full_name: school.data.dsl_full_name,
-          dsl_position: school.data.dsl_position,
-          dsl_email: school.data.dsl_email,
-          dsl_phone: school.data.dsl_phone,
-          dsl_confirmed: true,
-          deputy_full_name: school.data.deputy_full_name || undefined,
-          deputy_position: school.data.deputy_position || undefined,
-          deputy_email: school.data.deputy_email || undefined,
-          deputy_phone: school.data.deputy_phone || undefined,
           company_registered_name: form.company_registered_name.trim() || undefined,
           company_number: form.company_number.trim() || undefined,
           ico_number: form.ico_number.trim() || undefined,
@@ -283,50 +255,6 @@ function RegisterSchoolPage() {
               </label>
             </div>
 
-            <div className="space-y-3 rounded-3xl border border-[#efe4d2] bg-[#fbf8f2] p-5">
-              <p className="text-sm font-semibold">Designated Safeguarding Lead (required)</p>
-              {(
-                [
-                  ["dsl_full_name", "DSL full name"],
-                  ["dsl_position", "Position in the school"],
-                  ["dsl_email", "DSL email"],
-                  ["dsl_phone", "DSL telephone"],
-                ] as const
-              ).map(([key, label]) => (
-                <label key={key} className="block space-y-1 text-sm font-medium">
-                  {label}
-                  <input
-                    className="w-full rounded-md border bg-background px-3 py-2"
-                    value={form[key]}
-                    onChange={(e) => set(key, e.target.value)}
-                  />
-                  {err[key] ? <span className="text-destructive">{err[key]}</span> : null}
-                </label>
-              ))}
-              <label className="flex items-center justify-between gap-3 rounded-md border bg-background px-3 py-2 text-sm">
-                <span>I confirm this person is responsible for school safeguarding</span>
-                <Switch checked={form.dsl_confirmed} onCheckedChange={(v) => set("dsl_confirmed", v)} />
-              </label>
-              {err.dsl_confirmed ? <span className="text-sm text-destructive">{err.dsl_confirmed}</span> : null}
-              <p className="pt-2 text-sm font-semibold">Deputy (optional)</p>
-              {(
-                [
-                  ["deputy_full_name", "Deputy name"],
-                  ["deputy_position", "Deputy position"],
-                  ["deputy_email", "Deputy email"],
-                  ["deputy_phone", "Deputy telephone"],
-                ] as const
-              ).map(([key, label]) => (
-                <label key={key} className="block space-y-1 text-sm font-medium">
-                  {label}
-                  <input
-                    className="w-full rounded-md border bg-background px-3 py-2"
-                    value={form[key]}
-                    onChange={(e) => set(key, e.target.value)}
-                  />
-                </label>
-              ))}
-            </div>
 
             {err.form ? (
               <p role="alert" className="text-sm text-destructive">

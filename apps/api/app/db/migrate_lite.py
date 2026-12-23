@@ -350,6 +350,17 @@ async def ensure_invite_columns(conn: AsyncConnection) -> None:
     # Ensure teaching-language "Others" exists for tutor registration multi-select
     teach_cols = await _existing_columns(conn, "teaching_catalog_options")
     if teach_cols:
+        teach_alters: list[str] = []
+        if "label_ar" not in teach_cols:
+            teach_alters.append("ADD COLUMN label_ar VARCHAR(120) NULL")
+        if "description" not in teach_cols:
+            teach_alters.append("ADD COLUMN description TEXT NULL")
+        if "description_ar" not in teach_cols:
+            teach_alters.append("ADD COLUMN description_ar TEXT NULL")
+        for clause in teach_alters:
+            await conn.execute(text(f"ALTER TABLE teaching_catalog_options {clause}"))
+        teach_cols = await _existing_columns(conn, "teaching_catalog_options")
+    if teach_cols:
         exists = (
             await conn.execute(
                 text(

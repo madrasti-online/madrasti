@@ -169,9 +169,7 @@ async def require_school_operations(db: AsyncSession, org: Organisation) -> None
             status_code=403,
             detail="Admin approval is required before adding classes and lessons",
         )
-    if school_in_setup(org):
-        return
-    await require_management(db, org)
+    # Each paid tool checks its own module after approval.
 
 
 async def hr_finance_status(db: AsyncSession, org: Organisation) -> dict:
@@ -181,6 +179,10 @@ async def hr_finance_status(db: AsyncSession, org: Organisation) -> dict:
         return {"mode": "locked", "open": False, "export_only": False, "days_left": None, "demo": False, "suspended": True}
     if await _demo_open(db, org):
         return {"mode": "open", "open": True, "export_only": False, "days_left": None, "demo": True}
+    from app.services.school_modules import school_module_open
+
+    if await school_module_open(db, org, "hr_finance"):
+        return {"mode": "open", "open": True, "export_only": False, "days_left": None, "demo": False}
     sub = await _latest_subscription(db, org.id)
     if sub is None:
         return {"mode": "locked", "open": False, "export_only": False, "days_left": None, "demo": False}
@@ -188,6 +190,10 @@ async def hr_finance_status(db: AsyncSession, org: Organisation) -> dict:
     from app.services.school_packages import parse_grandfather
 
     grandfathered = "hr_finance" in parse_grandfather(getattr(sub, "grandfather_modules_json", None))
+    from app.services.school_modules import school_module_open
+
+    if await school_module_open(db, org, "hr_finance"):
+        grandfathered = True
     if (
         not grandfathered
         and not _is_hr_finance_package(pkg)
@@ -246,6 +252,10 @@ async def online_classes_open(db: AsyncSession, org: Organisation) -> bool:
         return False
     if await _demo_open(db, org):
         return True
+    from app.services.school_modules import school_module_open
+
+    if await school_module_open(db, org, "live_classes"):
+        return True
     if not await management_open(db, org):
         return False
     sub = await _latest_subscription(db, org.id)
@@ -273,14 +283,17 @@ async def interactive_learning_status(db: AsyncSession, org: Organisation) -> di
     sub = await _latest_subscription(db, org.id)
     pkg = await db.get(SubscriptionPackage, sub.package_id) if sub and sub.package_id else None
     opts = _package_options(pkg)
-    has_option = "interactive_learning" in opts
+    from app.services.school_modules import school_module_open
+
+    granted = await school_module_open(db, org, "interactive_learning")
+    has_option = "interactive_learning" in opts or granted
     days = _days_until_renewal(sub, today) if sub else None
     current = _subscription_current(sub, today) if sub else False
 
     suspended = await school_suspended(db, org)
     if suspended:
         mode = "locked"
-    elif has_option and current:
+    elif granted or (has_option and current):
         mode = "open"
     elif has_option and sub and not current:
         mode = "export_only"

@@ -172,6 +172,19 @@ function ApiSchoolPage({ s, preview = false }: { s: ApiSchool; preview?: boolean
             ) : null}
           </Panel>
 
+          {(s.teaching || []).length ? (
+            <Panel title="What this school teaches">
+              <div className="divide-y">
+                {(s.teaching || []).map((row) => (
+                  <div key={row.subject_code} className="py-3">
+                    <b>{row.label}</b>
+                    {row.days?.length ? <p className="mt-1 text-sm text-muted-foreground">{row.days.join(", ")}</p> : null}
+                  </div>
+                ))}
+              </div>
+            </Panel>
+          ) : null}
+
           {classes.length ? (
             <Panel title="Classes">
               <div className="divide-y">

@@ -263,7 +263,7 @@ def register_classes(router: APIRouter) -> None:
     async def timetable(
         class_id: int | None = None, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
     ) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="classes")
         classes = (
             await db.execute(select(ClassGroup).where(ClassGroup.organisation_id == ctx.org.id, ClassGroup.status == "Active").order_by(ClassGroup.name))
         ).scalars().all()
@@ -292,7 +292,7 @@ def register_classes(router: APIRouter) -> None:
 
     @router.post("/timetable", status_code=201)
     async def add_slot(body: SlotBody, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="classes")
         ctx.require_manager()
         c = await _class(db, ctx, body.class_id)
         start, end = parse_time(body.start_time), parse_time(body.end_time)
@@ -318,7 +318,7 @@ def register_classes(router: APIRouter) -> None:
 
     @router.patch("/timetable/{slot_id}")
     async def edit_slot(slot_id: int, body: SlotPatch, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="classes")
         ctx.require_manager()
         s = await db.get(TimetableSlot, slot_id)
         if s is None or s.organisation_id != ctx.org.id:
@@ -346,7 +346,7 @@ def register_classes(router: APIRouter) -> None:
 
     @router.delete("/timetable/{slot_id}")
     async def delete_slot(slot_id: int, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="classes")
         ctx.require_manager()
         s = await db.get(TimetableSlot, slot_id)
         if s is None or s.organisation_id != ctx.org.id:
@@ -357,7 +357,7 @@ def register_classes(router: APIRouter) -> None:
 
     @router.post("/timetable/copy")
     async def copy_timetable(body: CopyBody, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="classes")
         ctx.require_manager()
         src = await _class(db, ctx, body.from_class_id)
         dst = await _class(db, ctx, body.to_class_id)
@@ -389,7 +389,7 @@ def register_classes(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="classes")
         classes = (
             await db.execute(select(ClassGroup).where(ClassGroup.organisation_id == ctx.org.id, ClassGroup.status == "Active").order_by(ClassGroup.name))
         ).scalars().all()
@@ -456,7 +456,7 @@ def register_classes(router: APIRouter) -> None:
 
     @router.post("/assessments", status_code=201)
     async def add_assessment(body: AssessmentBody, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="classes")
         c = await _class(db, ctx, body.class_id)
         a = GradeAssessment(
             organisation_id=ctx.org.id,
@@ -479,7 +479,7 @@ def register_classes(router: APIRouter) -> None:
     async def edit_assessment(
         assessment_id: int, body: AssessmentPatch, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
     ) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="classes")
         a = await _assessment(db, ctx, assessment_id)
         data = body.model_dump(exclude_unset=True)
         for key in ("semester_id", "assessed_on", "published", "max_score"):
@@ -496,7 +496,7 @@ def register_classes(router: APIRouter) -> None:
 
     @router.delete("/assessments/{assessment_id}")
     async def delete_assessment(assessment_id: int, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="classes")
         a = await _assessment(db, ctx, assessment_id)
         await db.execute(delete(GradeMark).where(GradeMark.assessment_id == a.id))
         await db.delete(a)
@@ -507,7 +507,7 @@ def register_classes(router: APIRouter) -> None:
     async def save_marks(
         assessment_id: int, body: MarksBody, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
     ) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="classes")
         a = await _assessment(db, ctx, assessment_id)
         allowed = set(
             (
@@ -546,7 +546,7 @@ def register_classes(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="classes")
         s = await db.get(StudentProfile, student_id)
         if s is None or s.organisation_id != ctx.org.id:
             raise HTTPException(status_code=404, detail="Student not found")
@@ -568,7 +568,7 @@ def register_classes(router: APIRouter) -> None:
         import pymupdf
         from fastapi.responses import Response
 
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="classes")
         s = await db.get(StudentProfile, student_id)
         if s is None or s.organisation_id != ctx.org.id:
             raise HTTPException(status_code=404, detail="Student not found")
@@ -605,7 +605,7 @@ def register_classes(router: APIRouter) -> None:
 
     @router.put("/report-card/comment")
     async def report_comment(body: CommentBody, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="classes")
         s = await db.get(StudentProfile, body.student_id)
         if s is None or s.organisation_id != ctx.org.id:
             raise HTTPException(status_code=404, detail="Student not found")
@@ -627,7 +627,7 @@ def register_classes(router: APIRouter) -> None:
         """Publish class/semester marks and tell parents report cards are ready."""
         from app.modules.school_tools.models import GradeAssessment
 
-        ctx = await staff_ctx(db, user)
+        ctx = await staff_ctx(db, user, module="classes")
         c = await _class(db, ctx, class_id)
         sem = await db.get(AcademicSemester, semester_id)
         # Publish assessments for this class + semester so parents can open them.
