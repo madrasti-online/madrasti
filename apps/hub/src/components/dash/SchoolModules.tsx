@@ -38,6 +38,41 @@ type Invoice = {
 
 type Item = { code: string; name: string; description: string; open: boolean };
 type Group = { code: string; name: string; items: Item[] };
+
+const MODULE_GROUP_AR: Record<string, string> = {
+  free: "مجاني",
+  core: "الوحدات الأساسية",
+  addon: "الوحدات الإضافية",
+};
+
+const MODULE_ITEM_AR: Record<string, { name: string; description: string }> = {
+  listing: { name: "الظهور في الموقع", description: "صفحة المدرسة العامة على موقع مدرستي." },
+  announcements: { name: "إعلانات الموقع", description: "نشر إعلانات المدرسة على صفحة الظهور في الموقع." },
+  mobile_app: { name: "تطبيق الجوال", description: "إظهار قائمة هذه المدرسة وإعلاناتها في تطبيق مدرستي للجوال." },
+  push: { name: "الإشعارات الفورية", description: "إرسال إشعارات المدرسة إلى أولياء الأمور والطلاب والطاقم." },
+  students: { name: "الطلاب والعائلات", description: "حفظ ملفات الطلاب وربط أولياء الأمور ومشاركة رمز انضمام المدرسة." },
+  classes: { name: "الصفوف", description: "إنشاء الصفوف وضبط الجدول وتسجيل الحضور والدرجات وإدارة الأنشطة." },
+  staff: { name: "الطاقم", description: "دعوة المعلمين والمساعدين وتحديد أدوار الطاقم." },
+  messages: { name: "الرسائل", description: "مراسلة أولياء الأمور والطاقم من صندوق المدرسة." },
+  quran: { name: "قرآن المدرسة", description: "تعيين واجبات القرآن ومراجعة التلاوة ومتابعة الحفظ." },
+  fees: { name: "الرسوم والفواتير", description: "إنشاء فواتير الرسوم وتسجيل مدفوعات أولياء الأمور." },
+  safeguarding: { name: "حماية الطفل", description: "تعيين مسؤولي الحماية وإدارة حالات حماية الطفل في المدرسة." },
+  hr_finance: { name: "الموارد البشرية والمالية", description: "إدارة شؤون الطاقم والإجازات والمصاريف ورواتب المعلمين والمحاسبة والتقارير." },
+  interactive_learning: { name: "التعلم التفاعلي", description: "مكتبة التعلم المدرسي ومنشئ الواجبات والمنهج وتقارير الطلاب." },
+  live_classes: { name: "الفصل المباشر", description: "حصص مباشرة عبر الإنترنت. تُحتسب الحصة بعد 8 دقائق من بدايتها، وتصدر فاتورة نهاية الشهر بالساعات المستخدمة." },
+};
+
+function moduleGroupName(group: Group): string {
+  return tx(group.name, MODULE_GROUP_AR[group.code] || group.name);
+}
+
+function moduleItemName(item: Item): string {
+  return tx(item.name, MODULE_ITEM_AR[item.code]?.name || item.name);
+}
+
+function moduleItemDescription(item: Item): string {
+  return tx(item.description, MODULE_ITEM_AR[item.code]?.description || item.description);
+}
 type Rate = { code: string; price_gbp: number };
 
 type Snap = {
@@ -681,7 +716,7 @@ export function SchoolModules() {
 
               {snap.groups.map((group) => (
                 <section key={group.code} className="space-y-3">
-                  <h2 className="text-xl font-semibold">{group.name}</h2>
+                  <h2 className="text-xl font-semibold">{moduleGroupName(group)}</h2>
                   <div className="grid gap-3 md:grid-cols-2">
                     {group.items.map((item) => (
                       <button
@@ -691,10 +726,10 @@ export function SchoolModules() {
                         className={`rounded-2xl border bg-card p-4 text-start ${openCode === item.code ? "border-primary" : ""}`}
                       >
                         <div className="flex items-start justify-between gap-3">
-                          <span className="font-semibold">{item.name}</span>
+                          <span className="font-semibold">{moduleItemName(item)}</span>
                           <span className="text-xs font-semibold">{item.open ? tx("Open", "مفتوح") : tx("Closed", "مغلق")}</span>
                         </div>
-                        {openCode === item.code ? <p className="mt-2 text-sm text-muted-foreground">{item.description}</p> : null}
+                        {openCode === item.code ? <p className="mt-2 text-sm text-muted-foreground">{moduleItemDescription(item)}</p> : null}
                       </button>
                     ))}
                   </div>
