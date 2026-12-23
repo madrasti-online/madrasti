@@ -382,7 +382,19 @@ async def seed() -> None:
                 ).scalar_one_or_none()
                 paid = parent_index in PAID_PARENTS
                 if invoice is None:
-                    invoice = FeeInvoice(organisation_id=ORG_ID, invoice_no=invoice_no)
+                    invoice = FeeInvoice(
+                        organisation_id=ORG_ID,
+                        invoice_no=invoice_no,
+                        family_name=parent.full_name,
+                        payer_email=parent.email,
+                        student_name=student.full_name,
+                        student_id=student.id,
+                        description=fee_label[key],
+                        amount_gbp=fee_plan[key],
+                        currency="gbp",
+                        due_on=date(2027, 1, 15),
+                        status="Paid" if paid else "Due",
+                    )
                     db.add(invoice)
                     await db.flush()
                 invoice.family_name = parent.full_name
