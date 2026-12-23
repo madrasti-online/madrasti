@@ -114,25 +114,12 @@ async def rate_price(db: AsyncSession, code: str) -> Decimal:
 
 
 async def bank_details(db: AsyncSession) -> dict:
+    from app.services.bank_wire import public_bank_details
     from app.services.platform_settings import payment_config_dict
 
     cfg = await payment_config_dict(db)
     enabled = (cfg.get("bank_wire_enabled") or "").strip().lower() in ("1", "true", "yes", "on")
-    name = (cfg.get("bank_account_name") or "").strip()
-    bank = (cfg.get("bank_name") or "").strip()
-    ready = enabled and bool(name) and bool(bank)
-    return {
-        "enabled": enabled,
-        "ready": ready,
-        "account_name": name,
-        "bank_name": bank,
-        "sort_code": cfg.get("bank_sort_code") or "",
-        "account_number": cfg.get("bank_account_number") or "",
-        "iban": cfg.get("bank_iban") or "",
-        "bic": cfg.get("bank_bic") or "",
-        "instructions": (cfg.get("bank_instructions") or "").strip()
-        or "Pay by bank transfer and use the payment reference.",
-    }
+    return public_bank_details(cfg, enabled=enabled)
 
 
 async def require_bank_ready(db: AsyncSession) -> dict:
@@ -191,10 +178,22 @@ async def create_request(
     quantity: int = 1,
     meta: dict | None = None,
 ) -> BankTransferRequest:
-    await require_bank_ready(db)
     if amount <= 0:
         raise HTTPException(status_code=400, detail="This product does not need a transfer")
     existing = None
+    if organisation_id and product_code in ("school_core", "interactive_learning"):
+        existing = (
+            await db.execute(
+                select(BankTransferRequest).where(
+                    BankTransferRequest.organisation_id == organisation_id,
+                    BankTransferRequest.product_code == product_code,
+                    BankTransferRequest.status == "awaiting",
+                )
+            )
+        ).scalar_one_or_none()
+        if existing is not None:
+            return existing
+    await require_bank_ready(db)
     if booking_id:
         existing = (
             await db.execute(

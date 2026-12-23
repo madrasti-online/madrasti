@@ -400,10 +400,15 @@ export function AdminPlatformSettings() {
           <input
             className="w-full rounded-xl border bg-background px-3 py-2"
             type={s.secret ? "password" : "text"}
+            name={key.startsWith("bank_") ? `madrasti-${key}` : undefined}
             placeholder={s.secret ? s.masked_value || "••••••••" : ""}
             value={draft[key] || ""}
             onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
             autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            data-lpignore={key.startsWith("bank_") ? "true" : undefined}
+            data-1p-ignore={key.startsWith("bank_") ? "true" : undefined}
           />
         )}
       </label>
@@ -769,7 +774,7 @@ export function AdminPlatformSettings() {
               {
                 id: "bank_wire",
                 title: "Bank transfer",
-                blurb: "Schools pay by transfer. Access opens after you mark it received.",
+                blurb: "Schools pay by transfer. Access opens after you mark it received. Use the real account name, sort code, and account number.",
                 enabledKey: "bank_wire_enabled",
                 ready: false,
                 keys: [

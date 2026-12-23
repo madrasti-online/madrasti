@@ -74,12 +74,22 @@ def available_providers() -> list[dict]:
         )
     else:
         out.append({"id": "paypal", "label": "PayPal", "configured": False})
+    from app.services.bank_wire import bank_details_problem
+
+    wire_cfg = {
+        "bank_account_name": _p("bank_account_name"),
+        "bank_name": _p("bank_name"),
+        "bank_sort_code": _p("bank_sort_code"),
+        "bank_account_number": _p("bank_account_number"),
+        "bank_iban": _p("bank_iban"),
+        "bank_bic": _p("bank_bic"),
+    }
     wire_on = (_p("bank_wire_enabled") or "").strip().lower() in ("1", "true", "yes", "on")
     out.append(
         {
             "id": "bank_wire",
             "label": "Bank transfer",
-            "configured": wire_on and bool((_p("bank_account_name") or "").strip()),
+            "configured": wire_on and bank_details_problem(wire_cfg) is None,
         }
     )
     allow_sim = settings.allow_simulate_payments and settings.environment != "production"
@@ -137,10 +147,21 @@ def create_payment_session(
 def _bank_wire(
     order_id: int, amount_gbp: Decimal, product_name: str, kind: str, currency: str = "gbp"
 ) -> PaymentSession:
+    from app.services.bank_wire import public_bank_details
+
     ref = f"wire_{kind}_{order_id}"
-    name = (_p("bank_account_name") or "").strip() or "Madrasti"
-    bank = (_p("bank_name") or "").strip() or "Bank"
-    instructions = (_p("bank_instructions") or "").strip() or "Pay by bank transfer and use the reference below."
+    details = public_bank_details(
+        {
+            "bank_account_name": _p("bank_account_name"),
+            "bank_name": _p("bank_name"),
+            "bank_sort_code": _p("bank_sort_code"),
+            "bank_account_number": _p("bank_account_number"),
+            "bank_iban": _p("bank_iban"),
+            "bank_bic": _p("bank_bic"),
+            "bank_instructions": _p("bank_instructions"),
+        },
+        enabled=True,
+    )
     path = _pay_path(kind)
     return PaymentSession(
         provider="bank_wire",
@@ -150,13 +171,13 @@ def _bank_wire(
             f"&amount={amount_gbp}&currency={currency}&product={product_name}"
         ),
         raw={
-            "account_name": name,
-            "bank_name": bank,
-            "sort_code": _p("bank_sort_code"),
-            "account_number": _p("bank_account_number"),
-            "iban": _p("bank_iban"),
-            "bic": _p("bank_bic"),
-            "instructions": instructions,
+            "account_name": details["account_name"],
+            "bank_name": details["bank_name"],
+            "sort_code": details["sort_code"],
+            "account_number": details["account_number"],
+            "iban": details["iban"],
+            "bic": details["bic"],
+            "instructions": details["instructions"],
             "reference": ref,
             "amount_gbp": str(amount_gbp),
             "currency": currency,

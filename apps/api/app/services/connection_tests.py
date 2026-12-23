@@ -161,14 +161,19 @@ async def test_apple(db: AsyncSession) -> dict[str, Any]:
 
 
 async def test_bank_wire(db: AsyncSession) -> dict[str, Any]:
-    enabled = (await get_raw(db, "bank_wire_enabled") or "").strip().lower() in ("1", "true", "yes", "on")
-    name = (await get_raw(db, "bank_account_name") or "").strip()
-    bank = (await get_raw(db, "bank_name") or "").strip()
+    from app.services.bank_wire import bank_details_problem
+    from app.services.platform_settings import payment_config_dict
+
+    cfg = await payment_config_dict(db)
+    enabled = (cfg.get("bank_wire_enabled") or "").strip().lower() in ("1", "true", "yes", "on")
     if not enabled:
-        return {"ok": False, "provider": "bank_wire", "detail": "Bank wire not enabled"}
-    if not name or not bank:
-        return {"ok": False, "provider": "bank_wire", "detail": "Set bank account name and bank name"}
-    return {"ok": True, "provider": "bank_wire", "detail": f"Wire ready — {name} @ {bank}"}
+        return {"ok": False, "provider": "bank_wire", "detail": "Bank transfer is not enabled"}
+    problem = bank_details_problem(cfg)
+    if problem:
+        return {"ok": False, "provider": "bank_wire", "detail": problem}
+    name = (cfg.get("bank_account_name") or "").strip()
+    bank = (cfg.get("bank_name") or "").strip()
+    return {"ok": True, "provider": "bank_wire", "detail": f"Bank transfer ready for {name} at {bank}"}
 
 
 async def test_smtp(db: AsyncSession) -> dict[str, Any]:

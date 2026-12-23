@@ -29,7 +29,7 @@ SETTING_META: dict[str, dict] = {
     "bank_account_name": {"group": "payments", "label": "Bank account name", "secret": False},
     "bank_name": {"group": "payments", "label": "Bank name", "secret": False},
     "bank_sort_code": {"group": "payments", "label": "Sort code", "secret": False},
-    "bank_account_number": {"group": "payments", "label": "Account number", "secret": True},
+    "bank_account_number": {"group": "payments", "label": "Account number", "secret": False},
     "bank_iban": {"group": "payments", "label": "IBAN", "secret": False},
     "bank_bic": {"group": "payments", "label": "BIC/SWIFT", "secret": False},
     "bank_instructions": {"group": "payments", "label": "Wire payment instructions", "secret": False},

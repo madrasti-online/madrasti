@@ -17,6 +17,25 @@ type Req = {
   payer_user_id: number | null;
 };
 
+const PRODUCT_NAMES: Record<string, string> = {
+  school_core: "Core",
+  interactive_learning: "Interactive learning",
+  live_invoice: "Live classroom invoice",
+  arabic_hours: "Arabic hours",
+  recording_hours: "Recording hours",
+};
+
+function productName(code: string) {
+  return PRODUCT_NAMES[code] || code;
+}
+
+function statusLabel(status: string) {
+  if (status === "awaiting") return "Waiting for transfer";
+  if (status === "received") return "Marked received";
+  if (status === "rejected") return "Rejected";
+  return status;
+}
+
 function headers(): HeadersInit {
   const h: Record<string, string> = { "Content-Type": "application/json" };
   const t = getAccessToken();
@@ -172,10 +191,10 @@ export function AdminSchoolModules() {
           <div key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4 text-sm">
             <div>
               <div className="font-medium">
-                {row.product_code} · £{Number(row.amount_gbp).toFixed(2)}
+                {productName(row.product_code)} · £{Number(row.amount_gbp).toFixed(2)}
               </div>
               <div className="text-muted-foreground">
-                {row.payment_reference} · {row.status}
+                Reference {row.payment_reference} · {statusLabel(row.status)}
               </div>
             </div>
             {row.status === "awaiting" ? (

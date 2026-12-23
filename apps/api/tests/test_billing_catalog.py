@@ -46,6 +46,37 @@ def test_trial_reminder_marks_catch_up() -> None:
     assert trial_reminder_marks(6, {"14", "7"}) == []
 
 
+def test_bank_details_reject_login_autofill() -> None:
+    from app.services.bank_wire import bank_details_problem, public_bank_details
+
+    bad = {
+        "bank_account_name": "12345678",
+        "bank_name": "Lloyds",
+        "bank_sort_code": "admin@example.com",
+        "bank_account_number": "Secret99!",
+        "bank_iban": "",
+        "bank_bic": "",
+    }
+    assert bank_details_problem(bad)
+    hidden = public_bank_details(bad, enabled=True)
+    assert hidden["ready"] is False
+    assert hidden["account_number"] == ""
+    assert hidden["sort_code"] == ""
+    good = {
+        "bank_account_name": "Madrasti Ltd",
+        "bank_name": "Example Bank",
+        "bank_sort_code": "12-34-56",
+        "bank_account_number": "12345678",
+        "bank_iban": "",
+        "bank_bic": "",
+        "bank_instructions": "",
+    }
+    assert bank_details_problem(good) is None
+    shown = public_bank_details(good, enabled=True)
+    assert shown["ready"] is True
+    assert shown["account_number"] == "12345678"
+
+
 def test_public_catalog_is_yearly_core() -> None:
     catalog = catalog_by_code()
     assert catalog["free_listing"]["price_gbp"] == 0

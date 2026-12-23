@@ -77,6 +77,38 @@ function money(value: number) {
   return `£${value.toFixed(2)}`;
 }
 
+const PRODUCT_NAMES: Record<string, string> = {
+  school_core: "Core",
+  interactive_learning: "Interactive learning",
+  live_invoice: "Live classroom invoice",
+  arabic_hours: "Arabic hours",
+  recording_hours: "Recording hours",
+};
+
+function productName(code: string) {
+  return PRODUCT_NAMES[code] || "Payment";
+}
+
+function BankLines({ bank }: { bank: Bank }) {
+  const rows = [
+    ["Account name", bank.account_name],
+    ["Bank", bank.bank_name],
+    ["Sort code", bank.sort_code],
+    ["Account number", bank.account_number],
+    ["IBAN", bank.iban],
+  ].filter((row) => row[1]);
+  return (
+    <dl className="mt-3 grid gap-2 sm:grid-cols-2">
+      {rows.map(([label, value]) => (
+        <div key={label} className="rounded-xl border bg-background px-3 py-2">
+          <dt className="text-xs text-muted-foreground">{label}</dt>
+          <dd className="font-semibold">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function bandForStudents(count: number) {
   const n = Math.max(0, Math.floor(count));
   if (n <= 100) return "core_100";
@@ -97,6 +129,7 @@ export function SchoolModules() {
   const [live, setLive] = useState(false);
   const [liveHours, setLiveHours] = useState(8);
   const [students, setStudents] = useState<number | null>(null);
+  const [bankChosen, setBankChosen] = useState(false);
 
   const load = async () => {
     const res = await fetch(`${API_BASE}/modules/ops/school/billing`, { headers: headers() });
@@ -106,6 +139,8 @@ export function SchoolModules() {
     setInteractive(Boolean(data.interactive_open));
     setLive(Boolean(data.live_agreed || data.live_open));
     setStudents((current) => (current == null ? data.active_students : Math.max(current, data.active_students)));
+    const waiting = data.requests.find((row) => row.status === "awaiting");
+    if (waiting) setPay(waiting);
   };
 
   useEffect(() => {
@@ -122,12 +157,15 @@ export function SchoolModules() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Request failed");
-      if (data.payment_reference) setPay(data as RequestRow);
+      if (data.payment_reference) {
+        setPay(data as RequestRow);
+        setBankChosen(false);
+      }
       toast.success(
         data.trial_ends_on
           ? `Welcome. Free trial ends ${data.trial_ends_on}. No card needed.`
           : data.payment_reference
-            ? "Awaiting transfer"
+            ? `Pay by bank transfer. Reference ${data.payment_reference}`
             : "Saved",
       );
       await load();
@@ -167,6 +205,7 @@ export function SchoolModules() {
       </div>
       <GuideDrawer open={guide} onOpenChange={setGuide} title="Modules" description="Core modules and add-ons.">
         <p>Free modules stay open. Core modules open after the free trial or after Madrasti marks the transfer received.</p>
+        <p>Subscribe opens the payment page. Choose bank transfer, pay the amount, and use the reference shown there.</p>
         <p>The price wizard uses this school’s active students. Add-ons are separate.</p>
         <p>The free trial needs no card. Reminders go out 2 weeks, 1 week, and 1 day before it ends.</p>
         <p>Live classroom is invoiced at the end of the month. Pay that invoice by bank transfer.</p>
@@ -174,6 +213,47 @@ export function SchoolModules() {
 
       {snap ? (
         <>
+          {pay ? (
+            <section className="rounded-[1.75rem] border bg-card p-5">
+              <p className="text-sm font-semibold text-muted-foreground">Payment</p>
+              <h2 className="mt-1 text-2xl font-extrabold">
+                {productName(pay.product_code)} · {money(Number(pay.amount_gbp))}
+              </h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {pay.product_code === "school_core"
+                  ? "Core stays closed until Madrasti marks this transfer received."
+                  : "This stays closed until Madrasti marks the transfer received."}
+              </p>
+              <p className="mt-4 text-sm font-semibold">Choose how to pay</p>
+              <button
+                type="button"
+                onClick={() => setBankChosen(true)}
+                className={`mt-2 w-full rounded-2xl border p-4 text-start ${bankChosen ? "border-primary bg-primary/5" : ""}`}
+              >
+                <span className="block font-semibold">Bank transfer</span>
+                <span className="block text-sm text-muted-foreground">Pay the amount and use the payment reference.</span>
+              </button>
+              {bankChosen ? (
+                <div className="mt-4 rounded-2xl border bg-background p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Payment reference</p>
+                  <p className="text-3xl font-extrabold">{pay.payment_reference}</p>
+                  <p className="mt-2 text-sm">Use this reference on the transfer so it can be marked received.</p>
+                  {bank?.ready ? (
+                    <>
+                      <BankLines bank={bank} />
+                      {bank.instructions ? <p className="mt-3 text-sm text-muted-foreground">{bank.instructions}</p> : null}
+                    </>
+                  ) : (
+                    <p className="mt-3 text-sm">
+                      Bank details are not ready. Keep this reference. The real account details will show here after they are saved.
+                    </p>
+                  )}
+                  <p className="mt-4 text-sm font-medium">Waiting for the transfer to be marked received.</p>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
           {snap.trial_active && snap.trial_ends_on ? (
             <section className="rounded-2xl border border-primary/30 bg-primary/5 p-5">
               <h2 className="text-xl font-semibold">Welcome to your free trial</h2>
@@ -354,14 +434,14 @@ export function SchoolModules() {
                   Start {snap.trial?.days || 30}-day free trial
                 </Button>
               ) : null}
-              {!snap.core_open ? (
-                <Button variant="outline" disabled={busy} onClick={() => void post("/school/billing/core", { students: selectedStudents })}>
-                  Request core · {money(corePrice)}
+              {!snap.core_open && !snap.requests.some((row) => row.product_code === "school_core" && row.status === "awaiting") ? (
+                <Button disabled={busy} onClick={() => void post("/school/billing/core", { students: selectedStudents })}>
+                  Subscribe · {money(corePrice)}
                 </Button>
               ) : null}
-              {interactive && !snap.interactive_open ? (
+              {interactive && !snap.interactive_open && !snap.requests.some((row) => row.product_code === "interactive_learning" && row.status === "awaiting") ? (
                 <Button variant="outline" disabled={busy} onClick={() => void post("/school/billing/interactive")}>
-                  Request interactive learning
+                  Subscribe to interactive learning
                 </Button>
               ) : null}
               {live && !snap.live_agreed ? (
@@ -396,35 +476,13 @@ export function SchoolModules() {
 
           {selected?.code === "interactive_learning" && !snap.interactive_open ? (
             <Button disabled={busy} onClick={() => void post("/school/billing/interactive")}>
-              Request interactive learning · £{Number(snap.interactive_price_gbp).toFixed(2)} / year
+              Subscribe to interactive learning · £{Number(snap.interactive_price_gbp).toFixed(2)} / year
             </Button>
           ) : null}
           {selected?.code === "live_classes" && !snap.live_agreed ? (
             <Button disabled={busy} onClick={() => void post("/school/billing/live")}>
               Agree and subscribe · £{Number(snap.live_hour_price_gbp).toFixed(2)} / hour
             </Button>
-          ) : null}
-
-          {snap.requests.filter((row) => row.status === "awaiting").length ? (
-            <section className="rounded-2xl border bg-card p-4 text-sm">
-              <h2 className="font-semibold">Awaiting transfer</h2>
-              <ul className="mt-3 space-y-3">
-                {snap.requests
-                  .filter((row) => row.status === "awaiting")
-                  .map((row) => (
-                    <li key={row.id}>
-                      <p>
-                        {row.product_code} · £{Number(row.amount_gbp).toFixed(2)} · {row.payment_reference}
-                      </p>
-                      {row.bank?.ready ? (
-                        <p className="text-muted-foreground">
-                          {row.bank.account_name} · {row.bank.bank_name} · {row.bank.sort_code} · {row.bank.account_number}
-                        </p>
-                      ) : null}
-                    </li>
-                  ))}
-              </ul>
-            </section>
           ) : null}
 
           {snap.invoices.length ? (
@@ -447,14 +505,6 @@ export function SchoolModules() {
             </section>
           ) : null}
 
-          {pay && bank?.ready ? (
-            <section className="rounded-2xl border bg-card p-4 text-sm">
-              <h2 className="font-semibold">Bank details</h2>
-              <p className="mt-2">Reference {pay.payment_reference}</p>
-              <p>{bank.iban}</p>
-              <p>{bank.instructions}</p>
-            </section>
-          ) : null}
         </>
       ) : null}
     </div>

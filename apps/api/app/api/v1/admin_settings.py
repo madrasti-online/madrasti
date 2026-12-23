@@ -58,6 +58,18 @@ async def put_settings(
     user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
     _require_admin(user)
+    from app.services.bank_wire import BANK_KEYS, bank_details_problem
+    from app.services.platform_settings import payment_config_dict
+
+    if any(key in payload.settings for key in BANK_KEYS) or "bank_wire_enabled" in payload.settings:
+        current = await payment_config_dict(db)
+        merged = {**current, **{key: value for key, value in payload.settings.items() if key in current or key in BANK_KEYS}}
+        enabled = str(merged.get("bank_wire_enabled") or "").strip().lower() in ("1", "true", "yes", "on")
+        problem = bank_details_problem(merged)
+        if enabled and problem:
+            raise HTTPException(status_code=400, detail=problem)
+        if problem and any(str(payload.settings.get(key) or "").strip() for key in BANK_KEYS if key in payload.settings):
+            raise HTTPException(status_code=400, detail=problem)
     await upsert_settings(db, payload.settings)
     from app.services.email import refresh_email_runtime
 

@@ -154,6 +154,10 @@ async def request_core(
     user: User = Depends(get_current_user),
 ) -> dict:
     org = await _school_org(db, user)
+    from app.core.management_access import management_open
+
+    if await management_open(db, org):
+        raise HTTPException(status_code=409, detail="Core is already open")
     active = await billing.active_student_count(db, org.id)
     chosen = int(body.students) if body and body.students is not None else active
     count = max(active, chosen)
