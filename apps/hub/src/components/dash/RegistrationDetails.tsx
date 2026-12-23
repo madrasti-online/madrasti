@@ -3,7 +3,7 @@ import { Camera, CheckCircle2, Save, Send, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { FieldView } from "@/components/wizard/Wizard";
+import { FieldView, type Field } from "@/components/wizard/Wizard";
 import {
   applyTeachingCatalog,
   registrationDetails,
@@ -17,6 +17,7 @@ import { API_BASE, fetchTeachingOptionLabels, mediaUrl } from "@/lib/api";
 import { SchoolLocationPicker } from "@/components/site/SchoolLocationPicker";
 import { postalField } from "@/lib/postal";
 import { getAccessToken } from "@/lib/api-auth";
+import { tx, useLang } from "@/lib/i18n";
 import type { Step } from "@/components/wizard/Wizard";
 
 function headers(): HeadersInit {
@@ -65,6 +66,241 @@ const COUNTRY_TO_CODE: Record<string, string> = {
 
 const CODE_TO_COUNTRY = Object.fromEntries(Object.entries(COUNTRY_TO_CODE).map(([k, v]) => [v, k]));
 
+const REG_COPY: Record<string, string> = {
+  "Your contact details": "بيانات التواصل",
+  "School identity": "هوية المدرسة",
+  "Main address": "العنوان الرئيسي",
+  "Branches": "الفروع",
+  "Academic setup": "الإعداد الأكاديمي",
+  "School size": "حجم المدرسة",
+  "Package": "الباقة",
+  "Modules & add-ons": "الوحدات والإضافات",
+  "Finance & payments": "المالية والمدفوعات",
+  "Communication": "التواصل",
+  "Admissions": "القبول",
+  "Student profile features": "ميزات ملف الطالب",
+  "School services": "خدمات المدرسة",
+  "Teaching profile": "الملف التعليمي",
+  "Identity verification": "التحقق من الهوية",
+  "Qualifications": "المؤهلات",
+  "Availability": "التوفر",
+  "First course / lesson": "أول مقرر / درس",
+  "Payout details": "بيانات الصرف",
+  "Optional · You can complete this later.": "اختياري · يمكنك إكماله لاحقاً.",
+  "Add any extra locations (optional).": "أضف أي مواقع إضافية (اختياري).",
+  "Core modules are always included.": "الوحدات الأساسية مضمّنة دائماً.",
+  "Tell families who you are.": "أخبر العائلات من أنت.",
+  "Kept private — only our safety team sees this.": "يبقى خاصاً — يراه فريق السلامة فقط.",
+  "First name": "الاسم الأول",
+  "Last name": "اسم العائلة",
+  "Address": "العنوان",
+  "Country": "البلد",
+  "Email": "البريد الإلكتروني",
+  "Contact": "التواصل",
+  "Contact number": "رقم التواصل",
+  "Date of birth": "تاريخ الميلاد",
+  "City": "المدينة",
+  "Public school name": "اسم المدرسة العام",
+  "Legal organisation name": "الاسم القانوني للمؤسسة",
+  "School type": "نوع المدرسة",
+  "Registration number": "رقم التسجيل",
+  "Charity number": "رقم الجمعية",
+  "Company number": "رقم الشركة",
+  "VAT / Tax number": "الرقم الضريبي",
+  "Year established": "سنة التأسيس",
+  "Website": "الموقع الإلكتروني",
+  "Public email": "البريد العام",
+  "Main phone": "الهاتف الرئيسي",
+  "WhatsApp": "واتساب",
+  "Default language": "اللغة الافتراضية",
+  "Default currency": "العملة الافتراضية",
+  "Additional languages": "لغات إضافية",
+  "Timezone": "المنطقة الزمنية",
+  "School logo": "شعار المدرسة",
+  "Cover image": "صورة الغلاف",
+  "Registration document": "وثيقة التسجيل",
+  "Charity / company document": "وثيقة الجمعية / الشركة",
+  "Address line 1": "سطر العنوان 1",
+  "Address line 2": "سطر العنوان 2",
+  "County / State": "المقاطعة / الولاية",
+  "Postcode": "الرمز البريدي",
+  "Map location (pin or coordinates)": "موقع الخريطة (دبوس أو إحداثيات)",
+  "Public phone": "الهاتف العام",
+  "Branch email": "بريد الفرع",
+  "Student capacity": "سعة الطلاب",
+  "Opening days": "أيام العمل",
+  "Opening time": "وقت الافتتاح",
+  "Closing time": "وقت الإغلاق",
+  "Registration open": "التسجيل مفتوح",
+  "Branch name": "اسم الفرع",
+  "Branch manager": "مدير الفرع",
+  "Phone": "الهاتف",
+  "Opening hours": "ساعات العمل",
+  "Head office": "المكتب الرئيسي",
+  "Public listing": "الظهور للعامة",
+  "Academic year start": "بداية العام الدراسي",
+  "Academic year end": "نهاية العام الدراسي",
+  "Terms / semesters": "الفصول / الأثلاث",
+  "Holidays": "العطل",
+  "Subjects": "المواد",
+  "Academic structure": "الهيكل الأكاديمي",
+  "Year / Grade": "السنة / الصف",
+  "Class": "الفصل",
+  "Subject": "المادة",
+  "Level": "المستوى",
+  "Group": "المجموعة",
+  "Optional curriculum (unit, lesson, learning objective)": "منهج اختياري (وحدة، درس، هدف تعليمي)",
+  "Current students": "الطلاب الحاليون",
+  "Expected students": "الطلاب المتوقعون",
+  "Number of teachers": "عدد المعلمين",
+  "Number of admin staff": "عدد موظفي الإدارة",
+  "Number of branches": "عدد الفروع",
+  "Student import method": "طريقة استيراد الطلاب",
+  "Choose your package": "اختر باقتك",
+  "Core modules (included)": "الوحدات الأساسية (مضمّنة)",
+  "Optional add-ons": "إضافات اختيارية",
+  "Payment model": "نموذج الدفع",
+  "Finance email": "بريد المالية",
+  "Invoice legal name": "الاسم القانوني للفاتورة",
+  "Invoice address": "عنوان الفاتورة",
+  "Legal account holder": "صاحب الحساب القانوني",
+  "Bank name": "اسم البنك",
+  "Account number": "رقم الحساب",
+  "Sort code": "رمز الفرز",
+  "IBAN": "IBAN",
+  "SWIFT / BIC": "SWIFT / BIC",
+  "Currency": "العملة",
+  "Connect Stripe": "ربط Stripe",
+  "Direct Debit enabled": "الخصم المباشر مفعّل",
+  "Card payments enabled": "مدفوعات البطاقة مفعّلة",
+  "Instalments enabled": "الأقساط مفعّلة",
+  "Channels": "القنوات",
+  "Sender name": "اسم المرسل",
+  "Reply-to email": "بريد الرد",
+  "Admissions email": "بريد القبول",
+  "Support email": "بريد الدعم",
+  "WhatsApp number": "رقم واتساب",
+  "SMS sender name": "اسم مرسل الرسائل",
+  "Admissions enabled": "القبول مفعّل",
+  "Application form enabled": "نموذج الطلب مفعّل",
+  "Assessment required": "التقييم مطلوب",
+  "Assessment booking enabled": "حجز التقييم مفعّل",
+  "Online assessment enabled": "التقييم عبر الإنترنت مفعّل",
+  "Waiting list enabled": "قائمة الانتظار مفعّلة",
+  "Required documents": "المستندات المطلوبة",
+  "Age rules": "قواعد العمر",
+  "Priority rules": "قواعد الأولوية",
+  "Medical information": "المعلومات الطبية",
+  "Allergies": "الحساسية",
+  "Medication": "الأدوية",
+  "Emergency contacts": "جهات اتصال الطوارئ",
+  "Authorized pickup": "الاستلام المصرّح",
+  "Meals": "الوجبات",
+  "Documents": "المستندات",
+  "Certificates": "الشهادات",
+  "Behaviour": "السلوك",
+  "Participation": "المشاركة",
+  "Attendance": "الحضور",
+  "Homework": "الواجبات",
+  "Progress reports": "تقارير التقدم",
+  "Parent-teacher meetings": "اجتماعات أولياء الأمور والمعلمين",
+  "Events": "الفعاليات",
+  "Trips": "الرحلات",
+  "Consent forms": "نماذج الموافقة",
+  "Surveys": "الاستبيانات",
+  "School shop": "متجر المدرسة",
+  "Library": "المكتبة",
+  "Online classes": "الحصص عبر الإنترنت",
+  "Public reviews": "المراجعات العامة",
+  "Public school profile": "ملف المدرسة العام",
+  "Sponsored promotion": "ترويج مدفوع",
+  "Display name": "الاسم المعروض",
+  "Mobile number": "رقم الجوال",
+  "Preferred language": "اللغة المفضلة",
+  "Other languages spoken": "لغات أخرى",
+  "Profile photo": "صورة الملف",
+  "Professional headline": "العنوان المهني",
+  "Short bio": "نبذة قصيرة",
+  "Full biography": "السيرة الكاملة",
+  "Years of teaching experience": "سنوات الخبرة في التدريس",
+  "Teaching languages": "لغات التدريس",
+  "Age groups taught": "الفئات العمرية التي يدرّسها",
+  "Student levels taught": "مستويات الطلاب",
+  "Subjects taught": "المواد التي يدرّسها",
+  "Custom subject / Others": "مادة مخصصة / أخرى",
+  "Teaching type": "نوع التدريس",
+  "ID type": "نوع الهوية",
+  "ID number": "رقم الهوية",
+  "Issue country": "بلد الإصدار",
+  "Issue date": "تاريخ الإصدار",
+  "Expiry date": "تاريخ الانتهاء",
+  "ID front": "وجه الهوية",
+  "ID back": "ظهر الهوية",
+  "Address proof": "إثبات العنوان",
+  "Qualification type": "نوع المؤهل",
+  "Qualification name": "اسم المؤهل",
+  "Issuer": "جهة الإصدار",
+  "Certificate number": "رقم الشهادة",
+  "Document": "المستند",
+  "DBS / background check status": "حالة فحص الخلفية",
+  "I do not currently have this document": "ليس لدي هذا المستند حالياً",
+  "Weekly availability": "التوفر الأسبوعي",
+  "Minimum booking notice": "الحد الأدنى لإشعار الحجز",
+  "Maximum advance booking": "أقصى حجز مسبق",
+  "Break between lessons": "الاستراحة بين الدروس",
+  "Recurring bookings allowed": "الحجوزات المتكررة مسموحة",
+  "Unavailable dates / holidays": "التواريخ غير المتاحة / العطل",
+  "Course name": "اسم المقرر",
+  "Age range": "الفئة العمرية",
+  "Teaching language": "لغة التدريس",
+  "1-to-1 / Group": "فردي / مجموعة",
+  "Maximum students": "الحد الأقصى للطلاب",
+  "Lesson duration (min)": "مدة الدرس (دقيقة)",
+  "Number of lessons": "عدد الدروس",
+  "Day": "اليوم",
+  "Start time": "وقت البداية",
+  "Start date": "تاريخ البداية",
+  "End date": "تاريخ النهاية",
+  "Price": "السعر",
+  "Full-semester payment": "دفع الفصل كاملاً",
+  "Instalments allowed": "الأقساط مسموحة",
+  "Trial lesson": "درس تجريبي",
+  "Homework enabled": "الواجبات مفعّلة",
+  "Student chat enabled": "دردشة الطالب مفعّلة",
+  "Recording enabled": "التسجيل مفعّل",
+  "Certificate enabled": "الشهادة مفعّلة",
+  "Course description": "وصف المقرر",
+  "Legal name": "الاسم القانوني",
+  "Account holder name": "اسم صاحب الحساب",
+  "PayPal email (optional)": "بريد PayPal (اختياري)",
+  "Billing address": "عنوان الفوترة",
+  "I confirm this payout account is mine": "أؤكد أن حساب الصرف هذا يخصني",
+  "Enter a valid email address": "أدخل بريداً إلكترونياً صالحاً",
+  "ZIP code": "الرمز البريدي",
+  "Eircode": "الرمز البريدي الأيرلندي",
+  "PIN code": "رمز PIN",
+  "Postal code": "الرمز البريدي",
+};
+
+function regTx(english: string) {
+  const arabic = REG_COPY[english];
+  return arabic ? tx(english, arabic) : english;
+}
+
+function statusLabel(status: string) {
+  if (status === "Listed") return tx("Listed", "مدرج");
+  if (status === "Draft") return tx("Draft", "مسودة");
+  if (status === "Waiting for approval") return tx("Waiting for approval", "بانتظار الموافقة");
+  if (status === "Approved") return tx("Approved", "موافق عليه");
+  if (status === "Rejected") return tx("Rejected", "مرفوض");
+  return status;
+}
+
+function fieldForDisplay(f: Field): Field {
+  if (!f.fields) return { ...f, label: regTx(f.label) };
+  return { ...f, label: regTx(f.label), fields: f.fields.map(fieldForDisplay) };
+}
+
 function filledCount(step: Step, data: Record<string, unknown>) {
   return step.fields.filter((f) => {
     const v = data[f.key];
@@ -75,6 +311,7 @@ function filledCount(step: Step, data: Record<string, unknown>) {
 }
 
 export function RegistrationDetails({ role }: { role: RegistrationRole }) {
+  useLang();
   const [section, setSection] = useState<number | null>(null);
   const [data, setData] = useState<Record<string, unknown>>({});
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
@@ -222,7 +459,7 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error((err as { detail?: string }).detail || "Save failed");
+        throw new Error((err as { detail?: string }).detail || tx("Save failed", "فشل الحفظ"));
       }
     } else {
       const country = String(next.country || "");
@@ -263,7 +500,7 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
           details: next,
         }),
       });
-      if (!res.ok) throw new Error((await res.json()).detail || "Save failed");
+      if (!res.ok) throw new Error((await res.json()).detail || tx("Save failed", "فشل الحفظ"));
     }
   };
 
@@ -277,16 +514,16 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
         headers: authHeaders(),
         body: fd,
       });
-      if (!res.ok) throw new Error((await res.json()).detail || "Upload failed");
+      if (!res.ok) throw new Error((await res.json()).detail || tx("Upload failed", "فشل الرفع"));
       const out = (await res.json()) as { url?: string; photo_url?: string };
       const url = out.photo_url || out.url || null;
       if (url) {
         setPhotoUrl(url);
         setData((d) => ({ ...d, photo: url }));
       }
-      toast.success("Photo updated");
+      toast.success(tx("Photo updated", "تم تحديث الصورة"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Upload failed");
+      toast.error(e instanceof Error ? e.message : tx("Upload failed", "فشل الرفع"));
     } finally {
       setUploading(false);
     }
@@ -294,9 +531,9 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
 
   const saveSection = async () => {
     if (selected) {
-      const errors = validateRegistrationStep(selected, data);
+      const errors = validateRegistrationStep(selected, data).map(regTx);
       if (errors.length) {
-        toast.error(`Complete required fields: ${errors.join(", ")}`);
+        toast.error(`${tx("Complete required fields:", "أكمل الحقول المطلوبة:")} ${errors.join(", ")}`);
         return;
       }
     }
@@ -304,9 +541,9 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
     try {
       await persist(data, status === "Listed");
       setSection(null);
-      toast.success("Saved");
+      toast.success(tx("Saved", "تم الحفظ"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Save failed");
+      toast.error(e instanceof Error ? e.message : tx("Save failed", "فشل الحفظ"));
     } finally {
       setSaving(false);
     }
@@ -314,15 +551,15 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
 
   const submit = async () => {
     const contact = role === "school" ? schoolContactDetailsStep : tutorContactDetailsStep;
-    const errors = validateRegistrationStep(contact, data);
+    const errors = validateRegistrationStep(contact, data).map(regTx);
     if (errors.length) {
-      toast.error(`Complete contact details: ${errors.join(", ")}`);
+      toast.error(`${tx("Complete contact details:", "أكمل بيانات التواصل:")} ${errors.join(", ")}`);
       return;
     }
     try {
       if (role === "school") {
         if (!termsAccepted) {
-          toast.error("Accept the Terms & Conditions before submitting for approval");
+          toast.error(tx("Accept the Terms & Conditions before submitting for approval", "وافق على الشروط والأحكام قبل الإرسال للموافقة"));
           return;
         }
         await persist(data, false);
@@ -332,16 +569,16 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
           body: JSON.stringify({ terms_accepted: true }),
         });
         const out = (await res.json().catch(() => ({}))) as { detail?: string };
-        if (!res.ok) throw new Error(typeof out.detail === "string" ? out.detail : "Submit failed");
+        if (!res.ok) throw new Error(typeof out.detail === "string" ? out.detail : tx("Submit failed", "فشل الإرسال"));
         setStatus("Waiting for approval");
-        toast.success("Submitted for approval");
+        toast.success(tx("Submitted for approval", "أُرسل للموافقة"));
         return;
       }
       await persist(data, true);
       setStatus("Listed");
-      toast.success("Submitted — your listing is now live in the directory.");
+      toast.success(tx("Submitted — your listing is now live in the directory.", "أُرسل — ملفك ظاهر الآن في الدليل."));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Submit failed");
+      toast.error(e instanceof Error ? e.message : tx("Submit failed", "فشل الإرسال"));
     }
   };
 
@@ -351,32 +588,32 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Registration details</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{tx("Registration details", "بيانات التسجيل")}</h1>
           <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
             <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${status === "Listed" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>
               {status === "Listed" ? <CheckCircle2 className="h-3.5 w-3.5" /> : null}
-              {status}
+              {statusLabel(status)}
             </span>
-            Saved to your live account
+            {tx("Saved to your live account", "محفوظ في حسابك المباشر")}
           </p>
         </div>
         <Button
           onClick={() => void submit()}
           disabled={role === "school" ? status === "Waiting for approval" || status === "Approved" || status === "Listed" || !termsAccepted : status === "Listed"}
         >
-          <Send /> {role === "school" ? "Submit for approval" : "Submit / publish"}
+          <Send /> {role === "school" ? tx("Submit for approval", "إرسال للموافقة") : tx("Submit / publish", "إرسال / نشر")}
         </Button>
       </div>
       {role === "school" && status !== "Waiting for approval" && status !== "Approved" && status !== "Listed" ? (
         <label className="flex items-center justify-between gap-3 rounded-2xl border bg-[#f8f5fb] px-4 py-3 text-sm">
           <span>
-            I agree to the{" "}
+            {tx("I agree to the", "أوافق على")}{" "}
             <a href="/terms" className="font-semibold text-primary" target="_blank" rel="noreferrer">
-              Terms & Conditions
+              {tx("Terms & Conditions", "الشروط والأحكام")}
             </a>{" "}
-            and{" "}
+            {tx("and", "و")}{" "}
             <a href="/privacy" className="font-semibold text-primary" target="_blank" rel="noreferrer">
-              Privacy Policy
+              {tx("Privacy Policy", "سياسة الخصوصية")}
             </a>
             .
           </span>
@@ -396,10 +633,10 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
             >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-semibold">{s.title}</h2>
+                  <h2 className="text-sm font-semibold">{regTx(s.title)}</h2>
                   {i === 0 ? (
                     <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
-                      Required
+                      {tx("Required", "مطلوب")}
                     </span>
                   ) : null}
                 </div>
@@ -413,7 +650,7 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
                 </div>
               </div>
               <Button size="sm" variant="outline" onClick={() => setSection(i)}>
-                <Pencil className="h-3.5 w-3.5" /> Edit
+                <Pencil className="h-3.5 w-3.5" /> {tx("Edit", "تعديل")}
               </Button>
             </div>
           );
@@ -428,8 +665,8 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
       >
         <SheetContent className="flex w-full flex-col gap-4 overflow-y-auto p-5 sm:max-w-xl">
           <SheetHeader className="space-y-1 text-start">
-            <SheetTitle className="text-xl">{selected?.title}</SheetTitle>
-            {selected?.sub ? <p className="text-sm text-muted-foreground">{selected.sub}</p> : null}
+            <SheetTitle className="text-xl">{selected?.title ? regTx(selected.title) : ""}</SheetTitle>
+            {selected?.sub ? <p className="text-sm text-muted-foreground">{regTx(selected.sub)}</p> : null}
           </SheetHeader>
 
           {isContact && role === "school" ? (
@@ -438,7 +675,7 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
                 {contactFields.slice(0, 2).map((f) => (
                   <FieldView
                     key={f.key}
-                    f={f}
+                    f={fieldForDisplay(f)}
                     value={data[f.key] as Parameters<typeof FieldView>[0]["value"]}
                     onChange={(v) => setData((d) => ({ ...d, [f.key]: v }))}
                     uploadRole={role}
@@ -449,7 +686,7 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
                 {contactFields.slice(2, 4).map((f) => (
                   <FieldView
                     key={f.key}
-                    f={f}
+                    f={fieldForDisplay(f)}
                     value={data[f.key] as Parameters<typeof FieldView>[0]["value"]}
                     onChange={(v) => setData((d) => ({ ...d, [f.key]: v }))}
                     uploadRole={role}
@@ -460,7 +697,7 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
                 {contactFields.slice(4, 6).map((f) => (
                   <FieldView
                     key={f.key}
-                    f={f}
+                    f={fieldForDisplay(f)}
                     value={data[f.key] as Parameters<typeof FieldView>[0]["value"]}
                     onChange={(v) => setData((d) => ({ ...d, [f.key]: v }))}
                     uploadRole={role}
@@ -474,14 +711,14 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
                 <div className="md:col-span-2 flex flex-col items-center gap-3 border-b pb-4">
                   <div className="relative h-24 w-24 overflow-hidden rounded-full border bg-muted">
                     {mediaUrl(photoUrl) ? (
-                      <img src={mediaUrl(photoUrl)!} alt="Avatar" className="h-full w-full object-cover" />
+                      <img src={mediaUrl(photoUrl)!} alt={tx("Avatar", "الصورة الشخصية")} className="h-full w-full object-cover" />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">No photo</div>
+                      <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">{tx("No photo", "لا توجد صورة")}</div>
                     )}
                   </div>
                   <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-sm font-medium hover:border-primary">
                     <Camera className="h-4 w-4" />
-                    {uploading ? "Uploading…" : "Update image"}
+                    {uploading ? tx("Uploading…", "جارٍ الرفع…") : tx("Update image", "تحديث الصورة")}
                     <input
                       type="file"
                       accept="image/*"
@@ -501,10 +738,10 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
                   const postal = postalField(String(data.country || data.country_code || ""));
                   return (
                     <label key={f.key} className="text-sm">
-                      {postal.label}
+                      {regTx(postal.label)}
                       <input
                         className="mt-1 w-full rounded-md border bg-background px-3 py-2"
-                        placeholder={postal.placeholder}
+                        placeholder={postal.placeholder === "Postal code" ? tx("Postal code", "الرمز البريدي") : postal.placeholder}
                         value={String(data.postcode || "")}
                         onChange={(e) => setData((d) => ({ ...d, postcode: e.target.value }))}
                       />
@@ -516,7 +753,7 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
                     <div key={f.key} className="md:col-span-2">
                       <div className="mb-2 grid gap-3 sm:grid-cols-2">
                         <label className="text-sm">
-                          Latitude
+                          {tx("Latitude", "خط العرض")}
                           <input
                             className="mt-1 w-full rounded-md border bg-background px-3 py-2"
                             inputMode="decimal"
@@ -525,7 +762,7 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
                           />
                         </label>
                         <label className="text-sm">
-                          Longitude
+                          {tx("Longitude", "خط الطول")}
                           <input
                             className="mt-1 w-full rounded-md border bg-background px-3 py-2"
                             inputMode="decimal"
@@ -555,7 +792,7 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
                 return (
                   <FieldView
                     key={f.key}
-                    f={f}
+                    f={fieldForDisplay(f)}
                     value={data[f.key] as Parameters<typeof FieldView>[0]["value"]}
                     onChange={(v) => setData((d) => ({ ...d, [f.key]: v }))}
                     uploadEnabled={role === "tutor"}
@@ -567,7 +804,7 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
           )}
 
           <Button className="w-full" disabled={saving} onClick={() => void saveSection()}>
-            <Save /> {saving ? "Saving…" : "Save"}
+            <Save /> {saving ? tx("Saving…", "جارٍ الحفظ…") : tx("Save", "حفظ")}
           </Button>
         </SheetContent>
       </Sheet>

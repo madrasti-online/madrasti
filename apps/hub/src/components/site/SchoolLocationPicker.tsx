@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { LocateFixed, MapPinned } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { tx, useLang } from "@/lib/i18n";
 
 type Place = {
   latitude: number;
@@ -116,6 +117,7 @@ async function searchPlace(query: string): Promise<Place | null> {
 }
 
 export function SchoolLocationPicker({ latitude, longitude, query = "", onPick }: Props) {
+  useLang();
   const lat = parseCoord(latitude);
   const lng = parseCoord(longitude);
   const [mapOpen, setMapOpen] = useState(false);
@@ -203,7 +205,7 @@ export function SchoolLocationPicker({ latitude, longitude, query = "", onPick }
 
   const useMyLocation = () => {
     if (!navigator.geolocation) {
-      toast.error("This browser cannot read the current location");
+      toast.error(tx("This browser cannot read the current location", "لا يمكن لهذا المتصفح قراءة الموقع الحالي"));
       return;
     }
     setLocating(true);
@@ -216,7 +218,7 @@ export function SchoolLocationPicker({ latitude, longitude, query = "", onPick }
       },
       () => {
         setLocating(false);
-        toast.error("Location permission is needed to fill latitude and longitude");
+        toast.error(tx("Location permission is needed to fill latitude and longitude", "يلزم إذن الموقع لتعبئة خط العرض وخط الطول"));
       },
       { enableHighAccuracy: true, timeout: 12000 },
     );
@@ -233,7 +235,7 @@ export function SchoolLocationPicker({ latitude, longitude, query = "", onPick }
     }
     const found = await searchPlace(query || search);
     if (!found) {
-      toast.error("Add a postcode or address, or click the map to set the school location");
+      toast.error(tx("Add a postcode or address, or click the map to set the school location", "أضف رمزاً بريدياً أو عنواناً، أو انقر على الخريطة لتحديد موقع المدرسة"));
       return;
     }
     setSearch(found.label || query || search);
@@ -245,7 +247,7 @@ export function SchoolLocationPicker({ latitude, longitude, query = "", onPick }
     const found = await searchPlace(search);
     setFinding(false);
     if (!found) {
-      toast.error("No map location matched that search");
+      toast.error(tx("No map location matched that search", "لم يطابق أي موقع على الخريطة هذا البحث"));
       return;
     }
     setMapOpen(true);
@@ -261,15 +263,15 @@ export function SchoolLocationPicker({ latitude, longitude, query = "", onPick }
     <div className="space-y-3 md:col-span-2">
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" disabled={locating} onClick={useMyLocation}>
-          <LocateFixed className="h-4 w-4" /> {locating ? "Finding location…" : "Use my location"}
+          <LocateFixed className="h-4 w-4" /> {locating ? tx("Finding location…", "جارٍ تحديد الموقع…") : tx("Use my location", "استخدام موقعي")}
         </Button>
         <Button type="button" variant="outline" onClick={() => void openMap()}>
-          <MapPinned className="h-4 w-4" /> {mapOpen ? "Show school on map" : "Choose on map"}
+          <MapPinned className="h-4 w-4" /> {mapOpen ? tx("Show school on map", "عرض المدرسة على الخريطة") : tx("Choose on map", "اختيار على الخريطة")}
         </Button>
         {mapHref ? (
           <Button type="button" variant="outline" asChild>
             <a href={mapHref} target="_blank" rel="noreferrer">
-              Open on map
+              {tx("Open on map", "فتح على الخريطة")}
             </a>
           </Button>
         ) : null}
@@ -280,7 +282,7 @@ export function SchoolLocationPicker({ latitude, longitude, query = "", onPick }
             <input
               className="min-w-0 flex-1 rounded-md border px-3 py-2 text-sm"
               value={search}
-              placeholder="Search address, postcode, or place"
+              placeholder={tx("Search address, postcode, or place", "ابحث عن عنوان أو رمز بريدي أو مكان")}
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
@@ -290,7 +292,7 @@ export function SchoolLocationPicker({ latitude, longitude, query = "", onPick }
               }}
             />
             <Button type="button" variant="outline" disabled={finding} onClick={() => void findPlace()}>
-              {finding ? "Finding…" : "Find"}
+              {finding ? tx("Finding…", "جارٍ البحث…") : tx("Find", "بحث")}
             </Button>
           </div>
           <div
@@ -368,7 +370,7 @@ export function SchoolLocationPicker({ latitude, longitude, query = "", onPick }
             </div>
           </div>
           <div className="flex items-center justify-between gap-2 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-            <span>{placeLabel || "Click the map to set the school location."}</span>
+            <span>{placeLabel || tx("Click the map to set the school location.", "انقر على الخريطة لتحديد موقع المدرسة.")}</span>
             <span>© OpenStreetMap</span>
           </div>
         </div>

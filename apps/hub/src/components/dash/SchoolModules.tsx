@@ -73,11 +73,11 @@ type Line = {
 };
 
 const CORE_BANDS = [
-  { code: "core_100", max: 100, label: "Up to 100" },
-  { code: "core_200", max: 200, label: "101 to 200" },
-  { code: "core_300", max: 300, label: "201 to 300" },
-  { code: "core_500", max: 500, label: "301 to 500" },
-  { code: "core_501", max: null, label: "501 or more" },
+  { code: "core_100", max: 100, labelEn: "Up to 100", labelAr: "حتى 100" },
+  { code: "core_200", max: 200, labelEn: "101 to 200", labelAr: "من 101 إلى 200" },
+  { code: "core_300", max: 300, labelEn: "201 to 300", labelAr: "من 201 إلى 300" },
+  { code: "core_500", max: 500, labelEn: "301 to 500", labelAr: "من 301 إلى 500" },
+  { code: "core_501", max: null, labelEn: "501 or more", labelAr: "501 فأكثر" },
 ] as const;
 
 const SCHOOL_PAY = new Set(["school_core", "interactive_learning", "school_subscribe"]);
@@ -103,12 +103,13 @@ function bandForStudents(count: number) {
 }
 
 function BankLines({ bank }: { bank: Bank }) {
+  useLang();
   const rows = [
-    ["Account name", bank.account_name],
-    ["Bank", bank.bank_name],
-    ["Sort code", bank.sort_code],
-    ["Account number", bank.account_number],
-    ["IBAN", bank.iban],
+    [tx("Account name", "اسم الحساب"), bank.account_name],
+    [tx("Bank", "البنك"), bank.bank_name],
+    [tx("Sort code", "رمز الفرز"), bank.sort_code],
+    [tx("Account number", "رقم الحساب"), bank.account_number],
+    [tx("IBAN", "الآيبان"), bank.iban],
   ].filter((row) => row[1]);
   return (
     <dl className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -129,13 +130,14 @@ function LinesTable({
   lines: Line[];
   onRemove?: (code: Line["code"]) => void;
 }) {
+  useLang();
   return (
     <div className="overflow-hidden rounded-2xl border">
       <table className="w-full text-sm">
         <thead className="bg-muted/60 text-start">
           <tr>
-            <th className="px-4 py-3 font-semibold">Item</th>
-            <th className="px-4 py-3 font-semibold">Amount</th>
+            <th className="px-4 py-3 font-semibold">{tx("Item", "البند")}</th>
+            <th className="px-4 py-3 font-semibold">{tx("Amount", "المبلغ")}</th>
             {onRemove ? <th className="px-4 py-3 font-semibold"> </th> : null}
           </tr>
         </thead>
@@ -147,13 +149,13 @@ function LinesTable({
                 <span className="block text-muted-foreground" dir="ltr">{line.detail}</span>
               </td>
               <td className="px-4 py-3 font-semibold" dir="ltr">
-                {line.code === "live" ? `${money(line.amount)} / hour` : money(line.amount)}
+                {line.code === "live" ? `${money(line.amount)} / ${tx("hour", "ساعة")}` : money(line.amount)}
               </td>
               {onRemove ? (
                 <td className="px-4 py-3 text-end">
                   {line.removable ? (
                     <Button type="button" variant="outline" size="sm" onClick={() => onRemove(line.code)}>
-                      Remove
+                      {tx("Remove", "إزالة")}
                     </Button>
                   ) : null}
                 </td>
@@ -181,7 +183,7 @@ export function SchoolModules() {
 
   const load = async () => {
     const res = await fetch(`${API_BASE}/modules/ops/school/billing`, { headers: headers() });
-    if (!res.ok) throw new Error("Could not load modules");
+    if (!res.ok) throw new Error(tx("Could not load modules", "تعذّر تحميل الوحدات"));
     const data = (await res.json()) as Snap;
     setSnap(data);
     setInteractive(Boolean(data.interactive_open));
@@ -195,7 +197,7 @@ export function SchoolModules() {
   };
 
   useEffect(() => {
-    void load().catch((e) => toast.error(e instanceof Error ? e.message : "Load failed"));
+    void load().catch((e) => toast.error(e instanceof Error ? e.message : tx("Load failed", "فشل التحميل")));
   }, []);
 
   const cancelSubscription = async () => {
@@ -210,19 +212,19 @@ export function SchoolModules() {
       try {
         data = text ? (JSON.parse(text) as typeof data) : {};
       } catch {
-        throw new Error("Could not cancel. Try again.");
+        throw new Error(tx("Could not cancel. Try again.", "تعذّر الإلغاء. حاول مرة أخرى."));
       }
-      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Could not cancel");
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : tx("Could not cancel", "تعذّر الإلغاء"));
       toast.success(
         data.cancel_mode === "period" && data.cancel_at
-          ? `Cancellation saved. Access stays until ${data.cancel_at}.`
-          : "Subscription cancelled.",
+          ? `${tx("Cancellation saved. Access stays until", "حُفظ الإلغاء. يبقى الوصول حتى")} ${data.cancel_at}.`
+          : tx("Subscription cancelled.", "أُلغي الاشتراك."),
       );
       setPay(null);
       setReview(false);
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not cancel");
+      toast.error(e instanceof Error ? e.message : tx("Could not cancel", "تعذّر الإلغاء"));
     } finally {
       setBusy(false);
     }
@@ -241,9 +243,9 @@ export function SchoolModules() {
       try {
         data = text ? (JSON.parse(text) as typeof data) : {};
       } catch {
-        throw new Error(res.ok ? "Could not subscribe" : "Could not subscribe. Try again.");
+        throw new Error(res.ok ? tx("Could not subscribe", "تعذّر الاشتراك") : tx("Could not subscribe. Try again.", "تعذّر الاشتراك. حاول مرة أخرى."));
       }
-      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Could not subscribe");
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : tx("Could not subscribe", "تعذّر الاشتراك"));
       const payment = (data.payment as RequestRow | undefined) || (data.payment_reference ? (data as RequestRow) : null);
       if (payment?.payment_reference) {
         setPay(payment);
@@ -251,18 +253,18 @@ export function SchoolModules() {
       }
       toast.success(
         data.trial_ends_on
-          ? `Welcome. Free trial ends ${data.trial_ends_on}. No card needed.`
+          ? `${tx("Welcome. Free trial ends", "مرحباً. تنتهي الفترة التجريبية في")} ${data.trial_ends_on}. ${tx("No card needed.", "لا حاجة لبطاقة.")}`
           : payment?.payment_reference
-            ? "Subscription saved. Pay with the reference shown."
+            ? tx("Subscription saved. Pay with the reference shown.", "حُفظ الاشتراك. ادفع باستخدام المرجع الظاهر.")
             : data.live_agreed
-              ? "Live classroom is enabled. Nothing is charged until classes are used."
-              : "Saved",
+              ? tx("Live classroom is enabled. Nothing is charged until classes are used.", "تم تفعيل الفصل المباشر. لا يُحصَّل شيء حتى تُستخدم الحصص.")
+              : tx("Saved", "حُفظ"),
       );
       await load();
       if (payment?.payment_reference) setPay(payment);
       else setReview(false);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not subscribe");
+      toast.error(e instanceof Error ? e.message : tx("Could not subscribe", "تعذّر الاشتراك"));
     } finally {
       setBusy(false);
     }
@@ -295,8 +297,8 @@ export function SchoolModules() {
     const lines: Line[] = [
       {
         code: "listing",
-        name: "Website listing and announcements",
-        detail: "Free",
+        name: tx("Website listing and announcements", "الظهور في الموقع والإعلانات"),
+        detail: tx("Free", "مجاني"),
         amount: 0,
         removable: false,
       },
@@ -304,8 +306,8 @@ export function SchoolModules() {
     if (!snap.core_open) {
       lines.push({
         code: "core",
-        name: "Core",
-        detail: `${selectedStudents} students · yearly`,
+        name: tx("Core", "الأساسي"),
+        detail: `${selectedStudents} ${tx("students · yearly", "طالب · سنوي")}`,
         amount: corePrice,
         removable: false,
       });
@@ -313,8 +315,8 @@ export function SchoolModules() {
     if (interactive && !snap.interactive_open) {
       lines.push({
         code: "interactive",
-        name: "Interactive learning",
-        detail: "Yearly add-on",
+        name: tx("Interactive learning", "التعلم التفاعلي"),
+        detail: tx("Yearly add-on", "إضافة سنوية"),
         amount: interactiveRate,
         removable: true,
       });
@@ -322,8 +324,11 @@ export function SchoolModules() {
     if (enableLive) {
       lines.push({
         code: "live",
-        name: "Live classroom",
-        detail: "Enabled now. Month-end invoice for hours used. Not paid until used.",
+        name: tx("Live classroom", "الفصل المباشر"),
+        detail: tx(
+          "Enabled now. Month-end invoice for hours used. Not paid until used.",
+          "مفعّل الآن. فاتورة نهاية الشهر للساعات المستخدمة. لا يُدفع حتى الاستخدام.",
+        ),
         amount: liveRate,
         removable: true,
       });
@@ -338,8 +343,8 @@ export function SchoolModules() {
     if (pay.product_code === "school_core" || meta.core) {
       lines.push({
         code: "core",
-        name: "Core",
-        detail: `${Number(meta.chosen_students || selectedStudents)} students · yearly`,
+        name: tx("Core", "الأساسي"),
+        detail: `${Number(meta.chosen_students || selectedStudents)} ${tx("students · yearly", "طالب · سنوي")}`,
         amount: Number(meta.core_amount || (pay.product_code === "school_core" ? pay.amount_gbp : corePrice)),
         removable: false,
       });
@@ -347,8 +352,8 @@ export function SchoolModules() {
     if (pay.product_code === "interactive_learning" || meta.interactive) {
       lines.push({
         code: "interactive",
-        name: "Interactive learning",
-        detail: "Yearly add-on",
+        name: tx("Interactive learning", "التعلم التفاعلي"),
+        detail: tx("Yearly add-on", "إضافة سنوية"),
         amount: Number(meta.interactive_amount || (pay.product_code === "interactive_learning" ? pay.amount_gbp : interactiveRate)),
         removable: false,
       });
@@ -356,8 +361,8 @@ export function SchoolModules() {
     if (meta.live || snap.live_agreed) {
       lines.push({
         code: "live",
-        name: "Live classroom",
-        detail: "Enabled. Month-end invoice for hours used.",
+        name: tx("Live classroom", "الفصل المباشر"),
+        detail: tx("Enabled. Month-end invoice for hours used.", "مفعّل. فاتورة نهاية الشهر للساعات المستخدمة."),
         amount: liveRate,
         removable: false,
       });
@@ -380,31 +385,36 @@ export function SchoolModules() {
         <h1 className="text-3xl font-bold">{tx("Modules", "الوحدات")}</h1>
         <GuideButton onClick={() => setGuide(true)} />
       </div>
-      <GuideDrawer open={guide} onOpenChange={setGuide} title="Modules" description="Core modules and add-ons.">
-        <p>Choose Core and any add-ons, then click Subscribe. The next screen shows the table. You can remove an add-on before you subscribe again.</p>
-        <p>The second Subscribe opens bank transfer. Put the payment reference on the transfer. Core and yearly add-ons stay closed until the transfer is marked received.</p>
-        <p>The same reference and bank details are emailed to the school. The reference is the first 2 letters of the first two words of the school name, then a 4-digit payment number.</p>
-        <p>Cancel an unpaid subscription straight away. If it is already paid, cancel stops the next payment period and access stays until the current period ends.</p>
-        <p>Live classroom shows the cost per hour. Enabling it is an agreement to pay the invoice issued at the end of the month for hours used. Nothing is charged until classes are used.</p>
-        <p>The free trial needs no card. Reminders go out 2 weeks, 1 week, and 1 day before it ends.</p>
+      <GuideDrawer
+        open={guide}
+        onOpenChange={setGuide}
+        title={tx("Modules", "الوحدات")}
+        description={tx("Core modules and add-ons.", "الوحدات الأساسية والإضافات.")}
+      >
+        <p>{tx("Choose Core and any add-ons, then click Subscribe. The next screen shows the table. You can remove an add-on before you subscribe again.", "اختر الأساسي وأي إضافات، ثم انقر اشتراك. تعرض الشاشة التالية الجدول. يمكنك إزالة إضافة قبل الاشتراك مرة أخرى.")}</p>
+        <p>{tx("The second Subscribe opens bank transfer. Put the payment reference on the transfer. Core and yearly add-ons stay closed until the transfer is marked received.", "يفتح الاشتراك الثاني التحويل البنكي. ضع مرجع الدفع على التحويل. يبقى الأساسي والإضافات السنوية مغلقة حتى يُعلَّم التحويل مستلماً.")}</p>
+        <p>{tx("The same reference and bank details are emailed to the school. The reference is the first 2 letters of the first two words of the school name, then a 4-digit payment number.", "يُرسل المرجع نفسه وتفاصيل البنك إلى المدرسة بالبريد. المرجع هو أول حرفين من أول كلمتين في اسم المدرسة، ثم رقم دفع من 4 خانات.")}</p>
+        <p>{tx("Cancel an unpaid subscription straight away. If it is already paid, cancel stops the next payment period and access stays until the current period ends.", "ألغِ الاشتراك غير المدفوع فوراً. إذا كان مدفوعاً، يوقف الإلغاء فترة الدفع التالية ويبقى الوصول حتى نهاية الفترة الحالية.")}</p>
+        <p>{tx("Live classroom shows the cost per hour. Enabling it is an agreement to pay the invoice issued at the end of the month for hours used. Nothing is charged until classes are used.", "يعرض الفصل المباشر التكلفة لكل ساعة. تفعيله موافقة على دفع الفاتورة الصادرة في نهاية الشهر للساعات المستخدمة. لا يُحصَّل شيء حتى تُستخدم الحصص.")}</p>
+        <p>{tx("The free trial needs no card. Reminders go out 2 weeks, 1 week, and 1 day before it ends.", "الفترة التجريبية المجانية لا تحتاج بطاقة. تُرسل التذكيرات قبل انتهائها بأسبوعين وأسبوع ويوم واحد.")}</p>
       </GuideDrawer>
 
       {snap ? (
         <>
           {snap.cancel_scheduled && snap.cancel_at ? (
             <section className="rounded-2xl border bg-card p-5">
-              <h2 className="text-xl font-semibold">Cancellation scheduled</h2>
-              <p className="mt-2 text-sm">Access stays open until {snap.cancel_at}. The next payment period will not be charged.</p>
+              <h2 className="text-xl font-semibold">{tx("Cancellation scheduled", "الإلغاء مجدول")}</h2>
+              <p className="mt-2 text-sm">{tx("Access stays open until", "يبقى الوصول مفتوحاً حتى")} {snap.cancel_at}. {tx("The next payment period will not be charged.", "لن تُحصَّل فترة الدفع التالية.")}</p>
             </section>
           ) : null}
 
           {snap.can_cancel && !pay ? (
             <section className="rounded-2xl border bg-card p-5">
-              <h2 className="text-xl font-semibold">Cancel subscription</h2>
+              <h2 className="text-xl font-semibold">{tx("Cancel subscription", "إلغاء الاشتراك")}</h2>
               <p className="mt-2 text-sm text-muted-foreground">
                 {snap.cancel_mode === "period"
-                  ? "Access stays open until the current paid period ends. The next period will not be charged."
-                  : "This subscription is not paid. Cancel closes it now."}
+                  ? tx("Access stays open until the current paid period ends. The next period will not be charged.", "يبقى الوصول مفتوحاً حتى نهاية الفترة المدفوعة الحالية. لن تُحصَّل الفترة التالية.")
+                  : tx("This subscription is not paid. Cancel closes it now.", "هذا الاشتراك غير مدفوع. الإلغاء يغلقه الآن.")}
               </p>
               <Button
                 type="button"
@@ -413,16 +423,16 @@ export function SchoolModules() {
                 disabled={busy}
                 onClick={() => void cancelSubscription()}
               >
-                Cancel subscription
+                {tx("Cancel subscription", "إلغاء الاشتراك")}
               </Button>
             </section>
           ) : null}
 
           {snap.trial_active && snap.trial_ends_on ? (
             <section className="rounded-2xl border border-primary/30 bg-primary/5 p-5">
-              <h2 className="text-xl font-semibold">Welcome to your free trial</h2>
+              <h2 className="text-xl font-semibold">{tx("Welcome to your free trial", "مرحباً بك في فترتك التجريبية المجانية")}</h2>
               <p className="mt-2 text-sm">
-                Core is open until {snap.trial_ends_on}. No card was needed. Add-ons stay separate.
+                {tx("Core is open until", "الأساسي مفتوح حتى")} {snap.trial_ends_on}. {tx("No card was needed. Add-ons stay separate.", "لم تكن هناك حاجة لبطاقة. تبقى الإضافات منفصلة.")}
               </p>
             </section>
           ) : null}
@@ -432,13 +442,13 @@ export function SchoolModules() {
               <div className="flex flex-wrap items-start gap-4 rtl:flex-row-reverse">
                 <div className="min-w-0 flex-1">
                   <span className="inline-flex rounded-full bg-primary px-4 py-1.5 text-sm font-extrabold tracking-wide text-primary-foreground">
-                    SUBSCRIBE
+                    {tx("SUBSCRIBE", "اشتراك")}
                   </span>
-                  <h2 className="mt-3 text-3xl font-extrabold">Payment</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">Choose bank transfer, then pay with the reference below.</p>
+                  <h2 className="mt-3 text-3xl font-extrabold">{tx("Payment", "الدفع")}</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">{tx("Choose bank transfer, then pay with the reference below.", "اختر التحويل البنكي ثم ادفع بالمرجع أدناه.")}</p>
                 </div>
                 <aside className="min-w-[220px] rounded-[1.5rem] bg-primary p-5 text-primary-foreground" dir="ltr">
-                  <p className="text-sm font-semibold opacity-90">Total to pay</p>
+                  <p className="text-sm font-semibold opacity-90">{tx("Total to pay", "المجموع المستحق")}</p>
                   <p className="mt-1 text-5xl font-extrabold leading-none">{money(Number(pay.amount_gbp))}</p>
                 </aside>
               </div>
@@ -446,22 +456,22 @@ export function SchoolModules() {
                 <LinesTable lines={paymentLines()} />
               </div>
               <div className="mt-5 rounded-2xl border border-primary bg-primary/5 p-4">
-                <p className="text-sm font-semibold text-primary">Payment method</p>
-                <p className="mt-1 text-lg font-extrabold">Bank transfer</p>
+                <p className="text-sm font-semibold text-primary">{tx("Payment method", "طريقة الدفع")}</p>
+                <p className="mt-1 text-lg font-extrabold">{tx("Bank transfer", "تحويل بنكي")}</p>
               </div>
               <div className="mt-5 rounded-2xl border bg-background p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Payment reference</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tx("Payment reference", "مرجع الدفع")}</p>
                 <p className="text-4xl font-extrabold" dir="ltr">{pay.payment_reference}</p>
-                <p className="mt-2 text-sm">Put this reference on the bank transfer so it can be matched to this school.</p>
+                <p className="mt-2 text-sm">{tx("Put this reference on the bank transfer so it can be matched to this school.", "ضع هذا المرجع على التحويل البنكي حتى يمكن مطابقته مع هذه المدرسة.")}</p>
                 {bank?.ready ? (
                   <>
                     <BankLines bank={bank} />
                     {bank.instructions ? <p className="mt-3 text-sm text-muted-foreground">{bank.instructions}</p> : null}
                   </>
                 ) : (
-                  <p className="mt-3 text-sm">Bank account details are not saved yet. Keep this reference.</p>
+                  <p className="mt-3 text-sm">{tx("Bank account details are not saved yet. Keep this reference.", "تفاصيل الحساب البنكي غير محفوظة بعد. احتفظ بهذا المرجع.")}</p>
                 )}
-                <p className="mt-4 text-sm font-medium">Waiting for the transfer to be marked received.</p>
+                <p className="mt-4 text-sm font-medium">{tx("Waiting for the transfer to be marked received.", "بانتظار تعليم التحويل مستلماً.")}</p>
                 <Button
                   type="button"
                   variant="outline"
@@ -469,15 +479,15 @@ export function SchoolModules() {
                   disabled={busy}
                   onClick={() => void cancelSubscription()}
                 >
-                  Cancel subscription
+                  {tx("Cancel subscription", "إلغاء الاشتراك")}
                 </Button>
-                <p className="mt-2 text-sm text-muted-foreground">This subscription is not paid. Cancel closes it now.</p>
+                <p className="mt-2 text-sm text-muted-foreground">{tx("This subscription is not paid. Cancel closes it now.", "هذا الاشتراك غير مدفوع. الإلغاء يغلقه الآن.")}</p>
               </div>
               {snap.trial_available ? (
                 <div className="mt-5 rounded-2xl border p-4">
-                  <p className="font-semibold">Free trial</p>
+                  <p className="font-semibold">{tx("Free trial", "فترة تجريبية مجانية")}</p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Open Core for {snap.trial?.days || 30} days with no card.
+                    {tx("Open Core for", "افتح الأساسي لمدة")} {snap.trial?.days || 30} {tx("days with no card.", "يوماً دون بطاقة.")}
                   </p>
                   <Button
                     type="button"
@@ -486,7 +496,7 @@ export function SchoolModules() {
                     disabled={busy}
                     onClick={() => void post("/school/billing/trial")}
                   >
-                    Start {snap.trial?.days || 30}-day free trial
+                    {tx("Start", "ابدأ")} {snap.trial?.days || 30}-{tx("day free trial", "يوماً تجريبية مجانية")}
                   </Button>
                 </div>
               ) : null}
@@ -496,16 +506,16 @@ export function SchoolModules() {
               <div className="flex flex-wrap items-start gap-4 rtl:flex-row-reverse">
                 <div className="min-w-0 flex-1">
                   <span className="inline-flex rounded-full bg-primary px-4 py-1.5 text-sm font-extrabold tracking-wide text-primary-foreground">
-                    SUBSCRIBE
+                    {tx("SUBSCRIBE", "اشتراك")}
                   </span>
-                  <h2 className="mt-3 text-3xl font-extrabold">Review your subscription</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">Remove an add-on if you do not want it. Then click Subscribe.</p>
+                  <h2 className="mt-3 text-3xl font-extrabold">{tx("Review your subscription", "راجع اشتراكك")}</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">{tx("Remove an add-on if you do not want it. Then click Subscribe.", "أزل إضافة إن لم تردها. ثم انقر اشتراك.")}</p>
                 </div>
                 <aside className="min-w-[220px] rounded-[1.5rem] bg-primary p-5 text-primary-foreground" dir="ltr">
-                  <p className="text-sm font-semibold opacity-90">Yearly total</p>
+                  <p className="text-sm font-semibold opacity-90">{tx("Yearly total", "المجموع السنوي")}</p>
                   <p className="mt-1 text-5xl font-extrabold leading-none">{money(yearlyTotal)}</p>
                   {enableLive ? (
-                    <p className="mt-3 text-sm opacity-90">Live classroom is {money(liveRate)} per hour, invoiced at month end.</p>
+                    <p className="mt-3 text-sm opacity-90">{tx("Live classroom is", "الفصل المباشر")} {money(liveRate)} {tx("per hour, invoiced at month end.", "لكل ساعة، وتُصدر الفاتورة في نهاية الشهر.")}</p>
                   ) : null}
                 </aside>
               </div>
@@ -515,9 +525,9 @@ export function SchoolModules() {
               {enableLive ? (
                 <label className="mt-4 flex items-center justify-between gap-4 rounded-2xl border p-4">
                   <span>
-                    <span className="block font-semibold">Agree to pay the live classroom invoice</span>
+                    <span className="block font-semibold">{tx("Agree to pay the live classroom invoice", "الموافقة على دفع فاتورة الفصل المباشر")}</span>
                     <span className="block text-sm text-muted-foreground">
-                      At the end of each month the system issues an invoice for hours used, at {money(liveRate)} per hour. Nothing is charged until classes are used.
+                      {tx("At the end of each month the system issues an invoice for hours used, at", "في نهاية كل شهر يصدر النظام فاتورة بالساعات المستخدمة، بسعر")} {money(liveRate)} {tx("per hour. Nothing is charged until classes are used.", "لكل ساعة. لا يُحصَّل شيء حتى تُستخدم الحصص.")}
                     </span>
                   </span>
                   <Switch checked={liveAgree} onCheckedChange={setLiveAgree} />
@@ -525,7 +535,7 @@ export function SchoolModules() {
               ) : null}
               <div className="mt-5 flex flex-wrap gap-2">
                 <Button type="button" variant="outline" className="h-12 rounded-2xl px-6 text-base font-semibold" onClick={() => setReview(false)}>
-                  Back
+                  {tx("Back", "رجوع")}
                 </Button>
                 <Button
                   type="button"
@@ -539,7 +549,7 @@ export function SchoolModules() {
                     })
                   }
                 >
-                  Subscribe
+                  {tx("Subscribe", "اشتراك")}
                 </Button>
               </div>
             </section>
@@ -549,22 +559,22 @@ export function SchoolModules() {
                 <div className="flex flex-wrap items-start gap-4 rtl:flex-row-reverse">
                   <div className="min-w-0 flex-1">
                     <span className="inline-flex rounded-full bg-primary px-4 py-1.5 text-sm font-extrabold tracking-wide text-primary-foreground">
-                      SUBSCRIBE
+                      {tx("SUBSCRIBE", "اشتراك")}
                     </span>
-                    <h2 className="mt-3 text-3xl font-extrabold">{snap.core_open ? "Your school modules" : "Choose Core and add-ons"}</h2>
+                    <h2 className="mt-3 text-3xl font-extrabold">{snap.core_open ? tx("Your school modules", "وحدات مدرستك") : tx("Choose Core and add-ons", "اختر الأساسي والإضافات")}</h2>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      {snap.active_students} active students now. Pick the student band, then turn on any add-on.
+                      {snap.active_students} {tx("active students now. Pick the student band, then turn on any add-on.", "طلاب نشطون الآن. اختر شريحة الطلاب ثم فعّل أي إضافة.")}
                     </p>
                   </div>
                   <aside className="min-w-[240px] rounded-[1.5rem] bg-primary p-5 text-primary-foreground shadow-sm" dir="ltr">
-                    <p className="text-sm font-semibold opacity-90">Yearly total</p>
+                    <p className="text-sm font-semibold opacity-90">{tx("Yearly total", "المجموع السنوي")}</p>
                     <p className="mt-1 text-5xl font-extrabold leading-none">{money(yearlyTotal)}</p>
                     <p className="mt-3 text-sm opacity-90">
-                      {snap.core_open ? "Core is open." : `Core ${money(corePrice)} / year`}
-                      {chargeInteractive ? ` · Interactive ${money(interactiveRate)}` : ""}
+                      {snap.core_open ? tx("Core is open.", "الأساسي مفتوح.") : `${tx("Core", "الأساسي")} ${money(corePrice)} / ${tx("year", "سنة")}`}
+                      {chargeInteractive ? ` · ${tx("Interactive", "تفاعلي")} ${money(interactiveRate)}` : ""}
                     </p>
                     {enableLive ? (
-                      <p className="mt-2 text-sm opacity-90">Live classroom {money(liveRate)} / hour, paid after use.</p>
+                      <p className="mt-2 text-sm opacity-90">{tx("Live classroom", "الفصل المباشر")} {money(liveRate)} / {tx("hour", "ساعة")}، {tx("paid after use.", "يُدفع بعد الاستخدام.")}</p>
                     ) : null}
                   </aside>
                 </div>
@@ -572,10 +582,10 @@ export function SchoolModules() {
                 {!snap.core_open ? (
                   <div className="mt-5 overflow-hidden rounded-2xl border">
                     <div className="border-b px-4 py-3">
-                      <p className="font-semibold">Core</p>
-                      <p className="text-sm text-muted-foreground">Website listing and announcements stay free. Core follows active students.</p>
+                      <p className="font-semibold">{tx("Core", "الأساسي")}</p>
+                      <p className="text-sm text-muted-foreground">{tx("Website listing and announcements stay free. Core follows active students.", "الظهور في الموقع والإعلانات يبقيان مجانيين. يتبع الأساسي عدد الطلاب النشطين.")}</p>
                       <label className="mt-3 block text-sm font-medium">
-                        Student count
+                        {tx("Student count", "عدد الطلاب")}
                         <input
                           className="mt-2 w-full max-w-xs rounded-xl border bg-background px-3 py-2 text-lg"
                           type="number"
@@ -588,8 +598,8 @@ export function SchoolModules() {
                     <table className="w-full text-sm">
                       <thead className="bg-muted/60 text-start">
                         <tr>
-                          <th className="px-4 py-2 font-semibold">Active students</th>
-                          <th className="px-4 py-2 font-semibold">Core per year</th>
+                          <th className="px-4 py-2 font-semibold">{tx("Active students", "الطلاب النشطون")}</th>
+                          <th className="px-4 py-2 font-semibold">{tx("Core per year", "الأساسي سنوياً")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -599,7 +609,7 @@ export function SchoolModules() {
                             className={`cursor-pointer ${row.code === band ? "bg-primary/10" : "hover:bg-muted/40"}`}
                             onClick={() => chooseBand(row.max)}
                           >
-                        <td className="px-4 py-2" dir="ltr">{row.label}</td>
+                        <td className="px-4 py-2" dir="ltr">{tx(row.labelEn, row.labelAr)}</td>
                         <td className="px-4 py-2 font-semibold" dir="ltr">{money(price(row.code, 0))}</td>
                           </tr>
                         ))}
@@ -607,23 +617,23 @@ export function SchoolModules() {
                     </table>
                   </div>
                 ) : (
-                  <p className="mt-5 text-sm font-semibold">Core is open{snap.trial_ends_on ? ` until ${snap.trial_ends_on}` : ""}.</p>
+                  <p className="mt-5 text-sm font-semibold">{tx("Core is open", "الأساسي مفتوح")}{snap.trial_ends_on ? ` ${tx("until", "حتى")} ${snap.trial_ends_on}` : ""}.</p>
                 )}
 
                 <div className="mt-5 space-y-3">
-                  <h3 className="text-lg font-semibold">Add-on modules</h3>
+                  <h3 className="text-lg font-semibold">{tx("Add-on modules", "الوحدات الإضافية")}</h3>
                   <label className="flex items-center justify-between gap-4 rounded-2xl border p-4">
                     <span>
-                      <span className="block font-semibold">Interactive learning</span>
-                      <span className="block text-sm text-muted-foreground" dir="ltr">{money(interactiveRate)} / year</span>
+                      <span className="block font-semibold">{tx("Interactive learning", "التعلم التفاعلي")}</span>
+                      <span className="block text-sm text-muted-foreground" dir="ltr">{money(interactiveRate)} / {tx("year", "سنة")}</span>
                     </span>
                     <Switch checked={interactive} onCheckedChange={setInteractive} disabled={snap.interactive_open} />
                   </label>
                   <div className="rounded-2xl border p-4">
                     <label className="flex items-start justify-between gap-4">
                       <span>
-                        <span className="block font-semibold">Live classroom</span>
-                        <span className="mt-1 block text-3xl font-extrabold" dir="ltr">{money(liveRate)} / hour</span>
+                        <span className="block font-semibold">{tx("Live classroom", "الفصل المباشر")}</span>
+                        <span className="mt-1 block text-3xl font-extrabold" dir="ltr">{money(liveRate)} / {tx("hour", "ساعة")}</span>
                         <span className="mt-2 block text-sm text-muted-foreground">
                           {tx("A class counts after 8 minutes from the start, even before it ends. At the end of each month the system issues an invoice for the hours used.", "تُحتسب الحصة بعد 8 دقائق من بدايتها حتى لو لم تنتهِ. في نهاية كل شهر يصدر النظام فاتورة بالساعات المستخدمة.")}
                         </span>
@@ -642,9 +652,9 @@ export function SchoolModules() {
 
                 {snap.trial_available ? (
                   <div className="mt-5 rounded-2xl border border-primary/30 bg-primary/5 p-4">
-                    <p className="text-lg font-extrabold">Free trial</p>
+                    <p className="text-lg font-extrabold">{tx("Free trial", "فترة تجريبية مجانية")}</p>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      Open Core for {snap.trial?.days || 30} days. No card needed.
+                      {tx("Open Core for", "افتح الأساسي لمدة")} {snap.trial?.days || 30} {tx("days. No card needed.", "يوماً. لا حاجة لبطاقة.")}
                     </p>
                     <Button
                       type="button"
@@ -653,7 +663,7 @@ export function SchoolModules() {
                       disabled={busy}
                       onClick={() => void post("/school/billing/trial")}
                     >
-                      Start {snap.trial?.days || 30}-day free trial
+                      {tx("Start", "ابدأ")} {snap.trial?.days || 30}-{tx("day free trial", "يوماً تجريبية مجانية")}
                     </Button>
                   </div>
                 ) : null}
@@ -664,7 +674,7 @@ export function SchoolModules() {
                     disabled={busy || !canSubscribe}
                     onClick={() => setReview(true)}
                   >
-                    Subscribe
+                    {tx("Subscribe", "اشتراك")}
                   </Button>
                 </div>
               </section>
@@ -682,7 +692,7 @@ export function SchoolModules() {
                       >
                         <div className="flex items-start justify-between gap-3">
                           <span className="font-semibold">{item.name}</span>
-                          <span className="text-xs font-semibold">{item.open ? "Open" : "Closed"}</span>
+                          <span className="text-xs font-semibold">{item.open ? tx("Open", "مفتوح") : tx("Closed", "مغلق")}</span>
                         </div>
                         {openCode === item.code ? <p className="mt-2 text-sm text-muted-foreground">{item.description}</p> : null}
                       </button>
@@ -700,11 +710,11 @@ export function SchoolModules() {
                 {snap.invoices.map((inv) => (
                   <li key={inv.id} className="flex flex-wrap items-center justify-between gap-2">
                     <span>
-                      {inv.period_start} · {inv.hours} h · £{Number(inv.amount_gbp).toFixed(2)} · {inv.status} · due {inv.due_on}
+                      {inv.period_start} · {inv.hours} {tx("h", "س")} · £{Number(inv.amount_gbp).toFixed(2)} · {inv.status === "paid" ? tx("paid", "مدفوع") : inv.status === "due" ? tx("due", "مستحق") : inv.status} · {tx("due", "الاستحقاق")} {inv.due_on}
                     </span>
                     {inv.status !== "paid" ? (
                       <Button size="sm" disabled={busy} onClick={() => void post(`/school/billing/invoices/${inv.id}/pay`)}>
-                        Pay invoice
+                        {tx("Pay invoice", "دفع الفاتورة")}
                       </Button>
                     ) : null}
                   </li>

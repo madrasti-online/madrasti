@@ -21,6 +21,35 @@ const TABS_TEACHER: { id: Tab; label: string; page: string }[] = [
   { id: "review", label: "Review", page: "quranReview" },
 ];
 
+function statusLabel(value: unknown): string {
+  const v = String(value || "");
+  if (v === "Published" || v === "published") return tx("Published", "منشور");
+  if (v === "Draft" || v === "draft") return tx("Draft", "مسودة");
+  if (v === "open") return tx("open", "مفتوح");
+  if (v === "listening") return tx("Listening", "الاستماع");
+  if (v === "sync_memorisation") return tx("Sync memorisation", "الحفظ المتزامن");
+  if (v === "submitted") return tx("submitted", "مُسلَّم");
+  if (v === "needs_resubmit") return tx("needs resubmit", "يحتاج إعادة تسليم");
+  if (v === "assessed") return tx("assessed", "مقيَّم");
+  if (v === "mastered") return tx("mastered", "أتقن");
+  if (v === "needs_revision") return tx("needs revision", "يحتاج مراجعة");
+  if (v === "needs_relearning") return tx("needs relearning", "يحتاج إعادة تعلّم");
+  return v;
+}
+
+function tabLabel(id: Tab): string {
+  switch (id) {
+    case "overview":
+      return tx("Overview", "نظرة عامة");
+    case "assign":
+      return tx("Assign ayah", "تعيين الآيات");
+    case "homework":
+      return tx("Homework", "الواجبات");
+    case "review":
+      return tx("Review", "المراجعة");
+  }
+}
+
 function pageToTab(page?: string, fullNav?: boolean): Tab {
   const tabs = fullNav ? TABS_FULL : TABS_TEACHER;
   return tabs.find((t) => t.page === page || t.id === page)?.id || (fullNav ? "overview" : "assign");
@@ -36,7 +65,7 @@ async function fetchClasses(): Promise<{ id: number; name: string }[]> {
   const rows = Array.isArray(data) ? data : data.classes || data.items || [];
   return rows.map((c: { id: number; name?: string; title?: string }) => ({
     id: c.id,
-    name: c.name || c.title || `Class ${c.id}`,
+    name: c.name || c.title || `${tx("Class", "صف")} ${c.id}`,
   }));
 }
 
@@ -194,17 +223,17 @@ export function SchoolQuran({ page, fullNav = false }: { page?: string; fullNav?
   return (
     <div className="space-y-5" dir="auto">
       <div>
-        <p className="text-xs text-muted-foreground">Learning / Quran</p>
+        <p className="text-xs text-muted-foreground">{tx("Learning / Quran", "التعلم / القرآن")}</p>
         <h1 className="text-2xl font-extrabold tracking-tight">{tx("Quran homework", "واجبات القرآن")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Assign Surah/ayah ranges for listening or sync memorisation.
+          {tx("Assign Surah/ayah ranges for listening or sync memorisation.", "عيّن نطاق السورة والآيات للاستماع أو الحفظ المتزامن.")}
         </p>
       </div>
 
       <div className="flex flex-wrap gap-2">
         {tabs.map((t) => (
           <Button key={t.id} size="sm" variant={tab === t.id ? "default" : "outline"} onClick={() => goTab(t)}>
-            {t.label}
+            {tabLabel(t.id)}
           </Button>
         ))}
       </div>
@@ -215,29 +244,29 @@ export function SchoolQuran({ page, fullNav = false }: { page?: string; fullNav?
 
       {locked ? (
         <div className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
-          <div className="font-semibold text-foreground">Quran is locked for schools</div>
-          <p className="mt-2">{String(status?.reason || "Ask the platform admin to enable Quran for schools.")}</p>
+          <div className="font-semibold text-foreground">{tx("Quran is locked for schools", "القرآن مقفل للمدارس")}</div>
+          <p className="mt-2">{String(status?.reason || tx("Ask the platform admin to enable Quran for schools.", "اطلب من مدير المنصة تفعيل القرآن للمدارس."))}</p>
         </div>
       ) : null}
 
       {!locked && tab === "overview" ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border bg-card p-4">
-            <div className="text-xs text-muted-foreground">Status</div>
-            <div className="mt-1 text-xl font-bold">{String(status?.mode || "—")}</div>
+            <div className="text-xs text-muted-foreground">{tx("Status", "الحالة")}</div>
+            <div className="mt-1 text-xl font-bold">{statusLabel(status?.mode || "—")}</div>
           </div>
           <div className="rounded-xl border bg-card p-4">
-            <div className="text-xs text-muted-foreground">Library chapters</div>
+            <div className="text-xs text-muted-foreground">{tx("Library chapters", "سور المكتبة")}</div>
             <div className="mt-1 text-xl font-bold">
               {String((status?.library as { chapters?: number } | undefined)?.chapters ?? 0)}
             </div>
           </div>
           <div className="rounded-xl border bg-card p-4">
-            <div className="text-xs text-muted-foreground">Assignments</div>
+            <div className="text-xs text-muted-foreground">{tx("Assignments", "التكليفات")}</div>
             <div className="mt-1 text-xl font-bold">{String(status?.assignments ?? assignments.length)}</div>
           </div>
           <div className="rounded-xl border bg-card p-4">
-            <div className="text-xs text-muted-foreground">School</div>
+            <div className="text-xs text-muted-foreground">{tx("School", "المدرسة")}</div>
             <div className="mt-1 text-sm font-semibold">{String(status?.organisation_name || "—")}</div>
           </div>
         </div>
@@ -245,19 +274,19 @@ export function SchoolQuran({ page, fullNav = false }: { page?: string; fullNav?
 
       {!locked && tab === "assign" ? (
         <div className="rounded-xl border bg-card p-5 space-y-4">
-          <h2 className="text-lg font-semibold">Assign ayah range</h2>
+          <h2 className="text-lg font-semibold">{tx("Assign ayah range", "تعيين نطاق الآيات")}</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1 text-sm">
-              <span className="font-medium">Title</span>
+              <span className="font-medium">{tx("Title", "العنوان")}</span>
               <input
                 className="rounded-md border bg-background px-3 py-2"
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
-                placeholder="e.g. Memorise Al-Fatihah"
+                placeholder={tx("e.g. Memorise Al-Fatihah", "مثال: حفظ الفاتحة")}
               />
             </label>
             <label className="grid gap-1 text-sm">
-              <span className="font-medium">Class</span>
+              <span className="font-medium">{tx("Class", "الصف")}</span>
               <select
                 className="rounded-md border bg-background px-3 py-2"
                 value={form.class_group_id}
@@ -271,7 +300,7 @@ export function SchoolQuran({ page, fullNav = false }: { page?: string; fullNav?
               </select>
             </label>
             <label className="grid gap-1 text-sm">
-              <span className="font-medium">Surah</span>
+              <span className="font-medium">{tx("Surah", "السورة")}</span>
               <select
                 className="rounded-md border bg-background px-3 py-2"
                 value={form.chapter_number}
@@ -294,18 +323,18 @@ export function SchoolQuran({ page, fullNav = false }: { page?: string; fullNav?
               </select>
             </label>
             <label className="grid gap-1 text-sm">
-              <span className="font-medium">Mode</span>
+              <span className="font-medium">{tx("Mode", "الوضع")}</span>
               <select
                 className="rounded-md border bg-background px-3 py-2"
                 value={form.mode}
                 onChange={(e) => setForm({ ...form, mode: e.target.value })}
               >
-                <option value="listening">Listening</option>
-                <option value="sync_memorisation">Sync memorisation</option>
+                <option value="listening">{tx("Listening", "الاستماع")}</option>
+                <option value="sync_memorisation">{tx("Sync memorisation", "الحفظ المتزامن")}</option>
               </select>
             </label>
             <label className="grid gap-1 text-sm">
-              <span className="font-medium">Ayah from</span>
+              <span className="font-medium">{tx("Ayah from", "من الآية")}</span>
               <input
                 type="number"
                 min={1}
@@ -316,7 +345,7 @@ export function SchoolQuran({ page, fullNav = false }: { page?: string; fullNav?
               />
             </label>
             <label className="grid gap-1 text-sm">
-              <span className="font-medium">Ayah to</span>
+              <span className="font-medium">{tx("Ayah to", "إلى الآية")}</span>
               <input
                 type="number"
                 min={1}
@@ -327,23 +356,23 @@ export function SchoolQuran({ page, fullNav = false }: { page?: string; fullNav?
               />
             </label>
             <label className="grid gap-1 text-sm">
-              <span className="font-medium">Reciter</span>
+              <span className="font-medium">{tx("Reciter", "القارئ")}</span>
               <select
                 className="rounded-md border bg-background px-3 py-2"
                 value={form.reciter_id}
                 onChange={(e) => setForm({ ...form, reciter_id: e.target.value ? Number(e.target.value) : "" })}
               >
-                <option value="">Optional</option>
+                <option value="">{tx("Optional", "اختياري")}</option>
                 {reciters.map((r) => (
                   <option key={String(r.id)} value={Number(r.id)}>
                     {String(r.name_en)}
-                    {r.enabled_sync_memorisation ? " · sync" : " · listen"}
+                    {r.enabled_sync_memorisation ? ` · ${tx("sync", "متزامن")}` : ` · ${tx("listen", "استماع")}`}
                   </option>
                 ))}
               </select>
             </label>
             <label className="grid gap-1 text-sm">
-              <span className="font-medium">Due date</span>
+              <span className="font-medium">{tx("Due date", "تاريخ التسليم")}</span>
               <input
                 type="date"
                 className="rounded-md border bg-background px-3 py-2"
@@ -353,7 +382,7 @@ export function SchoolQuran({ page, fullNav = false }: { page?: string; fullNav?
             </label>
           </div>
           <label className="grid gap-1 text-sm">
-            <span className="font-medium">Instructions</span>
+            <span className="font-medium">{tx("Instructions", "التعليمات")}</span>
             <textarea
               className="min-h-[80px] rounded-md border bg-background px-3 py-2"
               value={form.instructions}
@@ -362,19 +391,21 @@ export function SchoolQuran({ page, fullNav = false }: { page?: string; fullNav?
           </label>
           <div className="flex flex-wrap gap-2">
             <Button disabled={busy || !form.class_group_id} onClick={() => void createHomework("Published")}>
-              Publish homework
+              {tx("Publish homework", "نشر الواجب")}
             </Button>
             <Button
               disabled={busy || !form.class_group_id}
               variant="outline"
               onClick={() => void createHomework("Draft")}
             >
-              Save draft
+              {tx("Save draft", "حفظ مسودة")}
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            Publishing notifies students (and linked parents) in-app. Sync memorisation requires a coverage-verified
-            reciter.
+            {tx(
+              "Publishing notifies students (and linked parents) in-app. Sync memorisation requires a coverage-verified reciter.",
+              "النشر يُعلم الطلاب (وأولياء الأمور المرتبطين) داخل التطبيق. الحفظ المتزامن يحتاج قارئاً موثّق التغطية.",
+            )}
           </p>
         </div>
       ) : null}
@@ -384,18 +415,18 @@ export function SchoolQuran({ page, fullNav = false }: { page?: string; fullNav?
           <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
-                <th className="p-3">Title</th>
-                <th className="p-3">Range</th>
-                <th className="p-3">Mode</th>
-                <th className="p-3">Status</th>
-                <th className="p-3">Due</th>
+                <th className="p-3">{tx("Title", "العنوان")}</th>
+                <th className="p-3">{tx("Range", "النطاق")}</th>
+                <th className="p-3">{tx("Mode", "الوضع")}</th>
+                <th className="p-3">{tx("Status", "الحالة")}</th>
+                <th className="p-3">{tx("Due", "التسليم")}</th>
               </tr>
             </thead>
             <tbody>
               {assignments.length === 0 ? (
                 <tr>
                   <td className="p-4 text-muted-foreground" colSpan={5}>
-                    No Quran homework yet.
+                    {tx("No Quran homework yet.", "لا توجد واجبات قرآن بعد.")}
                   </td>
                 </tr>
               ) : (
@@ -405,8 +436,8 @@ export function SchoolQuran({ page, fullNav = false }: { page?: string; fullNav?
                     <td className="p-3 font-mono text-xs">
                       {String(a.chapter_number)}:{String(a.ayah_from)}–{String(a.ayah_to)}
                     </td>
-                    <td className="p-3">{String(a.mode)}</td>
-                    <td className="p-3">{String(a.status)}</td>
+                    <td className="p-3">{statusLabel(a.mode)}</td>
+                    <td className="p-3">{statusLabel(a.status)}</td>
                     <td className="p-3">{String(a.due_on || "—")}</td>
                   </tr>
                 ))
@@ -434,14 +465,14 @@ export function SchoolQuran({ page, fullNav = false }: { page?: string; fullNav?
               ))}
           </div>
           {!monitor ? (
-            <p className="text-sm text-muted-foreground">Select a published assignment to review submissions.</p>
+            <p className="text-sm text-muted-foreground">{tx("Select a published assignment to review submissions.", "اختر تكليفاً منشوراً لمراجعة التسليمات.")}</p>
           ) : (
             <div className="space-y-3">
               <div className="text-sm font-semibold">
-                {String(monitor.assignment.title)} — {monitor.students.length} students
+                {String(monitor.assignment.title)} — {monitor.students.length} {tx("students", "طلاب")}
               </div>
               <label className="grid max-w-xl gap-1 text-sm">
-                <span className="font-medium">Feedback (applied on next assess)</span>
+                <span className="font-medium">{tx("Feedback (applied on next assess)", "الملاحظات (تُطبَّق عند التقييم التالي)")}</span>
                 <textarea
                   className="min-h-[70px] rounded-md border bg-background px-3 py-2"
                   value={feedback}
@@ -458,15 +489,15 @@ export function SchoolQuran({ page, fullNav = false }: { page?: string; fullNav?
                       <div>
                         <div className="font-semibold">{String(st.student_name)}</div>
                         <div className="text-xs text-muted-foreground">
-                          {String(st.state)}
-                          {assessment?.status ? ` · ${assessment.status}` : ""}
+                          {statusLabel(st.state)}
+                          {assessment?.status ? ` · ${statusLabel(assessment.status)}` : ""}
                         </div>
                         {assessment?.feedback ? <p className="mt-1 text-xs">{assessment.feedback}</p> : null}
                       </div>
                       {session?.id && (st.state === "submitted" || st.state === "needs_resubmit" || st.state === "assessed") ? (
                         <div className="flex flex-wrap gap-2">
                           <Button size="sm" disabled={busy} onClick={() => void assess(Number(session.id), "mastered")}>
-                            Mastered
+                            {tx("Mastered", "أتقن")}
                           </Button>
                           <Button
                             size="sm"
@@ -474,7 +505,7 @@ export function SchoolQuran({ page, fullNav = false }: { page?: string; fullNav?
                             disabled={busy}
                             onClick={() => void assess(Number(session.id), "needs_revision")}
                           >
-                            Needs revision
+                            {tx("Needs revision", "يحتاج مراجعة")}
                           </Button>
                           <Button
                             size="sm"
@@ -482,7 +513,7 @@ export function SchoolQuran({ page, fullNav = false }: { page?: string; fullNav?
                             disabled={busy}
                             onClick={() => void assess(Number(session.id), "needs_relearning")}
                           >
-                            Needs relearning
+                            {tx("Needs relearning", "يحتاج إعادة تعلّم")}
                           </Button>
                         </div>
                       ) : null}
@@ -496,7 +527,7 @@ export function SchoolQuran({ page, fullNav = false }: { page?: string; fullNav?
             </div>
           )}
           <p className="text-xs text-muted-foreground">
-            Students open sessions at <code>/study/quran/homework</code>. Recordings are private (auth-gated).
+            {tx("Students open sessions at", "يفتح الطلاب الجلسات في")} <code>/study/quran/homework</code>. {tx("Recordings are private (auth-gated).", "التسجيلات خاصة (محمية بتسجيل الدخول).")}
           </p>
         </div>
       ) : null}

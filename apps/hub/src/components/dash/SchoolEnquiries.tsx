@@ -22,11 +22,12 @@ type Enquiry = {
 
 type Filter = "all" | "new" | "done";
 
-const CONTACT_LABEL: Record<string, string> = {
-  whatsapp: "WhatsApp",
-  email: "Email",
-  call: "Call",
-};
+function contactLabel(value: string): string {
+  if (value === "whatsapp") return tx("WhatsApp", "واتساب");
+  if (value === "email") return tx("Email", "البريد");
+  if (value === "call") return tx("Call", "اتصال");
+  return value;
+}
 
 export function SchoolEnquiries() {
   useLang();
@@ -47,12 +48,12 @@ export function SchoolEnquiries() {
     const res = await fetch(`${API_BASE}/modules/ops/school/enrol-requests?limit=200`, {
       headers: headers(),
     });
-    if (!res.ok) throw new Error(`Load failed (${res.status})`);
+    if (!res.ok) throw new Error(`${tx("Load failed", "فشل التحميل")} (${res.status})`);
     setRows((await res.json()) as Enquiry[]);
   };
 
   useEffect(() => {
-    void load().catch((e) => toast.error(e instanceof Error ? e.message : "Load failed"));
+    void load().catch((e) => toast.error(e instanceof Error ? e.message : tx("Load failed", "فشل التحميل")));
   }, []);
 
   const visible = useMemo(() => {
@@ -77,8 +78,8 @@ export function SchoolEnquiries() {
         headers: headers(),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `Failed (${res.status})`);
-      toast.success(action === "done" ? "Marked done" : "Reopened");
+      if (!res.ok) throw new Error(data.detail || `${tx("Failed", "فشل")} (${res.status})`);
+      toast.success(action === "done" ? tx("Marked done", "وُسِم كمنجز") : tx("Reopened", "أُعيد فتحه"));
       await load();
       if (detail?.id === id) {
         const next = ((await (
@@ -87,7 +88,7 @@ export function SchoolEnquiries() {
         setDetail(next || null);
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Update failed");
+      toast.error(e instanceof Error ? e.message : tx("Update failed", "فشل التحديث"));
     } finally {
       setBusy(false);
     }
@@ -102,7 +103,7 @@ export function SchoolEnquiries() {
         <div className="flex items-center gap-2">
           <GuideButton onClick={() => setGuideOpen(true)} />
           <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>
-            <RefreshCw className="h-4 w-4" /> Refresh
+            <RefreshCw className="h-4 w-4" /> {tx("Refresh", "تحديث")}
           </Button>
         </div>
       </div>
@@ -110,22 +111,24 @@ export function SchoolEnquiries() {
       <GuideDrawer
         open={guideOpen}
         onOpenChange={setGuideOpen}
-        title="Enquiries guide"
-        description="Enrol interest from your public school page."
+        title={tx("Enquiries guide", "دليل الاستفسارات")}
+        description={tx("Enrol interest from your public school page.", "طلبات التسجيل من صفحة مدرستك العامة.")}
       >
         <ol className="list-decimal space-y-2 ps-4 text-sm text-muted-foreground">
-          <li>Parents submit enrol requests from your public school page.</li>
-          <li>Open a row to see full contact details and preferred contact method.</li>
-          <li>Mark <strong>Done</strong> after you contact them. Reopen if needed.</li>
+          <li>{tx("Parents submit enrol requests from your public school page.", "يقدّم أولياء الأمور طلبات التسجيل من صفحة مدرستك العامة.")}</li>
+          <li>{tx("Open a row to see full contact details and preferred contact method.", "افتح صفاً لرؤية بيانات التواصل كاملة وطريقة التواصل المفضّلة.")}</li>
+          <li>
+            {tx("Mark", "وسم")} <strong>{tx("Done", "منجز")}</strong> {tx("after you contact them. Reopen if needed.", "بعد التواصل معهم. أعد الفتح عند الحاجة.")}
+          </li>
         </ol>
       </GuideDrawer>
 
       <div className="flex flex-wrap gap-2">
         {(
           [
-            ["all", `All (${counts.all})`],
-            ["new", `New (${counts.new})`],
-            ["done", `Done (${counts.done})`],
+            ["all", `${tx("All", "الكل")} (${counts.all})`],
+            ["new", `${tx("New", "جديد")} (${counts.new})`],
+            ["done", `${tx("Done", "منجز")} (${counts.done})`],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -145,12 +148,12 @@ export function SchoolEnquiries() {
         <table className="w-full min-w-[900px] text-left text-sm">
           <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
-              <th className="px-3 py-2">Name</th>
-              <th className="px-3 py-2">Email</th>
-              <th className="px-3 py-2">Mobile</th>
-              <th className="px-3 py-2">Prefer</th>
-              <th className="px-3 py-2">Status</th>
-              <th className="px-3 py-2">Received</th>
+              <th className="px-3 py-2">{tx("Name", "الاسم")}</th>
+              <th className="px-3 py-2">{tx("Email", "البريد")}</th>
+              <th className="px-3 py-2">{tx("Mobile", "الجوال")}</th>
+              <th className="px-3 py-2">{tx("Prefer", "التفضيل")}</th>
+              <th className="px-3 py-2">{tx("Status", "الحالة")}</th>
+              <th className="px-3 py-2">{tx("Received", "الاستلام")}</th>
               <th className="px-3 py-2" />
             </tr>
           </thead>
@@ -160,7 +163,7 @@ export function SchoolEnquiries() {
                 <td className="px-3 py-2 font-medium">{r.requester_name}</td>
                 <td className="px-3 py-2">{r.requester_email}</td>
                 <td className="px-3 py-2">{r.requester_mobile}</td>
-                <td className="px-3 py-2">{CONTACT_LABEL[r.preferred_contact] || r.preferred_contact}</td>
+                <td className="px-3 py-2">{contactLabel(r.preferred_contact)}</td>
                 <td className="px-3 py-2">
                   <span
                     className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
@@ -169,7 +172,7 @@ export function SchoolEnquiries() {
                         : "bg-emerald-100 text-emerald-900"
                     }`}
                   >
-                    {r.status === "new" ? "New" : "Done"}
+                    {r.status === "new" ? tx("New", "جديد") : tx("Done", "منجز")}
                   </span>
                 </td>
                 <td className="px-3 py-2 text-xs text-muted-foreground">
@@ -177,7 +180,7 @@ export function SchoolEnquiries() {
                 </td>
                 <td className="px-3 py-2 text-end">
                   <Button size="sm" variant="outline" onClick={() => setDetail(r)}>
-                    <Eye className="h-3.5 w-3.5" /> Open
+                    <Eye className="h-3.5 w-3.5" /> {tx("Open", "فتح")}
                   </Button>
                 </td>
               </tr>
@@ -186,7 +189,7 @@ export function SchoolEnquiries() {
               <tr>
                 <td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">
                   <div className="inline-flex items-center gap-2">
-                    <Inbox className="h-4 w-4" /> No enquiries yet
+                    <Inbox className="h-4 w-4" /> {tx("No enquiries yet", "لا توجد استفسارات بعد")}
                   </div>
                 </td>
               </tr>
@@ -204,40 +207,40 @@ export function SchoolEnquiries() {
               </SheetHeader>
               <div className="space-y-3 text-sm">
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Email</div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tx("Email", "البريد")}</div>
                   <a className="text-primary hover:underline" href={`mailto:${detail.requester_email}`}>
                     {detail.requester_email}
                   </a>
                 </div>
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Mobile</div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tx("Mobile", "الجوال")}</div>
                   <a className="text-primary hover:underline" href={`tel:${detail.requester_mobile}`}>
                     {detail.requester_mobile}
                   </a>
                 </div>
                 <div>
                   <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Preferred contact
+                    {tx("Preferred contact", "طريقة التواصل المفضّلة")}
                   </div>
-                  <div>{CONTACT_LABEL[detail.preferred_contact] || detail.preferred_contact}</div>
+                  <div>{contactLabel(detail.preferred_contact)}</div>
                 </div>
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Status</div>
-                  <div>{detail.status === "new" ? "New" : "Done"}</div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tx("Status", "الحالة")}</div>
+                  <div>{detail.status === "new" ? tx("New", "جديد") : tx("Done", "منجز")}</div>
                 </div>
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Received</div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tx("Received", "الاستلام")}</div>
                   <div>{detail.created_at ? new Date(detail.created_at).toLocaleString() : "—"}</div>
                 </div>
                 {detail.resolved_at ? (
                   <div>
-                    <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Resolved</div>
+                    <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tx("Resolved", "أُغلق")}</div>
                     <div>{new Date(detail.resolved_at).toLocaleString()}</div>
                   </div>
                 ) : null}
                 {detail.note ? (
                   <div>
-                    <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Note</div>
+                    <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tx("Note", "ملاحظة")}</div>
                     <p className="whitespace-pre-wrap">{detail.note}</p>
                   </div>
                 ) : null}
@@ -245,11 +248,11 @@ export function SchoolEnquiries() {
               <div className="flex flex-wrap gap-2">
                 {detail.status === "new" ? (
                   <Button disabled={busy} onClick={() => void setStatus(detail.id, "done")}>
-                    Mark done
+                    {tx("Mark done", "وسم كمنجز")}
                   </Button>
                 ) : (
                   <Button disabled={busy} variant="outline" onClick={() => void setStatus(detail.id, "reopen")}>
-                    Reopen
+                    {tx("Reopen", "إعادة الفتح")}
                   </Button>
                 )}
                 {detail.preferred_contact === "whatsapp" ? (
@@ -259,7 +262,7 @@ export function SchoolEnquiries() {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    WhatsApp
+                    {tx("WhatsApp", "واتساب")}
                   </a>
                 ) : null}
                 {detail.preferred_contact === "call" ? (
@@ -267,7 +270,7 @@ export function SchoolEnquiries() {
                     className="inline-flex items-center rounded-md border px-3 py-2 text-sm font-semibold hover:border-primary"
                     href={`tel:${detail.requester_mobile}`}
                   >
-                    Call
+                    {tx("Call", "اتصال")}
                   </a>
                 ) : null}
                 {detail.preferred_contact === "email" ? (
@@ -275,7 +278,7 @@ export function SchoolEnquiries() {
                     className="inline-flex items-center rounded-md border px-3 py-2 text-sm font-semibold hover:border-primary"
                     href={`mailto:${detail.requester_email}`}
                   >
-                    Email
+                    {tx("Email", "البريد")}
                   </a>
                 ) : null}
               </div>

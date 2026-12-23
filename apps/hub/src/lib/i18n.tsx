@@ -377,6 +377,11 @@ const ar: Record<string, string> = {
   "Content": "المحتوى",
   "Profile": "الملف الشخصي",
   "Sign out": "تسجيل الخروج",
+  "Publish": "نشر",
+  "Publishing…": "جارٍ النشر…",
+  "Unpublish": "إلغاء النشر",
+  "Unpublishing…": "جارٍ إلغاء النشر…",
+  "Guide": "الدليل",
   // School admin menus
   "Student profiles": "ملفات الطلاب",
   "Roles & access": "الأدوار والصلاحيات",
@@ -417,6 +422,29 @@ const ar: Record<string, string> = {
   "Review": "المراجعة",
   "Attendance": "الحضور",
   "Grades & report cards": "الدرجات والشهادات",
+  "Close menu": "إغلاق القائمة",
+  "Open menu": "فتح القائمة",
+  "Switch role": "تبديل الدور",
+  "School manager": "مدير المدرسة",
+  "Accountant": "المحاسب",
+  "Waiting for approval": "بانتظار الموافقة",
+  "Complete your school profile": "أكمل ملف مدرستك",
+  "Your school profile is with the admin. Classes and lessons open after approval. Publishing stays with you after that.":
+    "ملف مدرستك لدى المشرف. تُفتح الصفوف والدروس بعد الموافقة. يبقى النشر بيدك بعد ذلك.",
+  "Update the school images, description, and details, then submit the profile for approval.":
+    "حدّث صور المدرسة والوصف والتفاصيل، ثم أرسل الملف للموافقة.",
+  "Open school profile": "فتح ملف المدرسة",
+  "Loading modules…": "جارٍ تحميل الوحدات…",
+  "Open Modules": "فتح الوحدات",
+  "is closed": "مغلق",
+  "/ month": "/ شهر",
+  "HR & Finance is locked": "الموارد البشرية والمالية مقفلة",
+  "Subscribe to the annual HR & Finance module to open staff, fees, expenses, teacher pay, and reports for this school.":
+    "اشترك في وحدة الموارد البشرية والمالية السنوية لفتح الطاقم والرسوم والمصاريف ورواتب المعلمين والتقارير لهذه المدرسة.",
+  "Appoint a Designated Safeguarding Lead under Safeguarding. Reporting stays available.":
+    "عيّن مسؤولاً لحماية الطفل ضمن حماية الطفل. يبقى الإبلاغ متاحاً.",
+  "HR & Finance expired — export-only until you renew.":
+    "انتهت وحدة الموارد البشرية والمالية — التصدير فقط حتى التجديد.",
 };
 
 /* Value-level translations (select options, chips and sample-data snippets). */

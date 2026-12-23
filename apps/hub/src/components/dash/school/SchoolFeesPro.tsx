@@ -19,13 +19,13 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { Chip, Empty, Field, Hint, Loading, PageHero, Panel, Stat, downloadCsv, fmtDate, selectCls, useLoad, type Tone } from "@/components/dash/school/kit";
+import { GuideButton, GuideDrawer } from "@/components/dash/GuideDrawer";
+import { Chip, Empty, Field, Loading, PageHero, Panel, Stat, downloadCsv, fmtDate, selectCls, useLoad, type Tone } from "@/components/dash/school/kit";
 import { cn } from "@/lib/utils";
 import { tx, useLang } from "@/lib/i18n";
 import { mod, st } from "@/lib/tutor-tools-api";
@@ -91,6 +91,11 @@ const METHODS: [string, string, string][] = [
   ["cheque", "Cheque", "شيك"],
   ["other", "Other", "أخرى"],
 ];
+const PROVIDERS: [string, string, string][] = [
+  ...METHODS,
+  ["stripe", "Stripe", "Stripe"],
+  ["paypal", "PayPal", "PayPal"],
+];
 
 type Filter = "all" | "open" | "overdue" | "paid" | "closed";
 
@@ -107,6 +112,7 @@ export function SchoolFeesPro() {
   const [adjust, setAdjust] = useState<{ inv: Invoice; kind: "discount" | "refund" | "cancel" } | null>(null);
   const [viewing, setViewing] = useState<Invoice | null>(null);
   const [busy, setBusy] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const b = board.data;
 
   const rows = useMemo(() => {
@@ -143,10 +149,36 @@ export function SchoolFeesPro() {
       toast.message(tx(`${r.reminded} families reminded`, `تم تذكير ${r.reminded} عائلة`));
     }, tx("Overdue reminders sent", "تم إرسال تذكيرات المتأخرات"));
 
+  const methodLabel = (value?: string | null) => {
+    const hit = PROVIDERS.find(([k, en]) => k === value || en === value);
+    return hit ? tx(hit[1], hit[2]) : value || "";
+  };
+
   const exportCsv = () =>
     downloadCsv(`fees-${new Date().toISOString().slice(0, 10)}.csv`, [
-      ["invoice", "issued", "student", "class", "semester", "family", "email", "description", "gross", "discount", "net", "refund", "due", "status", "paid_at", "method", "receipt"],
-      ...rows.map((i) => [i.invoice_no, i.issued_on, i.student_name, i.class_name, i.semester_name, i.family_name, i.payer_email, i.description, i.amount_gbp, i.discount_amount, i.net_amount, i.refund_amount, i.due_on, i.status, i.paid_at?.slice(0, 10), i.payment_provider, i.receipt_no]),
+      [
+        tx("invoice", "الفاتورة"),
+        tx("issued", "الإصدار"),
+        tx("student", "الطالب"),
+        tx("class", "الصف"),
+        tx("semester", "الفصل"),
+        tx("family", "العائلة"),
+        tx("email", "البريد"),
+        tx("description", "الوصف"),
+        tx("gross", "الإجمالي"),
+        tx("discount", "الخصم"),
+        tx("net", "الصافي"),
+        tx("refund", "الاسترداد"),
+        tx("due", "الاستحقاق"),
+        tx("status", "الحالة"),
+        tx("paid_at", "تاريخ الدفع"),
+        tx("method", "الطريقة"),
+        tx("receipt", "الإيصال"),
+      ],
+      ...rows.map((i) => {
+        const stLabel = STATUS[i.status];
+        return [i.invoice_no, i.issued_on, i.student_name, i.class_name, i.semester_name, i.family_name, i.payer_email, i.description, i.amount_gbp, i.discount_amount, i.net_amount, i.refund_amount, i.due_on, stLabel ? tx(stLabel.en, stLabel.ar) : i.status, i.paid_at?.slice(0, 10), methodLabel(i.payment_provider), i.receipt_no];
+      }),
     ]);
 
   const s = b?.summary;
@@ -164,8 +196,9 @@ export function SchoolFeesPro() {
         subtitle={tx("Bill a whole class for a semester, record cash or bank payments, and remind families in one click.", "أصدر فواتير صف كامل للفصل، وسجّل الدفع النقدي أو البنكي، وذكّر العائلات بضغطة واحدة.")}
         actions={
           <>
+            <GuideButton onClick={() => setGuideOpen(true)} />
             <Button variant="outline" size="sm" onClick={exportCsv} disabled={!rows.length}>
-              <Download className="h-4 w-4" /> CSV
+              <Download className="h-4 w-4" /> {tx("CSV", "CSV")}
             </Button>
             <Button variant="outline" size="sm" onClick={() => void remindAll()} disabled={busy || !s?.overdue_count}>
               <BellRing className="h-4 w-4" /> {tx("Remind overdue", "ذكّر المتأخرين")}
@@ -273,7 +306,7 @@ export function SchoolFeesPro() {
                       <td className="px-3 py-2.5">
                         <div className="flex items-center gap-1.5">
                           <span className="font-medium">{i.family_name}</span>
-                          {i.parent_on_app ? <Smartphone className="h-3.5 w-3.5 text-emerald-600" aria-label="on app" /> : null}
+                          {i.parent_on_app ? <Smartphone className="h-3.5 w-3.5 text-emerald-600" aria-label={tx("on app", "على التطبيق")} /> : null}
                         </div>
                         <div className="text-xs text-muted-foreground">{i.payer_email}</div>
                       </td>
@@ -342,12 +375,19 @@ export function SchoolFeesPro() {
         )}
       </Panel>
 
-      <Hint>
-        {tx(
-          "Invoices go to the parent email on the student's profile. Parents on the app see them under Invoices & payments and can pay online; for cash or bank transfers press “Paid” to record it and email a receipt.",
-          "تُرسل الفواتير إلى بريد وليّ الأمر في ملف الطالب. يراها الأهل على التطبيق في «الفواتير والمدفوعات» ويمكنهم الدفع أونلاين؛ للدفع النقدي أو البنكي اضغط «دُفعت» لتسجيله وإرسال إيصال.",
-        )}
-      </Hint>
+      <GuideDrawer
+        open={guideOpen}
+        onOpenChange={setGuideOpen}
+        title={tx("Fees guide", "دليل الرسوم")}
+        description={tx("How invoices reach families, and how to record payments.", "كيف تصل الفواتير إلى العائلات وكيف تسجّل المدفوعات.")}
+      >
+        <p>
+          {tx(
+            "Invoices go to the parent email on the student's profile. Parents on the app see them under Invoices & payments and can pay online; for cash or bank transfers press “Paid” to record it and email a receipt.",
+            "تُرسل الفواتير إلى بريد وليّ الأمر في ملف الطالب. يراها الأهل على التطبيق في «الفواتير والمدفوعات» ويمكنهم الدفع أونلاين؛ للدفع النقدي أو البنكي اضغط «دُفعت» لتسجيله وإرسال إيصال.",
+          )}
+        </p>
+      </GuideDrawer>
 
       {b ? <NewInvoicesDialog open={creating} board={b} onClose={() => setCreating(false)} onDone={() => void board.reload()} /> : null}
       <MarkPaidDialog inv={paying} onClose={() => setPaying(null)} onDone={() => void board.reload()} />
@@ -528,25 +568,30 @@ function NewInvoicesDialog({ open, board, onClose, onDone }: { open: boolean; bo
                   <Chip tone="emerald" className="ms-auto">{picked.size}</Chip>
                 </div>
                 <div className="max-h-56 divide-y overflow-y-auto">
-                  {pickList.map((s) => (
-                    <label key={s.id} className={cn("flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-muted/40", !s.guardian_email && "opacity-60")}>
-                      <Checkbox
-                        checked={picked.has(s.id)}
-                        onCheckedChange={() => {
+                  {pickList.map((s) => {
+                    const on = picked.has(s.id);
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        className={cn("flex w-full items-center gap-3 px-3 py-2 text-start text-sm hover:bg-muted/40", on && "bg-primary/5", !s.guardian_email && "opacity-60")}
+                        onClick={() => {
                           const n = new Set(picked);
                           if (n.has(s.id)) n.delete(s.id);
                           else n.add(s.id);
                           setPicked(n);
                         }}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="font-medium">{s.name}</div>
-                        <div className="truncate text-xs text-muted-foreground">
-                          {s.class_name || tx("No class", "بدون صف")} · {s.guardian_email || tx("no parent email", "بدون بريد وليّ أمر")}
+                      >
+                        {on ? <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" /> : <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full border" />}
+                        <div className="min-w-0 flex-1">
+                          <div className="font-medium">{s.name}</div>
+                          <div className="truncate text-xs text-muted-foreground">
+                            {s.class_name || tx("No class", "بدون صف")} · {s.guardian_email || tx("no parent email", "بدون بريد وليّ أمر")}
+                          </div>
                         </div>
-                      </div>
-                    </label>
-                  ))}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             ) : null}
@@ -570,7 +615,7 @@ function NewInvoicesDialog({ open, board, onClose, onDone }: { open: boolean; bo
                 <Input type="date" value={due} onChange={(e) => setDue(e.target.value)} />
               </Field>
               <Field label={tx("Description", "الوصف")} className="sm:col-span-2">
-                <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder={sem ? `${sem.name} fees${klass ? ` — ${klass.name}` : ""}` : tx("e.g. School trip", "مثال: رحلة مدرسية")} />
+                <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder={sem ? tx(`${sem.name} fees${klass ? ` — ${klass.name}` : ""}`, `رسوم ${sem.name}${klass ? ` — ${klass.name}` : ""}`) : tx("e.g. School trip", "مثال: رحلة مدرسية")} />
               </Field>
               <Field label={tx("Note for parents (optional)", "ملاحظة للأهل (اختياري)")} className="sm:col-span-2">
                 <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
@@ -808,7 +853,10 @@ function ViewDialog({ inv, onClose, statusChip }: { inv: Invoice | null; onClose
             {row(tx("To pay", "الصافي"), inv.amount_label)}
             {row(tx("Refunded", "المسترد"), inv.refund_label)}
             {row(tx("Paid on", "تاريخ الدفع"), inv.paid_at ? fmtDate(inv.paid_at, lang) : null)}
-            {row(tx("Method", "الطريقة"), inv.payment_provider)}
+            {row(tx("Method", "الطريقة"), (() => {
+              const hit = PROVIDERS.find(([k, en]) => k === inv.payment_provider || en === inv.payment_provider);
+              return hit ? tx(hit[1], hit[2]) : inv.payment_provider;
+            })())}
             {row(tx("Reference", "المرجع"), inv.status === "Paid" ? inv.payment_ref : null)}
             {row(tx("Receipt", "الإيصال"), inv.receipt_no)}
             {row(tx("Reminders sent", "التذكيرات المرسلة"), inv.reminders_sent || null)}

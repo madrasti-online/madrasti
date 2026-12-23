@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { tx, useLang } from "@/lib/i18n";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 type GuideDrawerProps = {
@@ -28,9 +29,10 @@ export function GuideDrawer({ open, onOpenChange, title, description, children }
 
 /** Outline control labeled Guide — place in the page header actions. */
 export function GuideButton({ onClick }: { onClick: () => void }) {
+  useLang();
   return (
     <Button type="button" variant="outline" onClick={onClick}>
-      <BookOpen className="h-4 w-4" /> Guide
+      <BookOpen className="h-4 w-4" /> {tx("Guide", "الدليل")}
     </Button>
   );
 }

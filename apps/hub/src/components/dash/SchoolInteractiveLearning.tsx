@@ -45,6 +45,54 @@ const PAGE_TO_TAB: Record<string, Tab> = {
   subscription: "subscription",
 };
 
+function tabLabel(id: Tab): string {
+  switch (id) {
+    case "overview":
+      return tx("Overview", "نظرة عامة");
+    case "library":
+      return tx("Learning library", "مكتبة التعلم");
+    case "games":
+      return tx("Games library", "مكتبة الألعاب");
+    case "builder":
+      return tx("Homework builder", "منشئ الواجبات");
+    case "homework":
+      return tx("School homework", "واجبات المدرسة");
+    case "curriculum":
+      return tx("School curriculum", "منهج المدرسة");
+    case "monitor":
+      return tx("Homework monitor", "متابعة الواجبات");
+    case "reports":
+      return tx("Student reports", "تقارير الطلاب");
+    case "subscription":
+      return tx("Subscription", "الاشتراك");
+  }
+}
+
+function kindLabel(kind: unknown): string {
+  const value = String(kind || "");
+  if (value === "lesson") return tx("lesson", "درس");
+  if (value === "activity") return tx("activity", "نشاط");
+  if (value === "custom_written") return tx("written response", "إجابة مكتوبة");
+  return value;
+}
+
+function statusLabel(value: unknown): string {
+  const v = String(value || "");
+  if (v === "Published" || v === "published") return tx("Published", "منشور");
+  if (v === "Draft" || v === "draft") return tx("Draft", "مسودة");
+  if (v === "locked") return tx("locked", "مقفل");
+  if (v === "open") return tx("open", "مفتوح");
+  if (v === "export_only") return tx("export only", "تصدير فقط");
+  if (v === "true") return tx("true", "نعم");
+  if (v === "false") return tx("false", "لا");
+  if (v === "returned") return tx("returned", "أُعيد");
+  if (v === "needs_revision") return tx("needs revision", "يحتاج مراجعة");
+  if (v === "not_started") return tx("not started", "لم يبدأ");
+  if (v === "in_progress") return tx("in progress", "قيد التنفيذ");
+  if (v === "completed") return tx("completed", "مكتمل");
+  return v;
+}
+
 async function fetchSchoolHomework(): Promise<Record<string, unknown>[]> {
   const t = getAccessToken();
   const res = await fetch(`${API_BASE}/modules/learning/homework`, {
@@ -93,7 +141,7 @@ export function SchoolInteractiveLearning({
   const [curricula, setCurricula] = useState<Record<string, unknown>[]>([]);
   const [classes, setClasses] = useState<{ id: number; name: string }[]>([]);
   const [selected, setSelected] = useState<Record<string, unknown>[]>([]);
-  const [title, setTitle] = useState("Week 50 homework");
+  const [title, setTitle] = useState(() => tx("Week 50 homework", "واجب الأسبوع 50"));
   const [instructions, setInstructions] = useState("");
   const [classId, setClassId] = useState<number | "">("");
   const [monitorId, setMonitorId] = useState<number | null>(null);
@@ -185,7 +233,7 @@ export function SchoolInteractiveLearning({
           title: String(lesson.title),
         };
     setSelected((prev) => [...prev, item]);
-    toast.success("Added to homework");
+    toast.success(tx("Added to homework", "أُضيف إلى الواجب"));
   };
 
   const move = (idx: number, dir: -1 | 1) => {
@@ -200,7 +248,7 @@ export function SchoolInteractiveLearning({
 
   const createHomework = async (publish: boolean) => {
     if (!classId || !selected.length) {
-      toast.error("Choose a class and add at least one item");
+      toast.error(tx("Choose a class and add at least one item", "اختر صفاً وأضف عنصراً واحداً على الأقل"));
       return;
     }
     setBusy(true);
@@ -221,7 +269,7 @@ export function SchoolInteractiveLearning({
         submission_type: "file",
         items: [...selected, custom],
       });
-      toast.success(publish ? "Homework assigned" : "Saved as draft");
+      toast.success(publish ? tx("Homework assigned", "تم تعيين الواجب") : tx("Saved as draft", "حُفظ كمسودة"));
       setTab("homework");
       void navigate({ to: "/dashboard/$page", params: { page: "ilHomework" } });
       await load();
@@ -278,24 +326,27 @@ export function SchoolInteractiveLearning({
       <div className="flex flex-wrap gap-2">
         {visibleTabs.map((t) => (
           <Button key={t.id} size="sm" variant={tab === t.id ? "default" : "outline"} onClick={() => goTab(t)}>
-            {t.label}
+            {tabLabel(t.id)}
           </Button>
         ))}
       </div>
 
       {tab !== "homework" && (locked || status?.school_surfaces_enabled === false) ? (
         <div className="rounded-xl border bg-card p-6 space-y-3">
-          <h2 className="font-bold text-lg">Subscription required</h2>
+          <h2 className="font-bold text-lg">{tx("Subscription required", "الاشتراك مطلوب")}</h2>
           <p className="text-sm text-muted-foreground">
-            Interactive Learning is a paid module. Open Modules to read what it includes and subscribe.
+            {tx(
+              "Interactive Learning is a paid module. Open Modules to read what it includes and subscribe.",
+              "التعلم التفاعلي وحدة مدفوعة. افتح الوحدات لقراءة ما تتضمنه والاشتراك.",
+            )}
           </p>
           <div className="text-sm">
-            Status: {String(status?.mode || "locked")} · School surfaces:{" "}
-            {String(status?.school_surfaces_enabled ?? false)}
+            {tx("Status", "الحالة")}: {statusLabel(status?.mode || "locked")} · {tx("School surfaces", "واجهات المدرسة")}:{" "}
+            {statusLabel(String(status?.school_surfaces_enabled ?? false))}
           </div>
           <Button asChild variant="outline">
             <Link to="/dashboard/$page" params={{ page: "modules" }}>
-              Modules / subscription
+              {tx("Modules / subscription", "الوحدات / الاشتراك")}
             </Link>
           </Button>
         </div>
@@ -304,17 +355,17 @@ export function SchoolInteractiveLearning({
       {!locked && status?.school_surfaces_enabled !== false && tab === "overview" ? (
         <div className="grid gap-3 md:grid-cols-3">
           <div className="rounded-xl border p-4">
-            <div className="text-xs text-muted-foreground">Library items</div>
+            <div className="text-xs text-muted-foreground">{tx("Library items", "عناصر المكتبة")}</div>
             <div className="text-3xl font-bold">{library.length}</div>
           </div>
           <div className="rounded-xl border p-4">
-            <div className="text-xs text-muted-foreground">School homework</div>
+            <div className="text-xs text-muted-foreground">{tx("School homework", "واجبات المدرسة")}</div>
             <div className="text-3xl font-bold">{homework.length}</div>
           </div>
           <div className="rounded-xl border p-4">
-            <div className="text-xs text-muted-foreground">Subscription</div>
-            <div className="text-lg font-bold">{String(status?.mode)}</div>
-            <div className="text-xs text-muted-foreground">Renews: {String(status?.renews_on || "—")}</div>
+            <div className="text-xs text-muted-foreground">{tx("Subscription", "الاشتراك")}</div>
+            <div className="text-lg font-bold">{statusLabel(status?.mode)}</div>
+            <div className="text-xs text-muted-foreground">{tx("Renews", "يتجدد")}: {String(status?.renews_on || "—")}</div>
           </div>
         </div>
       ) : null}
@@ -324,7 +375,7 @@ export function SchoolInteractiveLearning({
           <CategoryStrip
             active={libCategory}
             onChange={setLibCategory}
-            allLabel="كل الأقسام"
+            allLabel={tx("All categories", "كل الأقسام")}
             allCount={library.length}
             counts={categoryCounts}
             showAll
@@ -332,7 +383,7 @@ export function SchoolInteractiveLearning({
           <div className="filterbar panel mb-3 flex flex-wrap gap-2" dir="rtl">
             <input
               className="min-w-[160px] flex-1 rounded-md border px-3 py-2 text-sm"
-              placeholder="بحث بالعنوان…"
+              placeholder={tx("Search by title…", "بحث بالعنوان…")}
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
@@ -341,7 +392,7 @@ export function SchoolInteractiveLearning({
               value={libCategory}
               onChange={(e) => setLibCategory(e.target.value)}
             >
-              <option value="">كل الأقسام ({library.length})</option>
+              <option value="">{tx("All categories", "كل الأقسام")} ({library.length})</option>
               {LIBRARY_CATEGORIES.map((c) => (
                 <option key={c.id} value={c.label}>
                   {c.label} ({categoryCounts[c.label] || 0})
@@ -353,7 +404,7 @@ export function SchoolInteractiveLearning({
               value={libAge}
               onChange={(e) => setLibAge(e.target.value)}
             >
-              <option value="">الفئة العمرية</option>
+              <option value="">{tx("Age band", "الفئة العمرية")}</option>
               {["4-6", "7-9", "10-12", "13-16"].map((a) => (
                 <option key={a} value={a}>
                   {a}
@@ -365,28 +416,26 @@ export function SchoolInteractiveLearning({
               value={libDifficulty}
               onChange={(e) => setLibDifficulty(e.target.value)}
             >
-              <option value="">الصعوبة</option>
-              {["easy", "medium", "hard"].map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
+              <option value="">{tx("Difficulty", "الصعوبة")}</option>
+              <option value="easy">{tx("easy", "سهل")}</option>
+              <option value="medium">{tx("medium", "متوسط")}</option>
+              <option value="hard">{tx("hard", "صعب")}</option>
             </select>
             <input
               className="rounded-md border px-3 py-2 text-sm"
-              placeholder="المستوى (L1…)"
+              placeholder={tx("Level (L1…)", "المستوى (L1…)")}
               value={libLevel}
               onChange={(e) => setLibLevel(e.target.value)}
             />
             <input
               className="rounded-md border px-3 py-2 text-sm"
-              placeholder="الوحدة"
+              placeholder={tx("Unit", "الوحدة")}
               value={libUnit}
               onChange={(e) => setLibUnit(e.target.value)}
             />
             <input
               className="rounded-md border px-3 py-2 text-sm"
-              placeholder="نوع المحتوى"
+              placeholder={tx("Content type", "نوع المحتوى")}
               value={libContentType}
               onChange={(e) => setLibContentType(e.target.value)}
             />
@@ -395,15 +444,17 @@ export function SchoolInteractiveLearning({
               value={libAudio}
               onChange={(e) => setLibAudio(e.target.value)}
             >
-              <option value="">الصوت</option>
-              <option value="none">none</option>
-              <option value="optional">optional</option>
-              <option value="required">required</option>
+              <option value="">{tx("Audio", "الصوت")}</option>
+              <option value="none">{tx("none", "بدون")}</option>
+              <option value="optional">{tx("optional", "اختياري")}</option>
+              <option value="required">{tx("required", "مطلوب")}</option>
             </select>
             <Button variant="outline" onClick={() => void load()}>
-              تحديث
+              {tx("Refresh", "تحديث")}
             </Button>
-            <span className="text-xs text-muted-foreground self-center whitespace-nowrap">{filtered.length} درس</span>
+            <span className="text-xs text-muted-foreground self-center whitespace-nowrap">
+              {filtered.length} {tx("lessons", "درس")}
+            </span>
           </div>
           <div className="library-grid">
             {filtered.map((l) => (
@@ -419,15 +470,15 @@ export function SchoolInteractiveLearning({
                     {String(l.category)} · {String(l.age_band)}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Pages: {Number(l.page_count || 0)} · Games: {Number(l.activity_count || 0)} ·{" "}
-                    {l.estimated_minutes ? `${l.estimated_minutes} min` : "—"} · {String(l.status || "published")}
+                    {tx("Pages", "الصفحات")}: {Number(l.page_count || 0)} · {tx("Games", "الألعاب")}: {Number(l.activity_count || 0)} ·{" "}
+                    {l.estimated_minutes ? `${l.estimated_minutes} ${tx("min", "د")}` : "—"} · {statusLabel(l.status || "published")}
                   </p>
                   <div className="book-footer">
                     <Button size="sm" variant="outline" asChild>
-                      <a href={`/study/lesson/${l.id}?from=school`}>Preview</a>
+                      <a href={`/study/lesson/${l.id}?from=school`}>{tx("Preview", "معاينة")}</a>
                     </Button>
                     <Button size="sm" disabled={Boolean(exportOnly)} onClick={() => addItem(l)}>
-                      Add full lesson
+                      {tx("Add full lesson", "إضافة الدرس كاملاً")}
                     </Button>
                   </div>
                 </div>
@@ -435,7 +486,10 @@ export function SchoolInteractiveLearning({
             ))}
             {!filtered.length ? (
               <p className="text-sm text-muted-foreground">
-                لا دروس موزّعة على مدرستك بعد. دروس الاستوديو التجريبية لا تظهر للمعلمين حتى يعتمدها المشرف ويوزّعها.
+                {tx(
+                  "No lessons assigned to your school yet. Studio trial lessons stay hidden from teachers until an admin approves and assigns them.",
+                  "لا دروس موزّعة على مدرستك بعد. دروس الاستوديو التجريبية لا تظهر للمعلمين حتى يعتمدها المشرف ويوزّعها.",
+                )}
               </p>
             ) : null}
           </div>
@@ -445,7 +499,10 @@ export function SchoolInteractiveLearning({
       {!locked && tab === "games" ? (
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">
-            Standalone games only. Story-linked games are assigned with the full lesson.
+            {tx(
+              "Standalone games only. Story-linked games are assigned with the full lesson.",
+              "ألعاب مستقلة فقط. تُعيَّن الألعاب المرتبطة بالقصة مع الدرس كاملاً.",
+            )}
           </p>
           <div className="library-grid">
             {games.map((g) => (
@@ -466,8 +523,8 @@ export function SchoolInteractiveLearning({
                 <div className="book-info">
                   <p className="text-xs">{String(g.availability)}</p>
                   <p className="text-xs text-muted-foreground">
-                    From lesson: {String(g.lesson_title)}
-                    {g.context_required ? " · needs story context" : ""}
+                    {tx("From lesson", "من الدرس")}: {String(g.lesson_title)}
+                    {g.context_required ? ` · ${tx("needs story context", "تحتاج سياق القصة")}` : ""}
                   </p>
                   <div className="book-footer">
                     <Button
@@ -488,13 +545,13 @@ export function SchoolInteractiveLearning({
                         )
                       }
                     >
-                      Add to homework
+                      {tx("Add to homework", "إضافة إلى الواجب")}
                     </Button>
                   </div>
                 </div>
               </article>
             ))}
-            {!games.length ? <p className="text-sm text-muted-foreground">No standalone games published yet.</p> : null}
+            {!games.length ? <p className="text-sm text-muted-foreground">{tx("No standalone games published yet.", "لا توجد ألعاب مستقلة منشورة بعد.")}</p> : null}
           </div>
         </div>
       ) : null}
@@ -502,20 +559,20 @@ export function SchoolInteractiveLearning({
       {!locked && tab === "builder" ? (
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="rounded-xl border p-4 space-y-3">
-            <h2 className="font-bold">Homework setup</h2>
+            <h2 className="font-bold">{tx("Homework setup", "إعداد الواجب")}</h2>
             {exportOnly ? (
-              <p className="text-sm text-destructive">Subscription ended — new homework cannot be created.</p>
+              <p className="text-sm text-destructive">{tx("Subscription ended — new homework cannot be created.", "انتهى الاشتراك — لا يمكن إنشاء واجب جديد.")}</p>
             ) : null}
             <label className="text-sm block">
-              Title
+              {tx("Title", "العنوان")}
               <input className="mt-1 w-full rounded-md border px-3 py-2" value={title} onChange={(e) => setTitle(e.target.value)} />
             </label>
             <label className="text-sm block">
-              Instructions
+              {tx("Instructions", "التعليمات")}
               <textarea className="mt-1 w-full rounded-md border px-3 py-2" value={instructions} onChange={(e) => setInstructions(e.target.value)} />
             </label>
             <label className="text-sm block">
-              Class
+              {tx("Class", "الصف")}
               <select className="mt-1 w-full rounded-md border px-3 py-2" value={classId} onChange={(e) => setClassId(Number(e.target.value))}>
                 {classes.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -525,13 +582,13 @@ export function SchoolInteractiveLearning({
               </select>
             </label>
             <div className="space-y-2">
-              <div className="font-semibold text-sm">Selected items ({selected.length})</div>
+              <div className="font-semibold text-sm">{tx("Selected items", "العناصر المحددة")} ({selected.length})</div>
               {selected.map((it, idx) => (
                 <div key={String(it.key)} className="flex flex-wrap items-center gap-2 rounded-lg border p-2 text-sm">
                   <span className="font-medium">{String(it.title)}</span>
-                  <span className="text-xs text-muted-foreground">{String(it.kind)}</span>
+                  <span className="text-xs text-muted-foreground">{kindLabel(it.kind)}</span>
                   <label className="flex items-center gap-2 text-xs">
-                    Required
+                    {tx("Required", "مطلوب")}
                     <Switch
                       checked={Boolean(it.required)}
                       onCheckedChange={(v) =>
@@ -546,32 +603,32 @@ export function SchoolInteractiveLearning({
                     ↓
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => setSelected((prev) => prev.filter((_, i) => i !== idx))}>
-                    Remove
+                    {tx("Remove", "إزالة")}
                   </Button>
                 </div>
               ))}
             </div>
             <div className="flex flex-wrap gap-2">
               <Button disabled={busy || Boolean(exportOnly)} variant="outline" onClick={() => void createHomework(false)}>
-                Save draft
+                {tx("Save draft", "حفظ مسودة")}
               </Button>
               <Button disabled={busy || Boolean(exportOnly)} onClick={() => void createHomework(true)}>
-                Assign now
+                {tx("Assign now", "تعيين الآن")}
               </Button>
             </div>
           </div>
           <div className="rounded-xl border p-4">
-            <h2 className="font-bold mb-2">Student preview</h2>
+            <h2 className="font-bold mb-2">{tx("Student preview", "معاينة الطالب")}</h2>
             <div className="space-y-2 text-sm">
               <div className="text-lg font-extrabold">{title}</div>
               <p className="text-muted-foreground">{instructions || "—"}</p>
               <ol className="list-decimal pl-5 space-y-1">
                 {selected.map((it) => (
                   <li key={String(it.key)}>
-                    {String(it.title)} {it.required ? "(required)" : "(optional)"}
+                    {String(it.title)} {it.required ? tx("(required)", "(مطلوب)") : tx("(optional)", "(اختياري)")}
                   </li>
                 ))}
-                <li>Written response (optional)</li>
+                <li>{tx("Written response (optional)", "إجابة مكتوبة (اختياري)")}</li>
               </ol>
             </div>
           </div>
@@ -590,7 +647,7 @@ export function SchoolInteractiveLearning({
               <div>
                 <div className="font-semibold">{String(h.title)}</div>
                 <div className="text-xs text-muted-foreground">
-                  {String(h.class_name || h.status)} · {String(h.status)}
+                  {String(h.class_name || statusLabel(h.status))} · {statusLabel(h.status)}
                 </div>
               </div>
             </div>
@@ -600,15 +657,15 @@ export function SchoolInteractiveLearning({
               <div>
                 <div className="font-semibold">{String(h.title)}</div>
                 <div className="text-xs text-muted-foreground">
-                  {String(h.status)} · items {((h.items as unknown[]) || []).length}
+                  {statusLabel(h.status)} · {tx("items", "عناصر")} {((h.items as unknown[]) || []).length}
                 </div>
               </div>
               <Button size="sm" variant="outline" onClick={() => void openMonitor(Number(h.id))}>
-                Monitor
+                {tx("Monitor", "متابعة")}
               </Button>
             </div>
           ))}
-          {!homework.length && !schoolHomework.length ? <p className="text-sm text-muted-foreground">No homework yet.</p> : null}
+          {!homework.length && !schoolHomework.length ? <p className="text-sm text-muted-foreground">{tx("No homework yet.", "لا توجد واجبات بعد.")}</p> : null}
         </div>
       ) : null}
 
@@ -622,18 +679,18 @@ export function SchoolInteractiveLearning({
                   items: library.slice(0, 5).map((l) => ({ kind: "lesson", lesson_id: l.id, title: l.title })),
                 })
                 .then(() => {
-                  toast.success("School curriculum created");
+                  toast.success(tx("School curriculum created", "تم إنشاء منهج المدرسة"));
                   return load();
                 })
                 .catch((e) => toast.error(String(e)))
             }
           >
-            Create curriculum pack from library
+            {tx("Create curriculum pack from library", "إنشاء حزمة منهج من المكتبة")}
           </Button>
           {curricula.map((c) => (
             <div key={String(c.id)} className="rounded-xl border p-3">
               <div className="font-semibold">{String(c.name)}</div>
-              <div className="text-xs text-muted-foreground">{((c.items as unknown[]) || []).length} items</div>
+              <div className="text-xs text-muted-foreground">{((c.items as unknown[]) || []).length} {tx("items", "عناصر")}</div>
             </div>
           ))}
         </div>
@@ -642,7 +699,7 @@ export function SchoolInteractiveLearning({
       {!locked && (tab === "monitor" || tab === "reports") ? (
         <div className="space-y-3">
           {tab === "reports" ? (
-            <p className="text-sm text-muted-foreground">Student reports by homework — pick an assignment to see details.</p>
+            <p className="text-sm text-muted-foreground">{tx("Student reports by homework — pick an assignment to see details.", "تقارير الطلاب حسب الواجب — اختر تكليفاً لعرض التفاصيل.")}</p>
           ) : null}
           <div className="flex flex-wrap gap-2">
             {homework.map((h) => (
@@ -651,25 +708,25 @@ export function SchoolInteractiveLearning({
               </Button>
             ))}
           </div>
-          {!monitorId ? <p className="text-sm text-muted-foreground">Choose a homework assignment.</p> : null}
+          {!monitorId ? <p className="text-sm text-muted-foreground">{tx("Choose a homework assignment.", "اختر واجباً.")}</p> : null}
           {monitor ? (
             <>
               <h2 className="font-bold">{String(monitor.title)}</h2>
               <div className="grid gap-2 md:grid-cols-4 text-sm">
-                <div className="rounded-lg border p-3">Assigned: {String(monitor.assigned_students)}</div>
-                <div className="rounded-lg border p-3">Not started: {String(monitor.not_started)}</div>
-                <div className="rounded-lg border p-3">In progress: {String(monitor.in_progress)}</div>
-                <div className="rounded-lg border p-3">Completed: {String(monitor.completed)} ({String(monitor.completion_percent)}%)</div>
+                <div className="rounded-lg border p-3">{tx("Assigned", "معيَّن")}: {String(monitor.assigned_students)}</div>
+                <div className="rounded-lg border p-3">{tx("Not started", "لم يبدأ")}: {String(monitor.not_started)}</div>
+                <div className="rounded-lg border p-3">{tx("In progress", "قيد التنفيذ")}: {String(monitor.in_progress)}</div>
+                <div className="rounded-lg border p-3">{tx("Completed", "مكتمل")}: {String(monitor.completed)} ({String(monitor.completion_percent)}%)</div>
               </div>
               <div className="studio-table overflow-auto rounded-xl border">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-muted text-left">
-                      <th className="p-2">Student</th>
-                      <th className="p-2">Status</th>
-                      <th className="p-2">Items</th>
-                      <th className="p-2">Mark</th>
-                      <th className="p-2">Action</th>
+                      <th className="p-2">{tx("Student", "الطالب")}</th>
+                      <th className="p-2">{tx("Status", "الحالة")}</th>
+                      <th className="p-2">{tx("Items", "العناصر")}</th>
+                      <th className="p-2">{tx("Mark", "الدرجة")}</th>
+                      <th className="p-2">{tx("Action", "إجراء")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -679,13 +736,13 @@ export function SchoolInteractiveLearning({
                       return (
                         <tr key={String(s.student_id)} className="border-t align-top">
                           <td className="p-2">{String(s.name)}</td>
-                          <td className="p-2">{String(s.state)}</td>
+                          <td className="p-2">{statusLabel(s.state)}</td>
                           <td className="p-2">{((s.items as unknown[]) || []).length}</td>
                           <td className="p-2">
                             {sub ? (
                               <div className="space-y-0.5">
-                                <div>{String(sub.status || "—")}</div>
-                                {sub.grade ? <div className="text-xs text-muted-foreground">Grade: {String(sub.grade)}</div> : null}
+                                <div>{sub.status ? statusLabel(sub.status) : "—"}</div>
+                                {sub.grade ? <div className="text-xs text-muted-foreground">{tx("Grade", "الدرجة")}: {String(sub.grade)}</div> : null}
                                 {sub.feedback ? <div className="text-xs text-muted-foreground">{String(sub.feedback)}</div> : null}
                               </div>
                             ) : (
@@ -706,7 +763,7 @@ export function SchoolInteractiveLearning({
                                 );
                               }}
                             >
-                              Review
+                              {tx("Review", "مراجعة")}
                             </Button>
                           </td>
                         </tr>
@@ -717,34 +774,34 @@ export function SchoolInteractiveLearning({
               </div>
               {reviewFor != null && monitorId ? (
                 <div className="rounded-xl border p-4 space-y-3 max-w-lg">
-                  <h3 className="font-semibold text-sm">Return mark to student</h3>
+                  <h3 className="font-semibold text-sm">{tx("Return mark to student", "إعادة الدرجة إلى الطالب")}</h3>
                   <label className="block text-sm">
-                    Grade
+                    {tx("Grade", "الدرجة")}
                     <input
                       className="mt-1 w-full rounded-md border px-3 py-2"
                       value={reviewGrade}
                       onChange={(e) => setReviewGrade(e.target.value)}
-                      placeholder="e.g. 8/10 or Good"
+                      placeholder={tx("e.g. 8/10 or Good", "مثال: 8/10 أو جيد")}
                     />
                   </label>
                   <label className="block text-sm">
-                    Feedback
+                    {tx("Feedback", "الملاحظات")}
                     <textarea
                       className="mt-1 w-full rounded-md border px-3 py-2 min-h-[80px]"
                       value={reviewFeedback}
                       onChange={(e) => setReviewFeedback(e.target.value)}
-                      placeholder="What to improve"
+                      placeholder={tx("What to improve", "ما يحتاج إلى تحسين")}
                     />
                   </label>
                   <label className="block text-sm">
-                    Status
+                    {tx("Status", "الحالة")}
                     <select
                       className="mt-1 w-full rounded-md border px-3 py-2"
                       value={reviewStatus}
                       onChange={(e) => setReviewStatus(e.target.value as "returned" | "needs_revision")}
                     >
-                      <option value="returned">Returned</option>
-                      <option value="needs_revision">Needs revision</option>
+                      <option value="returned">{tx("Returned", "أُعيد")}</option>
+                      <option value="needs_revision">{tx("Needs revision", "يحتاج مراجعة")}</option>
                     </select>
                   </label>
                   <div className="flex flex-wrap gap-2">
@@ -760,21 +817,21 @@ export function SchoolInteractiveLearning({
                               feedback: reviewFeedback.trim() || undefined,
                               status: reviewStatus,
                             });
-                            toast.success("Mark returned to student and parent");
+                            toast.success(tx("Mark returned to student and parent", "أُعيدت الدرجة إلى الطالب وولي الأمر"));
                             setReviewFor(null);
                             setMonitor(await studyApi.school.monitor(monitorId));
                           } catch (e) {
-                            toast.error(e instanceof Error ? e.message : "Review failed");
+                            toast.error(e instanceof Error ? e.message : tx("Review failed", "فشلت المراجعة"));
                           } finally {
                             setBusy(false);
                           }
                         })();
                       }}
                     >
-                      Save mark
+                      {tx("Save mark", "حفظ الدرجة")}
                     </Button>
                     <Button variant="ghost" disabled={busy} onClick={() => setReviewFor(null)}>
-                      Cancel
+                      {tx("Cancel", "إلغاء")}
                     </Button>
                   </div>
                 </div>
@@ -786,13 +843,16 @@ export function SchoolInteractiveLearning({
 
       {tab === "subscription" ? (
         <div className="rounded-xl border p-4 space-y-2 text-sm">
-          <div>Mode: <strong>{String(status?.mode || "—")}</strong></div>
-          <div>Option attached: {String(status?.has_option)}</div>
-          <div>Package: {String(status?.package_name || status?.package_code || "—")}</div>
-          <div>Renews: {String(status?.renews_on || "—")}</div>
-          <div>Days left: {String(status?.days_until_renewal ?? "—")}</div>
+          <div>{tx("Mode", "الوضع")}: <strong>{statusLabel(status?.mode || "—")}</strong></div>
+          <div>{tx("Option attached", "الخيار مرفق")}: {statusLabel(String(status?.has_option))}</div>
+          <div>{tx("Package", "الباقة")}: {String(status?.package_name || status?.package_code || "—")}</div>
+          <div>{tx("Renews", "يتجدد")}: {String(status?.renews_on || "—")}</div>
+          <div>{tx("Days left", "الأيام المتبقية")}: {String(status?.days_until_renewal ?? "—")}</div>
           <p className="text-muted-foreground">
-            Pricing is controlled from the platform packages and the interactive_learning option.
+            {tx(
+              "Pricing is controlled from the platform packages and the interactive_learning option.",
+              "تُضبط الأسعار من باقات المنصة وخيار التعلم التفاعلي.",
+            )}
           </p>
         </div>
       ) : null}
@@ -801,6 +861,7 @@ export function SchoolInteractiveLearning({
 }
 
 function NewHomeworkForm({ onCreated }: { onCreated: () => void }) {
+  useLang();
   const [classes, setClasses] = useState<{ id: number; name: string }[]>([]);
   const [classId, setClassId] = useState("");
   const [title, setTitle] = useState("");
@@ -817,7 +878,7 @@ function NewHomeworkForm({ onCreated }: { onCreated: () => void }) {
 
   const submit = async () => {
     if (!classId || !title.trim()) {
-      toast.error("Choose a class and enter a title");
+      toast.error(tx("Choose a class and enter a title", "اختر صفاً وأدخل عنواناً"));
       return;
     }
     setBusy(true);
@@ -836,8 +897,8 @@ function NewHomeworkForm({ onCreated }: { onCreated: () => void }) {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Could not create homework");
-      toast.success("Homework published");
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : tx("Could not create homework", "تعذّر إنشاء الواجب"));
+      toast.success(tx("Homework published", "نُشر الواجب"));
       setTitle("");
       setInstructions("");
       onCreated();
@@ -850,7 +911,7 @@ function NewHomeworkForm({ onCreated }: { onCreated: () => void }) {
 
   return (
     <div className="mb-4 grid gap-2 rounded-xl border p-3 md:grid-cols-2">
-      <div className="md:col-span-2 text-sm font-semibold">New homework</div>
+      <div className="md:col-span-2 text-sm font-semibold">{tx("New homework", "واجب جديد")}</div>
       <select className="rounded-lg border px-3 py-2 text-sm" value={classId} onChange={(e) => setClassId(e.target.value)}>
         {classes.map((c) => (
           <option key={c.id} value={c.id}>
@@ -858,11 +919,11 @@ function NewHomeworkForm({ onCreated }: { onCreated: () => void }) {
           </option>
         ))}
       </select>
-      <input className="rounded-lg border px-3 py-2 text-sm" placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
+      <input className="rounded-lg border px-3 py-2 text-sm" placeholder={tx("Title", "العنوان")} value={title} onChange={(e) => setTitle(e.target.value)} />
       <input className="rounded-lg border px-3 py-2 text-sm" type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} />
-      <input className="rounded-lg border px-3 py-2 text-sm" placeholder="Instructions" value={instructions} onChange={(e) => setInstructions(e.target.value)} />
+      <input className="rounded-lg border px-3 py-2 text-sm" placeholder={tx("Instructions", "التعليمات")} value={instructions} onChange={(e) => setInstructions(e.target.value)} />
       <Button size="sm" disabled={busy} onClick={() => void submit()}>
-        Publish homework
+        {tx("Publish homework", "نشر الواجب")}
       </Button>
     </div>
   );

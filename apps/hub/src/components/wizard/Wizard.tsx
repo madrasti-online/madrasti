@@ -8,6 +8,7 @@ import { validateRegistrationStep, type RegistrationRole } from "@/data/registra
 import { saveDemoDraft } from "@/lib/onboarding-demo";
 import { submitTutorApplication, uploadSchoolRegistrationFile, uploadTutorApplicationFile } from "@/lib/api";
 import { toast } from "sonner";
+import { tx, useLang } from "@/lib/i18n";
 
 export type FieldType = "text" | "email" | "tel" | "date" | "number" | "password" | "time" | "textarea" | "select" | "multi" | "check" | "toggle" | "file" | "repeat" | "week" | "cards";
 export type UploadedFile = { name: string; url: string; kind: string; description?: string };
@@ -219,6 +220,7 @@ export function FieldView({
   uploadRole?: RegistrationRole;
 }) {
   const [uploading, setUploading] = useState(false);
+  useLang();
   const t = f.type ?? "text";
   const label = <span className="mb-1.5 block text-sm font-semibold">{f.label}{f.required && <span className="text-destructive"> *</span>}</span>;
   const wide = f.full || ["textarea", "multi", "repeat", "week", "cards", "file", "check", "toggle"].includes(t);
@@ -241,7 +243,7 @@ export function FieldView({
       </label>,
     );
   if (t === "select")
-    return wrap(<label>{label}<select value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} className={inputCls}><option value="">Select…</option>{f.options?.map((o) => <option key={o}>{o}</option>)}</select></label>);
+    return wrap(<label>{label}<select value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} className={inputCls}><option value="">{tx("Select…", "اختر…")}</option>{f.options?.map((o) => <option key={o}>{o}</option>)}</select></label>);
   if (t === "multi") {
     const arr = (value as string[]) ?? [];
     return wrap(<div>{label}<div className="flex flex-wrap gap-2">{f.options?.map((o) => { const on = arr.includes(o); return <button type="button" key={o} onClick={() => onChange(on ? arr.filter((x) => x !== o) : [...arr, o])} className={`rounded-full border px-4 py-2 text-sm font-semibold transition hover:-translate-y-0.5 ${on ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:border-primary"}`}>{on && <Check className="me-1 inline h-3.5 w-3.5" />}{o}</button>; })}</div></div>);
@@ -276,9 +278,9 @@ export function FieldView({
           });
           onChange(result);
         }
-        toast.success("Document uploaded");
+        toast.success(tx("Document uploaded", "تم رفع المستند"));
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Upload failed");
+        toast.error(e instanceof Error ? e.message : tx("Upload failed", "تعذّر الرفع"));
       } finally {
         setUploading(false);
       }
@@ -289,7 +291,7 @@ export function FieldView({
         <label className="block cursor-pointer">
           <div className="flex items-center gap-3 rounded-xl border-2 border-dashed p-3 text-sm text-muted-foreground transition hover:border-primary">
             <Upload className="h-5 w-5 shrink-0 text-primary" />
-            <span className="truncate">{uploading ? "Uploading…" : displayName || "Choose file (PDF or image)…"}</span>
+            <span className="truncate">{uploading ? tx("Uploading…", "جارٍ الرفع…") : displayName || tx("Choose file (PDF or image)…", "اختر ملفًا (PDF أو صورة)…")}</span>
           </div>
           <input
             type="file"
@@ -301,7 +303,7 @@ export function FieldView({
         </label>
         {uploaded?.url ? (
           <a href={uploaded.url} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
-            <ExternalLink className="h-3.5 w-3.5" /> Open uploaded file
+            <ExternalLink className="h-3.5 w-3.5" /> {tx("Open uploaded file", "فتح الملف المرفوع")}
           </a>
         ) : null}
       </div>,
@@ -326,7 +328,7 @@ export function FieldView({
               </div>
             </div>
           ))}
-          <button type="button" onClick={() => onChange([...rows, {}])} className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold hover:border-primary"><Plus className="h-4 w-4" /> Add another</button>
+          <button type="button" onClick={() => onChange([...rows, {}])} className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold hover:border-primary"><Plus className="h-4 w-4" /> {tx("Add another", "إضافة آخر")}</button>
         </div>
       </div>,
     );
@@ -335,19 +337,20 @@ export function FieldView({
 }
 
 function show(v: unknown): string {
-  if (isUploadedFile(v)) return v.name || "Uploaded file";
-  if (Array.isArray(v)) return v.length && typeof v[0] === "object" ? `${v.length} item(s)` : v.join(", ");
-  if (typeof v === "boolean") return v ? "Yes" : "No";
+  if (isUploadedFile(v)) return v.name || tx("Uploaded file", "ملف مرفوع");
+  if (Array.isArray(v)) return v.length && typeof v[0] === "object" ? tx(`${v.length} item(s)`, `${v.length} عناصر`) : v.join(", ");
+  if (typeof v === "boolean") return v ? tx("Yes", "نعم") : tx("No", "لا");
   if (v && typeof v === "object") return Object.entries(v as Record<string, { on: boolean; start: string; end: string }>).filter(([, r]) => r.on).map(([d, r]) => `${d.slice(0, 3)} ${r.start}-${r.end}`).join(", ") || "—";
   return (v as string) || "—";
 }
 
 function Review({ steps, data, missing }: { steps: Step[]; data: Data; missing: (s: Step) => string[] }) {
+  useLang();
   const all = steps.slice(0, -1);
   const gaps = all.flatMap((s) => missing(s).map((m) => `${s.title}: ${m}`));
   return (
     <div className="mt-6 space-y-4">
-      {gaps.length > 0 && <div className="rounded-xl bg-accent/20 p-4 text-sm"><b>Missing fields</b><ul className="mt-1 list-disc ps-5">{gaps.map((g) => <li key={g}>{g}</li>)}</ul></div>}
+      {gaps.length > 0 && <div className="rounded-xl bg-accent/20 p-4 text-sm"><b>{tx("Missing fields", "حقول ناقصة")}</b><ul className="mt-1 list-disc ps-5">{gaps.map((g) => <li key={g}>{g}</li>)}</ul></div>}
       {all.map((s) => (
         <details key={s.title} className="group rounded-2xl border p-4" open>
           <summary className="cursor-pointer font-bold">{s.title}</summary>

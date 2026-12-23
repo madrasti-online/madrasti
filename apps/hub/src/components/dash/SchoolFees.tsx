@@ -41,6 +41,16 @@ const emptyForm = {
   due_on: "",
 };
 
+function invoiceStatusLabel(status: string) {
+  if (status === "Due") return tx("Due", "مستحقة");
+  if (status === "Overdue") return tx("Overdue", "متأخرة");
+  if (status === "Paid") return tx("Paid", "مدفوعة");
+  if (status === "Cancelled") return tx("Cancelled", "ملغاة");
+  if (status === "Refunded") return tx("Refunded", "مستردة");
+  if (status === "Awaiting wire") return tx("Awaiting transfer", "بانتظار التحويل");
+  return status;
+}
+
 export function SchoolFees() {
   useLang();
   const [rows, setRows] = useState<Invoice[]>([]);
@@ -63,19 +73,19 @@ export function SchoolFees() {
       fetch(`${API_BASE}/modules/fees/invoices`, { headers: headers() }),
       fetch(`${API_BASE}/modules/fees/invoices/summary`, { headers: headers() }),
     ]);
-    if (!iRes.ok) throw new Error(`Invoices failed (${iRes.status}) — sign in as school staff`);
-    if (!sRes.ok) throw new Error(`Summary failed (${sRes.status})`);
+    if (!iRes.ok) throw new Error(tx(`Invoices failed (${iRes.status}) — sign in as school staff`, `فشل تحميل الفواتير (${iRes.status}) — سجّل الدخول كموظف مدرسة`));
+    if (!sRes.ok) throw new Error(tx(`Summary failed (${sRes.status})`, `فشل تحميل الملخص (${sRes.status})`));
     setRows((await iRes.json()) as Invoice[]);
     setSummary((await sRes.json()) as Summary);
   };
 
   useEffect(() => {
-    void load().catch((e) => toast.error(e instanceof Error ? e.message : "Load failed"));
+    void load().catch((e) => toast.error(e instanceof Error ? e.message : tx("Load failed", "فشل التحميل")));
   }, []);
 
   const create = async () => {
     if (!form.family_name || !form.payer_email || !form.description || !form.amount_gbp) {
-      toast.error("Family, email, description and amount are required");
+      toast.error(tx("Family, email, description and amount are required", "العائلة والبريد والوصف والمبلغ مطلوبة"));
       return;
     }
     setBusy(true);
@@ -93,13 +103,13 @@ export function SchoolFees() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Create failed");
-      toast.success(`Created ${data.invoice_no}`);
+      if (!res.ok) throw new Error(data.detail || tx("Create failed", "فشل الإنشاء"));
+      toast.success(tx(`Created ${data.invoice_no}`, `تم إنشاء ${data.invoice_no}`));
       setForm(emptyForm);
       setOpen(false);
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Create failed");
+      toast.error(e instanceof Error ? e.message : tx("Create failed", "فشل الإنشاء"));
     } finally {
       setBusy(false);
     }
@@ -115,20 +125,20 @@ export function SchoolFees() {
         body: JSON.stringify({ discount_amount: discountAmount || "0" }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Discount failed");
-      toast.success("Discount applied");
+      if (!res.ok) throw new Error(data.detail || tx("Discount failed", "فشل الخصم"));
+      toast.success(tx("Discount applied", "تم تطبيق الخصم"));
       setDiscountOpen(null);
       setDiscountAmount("");
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Discount failed");
+      toast.error(e instanceof Error ? e.message : tx("Discount failed", "فشل الخصم"));
     } finally {
       setBusy(false);
     }
   };
 
   const refund = async (row: Invoice) => {
-    const raw = window.prompt(`Refund amount for ${row.invoice_no}`, String(row.amount_gbp ?? ""));
+    const raw = window.prompt(tx(`Refund amount for ${row.invoice_no}`, `مبلغ الاسترداد لـ ${row.invoice_no}`), String(row.amount_gbp ?? ""));
     if (raw == null) return;
     setBusy(true);
     try {
@@ -138,11 +148,11 @@ export function SchoolFees() {
         body: JSON.stringify({ refund_amount: raw }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Refund failed");
-      toast.success("Refund recorded");
+      if (!res.ok) throw new Error(data.detail || tx("Refund failed", "فشل الاسترداد"));
+      toast.success(tx("Refund recorded", "تم تسجيل الاسترداد"));
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Refund failed");
+      toast.error(e instanceof Error ? e.message : tx("Refund failed", "فشل الاسترداد"));
     } finally {
       setBusy(false);
     }
@@ -157,10 +167,10 @@ export function SchoolFees() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>
-            <RefreshCw className="h-4 w-4" /> Refresh
+            <RefreshCw className="h-4 w-4" /> {tx("Refresh", "تحديث")}
           </Button>
           <Button onClick={() => { setForm(emptyForm); setOpen(true); }}>
-            <Plus className="h-4 w-4" /> Create invoice
+            <Plus className="h-4 w-4" /> {tx("Create invoice", "إنشاء فاتورة")}
           </Button>
         </div>
       </div>
@@ -168,10 +178,10 @@ export function SchoolFees() {
       {summary ? (
         <div className="grid gap-3 sm:grid-cols-4">
           {[
-            ["Collected", summary.collected_label || `£${summary.collected_gbp.toFixed(2)}`],
-            ["Outstanding", summary.outstanding_label || `£${summary.outstanding_gbp.toFixed(2)}`],
-            ["Overdue", summary.overdue_label || `£${summary.overdue_gbp.toFixed(2)}`],
-            ["Invoices", String(summary.invoice_count)],
+            [tx("Collected", "محصّل"), summary.collected_label || `£${summary.collected_gbp.toFixed(2)}`],
+            [tx("Outstanding", "مستحق"), summary.outstanding_label || `£${summary.outstanding_gbp.toFixed(2)}`],
+            [tx("Overdue", "متأخر"), summary.overdue_label || `£${summary.overdue_gbp.toFixed(2)}`],
+            [tx("Invoices", "الفواتير"), String(summary.invoice_count)],
           ].map(([label, value]) => (
             <div key={label} className="rounded-2xl border bg-card px-4 py-3">
               <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
@@ -182,15 +192,15 @@ export function SchoolFees() {
       ) : null}
 
       <div className="overflow-x-auto rounded-2xl border bg-card">
-        <table className="w-full min-w-[800px] text-left text-sm">
+        <table className="w-full min-w-[800px] text-start text-sm">
           <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
-              <th className="px-3 py-2">Invoice</th>
-              <th className="px-3 py-2">Family</th>
-              <th className="px-3 py-2">Description</th>
-              <th className="px-3 py-2">Amount</th>
-              <th className="px-3 py-2">Due</th>
-              <th className="px-3 py-2">Status</th>
+              <th className="px-3 py-2">{tx("Invoice", "الفاتورة")}</th>
+              <th className="px-3 py-2">{tx("Family", "العائلة")}</th>
+              <th className="px-3 py-2">{tx("Description", "الوصف")}</th>
+              <th className="px-3 py-2">{tx("Amount", "المبلغ")}</th>
+              <th className="px-3 py-2">{tx("Due", "الاستحقاق")}</th>
+              <th className="px-3 py-2">{tx("Status", "الحالة")}</th>
               <th className="px-3 py-2"></th>
             </tr>
           </thead>
@@ -209,20 +219,20 @@ export function SchoolFees() {
                 <td className="px-3 py-2">{r.description}</td>
                 <td className="px-3 py-2">{r.amount_label}</td>
                 <td className="px-3 py-2">{r.due_on || "—"}</td>
-                <td className="px-3 py-2">{r.status}</td>
+                <td className="px-3 py-2">{invoiceStatusLabel(r.status)}</td>
                 <td className="px-3 py-2">
                   {r.status === "Due" || r.status === "Overdue" ? (
-                    <button type="button" className="text-primary" onClick={() => { setDiscountOpen(r); setDiscountAmount(""); }}>Discount</button>
+                    <button type="button" className="text-primary" onClick={() => { setDiscountOpen(r); setDiscountAmount(""); }}>{tx("Discount", "خصم")}</button>
                   ) : null}
                   {r.status === "Paid" ? (
-                    <button type="button" className="text-destructive" onClick={() => void refund(r)}>Refund</button>
+                    <button type="button" className="text-destructive" onClick={() => void refund(r)}>{tx("Refund", "استرداد")}</button>
                   ) : null}
                 </td>
               </tr>
             ))}
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">No invoices yet</td>
+                <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">{tx("No invoices yet", "لا توجد فواتير بعد")}</td>
               </tr>
             ) : null}
           </tbody>
@@ -232,47 +242,47 @@ export function SchoolFees() {
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="flex w-full flex-col gap-4 overflow-y-auto p-5 sm:max-w-lg">
           <SheetHeader className="text-start">
-            <SheetTitle>Create invoice</SheetTitle>
+            <SheetTitle>{tx("Create invoice", "إنشاء فاتورة")}</SheetTitle>
           </SheetHeader>
           <label className="text-sm font-semibold">
-            Family name
+            {tx("Family name", "اسم العائلة")}
             <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" value={form.family_name} onChange={(e) => setForm({ ...form, family_name: e.target.value })} />
           </label>
           <label className="text-sm font-semibold">
-            Payer email
+            {tx("Payer email", "بريد الدافع")}
             <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" value={form.payer_email} onChange={(e) => setForm({ ...form, payer_email: e.target.value })} />
           </label>
           <label className="text-sm font-semibold">
-            Student
+            {tx("Student", "الطالب")}
             <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" value={form.student_name} onChange={(e) => setForm({ ...form, student_name: e.target.value })} />
           </label>
           <label className="text-sm font-semibold">
-            Description
+            {tx("Description", "الوصف")}
             <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           </label>
           <label className="text-sm font-semibold">
-            Amount{summary?.currency ? ` (${summary.currency.toUpperCase()})` : ""}
+            {tx("Amount", "المبلغ")}{summary?.currency ? ` (${summary.currency.toUpperCase()})` : ""}
             <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" type="number" min="0.01" step="0.01" value={form.amount_gbp} onChange={(e) => setForm({ ...form, amount_gbp: e.target.value })} />
           </label>
           <label className="text-sm font-semibold">
-            Due date
+            {tx("Due date", "تاريخ الاستحقاق")}
             <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" type="date" value={form.due_on} onChange={(e) => setForm({ ...form, due_on: e.target.value })} />
           </label>
-          <Button disabled={busy} onClick={() => void create()}>Save invoice</Button>
+          <Button disabled={busy} onClick={() => void create()}>{tx("Save invoice", "حفظ الفاتورة")}</Button>
         </SheetContent>
       </Sheet>
 
       <Sheet open={!!discountOpen} onOpenChange={(o) => !o && setDiscountOpen(null)}>
         <SheetContent className="flex w-full flex-col gap-4 overflow-y-auto p-5 sm:max-w-md">
           <SheetHeader className="text-start">
-            <SheetTitle>Discount {discountOpen?.invoice_no}</SheetTitle>
+            <SheetTitle>{tx("Discount", "خصم")} {discountOpen?.invoice_no}</SheetTitle>
           </SheetHeader>
           <p className="text-sm text-muted-foreground">{discountOpen?.student_name || discountOpen?.family_name}</p>
           <label className="text-sm font-semibold">
-            Discount amount
+            {tx("Discount amount", "قيمة الخصم")}
             <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" type="number" min="0" step="0.01" value={discountAmount} onChange={(e) => setDiscountAmount(e.target.value)} />
           </label>
-          <Button disabled={busy} onClick={() => void applyDiscount()}>Apply discount</Button>
+          <Button disabled={busy} onClick={() => void applyDiscount()}>{tx("Apply discount", "تطبيق الخصم")}</Button>
         </SheetContent>
       </Sheet>
     </div>

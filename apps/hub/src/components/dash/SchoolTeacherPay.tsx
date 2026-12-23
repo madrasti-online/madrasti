@@ -8,20 +8,20 @@ import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { tx, useLang } from "@/lib/i18n";
 
-const MONTH_NAMES = [
-  "",
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
+const MONTHS: [string, string][] = [
+  ["", ""],
+  ["January", "يناير"],
+  ["February", "فبراير"],
+  ["March", "مارس"],
+  ["April", "أبريل"],
+  ["May", "مايو"],
+  ["June", "يونيو"],
+  ["July", "يوليو"],
+  ["August", "أغسطس"],
+  ["September", "سبتمبر"],
+  ["October", "أكتوبر"],
+  ["November", "نوفمبر"],
+  ["December", "ديسمبر"],
 ];
 
 type Staff = { user_id: number; full_name: string; email: string; role: string };
@@ -45,6 +45,43 @@ type Payment = {
   status: string;
   notes?: string | null;
 };
+
+function monthLabel(month: number) {
+  const pair = MONTHS[month];
+  return pair ? tx(pair[0], pair[1]) : String(month);
+}
+
+function periodLabel(raw: string) {
+  const abbr = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const m = raw.trim().match(/^([A-Za-z]{3})\s+(\d{4})$/);
+  if (!m) return raw;
+  const token = m[1];
+  const year = m[2];
+  if (!token || !year) return raw;
+  const idx = abbr.findIndex((a) => a.toLowerCase() === token.toLowerCase());
+  return idx >= 0 ? `${monthLabel(idx + 1)} ${year}` : raw;
+}
+
+function payTypeLabel(value: string) {
+  if (value === "fixed_monthly") return tx("Fixed monthly", "راتب شهري ثابت");
+  if (value === "hourly") return tx("Hourly", "بالساعة");
+  if (value === "per_lesson") return tx("Per lesson", "لكل حصة");
+  return value.replace(/_/g, " ");
+}
+
+function payStatusLabel(status: string) {
+  if (status === "Due") return tx("Due", "مستحق");
+  if (status === "Paid") return tx("Paid", "مدفوع");
+  if (status === "Cancelled") return tx("Cancelled", "ملغى");
+  if (status === "Approved") return tx("Approved", "معتمد");
+  return status;
+}
+
+function roleLabel(role: string) {
+  if (role === "teacher") return tx("teacher", "معلم");
+  if (role === "assistant") return tx("assistant", "مساعد");
+  return role.replace(/_/g, " ");
+}
 
 export function SchoolTeacherPay() {
   useLang();
@@ -84,10 +121,10 @@ export function SchoolTeacherPay() {
     const agrData = await a.json();
     const payData = await p.json();
     const monthData = await m.json();
-    if (!s.ok) throw new Error(staffData.detail || "Staff load failed");
-    if (!a.ok) throw new Error(agrData.detail || "Agreements load failed");
-    if (!p.ok) throw new Error(payData.detail || "Payments load failed");
-    if (!m.ok) throw new Error(monthData.detail || "Months load failed");
+    if (!s.ok) throw new Error(staffData.detail || tx("Staff load failed", "تعذّر تحميل الموظفين"));
+    if (!a.ok) throw new Error(agrData.detail || tx("Agreements load failed", "تعذّر تحميل الاتفاقات"));
+    if (!p.ok) throw new Error(payData.detail || tx("Payments load failed", "تعذّر تحميل المدفوعات"));
+    if (!m.ok) throw new Error(monthData.detail || tx("Months load failed", "تعذّر تحميل الأشهر"));
     setStaff((staffData as Staff[]).filter((row) => row.role === "teacher" || row.role === "assistant"));
     setAgreements(agrData as Agreement[]);
     setPayments(payData as Payment[]);
@@ -95,7 +132,7 @@ export function SchoolTeacherPay() {
   };
 
   useEffect(() => {
-    void load().catch((e) => toast.error(e instanceof Error ? e.message : "Load failed"));
+    void load().catch((e) => toast.error(e instanceof Error ? e.message : tx("Load failed", "فشل التحميل")));
   }, []);
 
   const toggleMonth = (month: number, on: boolean) => {
@@ -107,7 +144,7 @@ export function SchoolTeacherPay() {
 
   const saveMonths = async () => {
     if (!months.length) {
-      toast.error("Select at least one payment month");
+      toast.error(tx("Select at least one payment month", "اختر شهر دفع واحدًا على الأقل"));
       return;
     }
     setBusy(true);
@@ -118,20 +155,20 @@ export function SchoolTeacherPay() {
         body: JSON.stringify({ months }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Save failed");
+      if (!res.ok) throw new Error(data.detail || tx("Save failed", "فشل الحفظ"));
       setMonths(data.months || months);
-      toast.success("Payment months saved");
+      toast.success(tx("Payment months saved", "تم حفظ أشهر الدفع"));
       setMonthsOpen(false);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Save failed");
+      toast.error(e instanceof Error ? e.message : tx("Save failed", "فشل الحفظ"));
     } finally {
       setBusy(false);
     }
   };
 
   const monthsSummary = months.length
-    ? months.map((m) => MONTH_NAMES[m]?.slice(0, 3) || m).join(" · ")
-    : "None set";
+    ? months.map((m) => monthLabel(m)).join(" · ")
+    : tx("None set", "غير محدد");
 
   const generate = async () => {
     setBusy(true);
@@ -142,11 +179,11 @@ export function SchoolTeacherPay() {
         body: JSON.stringify({ year: Number(genYear), month: Number(genMonth) }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Generate failed");
-      toast.success(`Generated ${data.created_count} payment(s) for ${data.period_label}`);
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : tx("Generate failed", "فشل الإنشاء"));
+      toast.success(tx(`Generated ${data.created_count} payment(s) for ${periodLabel(String(data.period_label || ""))}`, `تم إنشاء ${data.created_count} دفعة للفترة ${periodLabel(String(data.period_label || ""))}`));
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Generate failed");
+      toast.error(e instanceof Error ? e.message : tx("Generate failed", "فشل الإنشاء"));
     } finally {
       setBusy(false);
     }
@@ -154,7 +191,7 @@ export function SchoolTeacherPay() {
 
   const saveAgreement = async () => {
     if (!form.teacher_user_id || !form.rate || !form.start_on) {
-      toast.error("Staff, rate and start date are required");
+      toast.error(tx("Staff, rate and start date are required", "الموظف والمعدل وتاريخ البدء مطلوبة"));
       return;
     }
     setBusy(true);
@@ -170,13 +207,13 @@ export function SchoolTeacherPay() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Save failed");
-      toast.success("Agreement saved");
+      if (!res.ok) throw new Error(data.detail || tx("Save failed", "فشل الحفظ"));
+      toast.success(tx("Agreement saved", "تم حفظ الاتفاق"));
       setForm({ teacher_user_id: "", pay_type: "fixed_monthly", rate: "", start_on: "" });
       setAgreeOpen(false);
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Save failed");
+      toast.error(e instanceof Error ? e.message : tx("Save failed", "فشل الحفظ"));
     } finally {
       setBusy(false);
     }
@@ -192,12 +229,12 @@ export function SchoolTeacherPay() {
         body: JSON.stringify({ units: unitsValue }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Update failed");
-      toast.success(`Amount set to ${data.amount_label}`);
+      if (!res.ok) throw new Error(data.detail || tx("Update failed", "فشل التحديث"));
+      toast.success(tx(`Amount set to ${data.amount_label}`, `تم تعيين المبلغ إلى ${data.amount_label}`));
       setUnitsOpen(null);
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Update failed");
+      toast.error(e instanceof Error ? e.message : tx("Update failed", "فشل التحديث"));
     } finally {
       setBusy(false);
     }
@@ -211,11 +248,11 @@ export function SchoolTeacherPay() {
         headers: headers(),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Approve failed");
-      toast.success("Payment approved");
+      if (!res.ok) throw new Error(data.detail || tx("Approve failed", "فشل الاعتماد"));
+      toast.success(tx("Payment approved", "تم اعتماد الدفعة"));
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Approve failed");
+      toast.error(e instanceof Error ? e.message : tx("Approve failed", "فشل الاعتماد"));
     } finally {
       setBusy(false);
     }
@@ -229,11 +266,11 @@ export function SchoolTeacherPay() {
         headers: headers(),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Cancel failed");
-      toast.success("Payment cancelled");
+      if (!res.ok) throw new Error(data.detail || tx("Cancel failed", "فشل الإلغاء"));
+      toast.success(tx("Payment cancelled", "تم إلغاء الدفعة"));
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Cancel failed");
+      toast.error(e instanceof Error ? e.message : tx("Cancel failed", "فشل الإلغاء"));
     } finally {
       setBusy(false);
     }
@@ -254,14 +291,14 @@ export function SchoolTeacherPay() {
           <Button
             variant="outline"
             size="icon"
-            title="Payment months"
-            aria-label="Payment months"
+            title={tx("Payment months", "أشهر الدفع")}
+            aria-label={tx("Payment months", "أشهر الدفع")}
             onClick={() => setMonthsOpen(true)}
           >
             <Settings className="h-4 w-4" />
           </Button>
           <Button onClick={() => { setForm({ teacher_user_id: "", pay_type: "fixed_monthly", rate: "", start_on: "" }); setAgreeOpen(true); }}>
-            <Plus className="h-4 w-4" /> Add agreement
+            <Plus className="h-4 w-4" /> {tx("Add agreement", "إضافة اتفاق")}
           </Button>
         </div>
       </div>
@@ -269,42 +306,42 @@ export function SchoolTeacherPay() {
       <section className="rounded-2xl border bg-card p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="font-semibold">Generate month</h2>
+            <h2 className="font-semibold">{tx("Generate month", "إنشاء شهر")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Creates due payments from active agreements. Working months: {monthsSummary}
+              {tx("Creates due payments from active agreements. Working months:", "ينشئ الدفعات المستحقة من الاتفاقات النشطة. أشهر العمل:")} {monthsSummary}
             </p>
           </div>
           <Button variant="outline" size="sm" onClick={() => setMonthsOpen(true)}>
-            <Settings className="h-4 w-4" /> Months
+            <Settings className="h-4 w-4" /> {tx("Months", "الأشهر")}
           </Button>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <select className="rounded-md border px-3 py-2 text-sm" value={genMonth} onChange={(e) => setGenMonth(e.target.value)}>
-            {MONTH_NAMES.slice(1).map((label, idx) => (
-              <option key={label} value={idx + 1} disabled={!months.includes(idx + 1)}>{label}</option>
+            {MONTHS.slice(1).map((pair, idx) => (
+              <option key={pair[0]} value={idx + 1} disabled={!months.includes(idx + 1)}>{tx(pair[0], pair[1])}</option>
             ))}
           </select>
           <input className="w-28 rounded-md border px-3 py-2 text-sm" type="number" value={genYear} onChange={(e) => setGenYear(e.target.value)} />
-          <Button disabled={busy} onClick={() => void generate()}>Generate payments</Button>
+          <Button disabled={busy} onClick={() => void generate()}>{tx("Generate payments", "إنشاء المدفوعات")}</Button>
         </div>
       </section>
 
       {due.length ? (
         <section className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4">
-          <h2 className="font-semibold">{due.length} awaiting approval</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Review and approve each payment.</p>
+          <h2 className="font-semibold">{tx(`${due.length} awaiting approval`, `${due.length} بانتظار الاعتماد`)}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{tx("Review and approve each payment.", "راجع كل دفعة واعتمدها.")}</p>
         </section>
       ) : null}
 
       <div className="overflow-x-auto rounded-2xl border bg-card">
-        <table className="w-full min-w-[780px] text-left text-sm">
+        <table className="w-full min-w-[780px] text-start text-sm">
           <thead className="border-b text-xs uppercase text-muted-foreground">
             <tr>
-              <th className="px-3 py-2">Staff</th>
-              <th className="px-3 py-2">Period</th>
-              <th className="px-3 py-2">Units</th>
-              <th className="px-3 py-2">Amount</th>
-              <th className="px-3 py-2">Status</th>
+              <th className="px-3 py-2">{tx("Staff", "الموظف")}</th>
+              <th className="px-3 py-2">{tx("Period", "الفترة")}</th>
+              <th className="px-3 py-2">{tx("Units", "الوحدات")}</th>
+              <th className="px-3 py-2">{tx("Amount", "المبلغ")}</th>
+              <th className="px-3 py-2">{tx("Status", "الحالة")}</th>
               <th className="px-3 py-2"></th>
             </tr>
           </thead>
@@ -312,50 +349,50 @@ export function SchoolTeacherPay() {
             {payments.map((p) => (
               <tr key={p.id} className="border-b last:border-0">
                 <td className="px-3 py-2 font-medium">{p.teacher_name}</td>
-                <td className="px-3 py-2">{p.period_label}</td>
+                <td className="px-3 py-2">{periodLabel(p.period_label)}</td>
                 <td className="px-3 py-2">{p.units}</td>
                 <td className="px-3 py-2">{p.amount_label}</td>
-                <td className="px-3 py-2">{p.status}</td>
+                <td className="px-3 py-2">{payStatusLabel(p.status)}</td>
                 <td className="px-3 py-2">
                   {p.status === "Due" ? (
                     <div className="flex flex-wrap gap-3">
                       {p.amount <= 0 ? (
-                        <button type="button" className="text-primary" onClick={() => { setUnitsOpen(p); setUnitsValue("1"); }}>Set units</button>
+                        <button type="button" className="text-primary" onClick={() => { setUnitsOpen(p); setUnitsValue("1"); }}>{tx("Set units", "تعيين الوحدات")}</button>
                       ) : (
-                        <button type="button" className="text-primary" onClick={() => void approve(p.id)}>Approve</button>
+                        <button type="button" className="text-primary" onClick={() => void approve(p.id)}>{tx("Approve", "اعتماد")}</button>
                       )}
-                      <button type="button" className="text-destructive" onClick={() => void cancel(p.id)}>Cancel</button>
+                      <button type="button" className="text-destructive" onClick={() => void cancel(p.id)}>{tx("Cancel", "إلغاء")}</button>
                     </div>
                   ) : null}
                 </td>
               </tr>
             ))}
-            {payments.length === 0 ? <tr><td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">No payments yet — generate a month</td></tr> : null}
+            {payments.length === 0 ? <tr><td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">{tx("No payments yet — generate a month", "لا توجد مدفوعات بعد — أنشئ شهرًا")}</td></tr> : null}
           </tbody>
         </table>
       </div>
 
       <div className="overflow-x-auto rounded-2xl border bg-card">
-        <div className="border-b px-3 py-2 text-xs font-semibold uppercase text-muted-foreground">Agreements</div>
-        <table className="w-full min-w-[640px] text-left text-sm">
+        <div className="border-b px-3 py-2 text-xs font-semibold uppercase text-muted-foreground">{tx("Agreements", "الاتفاقات")}</div>
+        <table className="w-full min-w-[640px] text-start text-sm">
           <thead className="border-b text-xs uppercase text-muted-foreground">
             <tr>
-              <th className="px-3 py-2">Staff</th>
-              <th className="px-3 py-2">Type</th>
-              <th className="px-3 py-2">Rate</th>
-              <th className="px-3 py-2">Start</th>
+              <th className="px-3 py-2">{tx("Staff", "الموظف")}</th>
+              <th className="px-3 py-2">{tx("Type", "النوع")}</th>
+              <th className="px-3 py-2">{tx("Rate", "المعدل")}</th>
+              <th className="px-3 py-2">{tx("Start", "البدء")}</th>
             </tr>
           </thead>
           <tbody>
             {agreements.map((a) => (
               <tr key={a.id} className="border-b last:border-0">
                 <td className="px-3 py-2 font-medium">{a.teacher_name}</td>
-                <td className="px-3 py-2">{a.pay_type}</td>
+                <td className="px-3 py-2">{payTypeLabel(a.pay_type)}</td>
                 <td className="px-3 py-2">{a.rate}</td>
                 <td className="px-3 py-2">{a.start_on}</td>
               </tr>
             ))}
-            {agreements.length === 0 ? <tr><td colSpan={4} className="px-3 py-6 text-center text-muted-foreground">No agreements</td></tr> : null}
+            {agreements.length === 0 ? <tr><td colSpan={4} className="px-3 py-6 text-center text-muted-foreground">{tx("No agreements", "لا توجد اتفاقات")}</td></tr> : null}
           </tbody>
         </table>
       </div>
@@ -363,68 +400,68 @@ export function SchoolTeacherPay() {
       <Sheet open={monthsOpen} onOpenChange={setMonthsOpen}>
         <SheetContent className="flex w-full flex-col gap-3 overflow-y-auto p-5 sm:max-w-lg">
           <SheetHeader className="text-start">
-            <SheetTitle>Payment months</SheetTitle>
+            <SheetTitle>{tx("Payment months", "أشهر الدفع")}</SheetTitle>
           </SheetHeader>
-          <p className="text-sm text-muted-foreground">Only these months create pay runs.</p>
+          <p className="text-sm text-muted-foreground">{tx("Only these months create pay runs.", "هذه الأشهر فقط تُنشئ دورات الدفع.")}</p>
           <div className="grid gap-2">
-            {MONTH_NAMES.slice(1).map((label, idx) => {
+            {MONTHS.slice(1).map((pair, idx) => {
               const month = idx + 1;
               const on = months.includes(month);
               return (
                 <div key={month} className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2">
-                  <span className="text-sm font-medium">{label}</span>
+                  <span className="text-sm font-medium">{tx(pair[0], pair[1])}</span>
                   <Switch checked={on} onCheckedChange={(checked) => toggleMonth(month, checked)} />
                 </div>
               );
             })}
           </div>
-          <Button disabled={busy} onClick={() => void saveMonths()}>Save months</Button>
+          <Button disabled={busy} onClick={() => void saveMonths()}>{tx("Save months", "حفظ الأشهر")}</Button>
         </SheetContent>
       </Sheet>
 
       <Sheet open={agreeOpen} onOpenChange={setAgreeOpen}>
         <SheetContent className="flex w-full flex-col gap-3 overflow-y-auto p-5 sm:max-w-lg">
           <SheetHeader className="text-start">
-            <SheetTitle>Add agreement</SheetTitle>
+            <SheetTitle>{tx("Add agreement", "إضافة اتفاق")}</SheetTitle>
           </SheetHeader>
           <label className="text-sm font-semibold">
-            Staff
+            {tx("Staff", "الموظف")}
             <select className="mt-1 w-full rounded-md border px-3 py-2 font-normal" value={form.teacher_user_id} onChange={(e) => setForm({ ...form, teacher_user_id: e.target.value })}>
-              <option value="">Select</option>
-              {staff.map((s) => <option key={s.user_id} value={s.user_id}>{s.full_name} · {s.role}</option>)}
+              <option value="">{tx("Select", "اختر")}</option>
+              {staff.map((s) => <option key={s.user_id} value={s.user_id}>{s.full_name} · {roleLabel(s.role)}</option>)}
             </select>
           </label>
           <label className="text-sm font-semibold">
-            Type
+            {tx("Type", "النوع")}
             <select className="mt-1 w-full rounded-md border px-3 py-2 font-normal" value={form.pay_type} onChange={(e) => setForm({ ...form, pay_type: e.target.value })}>
-              <option value="fixed_monthly">Fixed monthly</option>
-              <option value="hourly">Hourly</option>
-              <option value="per_lesson">Per lesson</option>
+              <option value="fixed_monthly">{tx("Fixed monthly", "راتب شهري ثابت")}</option>
+              <option value="hourly">{tx("Hourly", "بالساعة")}</option>
+              <option value="per_lesson">{tx("Per lesson", "لكل حصة")}</option>
             </select>
           </label>
           <label className="text-sm font-semibold">
-            Rate
+            {tx("Rate", "المعدل")}
             <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" type="number" min="0.01" step="0.01" value={form.rate} onChange={(e) => setForm({ ...form, rate: e.target.value })} />
           </label>
           <label className="text-sm font-semibold">
-            Start
+            {tx("Start", "البدء")}
             <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" type="date" value={form.start_on} onChange={(e) => setForm({ ...form, start_on: e.target.value })} />
           </label>
-          <Button disabled={busy} onClick={() => void saveAgreement()}>Save agreement</Button>
+          <Button disabled={busy} onClick={() => void saveAgreement()}>{tx("Save agreement", "حفظ الاتفاق")}</Button>
         </SheetContent>
       </Sheet>
 
       <Sheet open={!!unitsOpen} onOpenChange={(o) => !o && setUnitsOpen(null)}>
         <SheetContent className="flex w-full flex-col gap-3 overflow-y-auto p-5 sm:max-w-md">
           <SheetHeader className="text-start">
-            <SheetTitle>Set units · {unitsOpen?.teacher_name}</SheetTitle>
+            <SheetTitle>{tx("Set units", "تعيين الوحدات")} · {unitsOpen?.teacher_name}</SheetTitle>
           </SheetHeader>
-          <p className="text-sm text-muted-foreground">{unitsOpen?.period_label}</p>
+          <p className="text-sm text-muted-foreground">{unitsOpen ? periodLabel(unitsOpen.period_label) : ""}</p>
           <label className="text-sm font-semibold">
-            Hours or lessons
+            {tx("Hours or lessons", "ساعات أو حصص")}
             <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" type="number" min="0.01" step="0.01" value={unitsValue} onChange={(e) => setUnitsValue(e.target.value)} />
           </label>
-          <Button disabled={busy} onClick={() => void saveUnits()}>Save units</Button>
+          <Button disabled={busy} onClick={() => void saveUnits()}>{tx("Save units", "حفظ الوحدات")}</Button>
         </SheetContent>
       </Sheet>
     </div>

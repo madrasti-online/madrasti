@@ -40,19 +40,19 @@ export function SchoolAnnouncements() {
 
   const load = async () => {
     const res = await fetch(`${API_BASE}/modules/announcements`, { headers: headers() });
-    if (!res.ok) throw new Error(`Load failed (${res.status}) — sign in as school staff`);
+    if (!res.ok) throw new Error(`${tx("Load failed", "فشل التحميل")} (${res.status}) — ${tx("sign in as school staff", "سجّل الدخول كموظف مدرسة")}`);
     setRows((await res.json()) as Row[]);
   };
 
   useEffect(() => {
-    void load().catch((e) => toast.error(e instanceof Error ? e.message : "Load failed"));
+    void load().catch((e) => toast.error(e instanceof Error ? e.message : tx("Load failed", "فشل التحميل")));
   }, []);
 
   const shownCount = rows.filter((r) => r.status === "Published").length;
 
   const create = async () => {
     if (!form.title.trim() || !form.body.trim()) {
-      toast.error("Title and message required");
+      toast.error(tx("Title and message required", "العنوان والرسالة مطلوبان"));
       return;
     }
     setBusy(true);
@@ -68,12 +68,12 @@ export function SchoolAnnouncements() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(detailMessage(data, `Create failed (${res.status})`));
-      toast.success(status === "Published" ? "Shown on school page" : "Saved as hidden — hide the current one first to show this");
+      if (!res.ok) throw new Error(detailMessage(data, `${tx("Create failed", "فشل الإنشاء")} (${res.status})`));
+      toast.success(status === "Published" ? tx("Shown on school page", "ظاهر في صفحة المدرسة") : tx("Saved as hidden — hide the current one first to show this", "حُفظ مخفياً — أخفِ الإعلان الحالي أولاً لإظهار هذا"));
       setForm({ title: "", body: "" });
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Create failed");
+      toast.error(e instanceof Error ? e.message : tx("Create failed", "فشل الإنشاء"));
     } finally {
       setBusy(false);
     }
@@ -86,7 +86,7 @@ export function SchoolAnnouncements() {
 
   const saveEdit = async (id: number) => {
     if (!editForm.title.trim() || !editForm.body.trim()) {
-      toast.error("Title and message required");
+      toast.error(tx("Title and message required", "العنوان والرسالة مطلوبان"));
       return;
     }
     setBusy(true);
@@ -100,12 +100,12 @@ export function SchoolAnnouncements() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(detailMessage(data, `Save failed (${res.status})`));
-      toast.success("Updated");
+      if (!res.ok) throw new Error(detailMessage(data, `${tx("Save failed", "فشل الحفظ")} (${res.status})`));
+      toast.success(tx("Updated", "تم التحديث"));
       setEditingId(null);
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Save failed");
+      toast.error(e instanceof Error ? e.message : tx("Save failed", "فشل الحفظ"));
     } finally {
       setBusy(false);
     }
@@ -120,11 +120,11 @@ export function SchoolAnnouncements() {
         body: JSON.stringify({ status }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(detailMessage(data, `Update failed (${res.status})`));
-      toast.success(status === "Published" ? "Now shown on school page" : "Hidden from school page");
+      if (!res.ok) throw new Error(detailMessage(data, `${tx("Update failed", "فشل التحديث")} (${res.status})`));
+      toast.success(status === "Published" ? tx("Now shown on school page", "أصبح ظاهراً في صفحة المدرسة") : tx("Hidden from school page", "أُخفي من صفحة المدرسة"));
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Update failed");
+      toast.error(e instanceof Error ? e.message : tx("Update failed", "فشل التحديث"));
     } finally {
       setBusy(false);
     }
@@ -138,13 +138,13 @@ export function SchoolAnnouncements() {
       });
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(detailMessage(data, `Delete failed (${res.status})`));
+        throw new Error(detailMessage(data, `${tx("Delete failed", "فشل الحذف")} (${res.status})`));
       }
-      toast.success("Deleted");
+      toast.success(tx("Deleted", "حُذف"));
       if (editingId === id) setEditingId(null);
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Delete failed");
+      toast.error(e instanceof Error ? e.message : tx("Delete failed", "فشل الحذف"));
     }
   };
 
@@ -205,10 +205,10 @@ export function SchoolAnnouncements() {
                       />
                       <div className="flex flex-wrap gap-2">
                         <Button size="sm" disabled={busy} onClick={() => void saveEdit(r.id)}>
-                          Save
+                          {tx("Save", "حفظ")}
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => setEditingId(null)}>
-                          Cancel
+                          {tx("Cancel", "إلغاء")}
                         </Button>
                       </div>
                     </div>
@@ -225,7 +225,7 @@ export function SchoolAnnouncements() {
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        {r.author_name || "School"} · {r.created_at ? new Date(r.created_at).toLocaleString() : ""}
+                        {r.author_name || tx("School", "المدرسة")} · {r.created_at ? new Date(r.created_at).toLocaleString() : ""}
                       </p>
                       <p className="mt-3 whitespace-pre-wrap text-sm">{r.body}</p>
                     </>
@@ -254,7 +254,7 @@ export function SchoolAnnouncements() {
             </article>
           );
         })}
-        {rows.length === 0 ? <p className="text-sm text-muted-foreground">No announcements yet</p> : null}
+        {rows.length === 0 ? <p className="text-sm text-muted-foreground">{tx("No announcements yet", "لا توجد إعلانات بعد")}</p> : null}
       </div>
     </div>
   );

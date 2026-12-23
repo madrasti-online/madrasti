@@ -302,7 +302,7 @@ function DashLayout() {
       </div>
       {(user.availableRoles || []).length > 1 ? (
         <div className="px-4 pb-3">
-          <label className="block text-[11px] font-bold uppercase tracking-wider opacity-60">Switch role</label>
+          <label className="block text-[11px] font-bold uppercase tracking-wider opacity-60">{t("Switch role")}</label>
           <select
             className="mt-1 w-full rounded-md border border-card/20 bg-card/10 px-2 py-1.5 text-sm"
             value={user.role}
@@ -310,7 +310,7 @@ function DashLayout() {
           >
             {(user.availableRoles || []).map((r) => (
               <option key={r} value={r}>
-                {roleLabel[r]}
+                {t(roleLabel[r])}
               </option>
             ))}
           </select>
@@ -325,7 +325,7 @@ function DashLayout() {
             <div className="grid h-10 w-10 place-items-center rounded-full bg-primary font-bold text-primary-foreground">{user.initials}</div>
           )}
           <div className="min-w-0 flex-1"><div className="truncate text-sm font-semibold">{user.name}</div><div className="truncate text-xs opacity-60">{user.org}</div></div>
-            <Button variant="ghost" size="icon" onClick={() => void signOut()} aria-label="Sign out"><LogOut /></Button>
+            <Button variant="ghost" size="icon" onClick={() => void signOut()} aria-label={t("Sign out")}><LogOut /></Button>
         </div>
       </div>
     </div>
@@ -337,12 +337,12 @@ function DashLayout() {
       {open && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div className="w-72 animate-in slide-in-from-left duration-300">{sidebar}</div>
-          <button aria-label="Close menu" className="flex-1 bg-foreground/40" onClick={() => setOpen(false)}><X className="m-4 h-6 w-6 text-background" /></button>
+          <button aria-label={t("Close menu")} className="flex-1 bg-foreground/40" onClick={() => setOpen(false)}><X className="m-4 h-6 w-6 text-background" /></button>
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-3 border-b bg-card px-4 py-3 md:px-8">
-          <button className="lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}><Menu className="h-6 w-6" /></button>
+          <button className="lg:hidden" aria-label={t("Open menu")} onClick={() => setOpen(true)}><Menu className="h-6 w-6" /></button>
           <div className="text-sm text-muted-foreground">{t("Welcome back,")} <span className="font-semibold text-foreground">{user.name.split(" ")[0] === "Ustadh" || user.name.split(" ")[0] === "Sr." ? user.name : user.name.split(" ")[0]}</span></div>
           <div className="ms-auto flex items-center gap-2">
             {user.role === "school" && schoolGate?.can_unpublish ? (
@@ -374,7 +374,7 @@ function DashLayout() {
                     .finally(() => setPublishing(false));
                 }}
               >
-                {publishing ? "Unpublishing…" : "Unpublish"}
+                {publishing ? t("Unpublishing…") : t("Unpublish")}
               </Button>
             ) : null}
             {user.role === "school" && schoolGate?.can_publish ? (
@@ -402,7 +402,7 @@ function DashLayout() {
                 }}
               >
                 <Upload className="h-3.5 w-3.5" />
-                {publishing ? "Publishing…" : "Publish"}
+                {publishing ? t("Publishing…") : t("Publish")}
               </Button>
             ) : null}
             {schoolPreview ? (
@@ -434,10 +434,10 @@ function DashLayout() {
                 <span className="hidden sm:inline">{t("Public profile")}</span>
               </Link>
             ) : null}
-            <Link to="/" className="rounded-full border p-2 hover:border-primary" aria-label="Home"><Home className="h-4 w-4" /></Link>
+            <Link to="/" className="rounded-full border p-2 hover:border-primary" aria-label={t("Home")}><Home className="h-4 w-4" /></Link>
             <Popover open={notifOpen} onOpenChange={setNotifOpen}>
               <PopoverTrigger asChild>
-                <button className="relative rounded-full border p-2 hover:border-primary" aria-label="Notifications">
+                <button className="relative rounded-full border p-2 hover:border-primary" aria-label={t("Notifications")}>
                   <Bell className="h-4 w-4" />
                   {unreadN > 0 ? (
                     <span className="absolute -end-1 -top-1 grid min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-4 text-destructive-foreground">
@@ -496,47 +496,47 @@ function DashLayout() {
         <main className="flex-1 overflow-y-auto p-4 md:p-8">
           {isSchoolRole && HR_PAGES.has(params.page || "") && hrFinance && hrFinance.mode === "locked" ? (
             <section className="mx-auto max-w-lg rounded-2xl border bg-card p-6">
-              <h1 className="text-2xl font-bold">HR & Finance is locked</h1>
+              <h1 className="text-2xl font-bold">{t("HR & Finance is locked")}</h1>
               <p className="mt-2 text-sm text-muted-foreground">
-                Subscribe to the annual HR & Finance module to open staff, fees, expenses, teacher pay, and reports for this school.
+                {t("Subscribe to the annual HR & Finance module to open staff, fees, expenses, teacher pay, and reports for this school.")}
               </p>
             </section>
           ) : isSchoolRole && schoolGate && approvalStatus !== "approved" && !profileOpen ? (
             <section className="mx-auto max-w-lg rounded-2xl border bg-card p-6">
-              <h1 className="text-2xl font-bold">{approvalStatus === "pending" ? "Waiting for approval" : "Complete your school profile"}</h1>
+              <h1 className="text-2xl font-bold">{approvalStatus === "pending" ? t("Waiting for approval") : t("Complete your school profile")}</h1>
               <p className="mt-2 text-sm text-muted-foreground">
                 {approvalStatus === "pending"
-                  ? "Your school profile is with the admin. Classes and lessons open after approval. Publishing stays with you after that."
-                  : "Update the school images, description, and details, then submit the profile for approval."}
+                  ? t("Your school profile is with the admin. Classes and lessons open after approval. Publishing stays with you after that.")
+                  : t("Update the school images, description, and details, then submit the profile for approval.")}
               </p>
               {schoolGate.approval_note ? <p className="mt-2 text-sm">{schoolGate.approval_note}</p> : null}
               <Button className="mt-4" onClick={() => void navigate({ to: "/dashboard/$page", params: { page: "settings" }, search: {} })}>
-                Open school profile
+                {t("Open school profile")}
               </Button>
             </section>
           ) : isSchoolRole && approvalStatus === "approved" && params.page && !FREE_PAGES.has(params.page) && !moduleGate ? (
             <section className="mx-auto max-w-lg rounded-2xl border bg-card p-6">
-              <p className="text-sm text-muted-foreground">Loading modules…</p>
+              <p className="text-sm text-muted-foreground">{t("Loading modules…")}</p>
             </section>
           ) : lockedModule ? (
             <section className="mx-auto max-w-lg rounded-2xl border bg-card p-6">
-              <h1 className="text-2xl font-bold">{lockedModule.name} is closed</h1>
+              <h1 className="text-2xl font-bold">{lockedModule.name} {t("is closed")}</h1>
               <p className="mt-2 text-sm text-muted-foreground">{lockedModule.description}</p>
-              <p className="mt-3 text-sm font-medium">£{Number(lockedModule.price_gbp).toFixed(2)} / month</p>
+              <p className="mt-3 text-sm font-medium">£{Number(lockedModule.price_gbp).toFixed(2)} {t("/ month")}</p>
               <Button className="mt-4" onClick={() => void navigate({ to: "/dashboard/$page", params: { page: "modules" }, search: {} })}>
-                Open Modules
+                {t("Open Modules")}
               </Button>
             </section>
           ) : (
             <>
               {isSchoolRole && user.role === "school" && moduleGate?.open_modules.includes("safeguarding") && safeguardingReady === false ? (
                 <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm">
-                  Appoint a Designated Safeguarding Lead under Safeguarding. Reporting stays available.
+                  {t("Appoint a Designated Safeguarding Lead under Safeguarding. Reporting stays available.")}
                 </div>
               ) : null}
               {isSchoolRole && HR_PAGES.has(params.page || "") && hrFinance?.export_only ? (
                 <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm">
-                  HR & Finance expired — export-only until you renew.
+                  {t("HR & Finance expired — export-only until you renew.")}
                 </div>
               ) : null}
               <Outlet />

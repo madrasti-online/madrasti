@@ -7,8 +7,27 @@ import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { tx, useLang } from "@/lib/i18n";
 
-const CATEGORIES = ["Rent", "Salaries", "Utilities", "Supplies", "Transport", "Maintenance", "Insurance", "Other"];
-const METHODS = ["Cash", "Bank transfer", "Card", "Other"];
+const CATEGORIES: [string, string][] = [
+  ["Rent", "إيجار"],
+  ["Salaries", "رواتب"],
+  ["Utilities", "مرافق"],
+  ["Supplies", "مستلزمات"],
+  ["Transport", "نقل"],
+  ["Maintenance", "صيانة"],
+  ["Insurance", "تأمين"],
+  ["Other", "أخرى"],
+];
+const METHODS: [string, string][] = [
+  ["Cash", "نقدًا"],
+  ["Bank transfer", "تحويل بنكي"],
+  ["Card", "بطاقة"],
+  ["Other", "أخرى"],
+];
+
+function optionLabel(list: [string, string][], value: string) {
+  const hit = list.find(([en]) => en === value);
+  return hit ? tx(hit[0], hit[1]) : value;
+}
 
 type Expense = {
   id: number;
@@ -55,17 +74,17 @@ export function SchoolExpenses() {
     const q = filter ? `?category=${encodeURIComponent(filter)}` : "";
     const res = await fetch(`${API_BASE}/modules/fees/expenses${q}`, { headers: headers() });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || `Load failed (${res.status})`);
+    if (!res.ok) throw new Error(data.detail || tx(`Load failed (${res.status})`, `فشل التحميل (${res.status})`));
     setRows(data as Expense[]);
   };
 
   useEffect(() => {
-    void load("").catch((e) => toast.error(e instanceof Error ? e.message : "Load failed"));
+    void load("").catch((e) => toast.error(e instanceof Error ? e.message : tx("Load failed", "فشل التحميل")));
   }, []);
 
   const save = async () => {
     if (!form.expense_on || !form.payee.trim() || !form.description.trim() || !form.amount) {
-      toast.error("Date, payee, description and amount are required");
+      toast.error(tx("Date, payee, description and amount are required", "التاريخ والمستفيد والوصف والمبلغ مطلوبة"));
       return;
     }
     setBusy(true);
@@ -85,14 +104,14 @@ export function SchoolExpenses() {
         { method: editing == null ? "POST" : "PATCH", headers: headers(), body: JSON.stringify(body) },
       );
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `Save failed (${res.status})`);
-      toast.success(editing == null ? `Saved ${data.expense_no}` : "Expense updated");
+      if (!res.ok) throw new Error(data.detail || tx(`Save failed (${res.status})`, `فشل الحفظ (${res.status})`));
+      toast.success(editing == null ? tx(`Saved ${data.expense_no}`, `تم حفظ ${data.expense_no}`) : tx("Expense updated", "تم تحديث المصروف"));
       setForm(empty);
       setEditing(null);
       setOpen(false);
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Save failed");
+      toast.error(e instanceof Error ? e.message : tx("Save failed", "فشل الحفظ"));
     } finally {
       setBusy(false);
     }
@@ -104,9 +123,9 @@ export function SchoolExpenses() {
       const res = await fetch(`${API_BASE}/modules/fees/expenses/${row.id}`, { method: "DELETE", headers: headers() });
       if (!res.ok && res.status !== 204) {
         const data = await res.json();
-        throw new Error(data.detail || `Delete failed (${res.status})`);
+        throw new Error(data.detail || tx(`Delete failed (${res.status})`, `فشل الحذف (${res.status})`));
       }
-      toast.success(`${row.expense_no} removed`);
+      toast.success(tx(`${row.expense_no} removed`, `تم حذف ${row.expense_no}`));
       if (editing === row.id) {
         setEditing(null);
         setForm(empty);
@@ -114,7 +133,7 @@ export function SchoolExpenses() {
       }
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Delete failed");
+      toast.error(e instanceof Error ? e.message : tx("Delete failed", "فشل الحذف"));
     } finally {
       setBusy(false);
     }
@@ -130,27 +149,27 @@ export function SchoolExpenses() {
           <p className="mt-1 text-sm text-muted-foreground">{tx("Money this school has paid out.", "ما دفعته المدرسة من مصروفات.")}</p>
         </div>
         <Button onClick={() => { setEditing(null); setForm(empty); setOpen(true); }}>
-          <Plus className="h-4 w-4" /> Add expense
+          <Plus className="h-4 w-4" /> {tx("Add expense", "إضافة مصروف")}
         </Button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <select className="rounded-md border px-3 py-2 text-sm" value={category} onChange={(e) => { setCategory(e.target.value); void load(e.target.value).catch((err) => toast.error(String(err))); }}>
-          <option value="">All categories</option>
-          {CATEGORIES.map((item) => <option key={item}>{item}</option>)}
+          <option value="">{tx("All categories", "كل التصنيفات")}</option>
+          {CATEGORIES.map(([en, ar]) => <option key={en} value={en}>{tx(en, ar)}</option>)}
         </select>
-        <span className="text-sm text-muted-foreground">{rows.length} records · {total.toFixed(2)}</span>
+        <span className="text-sm text-muted-foreground">{tx(`${rows.length} records · ${total.toFixed(2)}`, `${rows.length} سجل · ${total.toFixed(2)}`)}</span>
       </div>
       <div className="overflow-x-auto rounded-2xl border bg-card">
-        <table className="w-full min-w-[860px] text-left text-sm">
+        <table className="w-full min-w-[860px] text-start text-sm">
           <thead className="border-b text-xs uppercase text-muted-foreground">
             <tr>
-              <th className="px-3 py-2">No.</th>
-              <th className="px-3 py-2">Date</th>
-              <th className="px-3 py-2">Category</th>
-              <th className="px-3 py-2">Payee</th>
-              <th className="px-3 py-2">Description</th>
-              <th className="px-3 py-2">Method</th>
-              <th className="px-3 py-2">Amount</th>
+              <th className="px-3 py-2">{tx("No.", "الرقم")}</th>
+              <th className="px-3 py-2">{tx("Date", "التاريخ")}</th>
+              <th className="px-3 py-2">{tx("Category", "التصنيف")}</th>
+              <th className="px-3 py-2">{tx("Payee", "المستفيد")}</th>
+              <th className="px-3 py-2">{tx("Description", "الوصف")}</th>
+              <th className="px-3 py-2">{tx("Method", "الطريقة")}</th>
+              <th className="px-3 py-2">{tx("Amount", "المبلغ")}</th>
               <th className="px-3 py-2"></th>
             </tr>
           </thead>
@@ -159,19 +178,19 @@ export function SchoolExpenses() {
               <tr key={row.id} className="border-b last:border-0">
                 <td className="px-3 py-2 font-medium">{row.expense_no}</td>
                 <td className="px-3 py-2">{row.expense_on}</td>
-                <td className="px-3 py-2">{row.category}</td>
+                <td className="px-3 py-2">{optionLabel(CATEGORIES, row.category)}</td>
                 <td className="px-3 py-2">{row.payee}</td>
                 <td className="px-3 py-2">{row.description}</td>
-                <td className="px-3 py-2">{row.payment_method}</td>
+                <td className="px-3 py-2">{optionLabel(METHODS, row.payment_method)}</td>
                 <td className="px-3 py-2">{row.amount_label}</td>
                 <td className="px-3 py-2">
-                  <button type="button" className="mr-3 text-primary" onClick={() => { setEditing(row.id); setForm({ expense_on: row.expense_on, category: row.category, payee: row.payee, description: row.description, amount: String(row.amount), payment_method: row.payment_method, reference: row.reference || "", notes: row.notes || "" }); setOpen(true); }}>Edit</button>
-                  <button type="button" className="text-destructive" onClick={() => void remove(row)}>Delete</button>
+                  <button type="button" className="me-3 text-primary" onClick={() => { setEditing(row.id); setForm({ expense_on: row.expense_on, category: row.category, payee: row.payee, description: row.description, amount: String(row.amount), payment_method: row.payment_method, reference: row.reference || "", notes: row.notes || "" }); setOpen(true); }}>{tx("Edit", "تعديل")}</button>
+                  <button type="button" className="text-destructive" onClick={() => void remove(row)}>{tx("Delete", "حذف")}</button>
                 </td>
               </tr>
             ))}
             {rows.length === 0 ? (
-              <tr><td colSpan={8} className="px-3 py-8 text-center text-muted-foreground">No expenses recorded</td></tr>
+              <tr><td colSpan={8} className="px-3 py-8 text-center text-muted-foreground">{tx("No expenses recorded", "لا توجد مصروفات مسجّلة")}</td></tr>
             ) : null}
           </tbody>
         </table>
@@ -180,45 +199,45 @@ export function SchoolExpenses() {
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="flex w-full flex-col gap-3 overflow-y-auto p-5 sm:max-w-lg">
           <SheetHeader className="text-start">
-            <SheetTitle>{editing == null ? "Add expense" : "Edit expense"}</SheetTitle>
+            <SheetTitle>{editing == null ? tx("Add expense", "إضافة مصروف") : tx("Edit expense", "تعديل المصروف")}</SheetTitle>
           </SheetHeader>
           <label className="text-sm font-semibold">
-            Date
+            {tx("Date", "التاريخ")}
             <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" type="date" value={form.expense_on} onChange={(e) => setForm({ ...form, expense_on: e.target.value })} />
           </label>
           <label className="text-sm font-semibold">
-            Category
+            {tx("Category", "التصنيف")}
             <select className="mt-1 w-full rounded-md border px-3 py-2 font-normal" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-              {CATEGORIES.map((item) => <option key={item}>{item}</option>)}
+              {CATEGORIES.map(([en, ar]) => <option key={en} value={en}>{tx(en, ar)}</option>)}
             </select>
           </label>
           <label className="text-sm font-semibold">
-            Method
+            {tx("Method", "الطريقة")}
             <select className="mt-1 w-full rounded-md border px-3 py-2 font-normal" value={form.payment_method} onChange={(e) => setForm({ ...form, payment_method: e.target.value })}>
-              {METHODS.map((item) => <option key={item}>{item}</option>)}
+              {METHODS.map(([en, ar]) => <option key={en} value={en}>{tx(en, ar)}</option>)}
             </select>
           </label>
           <label className="text-sm font-semibold">
-            Payee
+            {tx("Payee", "المستفيد")}
             <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" value={form.payee} onChange={(e) => setForm({ ...form, payee: e.target.value })} />
           </label>
           <label className="text-sm font-semibold">
-            Description
+            {tx("Description", "الوصف")}
             <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           </label>
           <label className="text-sm font-semibold">
-            Amount
+            {tx("Amount", "المبلغ")}
             <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" type="number" min="0.01" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
           </label>
           <label className="text-sm font-semibold">
-            Reference
+            {tx("Reference", "المرجع")}
             <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} />
           </label>
           <label className="text-sm font-semibold">
-            Notes
+            {tx("Notes", "ملاحظات")}
             <input className="mt-1 w-full rounded-md border px-3 py-2 font-normal" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           </label>
-          <Button disabled={busy} onClick={() => void save()}>{editing == null ? "Save expense" : "Update expense"}</Button>
+          <Button disabled={busy} onClick={() => void save()}>{editing == null ? tx("Save expense", "حفظ المصروف") : tx("Update expense", "تحديث المصروف")}</Button>
         </SheetContent>
       </Sheet>
     </div>

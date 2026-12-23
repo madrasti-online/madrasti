@@ -88,13 +88,13 @@ export function SchoolParents() {
       fetch(`${API_BASE}/modules/ops/school/parents`, { headers: headers() }),
       fetch(`${API_BASE}/modules/academic/parent-invites`, { headers: headers() }),
     ]);
-    if (!pRes.ok) throw new Error(`Parents failed (${pRes.status})`);
+    if (!pRes.ok) throw new Error(`${tx("Parents failed", "فشل تحميل أولياء الأمور")} (${pRes.status})`);
     setRows((await pRes.json()) as ParentRow[]);
     if (iRes.ok) setInvites((await iRes.json()) as Invite[]);
   };
 
   useEffect(() => {
-    void load().catch((e) => toast.error(e instanceof Error ? e.message : "Load failed"));
+    void load().catch((e) => toast.error(e instanceof Error ? e.message : tx("Load failed", "فشل التحميل")));
   }, []);
 
   const openParent = async (email: string) => {
@@ -104,12 +104,12 @@ export function SchoolParents() {
         { headers: headers() },
       );
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `Failed (${res.status})`);
+      if (!res.ok) throw new Error(data.detail || `${tx("Failed", "فشل")} (${res.status})`);
       setDetail(data as ParentDetail);
       setMsg({ subject: "", body: "", send_email: true, send_push: true });
       setMsgOpen(false);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Load failed");
+      toast.error(e instanceof Error ? e.message : tx("Load failed", "فشل التحميل"));
     }
   };
 
@@ -127,12 +127,12 @@ export function SchoolParents() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Failed");
-      toast.success(freeze ? "Parent frozen" : "Parent unfrozen");
+      if (!res.ok) throw new Error(data.detail || tx("Failed", "فشل"));
+      toast.success(freeze ? tx("Parent frozen", "جُمّد ولي الأمر") : tx("Parent unfrozen", "أُلغي تجميد ولي الأمر"));
       await openParent(detail.email);
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed");
+      toast.error(e instanceof Error ? e.message : tx("Failed", "فشل"));
     } finally {
       setBusy(false);
     }
@@ -141,11 +141,11 @@ export function SchoolParents() {
   const sendMessage = async () => {
     if (!detail) return;
     if (!msg.subject.trim() || !msg.body.trim()) {
-      toast.error("Subject and message required");
+      toast.error(tx("Subject and message required", "الموضوع والرسالة مطلوبان"));
       return;
     }
     if (!msg.send_email && !msg.send_push) {
-      toast.error("Choose email and/or push");
+      toast.error(tx("Choose email and/or push", "اختر البريد و/أو الإشعار"));
       return;
     }
     setBusy(true);
@@ -162,12 +162,12 @@ export function SchoolParents() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `Send failed (${res.status})`);
-      toast.success(data.message || "Message sent");
+      if (!res.ok) throw new Error(data.detail || `${tx("Send failed", "فشل الإرسال")} (${res.status})`);
+      toast.success(data.message || tx("Message sent", "أُرسلت الرسالة"));
       setMsgOpen(false);
       setMsg({ subject: "", body: "", send_email: true, send_push: true });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Send failed");
+      toast.error(e instanceof Error ? e.message : tx("Send failed", "فشل الإرسال"));
     } finally {
       setBusy(false);
     }
@@ -188,12 +188,12 @@ export function SchoolParents() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `Failed (${res.status})`);
-      toast.success(`Invite ${data.short_code}`);
+      if (!res.ok) throw new Error(data.detail || `${tx("Failed", "فشل")} (${res.status})`);
+      toast.success(`${tx("Invite", "دعوة")} ${data.short_code}`);
       setInviteForm({ email: "", parent_name: "", message: "" });
       await load();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Create failed");
+      toast.error(err instanceof Error ? err.message : tx("Create failed", "فشل الإنشاء"));
     } finally {
       setBusy(false);
     }
@@ -207,11 +207,11 @@ export function SchoolParents() {
         headers: headers(),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `Resend failed (${res.status})`);
-      toast.success(`Resent ${data.short_code || "invite"}`);
+      if (!res.ok) throw new Error(data.detail || `${tx("Resend failed", "فشل إعادة الإرسال")} (${res.status})`);
+      toast.success(`${tx("Resent", "أُعيد الإرسال")} ${data.short_code || tx("invite", "الدعوة")}`);
       await load();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Resend failed");
+      toast.error(err instanceof Error ? err.message : tx("Resend failed", "فشل إعادة الإرسال"));
     } finally {
       setBusy(false);
     }
@@ -225,11 +225,11 @@ export function SchoolParents() {
         headers: headers(),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `Revoke failed (${res.status})`);
-      toast.success("Invite revoked");
+      if (!res.ok) throw new Error(data.detail || `${tx("Revoke failed", "فشل الإلغاء")} (${res.status})`);
+      toast.success(tx("Invite revoked", "أُلغيت الدعوة"));
       await load();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Revoke failed");
+      toast.error(err instanceof Error ? err.message : tx("Revoke failed", "فشل الإلغاء"));
     } finally {
       setBusy(false);
     }
@@ -252,14 +252,14 @@ export function SchoolParents() {
       <GuideDrawer
         open={guideOpen}
         onOpenChange={setGuideOpen}
-        title="Parents guide"
-        description="View parents, freeze accounts, check invoices, and message families."
+        title={tx("Parents guide", "دليل أولياء الأمور")}
+        description={tx("View parents, freeze accounts, check invoices, and message families.", "اعرض أولياء الأمور، جمّد الحسابات، راجع الفواتير، وراسل العائلات.")}
       >
         <ol className="list-decimal space-y-2 ps-4 text-sm text-muted-foreground">
-          <li>Open a parent to see children, invoices for this year, and account status.</li>
-          <li>Freeze blocks login. Unfreeze restores access.</li>
-          <li>Send a message with email and/or push notification.</li>
-          <li>Use Invite for parents who are not on Madrasti yet.</li>
+          <li>{tx("Open a parent to see children, invoices for this year, and account status.", "افتح ولي أمر لرؤية الأبناء وفواتير هذا العام وحالة الحساب.")}</li>
+          <li>{tx("Freeze blocks login. Unfreeze restores access.", "التجميد يمنع تسجيل الدخول. إلغاء التجميد يعيد الوصول.")}</li>
+          <li>{tx("Send a message with email and/or push notification.", "أرسل رسالة بالبريد و/أو إشعار فوري.")}</li>
+          <li>{tx("Use Invite for parents who are not on Madrasti yet.", "استخدم الدعوة لأولياء الأمور غير المسجّلين بعد في مدرستي.")}</li>
         </ol>
       </GuideDrawer>
 
@@ -337,9 +337,9 @@ export function SchoolParents() {
           <table className="w-full min-w-[560px] text-left text-sm">
             <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
-                <th className="px-3 py-2">Pending invite</th>
-                <th className="px-3 py-2">Code</th>
-                <th className="px-3 py-2">Actions</th>
+                <th className="px-3 py-2">{tx("Pending invite", "دعوة معلّقة")}</th>
+                <th className="px-3 py-2">{tx("Code", "الرمز")}</th>
+                <th className="px-3 py-2">{tx("Actions", "الإجراءات")}</th>
               </tr>
             </thead>
             <tbody>
@@ -355,10 +355,10 @@ export function SchoolParents() {
                     <td className="px-3 py-2">
                       <div className="flex flex-wrap gap-1">
                         <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void resendInvite(i.id)}>
-                          <MailPlus className="h-3.5 w-3.5" /> Resend
+                          <MailPlus className="h-3.5 w-3.5" /> {tx("Resend", "إعادة الإرسال")}
                         </Button>
                         <Button type="button" size="sm" variant="ghost" className="text-destructive" disabled={busy} onClick={() => void revokeInvite(i.id)}>
-                          <Ban className="h-3.5 w-3.5" /> Revoke
+                          <Ban className="h-3.5 w-3.5" /> {tx("Revoke", "إلغاء")}
                         </Button>
                       </div>
                     </td>
@@ -378,13 +378,13 @@ export function SchoolParents() {
               </SheetHeader>
               <div className="space-y-1 text-sm text-muted-foreground">
                 <div>{detail.email}</div>
-                <div>{detail.phone || "No phone"}</div>
+                <div>{detail.phone || tx("No phone", "لا يوجد هاتف")}</div>
                 <div>
                   {detail.has_account
                     ? detail.frozen
-                      ? "Account frozen"
-                      : "Account active"
-                    : "No Madrasti account yet"}
+                      ? tx("Account frozen", "الحساب مجمّد")
+                      : tx("Account active", "الحساب نشط")
+                    : tx("No Madrasti account yet", "لا يوجد حساب مدرستي بعد")}
                 </div>
               </div>
 
@@ -392,46 +392,46 @@ export function SchoolParents() {
                 {detail.has_account ? (
                   detail.frozen ? (
                     <Button size="sm" variant="outline" disabled={busy} onClick={() => void freezeParent(false)}>
-                      <Sun className="h-3.5 w-3.5" /> Unfreeze
+                      <Sun className="h-3.5 w-3.5" /> {tx("Unfreeze", "إلغاء التجميد")}
                     </Button>
                   ) : (
                     <Button size="sm" variant="outline" disabled={busy} onClick={() => void freezeParent(true)}>
-                      <Snowflake className="h-3.5 w-3.5" /> Freeze
+                      <Snowflake className="h-3.5 w-3.5" /> {tx("Freeze", "تجميد")}
                     </Button>
                   )
                 ) : null}
                 <Button size="sm" onClick={() => setMsgOpen((v) => !v)}>
-                  <Send className="h-3.5 w-3.5" /> Message
+                  <Send className="h-3.5 w-3.5" /> {tx("Message", "رسالة")}
                 </Button>
               </div>
 
               {msgOpen ? (
                 <div className="space-y-3 rounded-2xl border bg-card p-3">
-                  <div className="text-sm font-semibold">Send a message</div>
+                  <div className="text-sm font-semibold">{tx("Send a message", "إرسال رسالة")}</div>
                   <input
                     className="w-full rounded-md border px-3 py-2 text-sm"
-                    placeholder="Subject"
+                    placeholder={tx("Subject", "الموضوع")}
                     value={msg.subject}
                     onChange={(e) => setMsg((m) => ({ ...m, subject: e.target.value }))}
                   />
                   <textarea
                     className="min-h-24 w-full rounded-md border px-3 py-2 text-sm"
-                    placeholder="Write your message…"
+                    placeholder={tx("Write your message…", "اكتب رسالتك…")}
                     value={msg.body}
                     onChange={(e) => setMsg((m) => ({ ...m, body: e.target.value }))}
                   />
                   <div className="flex flex-wrap gap-4 text-sm">
                     <label className="flex items-center gap-2">
                       <Switch checked={msg.send_email} onCheckedChange={(v) => setMsg((m) => ({ ...m, send_email: v }))} />
-                      Email
+                      {tx("Email", "البريد")}
                     </label>
                     <label className="flex items-center gap-2">
                       <Switch checked={msg.send_push} onCheckedChange={(v) => setMsg((m) => ({ ...m, send_push: v }))} />
-                      Push
+                      {tx("Push", "إشعار")}
                     </label>
                   </div>
                   <Button disabled={busy} onClick={() => void sendMessage()}>
-                    <Send className="h-4 w-4" /> Send
+                    <Send className="h-4 w-4" /> {tx("Send", "إرسال")}
                   </Button>
                 </div>
               ) : null}
@@ -468,8 +468,8 @@ export function SchoolParents() {
                       </div>
                       <div className="text-muted-foreground">
                         {inv.description}
-                        {inv.student_name ? ` · ${inv.student_name}` : ""} · {inv.status}
-                        {inv.due_on ? ` · due ${inv.due_on}` : ""}
+                        {inv.student_name ? ` · ${inv.student_name}` : ""} · {inv.status === "paid" ? tx("paid", "مدفوع") : inv.status === "due" ? tx("due", "مستحق") : inv.status === "overdue" ? tx("overdue", "متأخر") : inv.status}
+                        {inv.due_on ? ` · ${tx("due", "الاستحقاق")} ${inv.due_on}` : ""}
                       </div>
                     </div>
                   ))
@@ -486,7 +486,7 @@ export function SchoolParents() {
                       <div className="flex justify-between gap-2">
                         <b>{inv.invoice_no}</b>
                         <span>
-                          {inv.currency} {inv.amount.toFixed(2)} · {inv.status}
+                          {inv.currency} {inv.amount.toFixed(2)} · {inv.status === "paid" ? tx("paid", "مدفوع") : inv.status === "due" ? tx("due", "مستحق") : inv.status === "overdue" ? tx("overdue", "متأخر") : inv.status}
                         </span>
                       </div>
                       <div className="text-muted-foreground">{inv.description}</div>
