@@ -488,6 +488,67 @@ async def _school_org_id(
     return m.organisation_id
 
 
+_PARENT_EDIT_ROLES = (MembershipRole.school_admin, MembershipRole.school_manager)
+_STAFF_LOGIN_ROLES = (
+    MembershipRole.school_admin,
+    MembershipRole.school_manager,
+    MembershipRole.accountant,
+    MembershipRole.teacher,
+    MembershipRole.assistant,
+)
+
+
+async def _school_can_edit_parents(db: AsyncSession, user: User, org_id: int) -> bool:
+    role = (
+        await db.execute(
+            select(Membership.id).where(
+                Membership.user_id == user.id,
+                Membership.organisation_id == org_id,
+                Membership.role.in_(_PARENT_EDIT_ROLES),
+            )
+        )
+    ).scalar_one_or_none()
+    return role is not None
+
+
+async def _parent_login_locked(db: AsyncSession, parent: User | None) -> bool:
+    if parent is None:
+        return False
+    if parent.global_role == GlobalRole.platform_admin:
+        return True
+    staff = (
+        await db.execute(
+            select(Membership.id).where(
+                Membership.user_id == parent.id,
+                Membership.role.in_(_STAFF_LOGIN_ROLES),
+            )
+        )
+    ).scalar_one_or_none()
+    if staff is not None:
+        return True
+    tutor = (
+        await db.execute(select(TutorProfile.id).where(TutorProfile.user_id == parent.id))
+    ).scalar_one_or_none()
+    return tutor is not None
+
+
+def _student_linked_to_parent(student: StudentProfile, email: str, parent_user_id: int | None) -> bool:
+    guardian = (student.guardian_email or "").strip().lower()
+    if email and guardian == email:
+        return True
+    return bool(parent_user_id and student.parent_user_id == parent_user_id)
+
+
+def _apply_student_display_name(student: StudentProfile, full_name: str) -> None:
+    name = " ".join(full_name.split())
+    if not name:
+        raise HTTPException(status_code=400, detail="Student name is required")
+    parts = name.split(" ")
+    student.full_name = name
+    student.first_name = parts[0]
+    student.last_name = " ".join(parts[1:]) or None
+
+
 async def _tutor_profile(db: AsyncSession, user: User) -> TutorProfile:
     # No dual accounts: school teacher membership blocks freelancer tools.
     has_school_teacher = any(
@@ -803,6 +864,20 @@ class ParentFreezeBody(BaseModel):
     freeze: bool = True
     user_id: int | None = None
     email: EmailStr | None = None
+
+
+class SchoolParentStudentPatch(BaseModel):
+    id: int
+    full_name: str | None = Field(default=None, max_length=200)
+
+
+class SchoolParentPatch(BaseModel):
+    email: EmailStr
+    full_name: str | None = Field(default=None, max_length=200)
+    new_email: EmailStr | None = None
+    phone: str | None = Field(default=None, max_length=64)
+    student_ids: list[int] | None = None
+    students: list[SchoolParentStudentPatch] | None = None
 
 
 class AccountPatch(BaseModel):
@@ -3340,7 +3415,7 @@ def register(router: APIRouter) -> None:
         year_end = date(year, 12, 31)
 
         parent_user = (
-            await db.execute(select(User).where(User.email == email_l))
+            await db.execute(select(User).where(func.lower(User.email) == email_l))
         ).scalar_one_or_none()
         membership = None
         if parent_user:
@@ -3354,22 +3429,17 @@ def register(router: APIRouter) -> None:
                 )
             ).scalar_one_or_none()
 
-        children = (
+        all_students = (
             await db.execute(
-                select(StudentProfile).where(
-                    StudentProfile.organisation_id == org_id,
-                    StudentProfile.guardian_email == email_l,
-                )
+                select(StudentProfile)
+                .where(StudentProfile.organisation_id == org_id)
+                .order_by(StudentProfile.full_name)
             )
         ).scalars().all()
-        # Also match case-insensitive guardian emails
-        if not children:
-            all_students = (
-                await db.execute(select(StudentProfile).where(StudentProfile.organisation_id == org_id))
-            ).scalars().all()
-            children = [
-                s for s in all_students if (s.guardian_email or "").strip().lower() == email_l
-            ]
+        parent_user_id = parent_user.id if parent_user else None
+        children = [
+            s for s in all_students if _student_linked_to_parent(s, email_l, parent_user_id)
+        ]
 
         invoices_all = (
             await db.execute(
@@ -3411,6 +3481,18 @@ def register(router: APIRouter) -> None:
             "is_active": bool(parent_user.is_active) if parent_user else True,
             "frozen": (not bool(parent_user.is_active)) if parent_user else False,
             "has_account": parent_user is not None,
+            "can_edit": await _school_can_edit_parents(db, user, org_id),
+            "login_locked": await _parent_login_locked(db, parent_user),
+            "school_students": [
+                {
+                    "id": s.id,
+                    "full_name": s.full_name,
+                    "year_label": s.year_label,
+                    "guardian_email": s.guardian_email,
+                    "linked": _student_linked_to_parent(s, email_l, parent_user_id),
+                }
+                for s in all_students
+            ],
             "year": year,
             "children": [
                 {
@@ -3451,6 +3533,160 @@ def register(router: APIRouter) -> None:
             ],
             "invoices_to_pay_total": float(sum((i.amount_gbp or 0) for i in due_to_pay)),
         }
+
+    @router.patch("/school/parents")
+    async def school_parent_update(
+        payload: SchoolParentPatch,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        org_id = await _school_org_id(db, user, module="students")
+        if not await _school_can_edit_parents(db, user, org_id):
+            raise HTTPException(status_code=403, detail="School administrators only")
+
+        email_l = str(payload.email).strip().lower()
+        parent_user = (
+            await db.execute(select(User).where(func.lower(User.email) == email_l))
+        ).scalar_one_or_none()
+        students = (
+            await db.execute(select(StudentProfile).where(StudentProfile.organisation_id == org_id))
+        ).scalars().all()
+        linked = [
+            s
+            for s in students
+            if _student_linked_to_parent(s, email_l, parent_user.id if parent_user else None)
+        ]
+        membership = None
+        if parent_user:
+            membership = (
+                await db.execute(
+                    select(Membership).where(
+                        Membership.organisation_id == org_id,
+                        Membership.user_id == parent_user.id,
+                        Membership.role == MembershipRole.parent,
+                    )
+                )
+            ).scalar_one_or_none()
+        if not linked and membership is None:
+            raise HTTPException(status_code=404, detail="Parent not found at this school")
+
+        login_locked = await _parent_login_locked(db, parent_user)
+        next_name = (payload.full_name or "").strip() if payload.full_name is not None else None
+        next_phone = (payload.phone or "").strip() if payload.phone is not None else None
+        next_email = str(payload.new_email).strip().lower() if payload.new_email else email_l
+        if payload.full_name is not None and not next_name:
+            raise HTTPException(status_code=400, detail="Parent name is required")
+        if next_email != email_l and ("@" not in next_email or "." not in next_email.split("@")[-1]):
+            raise HTTPException(status_code=400, detail="Parent email looks wrong")
+
+        if login_locked and (
+            (next_name is not None and parent_user and next_name != (parent_user.full_name or ""))
+            or next_email != email_l
+            or (payload.phone is not None and parent_user and (next_phone or None) != (parent_user.phone or None))
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="This login belongs to a school, tutor, or admin account. Change only the student links.",
+            )
+
+        if next_email != email_l:
+            clash = (
+                await db.execute(select(User).where(func.lower(User.email) == next_email))
+            ).scalar_one_or_none()
+            if clash is not None and (parent_user is None or clash.id != parent_user.id):
+                raise HTTPException(status_code=409, detail="Another account already uses this email")
+            if parent_user is not None:
+                parent_user.email = next_email
+            for student in (
+                await db.execute(
+                    select(StudentProfile).where(func.lower(StudentProfile.guardian_email) == email_l)
+                )
+            ).scalars().all():
+                student.guardian_email = next_email
+            for invoice in (
+                await db.execute(select(FeeInvoice).where(func.lower(FeeInvoice.payer_email) == email_l))
+            ).scalars().all():
+                invoice.payer_email = next_email
+            from app.models import ParentInvite
+
+            for invite in (
+                await db.execute(
+                    select(ParentInvite).where(
+                        ParentInvite.organisation_id == org_id,
+                        func.lower(ParentInvite.email) == email_l,
+                        ParentInvite.status == "pending",
+                    )
+                )
+            ).scalars().all():
+                invite.email = next_email
+
+        if parent_user is not None and not login_locked:
+            if next_name:
+                parent_user.full_name = next_name
+            if payload.phone is not None:
+                parent_user.phone = next_phone or None
+
+        if parent_user is None and next_email != email_l:
+            parent_user = (
+                await db.execute(select(User).where(func.lower(User.email) == next_email))
+            ).scalar_one_or_none()
+
+        desired_ids = set(payload.student_ids) if payload.student_ids is not None else {s.id for s in linked}
+        by_id = {s.id: s for s in students}
+        missing = [sid for sid in desired_ids if sid not in by_id]
+        if missing:
+            raise HTTPException(status_code=404, detail="Student not found")
+
+        display_name = next_name or (parent_user.full_name if parent_user else None) or next(
+            (s.guardian_name for s in linked if s.guardian_name), None
+        )
+        display_phone = next_phone if payload.phone is not None else (
+            (parent_user.phone if parent_user else None)
+            or next((s.guardian_phone for s in linked if s.guardian_phone), None)
+        )
+
+        from app.services.family import attach_parent_by_guardian_email
+
+        linked_ids = {s.id for s in linked}
+        for student in students:
+            if student.id in desired_ids:
+                student.guardian_email = next_email
+                if display_name:
+                    student.guardian_name = display_name
+                if payload.phone is not None or not student.guardian_phone:
+                    student.guardian_phone = display_phone
+                await attach_parent_by_guardian_email(db, student)
+                if parent_user is not None:
+                    student.parent_user_id = parent_user.id
+            elif student.id in linked_ids:
+                student.parent_user_id = None
+                student.guardian_email = None
+                student.family_child_id = None
+
+        if payload.students:
+            for item in payload.students:
+                student = by_id.get(item.id)
+                if student is None or student.id not in desired_ids:
+                    raise HTTPException(status_code=404, detail="Student not found")
+                if item.full_name is not None:
+                    _apply_student_display_name(student, item.full_name)
+
+        if next_name:
+            from app.models import ParentInvite
+
+            for invite in (
+                await db.execute(
+                    select(ParentInvite).where(
+                        ParentInvite.organisation_id == org_id,
+                        func.lower(ParentInvite.email) == next_email,
+                        ParentInvite.status == "pending",
+                    )
+                )
+            ).scalars().all():
+                invite.parent_name = next_name
+
+        await db.commit()
+        return await school_parent_detail(email=next_email, db=db, user=user)
 
     @router.post("/school/parents/freeze")
     async def school_parent_freeze(

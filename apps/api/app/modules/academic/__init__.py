@@ -1834,6 +1834,10 @@ def register(router: APIRouter) -> None:
         )
         if not next_guardian:
             raise HTTPException(status_code=400, detail="Parent email is required")
+        previous_guardian = (row.guardian_email or "").strip().lower()
+        if next_guardian != previous_guardian:
+            row.parent_user_id = None
+            row.family_child_id = None
         row.guardian_email = next_guardian
         row.guardian_phone = payload.guardian_phone
         from app.services.family import attach_parent_by_guardian_email

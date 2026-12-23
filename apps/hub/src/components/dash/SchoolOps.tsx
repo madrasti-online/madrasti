@@ -150,7 +150,7 @@ type AttendanceSummary = {
 
 type RosterRow = { student_id: number; full_name: string };
 
-export function SchoolOps({ page }: { page: Page }) {
+export function SchoolOps({ page, canEdit = false }: { page: Page; canEdit?: boolean }) {
   const { lang } = useLang();
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [students, setStudents] = useState<StudentRow[]>([]);
@@ -206,6 +206,18 @@ export function SchoolOps({ page }: { page: Page }) {
     send_join_qr: true,
   };
   const [studentForm, setStudentForm] = useState(emptyStudentForm);
+  const [studentEdit, setStudentEdit] = useState({
+    first_name: "",
+    last_name: "",
+    date_of_birth: "",
+    year_label: "",
+    address: "",
+    country: "",
+    notes: "",
+    guardian_name: "",
+    guardian_phone: "",
+    guardian_email: "",
+  });
   const [addOpen, setAddOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [detail, setDetail] = useState<StudentDetail | null>(null);
@@ -497,13 +509,68 @@ export function SchoolOps({ page }: { page: Page }) {
       const res = await fetch(`${API_BASE}/modules/academic/students/${id}`, { headers: headers() });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || `Failed (${res.status})`);
-      setDetail(data as StudentDetail);
+      const next = data as StudentDetail;
+      setDetail(next);
+      setStudentEdit({
+        first_name: next.first_name || "",
+        last_name: next.last_name || "",
+        date_of_birth: next.date_of_birth || "",
+        year_label: next.year_label || "",
+        address: next.address || "",
+        country: next.country || "",
+        notes: next.notes || "",
+        guardian_name: next.parent?.name || next.guardian_name || "",
+        guardian_phone: next.parent?.phone || next.guardian_phone || "",
+        guardian_email: next.parent?.email || next.guardian_email || "",
+      });
       setJoinPreview(null);
       setStudentLoginPreview(null);
       setStudentLoginEmail("");
       setAbsencesOpen(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Load failed");
+    }
+  };
+
+  const saveStudent = async () => {
+    if (!detail) return;
+    if (!studentEdit.first_name.trim() && !studentEdit.last_name.trim()) {
+      toast.error(tx("First or last name is required", "الاسم الأول أو اسم العائلة مطلوب"));
+      return;
+    }
+    if (!studentEdit.guardian_email.trim()) {
+      toast.error(tx("Parent email is required", "بريد ولي الأمر مطلوب"));
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/academic/students/${detail.id}`, {
+        method: "PATCH",
+        headers: headers(),
+        body: JSON.stringify({
+          first_name: studentEdit.first_name.trim(),
+          last_name: studentEdit.last_name.trim(),
+          full_name: `${studentEdit.first_name.trim()} ${studentEdit.last_name.trim()}`.trim(),
+          date_of_birth: studentEdit.date_of_birth || null,
+          year_label: studentEdit.year_label.trim() || null,
+          address: studentEdit.address.trim() || null,
+          country: studentEdit.country.trim() || null,
+          notes: studentEdit.notes.trim() || null,
+          guardian_name: studentEdit.guardian_name.trim() || null,
+          guardian_phone: studentEdit.guardian_phone.trim() || null,
+          guardian_email: studentEdit.guardian_email.trim(),
+          status: detail.status || "Active",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : tx("Save failed", "فشل الحفظ"));
+      toast.success(tx("Student saved", "تم حفظ الطالب"));
+      await openStudent(detail.id);
+      await load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : tx("Save failed", "فشل الحفظ"));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -1570,28 +1637,61 @@ export function SchoolOps({ page }: { page: Page }) {
 
                   <section className="rounded-2xl border bg-card p-3 space-y-2">
                     <h3 className="text-sm font-semibold">{tx("Student details", "بيانات الطالب")}</h3>
-                    <div className="grid gap-2 text-sm sm:grid-cols-2">
-                      <div className="rounded-xl border bg-background px-3 py-2">
-                        <div className="text-xs text-muted-foreground">{tx("First name", "الاسم الأول")}</div>
-                        <div className="font-medium">{detail.first_name || "—"}</div>
+                    {canEdit ? (
+                      <div className="grid gap-2 text-sm sm:grid-cols-2">
+                        <label>
+                          {tx("First name", "الاسم الأول")}
+                          <input className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={studentEdit.first_name} onChange={(e) => setStudentEdit((f) => ({ ...f, first_name: e.target.value }))} />
+                        </label>
+                        <label>
+                          {tx("Last name", "اسم العائلة")}
+                          <input className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={studentEdit.last_name} onChange={(e) => setStudentEdit((f) => ({ ...f, last_name: e.target.value }))} />
+                        </label>
+                        <label>
+                          {tx("Date of birth", "تاريخ الميلاد")}
+                          <input type="date" className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={studentEdit.date_of_birth} onChange={(e) => setStudentEdit((f) => ({ ...f, date_of_birth: e.target.value }))} />
+                        </label>
+                        <label>
+                          {tx("Year / grade", "السنة / الصف")}
+                          <input className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={studentEdit.year_label} onChange={(e) => setStudentEdit((f) => ({ ...f, year_label: e.target.value }))} />
+                        </label>
+                        <label className="sm:col-span-2">
+                          {tx("Address", "العنوان")}
+                          <input className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={studentEdit.address} onChange={(e) => setStudentEdit((f) => ({ ...f, address: e.target.value }))} />
+                        </label>
+                        <label className="sm:col-span-2">
+                          {tx("Country", "الدولة")}
+                          <input className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={studentEdit.country} onChange={(e) => setStudentEdit((f) => ({ ...f, country: e.target.value }))} />
+                        </label>
+                        <label className="sm:col-span-2">
+                          {tx("Notes", "ملاحظات")}
+                          <textarea className="mt-1 w-full rounded-md border bg-background px-3 py-2" rows={2} value={studentEdit.notes} onChange={(e) => setStudentEdit((f) => ({ ...f, notes: e.target.value }))} />
+                        </label>
                       </div>
-                      <div className="rounded-xl border bg-background px-3 py-2">
-                        <div className="text-xs text-muted-foreground">{tx("Last name", "اسم العائلة")}</div>
-                        <div className="font-medium">{detail.last_name || "—"}</div>
+                    ) : (
+                      <div className="grid gap-2 text-sm sm:grid-cols-2">
+                        <div className="rounded-xl border bg-background px-3 py-2">
+                          <div className="text-xs text-muted-foreground">{tx("First name", "الاسم الأول")}</div>
+                          <div className="font-medium">{detail.first_name || "—"}</div>
+                        </div>
+                        <div className="rounded-xl border bg-background px-3 py-2">
+                          <div className="text-xs text-muted-foreground">{tx("Last name", "اسم العائلة")}</div>
+                          <div className="font-medium">{detail.last_name || "—"}</div>
+                        </div>
+                        <div className="rounded-xl border bg-background px-3 py-2">
+                          <div className="text-xs text-muted-foreground">{tx("Date of birth", "تاريخ الميلاد")}</div>
+                          <div className="font-medium">{detail.date_of_birth ? new Date(detail.date_of_birth).toLocaleDateString() : "—"}</div>
+                        </div>
+                        <div className="rounded-xl border bg-background px-3 py-2">
+                          <div className="text-xs text-muted-foreground">{tx("Country", "الدولة")}</div>
+                          <div className="font-medium">{detail.country || "—"}</div>
+                        </div>
+                        <div className="rounded-xl border bg-background px-3 py-2 sm:col-span-2">
+                          <div className="text-xs text-muted-foreground">{tx("Address", "العنوان")}</div>
+                          <div className="font-medium">{detail.address || "—"}</div>
+                        </div>
                       </div>
-                      <div className="rounded-xl border bg-background px-3 py-2">
-                        <div className="text-xs text-muted-foreground">{tx("Date of birth", "تاريخ الميلاد")}</div>
-                        <div className="font-medium">{detail.date_of_birth ? new Date(detail.date_of_birth).toLocaleDateString() : "—"}</div>
-                      </div>
-                      <div className="rounded-xl border bg-background px-3 py-2">
-                        <div className="text-xs text-muted-foreground">{tx("Country", "الدولة")}</div>
-                        <div className="font-medium">{detail.country || "—"}</div>
-                      </div>
-                      <div className="rounded-xl border bg-background px-3 py-2 sm:col-span-2">
-                        <div className="text-xs text-muted-foreground">{tx("Address", "العنوان")}</div>
-                        <div className="font-medium">{detail.address || "—"}</div>
-                      </div>
-                    </div>
+                    )}
                   </section>
 
                   <div className="grid grid-cols-3 gap-2">
@@ -1639,20 +1739,43 @@ export function SchoolOps({ page }: { page: Page }) {
 
                   <section className="rounded-2xl border bg-card p-3 space-y-2">
                     <h3 className="text-sm font-semibold">{tx("Parent details", "بيانات ولي الأمر")}</h3>
-                    <div className="grid gap-2 text-sm sm:grid-cols-2">
-                      <div className="rounded-xl border bg-background px-3 py-2">
-                        <div className="text-xs text-muted-foreground">{tx("Name", "الاسم")}</div>
-                        <div className="font-medium">{detail.parent?.name || detail.guardian_name || "—"}</div>
+                    {canEdit ? (
+                      <div className="grid gap-2 text-sm sm:grid-cols-2">
+                        <label>
+                          {tx("Name", "الاسم")}
+                          <input className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={studentEdit.guardian_name} onChange={(e) => setStudentEdit((f) => ({ ...f, guardian_name: e.target.value }))} />
+                        </label>
+                        <label>
+                          {tx("Phone", "الهاتف")}
+                          <input className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={studentEdit.guardian_phone} onChange={(e) => setStudentEdit((f) => ({ ...f, guardian_phone: e.target.value }))} />
+                        </label>
+                        <label className="sm:col-span-2">
+                          {tx("Email", "البريد")}
+                          <input type="email" className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={studentEdit.guardian_email} onChange={(e) => setStudentEdit((f) => ({ ...f, guardian_email: e.target.value }))} />
+                        </label>
+                        <p className="text-xs text-muted-foreground sm:col-span-2">
+                          {tx("The parent email links this student to that family. It does not change the parent's sign-in email.", "بريد ولي الأمر يربط هذا الطالب بتلك العائلة. وهو لا يغيّر بريد تسجيل دخول ولي الأمر.")}
+                        </p>
+                        <Button className="sm:col-span-2" disabled={busy} onClick={() => void saveStudent()}>
+                          {busy ? tx("Saving…", "جارٍ الحفظ…") : tx("Save student", "حفظ الطالب")}
+                        </Button>
                       </div>
-                      <div className="rounded-xl border bg-background px-3 py-2">
-                        <div className="text-xs text-muted-foreground">{tx("Phone", "الهاتف")}</div>
-                        <div className="font-medium">{detail.parent?.phone || detail.guardian_phone || "—"}</div>
+                    ) : (
+                      <div className="grid gap-2 text-sm sm:grid-cols-2">
+                        <div className="rounded-xl border bg-background px-3 py-2">
+                          <div className="text-xs text-muted-foreground">{tx("Name", "الاسم")}</div>
+                          <div className="font-medium">{detail.parent?.name || detail.guardian_name || "—"}</div>
+                        </div>
+                        <div className="rounded-xl border bg-background px-3 py-2">
+                          <div className="text-xs text-muted-foreground">{tx("Phone", "الهاتف")}</div>
+                          <div className="font-medium">{detail.parent?.phone || detail.guardian_phone || "—"}</div>
+                        </div>
+                        <div className="rounded-xl border bg-background px-3 py-2 sm:col-span-2">
+                          <div className="text-xs text-muted-foreground">{tx("Email", "البريد")}</div>
+                          <div className="font-medium break-all">{detail.parent?.email || detail.guardian_email || "—"}</div>
+                        </div>
                       </div>
-                      <div className="rounded-xl border bg-background px-3 py-2 sm:col-span-2">
-                        <div className="text-xs text-muted-foreground">{tx("Email", "البريد")}</div>
-                        <div className="font-medium break-all">{detail.parent?.email || detail.guardian_email || "—"}</div>
-                      </div>
-                    </div>
+                    )}
                   </section>
 
                   <section className="rounded-2xl border bg-card p-3 space-y-2">

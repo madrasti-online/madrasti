@@ -201,7 +201,7 @@ function PageView() {
     if (page === "dashboard") return user.role === "school_accountant" ? <SchoolFeesPro /> : <SchoolHome />;
     if (page === "theme") return <SchoolTheme />;
     if (page === "registration") return <RegistrationDetails role="school" />;
-    if (page === "classes" || page === "students" || page === "attendance") return <SchoolOps page={page} />;
+    if (page === "classes" || page === "students" || page === "attendance") return <SchoolOps page={page} canEdit={user.role === "school" || user.role === "school_manager"} />;
     if (page === "modules") return <SchoolModules />;
     if (page === "parents" || page === "families") return <SchoolParents />;
     if (page === "qr") return <SchoolJoinQr />;

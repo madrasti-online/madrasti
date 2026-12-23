@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Ban, Eye, MailPlus, RefreshCw, Send, Snowflake, Sun } from "lucide-react";
+import { Ban, Eye, Link2, MailPlus, RefreshCw, Save, Send, Snowflake, Sun, Unlink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
@@ -30,8 +30,11 @@ type ParentDetail = {
   is_active: boolean;
   frozen: boolean;
   has_account: boolean;
+  can_edit?: boolean;
+  login_locked?: boolean;
   year: number;
   children: { id: number; full_name: string; year_label?: string | null; status?: string }[];
+  school_students?: { id: number; full_name: string; year_label?: string | null; guardian_email?: string | null; linked?: boolean }[];
   invoices: {
     id: number;
     invoice_no: string;
@@ -75,6 +78,10 @@ export function SchoolParents() {
   const [msgOpen, setMsgOpen] = useState(false);
   const [msg, setMsg] = useState({ subject: "", body: "", send_email: true, send_push: true });
   const [inviteForm, setInviteForm] = useState({ email: "", parent_name: "", message: "" });
+  const [edit, setEdit] = useState({ full_name: "", email: "", phone: "" });
+  const [childNames, setChildNames] = useState<Record<number, string>>({});
+  const [linkedIds, setLinkedIds] = useState<number[]>([]);
+  const [linkStudentId, setLinkStudentId] = useState("");
 
   const headers = (): HeadersInit => {
     const h: Record<string, string> = { "Content-Type": "application/json" };
@@ -105,11 +112,56 @@ export function SchoolParents() {
       );
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || `${tx("Failed", "فشل")} (${res.status})`);
-      setDetail(data as ParentDetail);
+      const next = data as ParentDetail;
+      setDetail(next);
+      setEdit({ full_name: next.full_name || "", email: next.email || "", phone: next.phone || "" });
+      setChildNames(Object.fromEntries(next.children.map((c) => [c.id, c.full_name])));
+      setLinkedIds(next.children.map((c) => c.id));
+      setLinkStudentId("");
       setMsg({ subject: "", body: "", send_email: true, send_push: true });
       setMsgOpen(false);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : tx("Load failed", "فشل التحميل"));
+    }
+  };
+
+  const saveParent = async () => {
+    if (!detail) return;
+    if (!detail.login_locked && !edit.full_name.trim()) {
+      toast.error(tx("Parent name is required", "اسم ولي الأمر مطلوب"));
+      return;
+    }
+    if (!detail.login_locked && !edit.email.trim()) {
+      toast.error(tx("Parent email is required", "بريد ولي الأمر مطلوب"));
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/ops/school/parents`, {
+        method: "PATCH",
+        headers: headers(),
+        body: JSON.stringify({
+          email: detail.email,
+          ...(detail.login_locked
+            ? {}
+            : {
+                full_name: edit.full_name.trim(),
+                new_email: edit.email.trim(),
+                phone: edit.phone.trim(),
+              }),
+          student_ids: linkedIds,
+          students: linkedIds.map((id) => ({ id, full_name: (childNames[id] || "").trim() })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : tx("Save failed", "فشل الحفظ"));
+      toast.success(tx("Parent saved", "تم حفظ ولي الأمر"));
+      await load();
+      await openParent(String(data.email || edit.email || detail.email));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : tx("Save failed", "فشل الحفظ"));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -253,10 +305,11 @@ export function SchoolParents() {
         open={guideOpen}
         onOpenChange={setGuideOpen}
         title={tx("Parents guide", "دليل أولياء الأمور")}
-        description={tx("View parents, freeze accounts, check invoices, and message families.", "اعرض أولياء الأمور، جمّد الحسابات، راجع الفواتير، وراسل العائلات.")}
+        description={tx("View and edit parents, freeze accounts, check invoices, and message families.", "اعرض أولياء الأمور وعدّل بياناتهم، جمّد الحسابات، راجع الفواتير، وراسل العائلات.")}
       >
         <ol className="list-decimal space-y-2 ps-4 text-sm text-muted-foreground">
-          <li>{tx("Open a parent to see children, invoices for this year, and account status.", "افتح ولي أمر لرؤية الأبناء وفواتير هذا العام وحالة الحساب.")}</li>
+          <li>{tx("Open a parent to edit the name, email, phone, and linked students.", "افتح ولي أمر لتعديل الاسم والبريد والهاتف والطلاب المرتبطين.")}</li>
+          <li>{tx("The parent email is the sign-in and the link to each child.", "بريد ولي الأمر هو تسجيل الدخول ورابط كل طفل.")}</li>
           <li>{tx("Freeze blocks login. Unfreeze restores access.", "التجميد يمنع تسجيل الدخول. إلغاء التجميد يعيد الوصول.")}</li>
           <li>{tx("Send a message with email and/or push notification.", "أرسل رسالة بالبريد و/أو إشعار فوري.")}</li>
           <li>{tx("Use Invite for parents who are not on Madrasti yet.", "استخدم الدعوة لأولياء الأمور غير المسجّلين بعد في مدرستي.")}</li>
@@ -376,16 +429,58 @@ export function SchoolParents() {
               <SheetHeader className="text-start">
                 <SheetTitle>{detail.full_name}</SheetTitle>
               </SheetHeader>
-              <div className="space-y-1 text-sm text-muted-foreground">
-                <div>{detail.email}</div>
-                <div>{detail.phone || tx("No phone", "لا يوجد هاتف")}</div>
-                <div>
-                  {detail.has_account
-                    ? detail.frozen
-                      ? tx("Account frozen", "الحساب مجمّد")
-                      : tx("Account active", "الحساب نشط")
-                    : tx("No Madrasti account yet", "لا يوجد حساب مدرستي بعد")}
+              {detail.can_edit ? (
+                <div className="space-y-3 rounded-2xl border bg-card p-3">
+                  <label className="block text-sm">
+                    {tx("Parent name", "اسم ولي الأمر")}
+                    <input
+                      className="mt-1 w-full rounded-md border bg-background px-3 py-2"
+                      value={edit.full_name}
+                      disabled={detail.login_locked}
+                      onChange={(e) => setEdit((f) => ({ ...f, full_name: e.target.value }))}
+                    />
+                  </label>
+                  <label className="block text-sm">
+                    {tx("Email", "البريد")}
+                    <input
+                      type="email"
+                      className="mt-1 w-full rounded-md border bg-background px-3 py-2"
+                      value={edit.email}
+                      disabled={detail.login_locked}
+                      onChange={(e) => setEdit((f) => ({ ...f, email: e.target.value }))}
+                    />
+                  </label>
+                  <label className="block text-sm">
+                    {tx("Phone", "الهاتف")}
+                    <input
+                      className="mt-1 w-full rounded-md border bg-background px-3 py-2"
+                      value={edit.phone}
+                      disabled={detail.login_locked}
+                      onChange={(e) => setEdit((f) => ({ ...f, phone: e.target.value }))}
+                    />
+                  </label>
+                  {detail.login_locked ? (
+                    <p className="text-xs text-muted-foreground">
+                      {tx("This login is also a school, tutor, or admin account, so the name, email, and phone stay as they are. You can still change the linked students.", "هذا الدخول يخص أيضاً حساب مدرسة أو معلّم أو مشرف، لذلك يبقى الاسم والبريد والهاتف كما هي. يمكنك تعديل الطلاب المرتبطين.")}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      {tx("Changing the email also changes the parent sign-in and moves the linked children to the new email.", "تغيير البريد يغيّر أيضاً تسجيل دخول ولي الأمر وينقل الأبناء المرتبطين إلى البريد الجديد.")}
+                    </p>
+                  )}
                 </div>
+              ) : (
+                <div className="space-y-1 text-sm text-muted-foreground">
+                  <div>{detail.email}</div>
+                  <div>{detail.phone || tx("No phone", "لا يوجد هاتف")}</div>
+                </div>
+              )}
+              <div className="text-sm text-muted-foreground">
+                {detail.has_account
+                  ? detail.frozen
+                    ? tx("Account frozen", "الحساب مجمّد")
+                    : tx("Account active", "الحساب نشط")
+                  : tx("No Madrasti account yet", "لا يوجد حساب مدرستي بعد")}
               </div>
 
               <div className="flex flex-wrap gap-2">
@@ -438,18 +533,81 @@ export function SchoolParents() {
 
               <section className="space-y-2">
                 <h3 className="text-sm font-semibold">{tx("Children", "الأبناء")}</h3>
-                {detail.children.length ? (
-                  detail.children.map((c) => (
-                    <div key={c.id} className="rounded-xl border px-3 py-2 text-sm">
-                      <div className="font-medium">{c.full_name}</div>
-                      <div className="text-muted-foreground">
-                        {[c.year_label, c.status].filter(Boolean).join(" · ") || "—"}
+                {linkedIds.length ? (
+                  linkedIds.map((id) => {
+                    const child = detail.children.find((c) => c.id === id) || detail.school_students?.find((s) => s.id === id);
+                    return (
+                      <div key={id} className="space-y-2 rounded-xl border px-3 py-2 text-sm">
+                        {detail.can_edit ? (
+                          <input
+                            className="w-full rounded-md border bg-background px-3 py-2"
+                            value={childNames[id] || ""}
+                            onChange={(e) => setChildNames((prev) => ({ ...prev, [id]: e.target.value }))}
+                          />
+                        ) : (
+                          <div className="font-medium">{child?.full_name}</div>
+                        )}
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="text-muted-foreground">
+                            {[child?.year_label, "status" in (child || {}) ? (child as { status?: string }).status : null].filter(Boolean).join(" · ") || "—"}
+                          </div>
+                          {detail.can_edit ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setLinkedIds((ids) => ids.filter((x) => x !== id))}
+                            >
+                              <Unlink className="h-3.5 w-3.5" /> {tx("Unlink", "إلغاء الربط")}
+                            </Button>
+                          ) : null}
+                        </div>
                       </div>
-                    </div>
-                  ))
+                    );
+                  })
                 ) : (
                   <p className="text-sm text-muted-foreground">{tx("No linked children", "لا يوجد أبناء مرتبطون")}</p>
                 )}
+                {detail.can_edit ? (
+                  <div className="flex flex-wrap gap-2">
+                    <select
+                      className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm"
+                      value={linkStudentId}
+                      onChange={(e) => setLinkStudentId(e.target.value)}
+                    >
+                      <option value="">{tx("Link a student", "ربط طالب")}</option>
+                      {(detail.school_students || [])
+                        .filter((s) => !linkedIds.includes(s.id))
+                        .map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.full_name}
+                            {s.guardian_email ? ` · ${s.guardian_email}` : ""}
+                          </option>
+                        ))}
+                    </select>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={!linkStudentId}
+                      onClick={() => {
+                        const id = Number(linkStudentId);
+                        const student = detail.school_students?.find((s) => s.id === id);
+                        if (!student) return;
+                        setLinkedIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
+                        setChildNames((prev) => ({ ...prev, [id]: prev[id] || student.full_name }));
+                        setLinkStudentId("");
+                      }}
+                    >
+                      <Link2 className="h-3.5 w-3.5" /> {tx("Link", "ربط")}
+                    </Button>
+                  </div>
+                ) : null}
+                {detail.can_edit ? (
+                  <Button disabled={busy} onClick={() => void saveParent()}>
+                    <Save className="h-4 w-4" /> {busy ? tx("Saving…", "جارٍ الحفظ…") : tx("Save parent", "حفظ ولي الأمر")}
+                  </Button>
+                ) : null}
               </section>
 
               <section className="space-y-2">
