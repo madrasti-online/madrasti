@@ -14,11 +14,12 @@ def test_core_bands_follow_active_students() -> None:
 def test_payment_reference_is_school_letters_and_number() -> None:
     from app.services.billing import plain_payment_reference, reference_letters
 
-    assert reference_letters("Madarasti Test 02") == "MAD"
-    assert reference_letters("Al Noor") == "ALN"
-    assert plain_payment_reference("Madarasti Test 02", 5) == "MAD5"
+    assert reference_letters("Madarasti Test 02") == "MATE"
+    assert reference_letters("Al Noor") == "ALNO"
+    assert plain_payment_reference("Madarasti Test 02", 5) == "MATE0005"
     assert plain_payment_reference("Madarasti Test 02", 5).isalnum()
     assert "-" not in plain_payment_reference("Madarasti Test 02", 5)
+    assert plain_payment_reference("Madarasti Test 02", 5)[-4:].isdigit()
 
 
 def test_this_month_bounds_cover_december() -> None:
@@ -126,7 +127,7 @@ def test_school_bank_transfer_email_has_reference() -> None:
             "name": "Aisha",
             "school_name": "Test School",
             "amount": "£320.00",
-            "reference": "MAD5",
+            "reference": "MATE0005",
             "account_name": "Madrasti Ltd",
             "bank_name": "Example Bank",
             "sort_code": "12-34-56",
@@ -135,9 +136,9 @@ def test_school_bank_transfer_email_has_reference() -> None:
         },
         lang="en",
     )
-    assert "MAD5" in rendered["subject"]
+    assert "MATE0005" in rendered["subject"]
     assert "12345678" in rendered["html"]
-    assert "MAD5" in rendered["html"]
+    assert "MATE0005" in rendered["html"]
 
 
 def test_admin_invoices_route_lists_pending_and_issued() -> None:

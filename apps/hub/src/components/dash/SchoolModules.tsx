@@ -381,7 +381,7 @@ export function SchoolModules() {
       <GuideDrawer open={guide} onOpenChange={setGuide} title="Modules" description="Core modules and add-ons.">
         <p>Choose Core and any add-ons, then click Subscribe. The next screen shows the table. You can remove an add-on before you subscribe again.</p>
         <p>The second Subscribe opens bank transfer. Put the payment reference on the transfer. Core and yearly add-ons stay closed until the transfer is marked received.</p>
-        <p>The same reference and bank details are emailed to the school. The reference is the school letters and a number, with no spaces or symbols.</p>
+        <p>The same reference and bank details are emailed to the school. The reference is the first 2 letters of the first two words of the school name, then a 4-digit payment number.</p>
         <p>Cancel an unpaid subscription straight away. If it is already paid, cancel stops the next payment period and access stays until the current period ends.</p>
         <p>Live classroom shows the cost per hour. Enabling it is an agreement to pay the invoice issued at the end of the month for hours used. Nothing is charged until classes are used.</p>
         <p>The free trial needs no card. Reminders go out 2 weeks, 1 week, and 1 day before it ends.</p>

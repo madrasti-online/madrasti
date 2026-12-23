@@ -769,7 +769,7 @@ TEMPLATES: list[Tpl] = [
             "name": "Aisha Rahman",
             "school_name": "Al-Noor Quran School",
             "amount": "£99.00",
-            "reference": "ALN12",
+            "reference": "ALNO0012",
             "account_name": "Madrasti Ltd",
             "bank_name": "Example Bank",
             "sort_code": "12-34-56",

@@ -53,18 +53,25 @@ CORE_MODULES = (
 OLD_PACKAGE_CODES = ("starter_50", "growth_200", "pro_unlimited")
 INVOICE_DUE_DAYS = 14
 SCHOOL_PAY_CODES = ("school_core", "interactive_learning", "school_subscribe")
-PLAIN_REFERENCE = re.compile(r"^[A-Z]{3}[0-9]+$")
+PLAIN_REFERENCE = re.compile(r"^[A-Z]{4}[0-9]{4,}$")
+
+
+def _word_letters(word: str) -> str:
+    return re.sub(r"[^A-Za-z]", "", word or "").upper()
 
 
 def reference_letters(name: str) -> str:
-    letters = re.sub(r"[^A-Za-z]", "", name or "").upper()
-    if len(letters) >= 3:
-        return letters[:3]
-    return (letters + "SCH")[:3]
+    words = [_word_letters(part) for part in re.split(r"\s+", name or "") if _word_letters(part)]
+    if len(words) >= 2:
+        first = (words[0] + "XX")[:2]
+        second = (words[1] + "XX")[:2]
+        return first + second
+    letters = words[0] if words else ""
+    return (letters + "SCHX")[:4]
 
 
 def plain_payment_reference(name: str, request_id: int) -> str:
-    return f"{reference_letters(name)}{int(request_id)}"
+    return f"{reference_letters(name)}{int(request_id):04d}"
 
 
 def band_for_students(count: int) -> tuple[str, int | None]:
