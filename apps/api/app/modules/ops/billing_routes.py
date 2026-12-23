@@ -40,6 +40,10 @@ class TrialPatch(BaseModel):
     days: int = Field(default=30, ge=1, le=90)
 
 
+class CoreStudentsBody(BaseModel):
+    students: int | None = Field(default=None, ge=0, le=100000)
+
+
 def _admin(user: User) -> None:
     if user.global_role != GlobalRole.platform_admin:
         raise HTTPException(status_code=403, detail="Platform admin only")
@@ -145,11 +149,14 @@ async def start_trial(
 
 @router_billing.post("/school/billing/core")
 async def request_core(
+    body: CoreStudentsBody | None = None,
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> dict:
     org = await _school_org(db, user)
-    count = await billing.active_student_count(db, org.id)
+    active = await billing.active_student_count(db, org.id)
+    chosen = int(body.students) if body and body.students is not None else active
+    count = max(active, chosen)
     band_code, _band_max = billing.band_for_students(count)
     amount = await billing.rate_price(db, band_code)
     row = await billing.create_request(
@@ -158,7 +165,7 @@ async def request_core(
         amount=amount,
         payer=user,
         organisation_id=org.id,
-        meta={"band_code": band_code, "active_students": count},
+        meta={"band_code": band_code, "active_students": active, "chosen_students": count},
     )
     await db.commit()
     await db.refresh(row)

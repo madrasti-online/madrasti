@@ -30,6 +30,11 @@ def test_core_cards_include_family_and_push() -> None:
     assert all(row[2].strip() for row in FREE_MODULE_CARDS)
 
 
+def test_core_request_uses_higher_student_count() -> None:
+    assert band_for_students(max(3, 150)) == ("core_200", 200)
+    assert band_for_students(max(3, 80)) == ("core_100", 100)
+
+
 def test_trial_reminder_marks_catch_up() -> None:
     from app.services.billing import trial_reminder_marks
 

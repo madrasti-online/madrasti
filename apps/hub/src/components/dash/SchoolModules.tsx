@@ -96,6 +96,7 @@ export function SchoolModules() {
   const [interactive, setInteractive] = useState(false);
   const [live, setLive] = useState(false);
   const [liveHours, setLiveHours] = useState(8);
+  const [students, setStudents] = useState<number | null>(null);
 
   const load = async () => {
     const res = await fetch(`${API_BASE}/modules/ops/school/billing`, { headers: headers() });
@@ -104,16 +105,21 @@ export function SchoolModules() {
     setSnap(data);
     setInteractive(Boolean(data.interactive_open));
     setLive(Boolean(data.live_agreed || data.live_open));
+    setStudents((current) => (current == null ? data.active_students : Math.max(current, data.active_students)));
   };
 
   useEffect(() => {
     void load().catch((e) => toast.error(e instanceof Error ? e.message : "Load failed"));
   }, []);
 
-  const post = async (path: string) => {
+  const post = async (path: string, body?: Record<string, number>) => {
     setBusy(true);
     try {
-      const res = await fetch(`${API_BASE}/modules/ops${path}`, { method: "POST", headers: headers() });
+      const res = await fetch(`${API_BASE}/modules/ops${path}`, {
+        method: "POST",
+        headers: headers(),
+        body: body ? JSON.stringify(body) : undefined,
+      });
       const data = await res.json();
       if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Request failed");
       if (data.payment_reference) setPay(data as RequestRow);
@@ -137,8 +143,14 @@ export function SchoolModules() {
     return Number(row?.price_gbp ?? fallback);
   };
 
-  const band = snap ? bandForStudents(snap.active_students) : "core_100";
+  const selectedStudents = snap ? Math.max(snap.active_students, students ?? snap.active_students) : 0;
+  const band = bandForStudents(selectedStudents);
   const corePrice = snap ? price(band, Number(snap.core_price_gbp) || 99) : 0;
+  const chooseBand = (max: number | null) => {
+    if (!snap) return;
+    const top = max ?? Math.max(501, snap.active_students);
+    setStudents(Math.max(snap.active_students, top));
+  };
   const interactivePrice = interactive ? price("interactive_learning", Number(snap?.interactive_price_gbp) || 150) : 0;
   const yearlyTotal = corePrice + interactivePrice;
   const liveEstimate = live ? Math.max(0, liveHours) * price("live_class_hour", Number(snap?.live_hour_price_gbp) || 4) : 0;
@@ -177,7 +189,7 @@ export function SchoolModules() {
               <div>
                 <h2 className="text-2xl font-extrabold">Your school price</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {snap.active_students} active students · Core {money(corePrice)} / year
+                  {snap.active_students} active students now · Core {money(corePrice)} / year
                 </p>
               </div>
               <p className="text-sm font-semibold">
@@ -212,6 +224,19 @@ export function SchoolModules() {
                   <p className="text-sm text-muted-foreground">
                     Website listing and announcements stay free. Core follows active students.
                   </p>
+                  <label className="mt-3 block text-sm font-medium">
+                    Student count
+                    <input
+                      className="mt-2 w-full max-w-xs rounded-xl border bg-background px-3 py-2 text-lg"
+                      type="number"
+                      min={snap.active_students}
+                      value={selectedStudents}
+                      onChange={(e) => setStudents(Math.max(snap.active_students, Number(e.target.value) || 0))}
+                    />
+                  </label>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Choose a row or type a count. The band cannot be lower than this school’s active students.
+                  </p>
                 </div>
                 <table className="w-full text-sm">
                   <thead className="bg-muted/60 text-start">
@@ -222,7 +247,11 @@ export function SchoolModules() {
                   </thead>
                   <tbody>
                     {CORE_BANDS.map((row) => (
-                      <tr key={row.code} className={row.code === band ? "bg-primary/10" : ""}>
+                      <tr
+                        key={row.code}
+                        className={`cursor-pointer ${row.code === band ? "bg-primary/10" : "hover:bg-muted/40"}`}
+                        onClick={() => chooseBand(row.max)}
+                      >
                         <td className="px-4 py-2">{row.label}</td>
                         <td className="px-4 py-2 font-semibold">{money(price(row.code, 0))}</td>
                       </tr>
@@ -276,7 +305,7 @@ export function SchoolModules() {
                   </li>
                   <li className="flex justify-between gap-4">
                     <span>
-                      Core · {snap.active_students} active students
+                      Core · {selectedStudents} students
                     </span>
                     <span>{money(corePrice)}</span>
                   </li>
@@ -326,7 +355,7 @@ export function SchoolModules() {
                 </Button>
               ) : null}
               {!snap.core_open ? (
-                <Button variant="outline" disabled={busy} onClick={() => void post("/school/billing/core")}>
+                <Button variant="outline" disabled={busy} onClick={() => void post("/school/billing/core", { students: selectedStudents })}>
                   Request core · {money(corePrice)}
                 </Button>
               ) : null}
