@@ -11,6 +11,16 @@ def test_core_bands_follow_active_students() -> None:
     assert band_for_students(501) == ("core_501", None)
 
 
+def test_payment_reference_is_school_letters_and_number() -> None:
+    from app.services.billing import plain_payment_reference, reference_letters
+
+    assert reference_letters("Madarasti Test 02") == "MAD"
+    assert reference_letters("Al Noor") == "ALN"
+    assert plain_payment_reference("Madarasti Test 02", 5) == "MAD5"
+    assert plain_payment_reference("Madarasti Test 02", 5).isalnum()
+    assert "-" not in plain_payment_reference("Madarasti Test 02", 5)
+
+
 def test_this_month_bounds_cover_december() -> None:
     from app.services.billing import _this_month_bounds
 
@@ -95,10 +105,14 @@ def test_school_subscribe_product_opens_selected_parts() -> None:
     assert "activate_interactive" in source
 
     from app.modules.ops import billing_routes
+    from app.services import billing
 
     route = inspect.getsource(billing_routes.subscribe_school)
     assert "await db.refresh(row)" in route
     assert route.index("await db.commit()") < route.index("billing.request_out(row")
+    cancel = inspect.getsource(billing.cancel_school_subscription)
+    assert "cancel_at_period_end" in cancel
+    assert 'row.status = "cancelled"' in cancel
 
 
 def test_school_bank_transfer_email_has_reference() -> None:
@@ -112,7 +126,7 @@ def test_school_bank_transfer_email_has_reference() -> None:
             "name": "Aisha",
             "school_name": "Test School",
             "amount": "£320.00",
-            "reference": "MDR-5",
+            "reference": "MAD5",
             "account_name": "Madrasti Ltd",
             "bank_name": "Example Bank",
             "sort_code": "12-34-56",
@@ -121,9 +135,9 @@ def test_school_bank_transfer_email_has_reference() -> None:
         },
         lang="en",
     )
-    assert "MDR-5" in rendered["subject"]
+    assert "MAD5" in rendered["subject"]
     assert "12345678" in rendered["html"]
-    assert "MDR-5" in rendered["html"]
+    assert "MAD5" in rendered["html"]
 
 
 def test_admin_invoices_route_lists_pending_and_issued() -> None:

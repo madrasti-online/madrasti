@@ -144,6 +144,15 @@ async def school_billing(
     return snap
 
 
+@router_billing.post("/school/billing/cancel")
+async def cancel_school_billing(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> dict:
+    org = await _school_org(db, user)
+    return await billing.cancel_school_subscription(db, org)
+
+
 @router_billing.post("/school/billing/trial")
 async def start_trial(
     db: AsyncSession = Depends(get_db),
@@ -183,6 +192,9 @@ async def subscribe_school(
         )
     ).scalars().first()
     if waiting is not None:
+        await billing.ensure_plain_reference(db, waiting)
+        await db.commit()
+        await db.refresh(waiting)
         return {
             "payment": billing.request_out(waiting, bank=await billing.bank_details(db)),
             "live_agreed": bool(body.live),
@@ -196,6 +208,7 @@ async def subscribe_school(
             db.add(LiveClassAgreement(organisation_id=org.id, agreed_by_user_id=user.id, status="active"))
         else:
             agreement.status = "active"
+            agreement.cancel_on = None
             agreement.agreed_by_user_id = user.id
     amount = Decimal("0")
     if include_core:
@@ -294,6 +307,7 @@ async def agree_live(
         db.add(row)
     else:
         row.status = "active"
+        row.cancel_on = None
         row.agreed_by_user_id = user.id
     await db.commit()
     return {"ok": True, "live_agreed": True}
@@ -436,6 +450,12 @@ async def admin_invoices(db: AsyncSession = Depends(get_db), user: User = Depend
 async def admin_requests(db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> list[dict]:
     _admin(user)
     await billing.issue_previous_month_invoices(db)
+    rows = (
+        await db.execute(select(BankTransferRequest).order_by(BankTransferRequest.id.desc()).limit(200))
+    ).scalars().all()
+    for row in rows:
+        await billing.ensure_plain_reference(db, row)
+    await db.commit()
     rows = (
         await db.execute(select(BankTransferRequest).order_by(BankTransferRequest.id.desc()).limit(200))
     ).scalars().all()

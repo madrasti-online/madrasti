@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
@@ -51,6 +52,19 @@ CORE_MODULES = (
 
 OLD_PACKAGE_CODES = ("starter_50", "growth_200", "pro_unlimited")
 INVOICE_DUE_DAYS = 14
+SCHOOL_PAY_CODES = ("school_core", "interactive_learning", "school_subscribe")
+PLAIN_REFERENCE = re.compile(r"^[A-Z]{3}[0-9]+$")
+
+
+def reference_letters(name: str) -> str:
+    letters = re.sub(r"[^A-Za-z]", "", name or "").upper()
+    if len(letters) >= 3:
+        return letters[:3]
+    return (letters + "SCH")[:3]
+
+
+def plain_payment_reference(name: str, request_id: int) -> str:
+    return f"{reference_letters(name)}{int(request_id)}"
 
 
 def band_for_students(count: int) -> tuple[str, int | None]:
@@ -199,7 +213,7 @@ async def create_request(
             )
         ).scalar_one_or_none()
         if existing is not None:
-            return existing
+            return await ensure_plain_reference(db, existing)
     if not (organisation_id and product_code in ("school_core", "interactive_learning", "school_subscribe")):
         await require_bank_ready(db)
     if booking_id:
@@ -238,7 +252,28 @@ async def create_request(
     )
     db.add(row)
     await db.flush()
-    row.payment_reference = f"MDR-{row.id}"
+    label = ""
+    if organisation_id:
+        org = await db.get(Organisation, organisation_id)
+        label = org.name if org else ""
+    if not label:
+        label = payer.full_name or payer.email or "SCH"
+    row.payment_reference = plain_payment_reference(label, row.id)
+    await db.flush()
+    return row
+
+
+async def ensure_plain_reference(db: AsyncSession, row: BankTransferRequest) -> BankTransferRequest:
+    if row.status != "awaiting" or PLAIN_REFERENCE.fullmatch(row.payment_reference or ""):
+        return row
+    label = ""
+    if row.organisation_id:
+        org = await db.get(Organisation, row.organisation_id)
+        label = org.name if org else ""
+    if not label and row.payer_user_id:
+        payer = await db.get(User, row.payer_user_id)
+        label = (payer.full_name or payer.email or "") if payer else ""
+    row.payment_reference = plain_payment_reference(label or "SCH", row.id)
     await db.flush()
     return row
 
@@ -266,6 +301,7 @@ async def activate_core(db: AsyncSession, org_id: int, band_code: str, amount: D
     sub.plan = pkg.name
     sub.amount_gbp = amount
     sub.status = "Active"
+    sub.cancel_at_period_end = False
     sub.renews_on = (date.today() + timedelta(days=365)).isoformat()
     return sub
 
@@ -283,6 +319,7 @@ async def activate_interactive(db: AsyncSession, org_id: int, amount: Decimal) -
         row = SchoolModuleGrant(organisation_id=org_id, module_code="interactive_learning")
         db.add(row)
     row.status = "Active"
+    row.cancel_at_period_end = False
     row.amount_gbp = amount
     row.renews_on = (date.today() + timedelta(days=365)).isoformat()
 
@@ -439,11 +476,34 @@ async def booking_has_request(db: AsyncSession, booking_id: int) -> bool:
     return row is not None
 
 
+def _month_end(today: date) -> date:
+    if today.month == 12:
+        return date(today.year, 12, 31)
+    return date(today.year, today.month + 1, 1) - timedelta(days=1)
+
+
+def live_agreement_open(row: LiveClassAgreement | None, today: date | None = None) -> bool:
+    if row is None:
+        return False
+    today = today or date.today()
+    if row.status == "active":
+        return True
+    if row.status != "cancelling":
+        return False
+    raw = (row.cancel_on or "").strip()
+    if not raw:
+        return False
+    try:
+        return date.fromisoformat(raw[:10]) >= today
+    except ValueError:
+        return False
+
+
 async def live_agreement_active(db: AsyncSession, org_id: int) -> bool:
     row = (
         await db.execute(select(LiveClassAgreement).where(LiveClassAgreement.organisation_id == org_id))
     ).scalar_one_or_none()
-    return row is not None and row.status == "active"
+    return live_agreement_open(row)
 
 
 async def overdue_live_invoice(db: AsyncSession, org_id: int, today: date | None = None) -> LiveClassInvoice | None:
@@ -519,7 +579,7 @@ async def issue_previous_month_invoices(db: AsyncSession, today: date | None = N
     start, end = _month_bounds(today)
     price = await rate_price(db, "live_class_hour")
     agreements = (
-        await db.execute(select(LiveClassAgreement).where(LiveClassAgreement.status == "active"))
+        await db.execute(select(LiveClassAgreement).where(LiveClassAgreement.status.in_(("active", "cancelling"))))
     ).scalars().all()
     created = 0
     for agreement in agreements:
@@ -541,6 +601,9 @@ async def issue_previous_month_invoices(db: AsyncSession, today: date | None = N
             )
         )
         created += 1
+    for agreement in agreements:
+        if agreement.status == "cancelling" and not live_agreement_open(agreement, today):
+            agreement.status = "cancelled"
     await db.commit()
     return created
 
@@ -551,10 +614,12 @@ async def pending_live_invoicing(db: AsyncSession, today: date | None = None) ->
     start, end = _this_month_bounds(today)
     price = await rate_price(db, "live_class_hour")
     agreements = (
-        await db.execute(select(LiveClassAgreement).where(LiveClassAgreement.status == "active"))
+        await db.execute(select(LiveClassAgreement).where(LiveClassAgreement.status.in_(("active", "cancelling"))))
     ).scalars().all()
     rows: list[dict] = []
     for agreement in agreements:
+        if agreement.status == "cancelling" and not live_agreement_open(agreement, today):
+            continue
         if await _invoice_for_period(db, agreement.organisation_id, start) is not None:
             continue
         hours = await live_hours_in_period(db, agreement.organisation_id, start, end)
@@ -824,6 +889,136 @@ async def trial_reminder_loop(session_factory) -> None:
         await asyncio.sleep(6 * 3600)
 
 
+def _date_text(raw: str | None) -> date | None:
+    text = (raw or "").strip()
+    if not text:
+        return None
+    try:
+        return date.fromisoformat(text[:10])
+    except ValueError:
+        return None
+
+
+async def _interactive_grant(db: AsyncSession, org_id: int) -> SchoolModuleGrant | None:
+    return (
+        await db.execute(
+            select(SchoolModuleGrant).where(
+                SchoolModuleGrant.organisation_id == org_id,
+                SchoolModuleGrant.module_code == "interactive_learning",
+            )
+        )
+    ).scalar_one_or_none()
+
+
+def _grant_paid_open(grant: SchoolModuleGrant | None, today: date) -> bool:
+    if grant is None or (grant.status or "") not in ("Active", "Trial"):
+        return False
+    renews = _date_text(grant.renews_on)
+    return renews is not None and renews >= today
+
+
+async def school_cancel_state(db: AsyncSession, org: Organisation) -> dict:
+    from app.core.management_access import _latest_subscription, _subscription_current
+
+    today = date.today()
+    awaiting = (
+        await db.execute(
+            select(BankTransferRequest).where(
+                BankTransferRequest.organisation_id == org.id,
+                BankTransferRequest.status == "awaiting",
+                BankTransferRequest.product_code.in_(SCHOOL_PAY_CODES),
+            )
+        )
+    ).scalars().first()
+    sub = await _latest_subscription(db, org.id)
+    trial = bool(sub and sub.status == "Trial" and _subscription_current(sub, today))
+    core_paid = bool(sub and sub.status == "Active" and _subscription_current(sub, today))
+    grant = await _interactive_grant(db, org.id)
+    interactive_paid = _grant_paid_open(grant, today)
+    live = (
+        await db.execute(select(LiveClassAgreement).where(LiveClassAgreement.organisation_id == org.id))
+    ).scalar_one_or_none()
+    live_open = live_agreement_open(live, today)
+    scheduled = bool(
+        (core_paid and sub is not None and sub.cancel_at_period_end)
+        or (interactive_paid and grant is not None and grant.cancel_at_period_end)
+        or (live is not None and live.status == "cancelling" and live_open)
+    )
+    ends = []
+    if core_paid and sub is not None and sub.cancel_at_period_end and sub.renews_on:
+        ends.append(sub.renews_on[:10])
+    if interactive_paid and grant is not None and grant.cancel_at_period_end and grant.renews_on:
+        ends.append(grant.renews_on[:10])
+    if live is not None and live.status == "cancelling" and live.cancel_on:
+        ends.append(live.cancel_on[:10])
+    can_cancel = bool(awaiting or trial or core_paid or interactive_paid or live_open)
+    if scheduled and not awaiting and not trial:
+        can_cancel = False
+    live_hours = 0
+    if live_open and not core_paid and not interactive_paid:
+        start, end = _this_month_bounds(today)
+        live_hours = await live_hours_in_period(db, org.id, start, end)
+    if core_paid or interactive_paid or live_hours > 0:
+        mode = "period"
+    else:
+        mode = "now"
+    return {
+        "can_cancel": can_cancel,
+        "cancel_mode": mode if can_cancel or scheduled else None,
+        "cancel_scheduled": scheduled,
+        "cancel_at": max(ends) if ends else None,
+        "core_renews_on": sub.renews_on if core_paid and sub is not None else None,
+        "interactive_renews_on": grant.renews_on if interactive_paid and grant is not None else None,
+    }
+
+
+async def cancel_school_subscription(db: AsyncSession, org: Organisation) -> dict:
+    from app.core.management_access import _latest_subscription, _subscription_current
+
+    today = date.today()
+    state = await school_cancel_state(db, org)
+    if not state["can_cancel"]:
+        raise HTTPException(status_code=400, detail="There is no subscription to cancel")
+    awaiting = (
+        await db.execute(
+            select(BankTransferRequest).where(
+                BankTransferRequest.organisation_id == org.id,
+                BankTransferRequest.status == "awaiting",
+                BankTransferRequest.product_code.in_(SCHOOL_PAY_CODES),
+            )
+        )
+    ).scalars().all()
+    for row in awaiting:
+        row.status = "cancelled"
+    sub = await _latest_subscription(db, org.id)
+    trial = bool(sub and sub.status == "Trial" and _subscription_current(sub, today))
+    core_paid = bool(sub and sub.status == "Active" and _subscription_current(sub, today))
+    if trial and sub is not None:
+        sub.status = "Cancelled"
+        sub.renews_on = (today - timedelta(days=1)).isoformat()
+        sub.cancel_at_period_end = False
+    if core_paid and sub is not None:
+        sub.cancel_at_period_end = True
+    grant = await _interactive_grant(db, org.id)
+    interactive_paid = _grant_paid_open(grant, today)
+    if interactive_paid and grant is not None:
+        grant.cancel_at_period_end = True
+    live = (
+        await db.execute(select(LiveClassAgreement).where(LiveClassAgreement.organisation_id == org.id))
+    ).scalar_one_or_none()
+    if live_agreement_open(live, today) and live is not None:
+        start, end = _this_month_bounds(today)
+        hours = await live_hours_in_period(db, org.id, start, end)
+        if core_paid or interactive_paid or hours > 0:
+            live.status = "cancelling"
+            live.cancel_on = _month_end(today).isoformat()
+        else:
+            live.status = "cancelled"
+            live.cancel_on = today.isoformat()
+    await db.commit()
+    return await school_cancel_state(db, org)
+
+
 async def school_billing_snapshot(db: AsyncSession, org: Organisation) -> dict:
     await issue_previous_month_invoices(db)
     count = await active_student_count(db, org.id)
@@ -844,6 +1039,18 @@ async def school_billing_snapshot(db: AsyncSession, org: Organisation) -> dict:
             .limit(20)
         )
     ).scalars().all()
+    for row in requests:
+        await ensure_plain_reference(db, row)
+    if any(row.status == "awaiting" for row in requests):
+        await db.commit()
+        requests = (
+            await db.execute(
+                select(BankTransferRequest)
+                .where(BankTransferRequest.organisation_id == org.id)
+                .order_by(BankTransferRequest.id.desc())
+                .limit(20)
+            )
+        ).scalars().all()
     bank = await bank_details(db)
     from app.core.management_access import _latest_subscription, _subscription_current
 
@@ -876,4 +1083,5 @@ async def school_billing_snapshot(db: AsyncSession, org: Organisation) -> dict:
         "trial_used": bool(getattr(org, "school_trial_started_on", None)),
         "trial_active": trial_active,
         "trial_ends_on": sub.renews_on if trial_active and sub is not None else None,
+        **(await school_cancel_state(db, org)),
     }

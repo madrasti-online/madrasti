@@ -75,6 +75,7 @@ function statusLabel(status: string) {
   if (status === "awaiting") return "Waiting for transfer";
   if (status === "received") return "Marked received";
   if (status === "rejected") return "Rejected";
+  if (status === "cancelled") return "Cancelled";
   if (status === "pending") return "Pending invoice";
   if (status === "issued") return "Issued";
   if (status === "overdue") return "Overdue";
@@ -94,7 +95,7 @@ function day(value: string | null | undefined) {
 function statusClass(status: string) {
   if (status === "awaiting" || status === "pending" || status === "issued") return "bg-amber-100 text-amber-800";
   if (status === "received" || status === "paid") return "bg-emerald-100 text-emerald-800";
-  if (status === "overdue" || status === "rejected") return "bg-rose-100 text-rose-800";
+  if (status === "overdue" || status === "rejected" || status === "cancelled") return "bg-rose-100 text-rose-800";
   return "bg-slate-100 text-slate-700";
 }
 

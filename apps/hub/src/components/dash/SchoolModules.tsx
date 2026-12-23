@@ -51,6 +51,10 @@ type Snap = {
   trial_available: boolean;
   trial_active: boolean;
   trial_ends_on: string | null;
+  can_cancel?: boolean;
+  cancel_mode?: "now" | "period" | null;
+  cancel_scheduled?: boolean;
+  cancel_at?: string | null;
   trial?: { enabled: boolean; days: number };
   rates?: Rate[];
   bank: Bank;
@@ -191,6 +195,36 @@ export function SchoolModules() {
   useEffect(() => {
     void load().catch((e) => toast.error(e instanceof Error ? e.message : "Load failed"));
   }, []);
+
+  const cancelSubscription = async () => {
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/ops/school/billing/cancel`, {
+        method: "POST",
+        headers: headers(),
+      });
+      const text = await res.text();
+      let data: { detail?: unknown; cancel_mode?: string; cancel_at?: string | null } = {};
+      try {
+        data = text ? (JSON.parse(text) as typeof data) : {};
+      } catch {
+        throw new Error("Could not cancel. Try again.");
+      }
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Could not cancel");
+      toast.success(
+        data.cancel_mode === "period" && data.cancel_at
+          ? `Cancellation saved. Access stays until ${data.cancel_at}.`
+          : "Subscription cancelled.",
+      );
+      setPay(null);
+      setReview(false);
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not cancel");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const post = async (path: string, body?: Record<string, unknown>) => {
     setBusy(true);
@@ -347,13 +381,41 @@ export function SchoolModules() {
       <GuideDrawer open={guide} onOpenChange={setGuide} title="Modules" description="Core modules and add-ons.">
         <p>Choose Core and any add-ons, then click Subscribe. The next screen shows the table. You can remove an add-on before you subscribe again.</p>
         <p>The second Subscribe opens bank transfer. Put the payment reference on the transfer. Core and yearly add-ons stay closed until the transfer is marked received.</p>
-        <p>The same reference and bank details are emailed to the school.</p>
+        <p>The same reference and bank details are emailed to the school. The reference is the school letters and a number, with no spaces or symbols.</p>
+        <p>Cancel an unpaid subscription straight away. If it is already paid, cancel stops the next payment period and access stays until the current period ends.</p>
         <p>Live classroom shows the cost per hour. Enabling it is an agreement to pay the invoice issued at the end of the month for hours used. Nothing is charged until classes are used.</p>
         <p>The free trial needs no card. Reminders go out 2 weeks, 1 week, and 1 day before it ends.</p>
       </GuideDrawer>
 
       {snap ? (
         <>
+          {snap.cancel_scheduled && snap.cancel_at ? (
+            <section className="rounded-2xl border bg-card p-5">
+              <h2 className="text-xl font-semibold">Cancellation scheduled</h2>
+              <p className="mt-2 text-sm">Access stays open until {snap.cancel_at}. The next payment period will not be charged.</p>
+            </section>
+          ) : null}
+
+          {snap.can_cancel && !pay ? (
+            <section className="rounded-2xl border bg-card p-5">
+              <h2 className="text-xl font-semibold">Cancel subscription</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {snap.cancel_mode === "period"
+                  ? "Access stays open until the current paid period ends. The next period will not be charged."
+                  : "This subscription is not paid. Cancel closes it now."}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                className="mt-3 h-12 rounded-2xl px-6 text-base font-semibold"
+                disabled={busy}
+                onClick={() => void cancelSubscription()}
+              >
+                Cancel subscription
+              </Button>
+            </section>
+          ) : null}
+
           {snap.trial_active && snap.trial_ends_on ? (
             <section className="rounded-2xl border border-primary/30 bg-primary/5 p-5">
               <h2 className="text-xl font-semibold">Welcome to your free trial</h2>
@@ -398,6 +460,16 @@ export function SchoolModules() {
                   <p className="mt-3 text-sm">Bank account details are not saved yet. Keep this reference.</p>
                 )}
                 <p className="mt-4 text-sm font-medium">Waiting for the transfer to be marked received.</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-4 h-12 rounded-2xl px-6 text-base font-semibold"
+                  disabled={busy}
+                  onClick={() => void cancelSubscription()}
+                >
+                  Cancel subscription
+                </Button>
+                <p className="mt-2 text-sm text-muted-foreground">This subscription is not paid. Cancel closes it now.</p>
               </div>
               {snap.trial_available ? (
                 <div className="mt-5 rounded-2xl border p-4">

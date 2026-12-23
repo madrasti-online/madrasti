@@ -82,6 +82,15 @@ async def ensure_school_subscription_billing(conn: AsyncConnection) -> None:
         await conn.execute(text("ALTER TABLE school_subscriptions ADD COLUMN stripe_subscription_id VARCHAR(128) NULL"))
     if "stripe_customer_id" not in cols:
         await conn.execute(text("ALTER TABLE school_subscriptions ADD COLUMN stripe_customer_id VARCHAR(128) NULL"))
+        cols.add("stripe_customer_id")
+    if "cancel_at_period_end" not in cols:
+        await conn.execute(text("ALTER TABLE school_subscriptions ADD COLUMN cancel_at_period_end TINYINT(1) NOT NULL DEFAULT 0"))
+    grant_cols = await _existing_columns(conn, "school_module_grants")
+    if grant_cols and "cancel_at_period_end" not in grant_cols:
+        await conn.execute(text("ALTER TABLE school_module_grants ADD COLUMN cancel_at_period_end TINYINT(1) NOT NULL DEFAULT 0"))
+    live_cols = await _existing_columns(conn, "live_class_agreements")
+    if live_cols and "cancel_on" not in live_cols:
+        await conn.execute(text("ALTER TABLE live_class_agreements ADD COLUMN cancel_on VARCHAR(16) NULL"))
 
 
 async def ensure_account_identity(conn: AsyncConnection) -> None:
