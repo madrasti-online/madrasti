@@ -26,7 +26,8 @@ class TokenResponse(BaseModel):
 
 class UserOut(BaseModel):
     id: int
-    email: EmailStr
+    # Stored school logins can use reserved domains such as .test.
+    email: str
     username: str | None = None
     full_name: str
     preferred_language: str
