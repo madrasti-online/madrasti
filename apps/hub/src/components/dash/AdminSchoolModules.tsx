@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { GuideButton, GuideDrawer } from "@/components/dash/GuideDrawer";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
@@ -26,17 +27,23 @@ function headers(): HeadersInit {
 export function AdminSchoolModules() {
   const [rates, setRates] = useState<Rate[]>([]);
   const [rows, setRows] = useState<Req[]>([]);
+  const [trialOn, setTrialOn] = useState(false);
+  const [trialDays, setTrialDays] = useState(30);
   const [guide, setGuide] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = async () => {
-    const [rateRes, reqRes] = await Promise.all([
+    const [rateRes, reqRes, trialRes] = await Promise.all([
       fetch(`${API_BASE}/modules/ops/admin/billing/rates`, { headers: headers() }),
       fetch(`${API_BASE}/modules/ops/admin/billing/requests`, { headers: headers() }),
+      fetch(`${API_BASE}/modules/ops/admin/billing/trial`, { headers: headers() }),
     ]);
-    if (!rateRes.ok || !reqRes.ok) throw new Error("Could not load billing");
+    if (!rateRes.ok || !reqRes.ok || !trialRes.ok) throw new Error("Could not load billing");
     setRates((await rateRes.json()) as Rate[]);
     setRows((await reqRes.json()) as Req[]);
+    const trial = (await trialRes.json()) as { enabled: boolean; days: number };
+    setTrialOn(Boolean(trial.enabled));
+    setTrialDays(Number(trial.days || 30));
   };
 
   useEffect(() => {
@@ -88,7 +95,47 @@ export function AdminSchoolModules() {
       <GuideDrawer open={guide} onOpenChange={setGuide} title="Billing" description="Prices and bank transfers.">
         <p>Turn bank transfer on in Settings and save the bank details before payers can request a transfer.</p>
         <p>Mark received only after the money arrives. Access opens at that moment.</p>
+        <p>Turn the free trial on and set the number of days. A school can start it once. The trial opens core modules only.</p>
       </GuideDrawer>
+
+      <section className="space-y-3 rounded-2xl border bg-card p-4">
+        <h2 className="text-xl font-semibold">Free trial</h2>
+        <label className="flex items-center justify-between gap-3 text-sm">
+          <span>Allow a free trial</span>
+          <Switch checked={trialOn} onCheckedChange={setTrialOn} />
+        </label>
+        <label className="block text-sm">
+          Trial days
+          <input
+            className="mt-1 w-28 rounded-md border px-3 py-2"
+            type="number"
+            min="1"
+            max="90"
+            value={trialDays}
+            onChange={(e) => setTrialDays(Number(e.target.value))}
+          />
+        </label>
+        <Button
+          disabled={busy === "trial"}
+          onClick={() => {
+            setBusy("trial");
+            void fetch(`${API_BASE}/modules/ops/admin/billing/trial`, {
+              method: "PATCH",
+              headers: headers(),
+              body: JSON.stringify({ enabled: trialOn, days: trialDays }),
+            })
+              .then(async (res) => {
+                if (!res.ok) throw new Error("Save failed");
+                toast.success("Saved");
+                await load();
+              })
+              .catch((e) => toast.error(e instanceof Error ? e.message : "Save failed"))
+              .finally(() => setBusy(null));
+          }}
+        >
+          Save trial
+        </Button>
+      </section>
 
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Prices</h2>

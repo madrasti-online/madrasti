@@ -18,6 +18,18 @@ def test_started_hour_counts_as_one() -> None:
     assert started_hours(3601) == 2
 
 
+def test_core_cards_include_family_and_push() -> None:
+    from app.services.billing import CORE_MODULE_CARDS, FREE_MODULE_CARDS
+
+    codes = {row[0] for row in CORE_MODULE_CARDS}
+    assert "students" in codes
+    assert "push" in codes
+    assert "mobile_app" in codes
+    assert {row[0] for row in FREE_MODULE_CARDS} == {"listing", "announcements"}
+    assert all(row[2].strip() for row in CORE_MODULE_CARDS)
+    assert all(row[2].strip() for row in FREE_MODULE_CARDS)
+
+
 def test_public_catalog_is_yearly_core() -> None:
     catalog = catalog_by_code()
     assert catalog["free_listing"]["price_gbp"] == 0

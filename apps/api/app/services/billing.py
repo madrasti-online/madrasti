@@ -510,6 +510,74 @@ async def issue_previous_month_invoices(db: AsyncSession, today: date | None = N
     return created
 
 
+CORE_MODULE_CARDS = (
+    ("mobile_app", "Mobile app", "Show this school listing and its announcements in the Madrasti mobile app."),
+    ("push", "Push notifications", "Send school notifications to parents, students, and staff."),
+    ("students", "Students and families", "Keep student profiles, link parents, and share the school join QR."),
+    ("classes", "Classes", "Create classes, set the timetable, take attendance, record grades, and run school activities."),
+    ("staff", "Staff", "Invite teachers and assistants, and set staff roles."),
+    ("messages", "Messages", "Message parents and staff from the school inbox."),
+    ("quran", "School Quran", "Assign Quran homework, review recitation, and follow memorisation."),
+    ("fees", "Fees and invoices", "Create fee invoices and record parent payments."),
+    ("safeguarding", "Safeguarding", "Appoint safeguarding officers and manage school safeguarding cases."),
+    ("hr_finance", "HR and finance", "Manage staff HR, leave, expenses, teacher pay, accounting, and school reports."),
+)
+
+FREE_MODULE_CARDS = (
+    ("listing", "Website listing", "The public school page on the Madrasti website."),
+    ("announcements", "Website announcements", "Publish school announcements on the website listing."),
+)
+
+
+async def trial_settings(db: AsyncSession) -> dict:
+    from app.services.platform_settings import get_bool, get_raw
+
+    raw_days = (await get_raw(db, "school_trial_days") or "30").strip()
+    try:
+        days = int(raw_days)
+    except ValueError:
+        days = 30
+    days = min(90, max(1, days))
+    return {"enabled": await get_bool(db, "school_trial_enabled", False), "days": days}
+
+
+async def save_trial_settings(db: AsyncSession, *, enabled: bool, days: int) -> dict:
+    from app.models.platform_setting import PlatformSetting
+
+    days = min(90, max(1, int(days)))
+    for key, value in (("school_trial_enabled", "true" if enabled else "false"), ("school_trial_days", str(days))):
+        row = (await db.execute(select(PlatformSetting).where(PlatformSetting.key == key))).scalar_one_or_none()
+        if row is None:
+            db.add(PlatformSetting(key=key, value=value))
+        else:
+            row.value = value
+    await db.commit()
+    return {"enabled": enabled, "days": days}
+
+
+async def start_school_trial(db: AsyncSession, org: Organisation) -> dict:
+    settings = await trial_settings(db)
+    if not settings["enabled"]:
+        raise HTTPException(status_code=403, detail="Free trial is not available")
+    if getattr(org, "school_trial_started_on", None):
+        raise HTTPException(status_code=409, detail="This school has already used the free trial")
+    from app.core.management_access import management_open, school_suspended
+
+    if await school_suspended(db, org):
+        raise HTTPException(status_code=403, detail="This school is suspended")
+    if await management_open(db, org):
+        raise HTTPException(status_code=409, detail="Core is already open")
+    count = await active_student_count(db, org.id)
+    band_code, _band_max = band_for_students(count)
+    sub = await activate_core(db, org.id, band_code, Decimal("0"))
+    sub.status = "Trial"
+    sub.amount_gbp = 0
+    sub.renews_on = (date.today() + timedelta(days=settings["days"])).isoformat()
+    org.school_trial_started_on = date.today().isoformat()
+    await db.commit()
+    return {"ok": True, "trial_ends_on": sub.renews_on, "days": settings["days"]}
+
+
 async def school_billing_snapshot(db: AsyncSession, org: Organisation) -> dict:
     await issue_previous_month_invoices(db)
     count = await active_student_count(db, org.id)
@@ -531,6 +599,10 @@ async def school_billing_snapshot(db: AsyncSession, org: Organisation) -> dict:
         )
     ).scalars().all()
     bank = await bank_details(db)
+    from app.core.management_access import _latest_subscription, _subscription_current
+
+    sub = await _latest_subscription(db, org.id)
+    trial_active = bool(sub and sub.status == "Trial" and _subscription_current(sub, date.today()))
     return {
         "active_students": count,
         "band_code": band_code,
@@ -553,4 +625,8 @@ async def school_billing_snapshot(db: AsyncSession, org: Organisation) -> dict:
             for row in invoices
         ],
         "requests": [request_out(row, bank=bank if row.status == "awaiting" else None) for row in requests],
+        "trial": await trial_settings(db),
+        "trial_used": bool(getattr(org, "school_trial_started_on", None)),
+        "trial_active": trial_active,
+        "trial_ends_on": sub.renews_on if trial_active and sub is not None else None,
     }

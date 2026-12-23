@@ -35,6 +35,11 @@ class RatePatch(BaseModel):
     name: str | None = Field(default=None, max_length=160)
 
 
+class TrialPatch(BaseModel):
+    enabled: bool
+    days: int = Field(default=30, ge=1, le=90)
+
+
 def _admin(user: User) -> None:
     if user.global_role != GlobalRole.platform_admin:
         raise HTTPException(status_code=403, detail="Platform admin only")
@@ -77,7 +82,61 @@ async def school_billing(
     snap["interactive_open"] = await school_module_open(db, org, "interactive_learning")
     snap["live_open"] = await online_classes_open(db, org)
     snap["demo"] = await _demo_open(db, org)
+    trial = snap.get("trial") or {"enabled": False, "days": 30}
+    snap["trial_available"] = bool(trial.get("enabled")) and not snap["trial_used"] and not snap["core_open"] and not snap["demo"]
+    core_open = bool(snap["core_open"])
+    snap["groups"] = [
+        {
+            "code": "free",
+            "name": "Free",
+            "items": [
+                {"code": code, "name": name, "description": description, "open": True}
+                for code, name, description in billing.FREE_MODULE_CARDS
+            ],
+        },
+        {
+            "code": "core",
+            "name": "Core modules",
+            "items": [
+                {"code": code, "name": name, "description": description, "open": core_open}
+                for code, name, description in billing.CORE_MODULE_CARDS
+            ],
+        },
+        {
+            "code": "addon",
+            "name": "Add-on modules",
+            "items": [
+                {
+                    "code": "interactive_learning",
+                    "name": "Interactive learning",
+                    "description": (
+                        "School learning library, homework builder, curriculum, and student reports. "
+                        f"£{float(snap.get('interactive_price_gbp') or 150):.2f} a year."
+                    ),
+                    "open": bool(snap["interactive_open"]),
+                },
+                {
+                    "code": "live_classes",
+                    "name": "Live classroom",
+                    "description": (
+                        "Online live classes. Agree to pay, then "
+                        f"£{float(snap.get('live_hour_price_gbp') or 4):.2f} per started hour on the month-end invoice."
+                    ),
+                    "open": bool(snap["live_open"]),
+                },
+            ],
+        },
+    ]
     return snap
+
+
+@router_billing.post("/school/billing/trial")
+async def start_trial(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> dict:
+    org = await _school_org(db, user)
+    return await billing.start_school_trial(db, org)
 
 
 @router_billing.post("/school/billing/core")
@@ -214,6 +273,22 @@ async def my_request(
         raise HTTPException(status_code=404, detail="Request not found")
     bank = await billing.bank_details(db) if row.status == "awaiting" else None
     return billing.request_out(row, bank=bank)
+
+
+@router_billing.get("/admin/billing/trial")
+async def admin_trial(db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
+    _admin(user)
+    return await billing.trial_settings(db)
+
+
+@router_billing.patch("/admin/billing/trial")
+async def admin_patch_trial(
+    body: TrialPatch,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> dict:
+    _admin(user)
+    return await billing.save_trial_settings(db, enabled=body.enabled, days=body.days)
 
 
 @router_billing.get("/admin/billing/rates")

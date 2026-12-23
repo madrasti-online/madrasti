@@ -119,7 +119,7 @@ const school: PageSpec[] = [
   P("HR & Finance", "hr", "HR overview", "Briefcase"),
   P("HR & Finance", "leave", "Leave", "CalendarDays"),
   P("HR & Finance", "hrSettings", "HR & Finance settings", "SlidersHorizontal"),
-  P("Settings", "modules", "Billing", "Blocks"),
+  P("Settings", "modules", "Modules", "Blocks"),
   P("Settings", "settings", "Settings", "Settings"),
   P("Settings", "theme", "Theme", "Palette"),
   P("Settings", "registration", "Registration details", "ClipboardCheck"),
