@@ -15,11 +15,22 @@ export async function tt<T = Record<string, unknown>>(path: string, init: Reques
   const data = (await res.json().catch(() => ({}))) as { detail?: unknown };
   if (!res.ok) {
     const d = data.detail;
-    const msg =
-      typeof d === "string" ? d : (d as { message?: string } | undefined)?.message || `Request failed (${res.status})`;
-    throw new Error(msg);
+    throw new Error(apiErrorMessage(d, res.status));
   }
   return data as T;
+}
+
+function apiErrorMessage(detail: unknown, status: number): string {
+  if (typeof detail === "string" && detail.trim()) return detail;
+  if (Array.isArray(detail)) {
+    return detail.map((item) => (item as { msg?: string }).msg).filter(Boolean).join(", ") || `Request failed (${status})`;
+  }
+  if (detail && typeof detail === "object") {
+    const row = detail as { message?: string; code?: string };
+    if (row.message) return row.message;
+    if (row.code === "module_subscription_required") return "Subscribe to open this school module.";
+  }
+  return `Request failed (${status})`;
 }
 
 /** Fetch helper for /modules/family_tools (my schools, activities). */
@@ -36,9 +47,7 @@ export async function ft<T = Record<string, unknown>>(path: string, init: Reques
   const data = (await res.json().catch(() => ({}))) as { detail?: unknown };
   if (!res.ok) {
     const d = data.detail;
-    const msg =
-      typeof d === "string" ? d : (d as { message?: string } | undefined)?.message || `Request failed (${res.status})`;
-    throw new Error(msg);
+    throw new Error(apiErrorMessage(d, res.status));
   }
   return data as T;
 }
@@ -92,13 +101,7 @@ export async function mod<T = Record<string, unknown>>(code: string, path: strin
   if (res.status === 204) return {} as T;
   const data = (await res.json().catch(() => ({}))) as { detail?: unknown };
   if (!res.ok) {
-    const d = data.detail;
-    const msg = Array.isArray(d)
-      ? d.map((x) => (x as { msg?: string }).msg).filter(Boolean).join(", ") || `Request failed (${res.status})`
-      : typeof d === "string"
-        ? d
-        : (d as { message?: string } | undefined)?.message || `Request failed (${res.status})`;
-    throw new Error(msg);
+    throw new Error(apiErrorMessage(data.detail, res.status));
   }
   return data as T;
 }
@@ -122,10 +125,7 @@ export async function ops<T = Record<string, unknown>>(path: string, init: Reque
   if (res.status === 204) return {} as T;
   const data = (await res.json().catch(() => ({}))) as { detail?: unknown };
   if (!res.ok) {
-    const d = data.detail;
-    const msg =
-      typeof d === "string" ? d : (d as { message?: string } | undefined)?.message || `Request failed (${res.status})`;
-    throw new Error(msg);
+    throw new Error(apiErrorMessage(data.detail, res.status));
   }
   return data as T;
 }

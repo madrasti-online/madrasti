@@ -314,12 +314,24 @@ export function SchoolModules() {
           ) : null}
 
           <section className="rounded-[1.75rem] border bg-card p-5">
-            <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <h2 className="text-2xl font-extrabold">Your school price</h2>
+                {!snap.core_open ? (
+                  <span className="inline-flex rounded-full bg-primary px-4 py-1.5 text-sm font-extrabold tracking-wide text-primary-foreground">
+                    SUBSCRIBE
+                  </span>
+                ) : null}
+                <h2 className="mt-3 text-3xl font-extrabold">{snap.core_open ? "Your school price" : "Subscribe to Core"}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {snap.active_students} active students now · Core {money(corePrice)} / year
+                  {snap.core_open
+                    ? `${snap.active_students} active students now · Core ${money(corePrice)} / year`
+                    : "This is the subscribe section. Choose students, check the total, then click Subscribe."}
                 </p>
+                {!snap.core_open ? (
+                  <p className="mt-1 text-sm font-semibold">
+                    {snap.active_students} active students now · Core {money(corePrice)} / year
+                  </p>
+                ) : null}
               </div>
               <p className="text-sm font-semibold">
                 {snap.trial_active && snap.trial_ends_on
@@ -474,7 +486,7 @@ export function SchoolModules() {
                 </Button>
               ) : null}
               {step < 2 ? (
-                <Button type="button" onClick={() => setStep((current) => current + 1)}>
+                <Button type="button" variant="outline" onClick={() => setStep((current) => current + 1)}>
                   {step === 1 ? "See total" : "Next"}
                 </Button>
               ) : null}
@@ -488,8 +500,12 @@ export function SchoolModules() {
                   Continue payment · {pay.payment_reference}
                 </Button>
               ) : null}
-              {step === 2 && !snap.core_open && !snap.requests.some((row) => row.product_code === "school_core" && row.status === "awaiting") ? (
-                <Button disabled={busy} onClick={() => void post("/school/billing/core", { students: selectedStudents })}>
+              {!snap.core_open && !snap.requests.some((row) => row.product_code === "school_core" && row.status === "awaiting") ? (
+                <Button
+                  className="h-12 px-6 text-base font-extrabold"
+                  disabled={busy}
+                  onClick={() => void post("/school/billing/core", { students: selectedStudents })}
+                >
                   Subscribe · {money(corePrice)}
                 </Button>
               ) : null}

@@ -130,10 +130,14 @@ function Donut({ slices, total, label }: { slices: { key: string; name: string; 
   );
 }
 
+type BillingGate = { core_open: boolean; trial_available?: boolean };
+
 export function SchoolHome() {
   const { lang } = useLang();
-  const home = useLoad(() => st<HomeData>("/home"), []);
-  const overview = useLoad(() => mod<Overview>("ops", "/overview"), []);
+  const billing = useLoad(() => mod<BillingGate>("ops", "/school/billing"), []);
+  const coreOpen = Boolean(billing.data?.core_open);
+  const home = useLoad(() => (coreOpen ? st<HomeData>("/home") : Promise.resolve(null)), [coreOpen]);
+  const overview = useLoad(() => (coreOpen ? mod<Overview>("ops", "/overview") : Promise.resolve(null)), [coreOpen]);
   const news = useLoad(() => mod<Announcement[]>("announcements", ""), []);
   const h = home.data;
   const ov = overview.data;
@@ -178,6 +182,38 @@ export function SchoolHome() {
     { page: "grades", en: "Grades & reports", ar: "الدرجات والشهادات", icon: Trophy, tone: "teal" },
     { page: "messages", en: "Messages", ar: "الرسائل", icon: MessageSquare, tone: "rose" },
   ];
+
+  if (billing.loading) {
+    return <p className="text-sm text-muted-foreground">{tx("Loading school dashboard…", "جارٍ تحميل لوحة المدرسة…")}</p>;
+  }
+
+  if (billing.error) {
+    return <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{billing.error}</div>;
+  }
+
+  if (billing.data && !billing.data.core_open) {
+    return (
+      <div className="space-y-6">
+        <section className="rounded-[1.75rem] border bg-card p-6">
+          <span className="inline-flex rounded-full bg-primary px-4 py-1.5 text-sm font-extrabold tracking-wide text-primary-foreground">
+            {tx("SUBSCRIBE", "اشترك")}
+          </span>
+          <h1 className="mt-4 text-3xl font-extrabold">{tx("Subscribe to open the school dashboard", "اشترك لفتح لوحة المدرسة")}</h1>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+            {tx(
+              "Core is closed. Open Modules, choose the student count, then click Subscribe. The payment page comes next.",
+              "النواة مغلقة. افتح الوحدات، اختر عدد الطلاب، ثم اضغط اشترك. صفحة الدفع تأتي بعد ذلك.",
+            )}
+          </p>
+          <Button asChild className="mt-5 h-12 px-6 text-base font-extrabold">
+            <Link to="/dashboard/$page" params={{ page: "modules" }}>
+              {tx("Go to Subscribe", "اذهب إلى الاشتراك")}
+            </Link>
+          </Button>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
