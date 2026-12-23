@@ -471,6 +471,49 @@ def _month_bounds(today: date) -> tuple[date, date]:
     return first_prev, last_prev
 
 
+def _this_month_bounds(today: date) -> tuple[date, date]:
+    start = today.replace(day=1)
+    if start.month == 12:
+        end = date(start.year + 1, 1, 1) - timedelta(days=1)
+    else:
+        end = date(start.year, start.month + 1, 1) - timedelta(days=1)
+    return start, end
+
+
+async def live_hours_in_period(db: AsyncSession, org_id: int, start: date, end: date) -> int:
+    start_dt = datetime(start.year, start.month, start.day, tzinfo=timezone.utc)
+    end_dt = datetime(end.year, end.month, end.day, 23, 59, 59, tzinfo=timezone.utc)
+    sessions = (
+        await db.execute(
+            select(LiveClassSession).where(
+                LiveClassSession.organisation_id == org_id,
+                LiveClassSession.started_at.is_not(None),
+                LiveClassSession.ended_at.is_not(None),
+                LiveClassSession.started_at >= start_dt,
+                LiveClassSession.started_at <= end_dt,
+            )
+        )
+    ).scalars().all()
+    hours = 0
+    for session in sessions:
+        if session.started_at is None or session.ended_at is None:
+            continue
+        seconds = (session.ended_at - session.started_at).total_seconds()
+        hours += started_hours(seconds)
+    return hours
+
+
+async def _invoice_for_period(db: AsyncSession, org_id: int, start: date) -> LiveClassInvoice | None:
+    return (
+        await db.execute(
+            select(LiveClassInvoice).where(
+                LiveClassInvoice.organisation_id == org_id,
+                LiveClassInvoice.period_start == start,
+            )
+        )
+    ).scalar_one_or_none()
+
+
 async def issue_previous_month_invoices(db: AsyncSession, today: date | None = None) -> int:
     today = today or date.today()
     start, end = _month_bounds(today)
@@ -479,36 +522,11 @@ async def issue_previous_month_invoices(db: AsyncSession, today: date | None = N
         await db.execute(select(LiveClassAgreement).where(LiveClassAgreement.status == "active"))
     ).scalars().all()
     created = 0
-    start_dt = datetime(start.year, start.month, start.day, tzinfo=timezone.utc)
-    end_dt = datetime(end.year, end.month, end.day, 23, 59, 59, tzinfo=timezone.utc)
     for agreement in agreements:
-        existing = (
-            await db.execute(
-                select(LiveClassInvoice).where(
-                    LiveClassInvoice.organisation_id == agreement.organisation_id,
-                    LiveClassInvoice.period_start == start,
-                )
-            )
-        ).scalar_one_or_none()
+        existing = await _invoice_for_period(db, agreement.organisation_id, start)
         if existing is not None:
             continue
-        sessions = (
-            await db.execute(
-                select(LiveClassSession).where(
-                    LiveClassSession.organisation_id == agreement.organisation_id,
-                    LiveClassSession.started_at.is_not(None),
-                    LiveClassSession.ended_at.is_not(None),
-                    LiveClassSession.started_at >= start_dt,
-                    LiveClassSession.started_at <= end_dt,
-                )
-            )
-        ).scalars().all()
-        hours = 0
-        for session in sessions:
-            if session.started_at is None or session.ended_at is None:
-                continue
-            seconds = (session.ended_at - session.started_at).total_seconds()
-            hours += started_hours(seconds)
+        hours = await live_hours_in_period(db, agreement.organisation_id, start, end)
         if hours <= 0:
             continue
         db.add(
@@ -525,6 +543,82 @@ async def issue_previous_month_invoices(db: AsyncSession, today: date | None = N
         created += 1
     await db.commit()
     return created
+
+
+async def pending_live_invoicing(db: AsyncSession, today: date | None = None) -> list[dict]:
+    """Current-month live hours that will be invoiced after the month ends."""
+    today = today or date.today()
+    start, end = _this_month_bounds(today)
+    price = await rate_price(db, "live_class_hour")
+    agreements = (
+        await db.execute(select(LiveClassAgreement).where(LiveClassAgreement.status == "active"))
+    ).scalars().all()
+    rows: list[dict] = []
+    for agreement in agreements:
+        if await _invoice_for_period(db, agreement.organisation_id, start) is not None:
+            continue
+        hours = await live_hours_in_period(db, agreement.organisation_id, start, end)
+        if hours <= 0:
+            continue
+        org = await db.get(Organisation, agreement.organisation_id)
+        amount = (price * hours).quantize(Decimal("0.01"))
+        rows.append(
+            {
+                "organisation_id": agreement.organisation_id,
+                "school_name": org.name if org else "",
+                "period_start": start.isoformat(),
+                "period_end": end.isoformat(),
+                "hours": hours,
+                "hour_price_gbp": float(price),
+                "amount_gbp": float(amount),
+                "invoices_on": (end + timedelta(days=1)).isoformat(),
+                "status": "pending",
+            }
+        )
+    rows.sort(key=lambda item: (item["school_name"] or "", item["organisation_id"]))
+    return rows
+
+
+async def admin_live_invoices(db: AsyncSession, today: date | None = None) -> list[dict]:
+    today = today or date.today()
+    invoices = (
+        await db.execute(select(LiveClassInvoice).order_by(LiveClassInvoice.id.desc()).limit(300))
+    ).scalars().all()
+    changed = False
+    for row in invoices:
+        if row.status == "issued" and row.due_on < today:
+            row.status = "overdue"
+            changed = True
+    if changed:
+        await db.commit()
+        invoices = (
+            await db.execute(select(LiveClassInvoice).order_by(LiveClassInvoice.id.desc()).limit(300))
+        ).scalars().all()
+    out: list[dict] = []
+    for row in invoices:
+        org = await db.get(Organisation, row.organisation_id)
+        reference = ""
+        if row.transfer_request_id:
+            transfer = await db.get(BankTransferRequest, row.transfer_request_id)
+            if transfer is not None:
+                reference = transfer.payment_reference
+        out.append(
+            {
+                "id": row.id,
+                "invoice_no": f"LIVE-{row.id}",
+                "organisation_id": row.organisation_id,
+                "school_name": org.name if org else "",
+                "period_start": row.period_start.isoformat(),
+                "period_end": row.period_end.isoformat(),
+                "hours": row.hours,
+                "amount_gbp": float(row.amount_gbp or 0),
+                "status": row.status,
+                "due_on": row.due_on.isoformat(),
+                "payment_reference": reference,
+                "created_at": row.created_at.isoformat() if row.created_at else None,
+            }
+        )
+    return out
 
 
 CORE_MODULE_CARDS = (

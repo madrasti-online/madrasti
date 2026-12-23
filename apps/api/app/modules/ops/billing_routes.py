@@ -423,6 +423,15 @@ async def admin_patch_rate(
     return billing.rate_out(row)
 
 
+@router_billing.get("/admin/billing/invoices")
+async def admin_invoices(db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
+    _admin(user)
+    await billing.issue_previous_month_invoices(db)
+    pending = await billing.pending_live_invoicing(db)
+    invoices = await billing.admin_live_invoices(db)
+    return {"pending": pending, "invoices": invoices}
+
+
 @router_billing.get("/admin/billing/requests")
 async def admin_requests(db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> list[dict]:
     _admin(user)

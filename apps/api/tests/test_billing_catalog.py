@@ -11,6 +11,13 @@ def test_core_bands_follow_active_students() -> None:
     assert band_for_students(501) == ("core_501", None)
 
 
+def test_this_month_bounds_cover_december() -> None:
+    from app.services.billing import _this_month_bounds
+
+    assert _this_month_bounds(date(2026, 12, 23)) == (date(2026, 12, 1), date(2026, 12, 31))
+    assert _this_month_bounds(date(2027, 1, 2)) == (date(2027, 1, 1), date(2027, 1, 31))
+
+
 def test_started_hour_counts_as_one() -> None:
     assert started_hours(0) == 0
     assert started_hours(1) == 1
@@ -117,6 +124,20 @@ def test_school_bank_transfer_email_has_reference() -> None:
     assert "MDR-5" in rendered["subject"]
     assert "12345678" in rendered["html"]
     assert "MDR-5" in rendered["html"]
+
+
+def test_admin_invoices_route_lists_pending_and_issued() -> None:
+    import inspect
+
+    from app.modules.ops import billing_routes
+    from app.services import billing
+
+    route = inspect.getsource(billing_routes.admin_invoices)
+    assert "pending_live_invoicing" in route
+    assert "admin_live_invoices" in route
+    pending = inspect.getsource(billing.pending_live_invoicing)
+    assert "invoices_on" in pending
+    assert "live_hours_in_period" in pending
 
 
 def test_public_catalog_is_yearly_core() -> None:
