@@ -66,10 +66,10 @@ const schoolOriginalSteps: Step[] = [
   ]},
   { title: "Package", fields: [
     { key: "package", label: "Choose your package", type: "cards", required: true, cards: [
-      { name: "Starter", lines: ["£29 / month · £290 / year", "Up to 100 students", "1 branch · 5 GB", "Core modules", "Email support", "30-day trial"] },
-      { name: "Growth", lines: ["£79 / month · £790 / year", "Up to 500 students", "3 branches · 25 GB", "Core + Finance + Admissions", "Priority support", "30-day trial"] },
-      { name: "Scale", lines: ["£149 / month · £1,490 / year", "Unlimited students", "10 branches · 100 GB", "All modules", "Dedicated manager", "30-day trial"] },
-      { name: "Custom", lines: ["Tailored pricing", "Any size", "Unlimited branches", "Custom modules", "SLA support", "Talk to us"] },
+      { name: "Free listing", lines: ["£0", "Website listing", "Website announcements"] },
+      { name: "Core", lines: ["From £99 / year", "Price follows active students", "Mobile app, families, and school tools"] },
+      { name: "Interactive learning", lines: ["£150 / year", "Add-on"] },
+      { name: "Live classroom", lines: ["£4 / hour", "Invoice at month end"] },
     ]},
   ]},
   { title: "Modules & add-ons", sub: "Core modules are always included.", fields: [

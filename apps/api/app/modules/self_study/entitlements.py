@@ -59,14 +59,15 @@ async def entitlement_summary_for_learner(
     scopes = {s.product_scope for s in subs}
     has_arabic = any(scope_includes_arabic(s) for s in scopes)
     has_quran = any(scope_includes_quran(s) for s in scopes)
-    # Free Quran: the learner's country is on the admin's free list (no subscription needed).
+    from app.services.billing import arabic_minutes_for_learner
+
+    if not has_arabic and await arabic_minutes_for_learner(db, learner_id) > 0:
+        has_arabic = True
+    # Quran self-study is free when the Quran product is on.
     free_quran = False
-    if not has_quran:
-        learner = await db.get(SelfStudyLearner, learner_id)
-        country = ((learner.country_code if learner else None) or "").strip().upper()
-        if country and country in await free_quran_countries(db):
-            has_quran = True
-            free_quran = True
+    if ss_access.quran_product_enabled():
+        has_quran = True
+        free_quran = True
     # Quran product also requires Self Study quran flag (external stack may still be gated)
     if has_quran and not ss_access.quran_product_enabled():
         has_quran = False

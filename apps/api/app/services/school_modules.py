@@ -201,7 +201,7 @@ def _grant_current(grant: SchoolModuleGrant, today: date) -> bool:
         return False
     raw = (grant.renews_on or "").strip()
     if not raw:
-        return True
+        return False
     try:
         return date.fromisoformat(raw[:10]) >= today
     except ValueError:
@@ -244,7 +244,29 @@ async def open_module_codes(db: AsyncSession, org: Organisation) -> set[str]:
     status = (getattr(org, "approval_status", None) or "approved").strip().lower()
     if status != "approved":
         return set()
-    return await granted_module_codes(db, org.id) | await package_module_codes(db, org)
+    opened = await granted_module_codes(db, org.id) | await package_module_codes(db, org)
+    from app.core.management_access import _demo_open, management_open
+    from app.services.billing import live_agreement_active, overdue_live_invoice
+
+    if await management_open(db, org):
+        opened.update(
+            {
+                "mobile_app",
+                "classes",
+                "students",
+                "staff",
+                "messages",
+                "quran",
+                "fees",
+                "safeguarding",
+                "hr_finance",
+            }
+        )
+    if await _demo_open(db, org):
+        opened.add("live_classes")
+    elif await live_agreement_active(db, org.id) and not await overdue_live_invoice(db, org.id):
+        opened.add("live_classes")
+    return opened
 
 
 async def school_module_open(db: AsyncSession, org: Organisation, code: str) -> bool:

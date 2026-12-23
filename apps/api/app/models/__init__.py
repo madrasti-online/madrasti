@@ -71,6 +71,7 @@ from app.models.marketplace import MarketplaceOrder, MarketplaceProduct
 from app.models.membership import Membership, MembershipRole
 from app.models.module import ModuleDefinition, ModuleKind
 from app.models.school_module import SchoolModuleGrant, SchoolModuleOffer
+from app.models.billing import BankTransferRequest, BillingRate, HourBalance, LiveClassAgreement, LiveClassInvoice
 from app.models.organisation import Organisation, OrgType
 from app.models.parent_invite import ParentInvite
 from app.models.student_invite import StudentInvite
@@ -164,6 +165,11 @@ __all__ = [
     "Organisation",
     "SchoolModuleOffer",
     "SchoolModuleGrant",
+    "BankTransferRequest",
+    "BillingRate",
+    "HourBalance",
+    "LiveClassAgreement",
+    "LiveClassInvoice",
     "OrgType",
     "TutorProfile",
     "TutorCreditPack",

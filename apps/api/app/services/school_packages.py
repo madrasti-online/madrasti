@@ -17,78 +17,86 @@ STARTER_MODULES = ("academic", "learning", "announcements", "school_tools", "fam
 GROWTH_MODULES = STARTER_MODULES + ("fees", "quran")
 PRO_MODULES = GROWTH_MODULES + ("study", "classroom", "hr_finance")
 
+CORE_OPTIONS = [
+    "public_listing",
+    "school_app",
+    "parent_app",
+    "messaging",
+    "fees",
+    "attendance",
+    "announcements",
+    "join_qr",
+    "safeguarding",
+    "quran",
+    "hr_finance",
+]
+
 PACKAGE_CATALOG = (
     {
         "code": "free_listing",
         "name": "Free listing",
-        "description": "Public directory listing only — no school app seats.",
+        "description": "Public directory listing and website announcements.",
         "price_gbp": Decimal("0"),
         "max_students": 0,
         "sort_order": 10,
         "modules": (),
         "options": ["public_listing"],
+        "billing_period": "year",
     },
     {
-        "code": "starter_50",
-        "name": "School app — 50 students",
-        "description": "Core school dashboard for up to 50 students.",
-        "price_gbp": Decimal("39"),
-        "max_students": 50,
+        "code": "core_100",
+        "name": "Core — up to 100 students",
+        "description": "Yearly core: mobile app, family management, push, and school tools.",
+        "price_gbp": Decimal("99"),
+        "max_students": 100,
         "sort_order": 20,
-        "modules": STARTER_MODULES,
-        "options": ["public_listing", "school_app", "parent_app", "messaging", "attendance", "join_qr", "announcements"],
+        "modules": PRO_MODULES,
+        "options": CORE_OPTIONS,
+        "billing_period": "year",
     },
     {
-        "code": "growth_200",
-        "name": "Growth — 200 students",
-        "description": "Starter school tools plus fees and school Quran, up to 200 students.",
-        "price_gbp": Decimal("79"),
+        "code": "core_200",
+        "name": "Core — 101 to 200 students",
+        "description": "Yearly core for 101 to 200 active students.",
+        "price_gbp": Decimal("170"),
         "max_students": 200,
         "sort_order": 30,
-        "modules": GROWTH_MODULES,
-        "options": [
-            "public_listing",
-            "featured_listing",
-            "verified_badge",
-            "school_app",
-            "parent_app",
-            "messaging",
-            "fees",
-            "attendance",
-            "announcements",
-            "join_qr",
-            "marketing",
-            "custom_theme",
-            "quran",
-        ],
+        "modules": PRO_MODULES,
+        "options": CORE_OPTIONS,
+        "billing_period": "year",
     },
     {
-        "code": "pro_unlimited",
-        "name": "Pro — unlimited",
-        "description": "Full school platform including study, classroom, and HR & Finance.",
-        "price_gbp": Decimal("129"),
-        "max_students": None,
+        "code": "core_300",
+        "name": "Core — 201 to 300 students",
+        "description": "Yearly core for 201 to 300 active students.",
+        "price_gbp": Decimal("250"),
+        "max_students": 300,
         "sort_order": 40,
         "modules": PRO_MODULES,
-        "options": [
-            "public_listing",
-            "featured_listing",
-            "verified_badge",
-            "school_app",
-            "parent_app",
-            "messaging",
-            "fees",
-            "attendance",
-            "online_classes",
-            "announcements",
-            "safeguarding",
-            "marketing",
-            "join_qr",
-            "custom_theme",
-            "quran",
-            "interactive_learning",
-            "hr_finance",
-        ],
+        "options": CORE_OPTIONS,
+        "billing_period": "year",
+    },
+    {
+        "code": "core_500",
+        "name": "Core — 301 to 500 students",
+        "description": "Yearly core for 301 to 500 active students.",
+        "price_gbp": Decimal("350"),
+        "max_students": 500,
+        "sort_order": 50,
+        "modules": PRO_MODULES,
+        "options": CORE_OPTIONS,
+        "billing_period": "year",
+    },
+    {
+        "code": "core_501",
+        "name": "Core — 501+ students",
+        "description": "Yearly core for 501 or more active students.",
+        "price_gbp": Decimal("450"),
+        "max_students": None,
+        "sort_order": 60,
+        "modules": PRO_MODULES,
+        "options": CORE_OPTIONS,
+        "billing_period": "year",
     },
 )
 
@@ -183,7 +191,7 @@ async def ensure_school_packages(db: AsyncSession) -> None:
                     name=row["name"],
                     description=row["description"],
                     price_gbp=row["price_gbp"],
-                    billing_period="monthly",
+                    billing_period=row.get("billing_period") or "year",
                     max_students=row["max_students"],
                     options_json=json.dumps(row["options"]),
                     is_active=True,
@@ -193,11 +201,26 @@ async def ensure_school_packages(db: AsyncSession) -> None:
             continue
         existing.name = row["name"]
         existing.description = row["description"]
-        existing.price_gbp = row["price_gbp"]
         existing.max_students = row["max_students"]
         existing.options_json = json.dumps(row["options"])
+        existing.billing_period = row.get("billing_period") or existing.billing_period or "year"
         existing.is_active = True
         existing.sort_order = row["sort_order"]
+    for code in ("starter_50", "growth_200", "pro_unlimited"):
+        old = (
+            await db.execute(select(SubscriptionPackage).where(SubscriptionPackage.code == code))
+        ).scalar_one_or_none()
+        if old is not None:
+            old.is_active = False
+    await db.commit()
+    from app.services.billing import ensure_billing_rates, list_rates
+
+    await ensure_billing_rates(db)
+    rates = {row.code: row.price_gbp for row in await list_rates(db)}
+    packages = (await db.execute(select(SubscriptionPackage))).scalars().all()
+    for pkg in packages:
+        if pkg.code in rates:
+            pkg.price_gbp = rates[pkg.code]
     await db.commit()
 
 
@@ -247,7 +270,7 @@ async def activate_school_package(
     sub.plan = pkg.name
     sub.amount_gbp = pkg.price_gbp
     sub.status = status
-    sub.renews_on = renews_on or (date.today() + timedelta(days=32)).isoformat()
+    sub.renews_on = renews_on or (date.today() + timedelta(days=365)).isoformat()
     if stripe_subscription_id:
         sub.stripe_subscription_id = stripe_subscription_id
     if stripe_customer_id:

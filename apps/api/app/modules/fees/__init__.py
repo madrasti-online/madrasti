@@ -162,19 +162,23 @@ async def finalize_fee_paid(db: AsyncSession, inv: FeeInvoice, org: Organisation
         if gross < 0:
             gross = Decimal("0")
         commission_amount = (gross * pct / Decimal("100")).quantize(Decimal("0.01"))
-        db.add(
-            FeeCommission(
-                organisation_id=inv.organisation_id,
-                invoice_id=inv.id,
-                payment_ref=inv.payment_ref,
-                gross_amount=gross,
-                commission_percent=pct,
-                commission_amount=commission_amount,
-                net_amount=gross - commission_amount,
-                currency=_invoice_currency(inv),
-                status="Recorded",
+        already = (
+            await db.execute(select(FeeCommission).where(FeeCommission.invoice_id == inv.id))
+        ).scalar_one_or_none()
+        if already is None:
+            db.add(
+                FeeCommission(
+                    organisation_id=inv.organisation_id,
+                    invoice_id=inv.id,
+                    payment_ref=inv.payment_ref,
+                    gross_amount=gross,
+                    commission_percent=pct,
+                    commission_amount=commission_amount,
+                    net_amount=gross - commission_amount,
+                    currency=_invoice_currency(inv),
+                    status="Recorded",
+                )
             )
-        )
     except Exception:
         pass
     await db.commit()
@@ -372,7 +376,11 @@ def register(router: APIRouter) -> None:
         }
 
     @router.post("/payments/confirm")
-    async def confirm_fee_payment(payload: ConfirmFeeBody, db: AsyncSession = Depends(get_db)) -> dict:
+    async def confirm_fee_payment(
+        payload: ConfirmFeeBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
         inv = (
             await db.execute(select(FeeInvoice).where(FeeInvoice.id == payload.order_id))
         ).scalar_one_or_none()
@@ -381,6 +389,8 @@ def register(router: APIRouter) -> None:
         org = (
             await db.execute(select(Organisation).where(Organisation.id == inv.organisation_id))
         ).scalar_one_or_none()
+        if inv.payer_email.lower() != (user.email or "").lower() and user.global_role != GlobalRole.platform_admin:
+            raise HTTPException(status_code=403, detail="Not your invoice")
         if inv.status == "Paid":
             return {**_invoice_out(inv, org.name if org else None), "message": "Already paid"}
 

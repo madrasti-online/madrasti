@@ -82,7 +82,7 @@ def _subscription_current(sub: SchoolSubscription, today: date) -> bool:
         return False
     raw = (sub.renews_on or "").strip()
     if not raw:
-        return True
+        return False
     try:
         renews = date.fromisoformat(raw[:10])
     except ValueError:
@@ -140,6 +140,8 @@ async def management_open(db: AsyncSession, org: Organisation) -> bool:
         return False
     if sub.package_id:
         pkg = await db.get(SubscriptionPackage, sub.package_id)
+        if pkg is not None and (pkg.code or "").startswith("core_"):
+            return True
         return _is_management_package(pkg)
     return float(sub.amount_gbp or 0) > 0
 
@@ -254,12 +256,18 @@ async def online_classes_open(db: AsyncSession, org: Organisation) -> bool:
         return True
     from app.services.school_modules import school_module_open
 
+    from app.services.billing import live_agreement_active, overdue_live_invoice
+
+    if await overdue_live_invoice(db, org.id):
+        return False
+    if await live_agreement_active(db, org.id):
+        return True
     if await school_module_open(db, org, "live_classes"):
         return True
     if not await management_open(db, org):
         return False
     sub = await _latest_subscription(db, org.id)
-    if sub is None:
+    if sub is None or not _subscription_current(sub, date.today()):
         return False
     pkg = await db.get(SubscriptionPackage, sub.package_id) if sub.package_id else None
     opts = _package_options(pkg)
@@ -346,13 +354,18 @@ async def student_capacity(db: AsyncSession, org: Organisation) -> dict:
     Demo schools are unlimited. Only students with status Active use a seat; this
     one limit covers exercises, Quran and live classes because they all run on the roster.
     """
-    limit: int | None = None
-    if not await _demo_open(db, org):
+    limit: int | None = 0
+    if await _demo_open(db, org):
+        limit = None
+    else:
         sub = await _latest_subscription(db, org.id)
         if sub is not None and sub.package_id and _subscription_current(sub, date.today()):
             pkg = await db.get(SubscriptionPackage, sub.package_id)
-            if pkg is not None and pkg.max_students is not None and int(pkg.max_students) > 0:
-                limit = int(pkg.max_students)
+            if pkg is not None and (pkg.code or "") != "free_listing":
+                if pkg.max_students is None:
+                    limit = None
+                else:
+                    limit = int(pkg.max_students)
     used = (
         await db.execute(
             select(func.count())

@@ -1,0 +1,27 @@
+from datetime import date
+
+from app.services.billing import band_for_students, started_hours
+from app.services.school_packages import catalog_by_code
+
+
+def test_core_bands_follow_active_students() -> None:
+    assert band_for_students(0) == ("core_100", 100)
+    assert band_for_students(100) == ("core_100", 100)
+    assert band_for_students(101) == ("core_200", 200)
+    assert band_for_students(501) == ("core_501", None)
+
+
+def test_started_hour_counts_as_one() -> None:
+    assert started_hours(0) == 0
+    assert started_hours(1) == 1
+    assert started_hours(3600) == 1
+    assert started_hours(3601) == 2
+
+
+def test_public_catalog_is_yearly_core() -> None:
+    catalog = catalog_by_code()
+    assert catalog["free_listing"]["price_gbp"] == 0
+    assert catalog["core_100"]["price_gbp"] == 99
+    assert catalog["core_100"]["billing_period"] == "year"
+    assert "starter_50" not in catalog
+    assert date.today().year >= 2026

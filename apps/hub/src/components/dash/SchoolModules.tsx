@@ -1,16 +1,50 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { GuideButton, GuideDrawer } from "@/components/dash/GuideDrawer";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 
-type Mod = {
-  code: string;
-  name: string;
-  description: string;
-  price_gbp: number;
-  open: boolean;
+type Bank = {
+  ready: boolean;
+  account_name: string;
+  bank_name: string;
+  sort_code: string;
+  account_number: string;
+  iban: string;
+  instructions: string;
+};
+
+type RequestRow = {
+  id: number;
+  product_code: string;
+  status: string;
+  amount_gbp: number;
+  payment_reference: string;
+  bank?: Bank;
+};
+
+type Invoice = {
+  id: number;
+  period_start: string;
+  hours: number;
+  amount_gbp: number;
+  status: string;
+  due_on: string;
+};
+
+type Snap = {
+  active_students: number;
+  core_price_gbp: number;
+  interactive_price_gbp: number;
+  live_hour_price_gbp: number;
+  core_open: boolean;
+  interactive_open: boolean;
+  live_open: boolean;
+  live_agreed: boolean;
+  bank: Bank;
+  invoices: Invoice[];
+  requests: RequestRow[];
 };
 
 function headers(): HeadersInit {
@@ -21,87 +55,116 @@ function headers(): HeadersInit {
 }
 
 export function SchoolModules() {
-  const [rows, setRows] = useState<Mod[]>([]);
-  const [openCode, setOpenCode] = useState<string | null>(null);
-  const [picked, setPicked] = useState<Record<string, boolean>>({});
+  const [snap, setSnap] = useState<Snap | null>(null);
+  const [guide, setGuide] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [pay, setPay] = useState<RequestRow | null>(null);
 
   const load = async () => {
-    const res = await fetch(`${API_BASE}/modules/ops/school/modules`, { headers: headers() });
-    if (!res.ok) throw new Error(`Could not load modules (${res.status})`);
-    const data = (await res.json()) as { modules: Mod[] };
-    setRows(data.modules || []);
+    const res = await fetch(`${API_BASE}/modules/ops/school/billing`, { headers: headers() });
+    if (!res.ok) throw new Error("Could not load billing");
+    setSnap((await res.json()) as Snap);
   };
 
   useEffect(() => {
     void load().catch((e) => toast.error(e instanceof Error ? e.message : "Load failed"));
   }, []);
 
-  const selected = useMemo(() => rows.filter((row) => picked[row.code] && !row.open), [rows, picked]);
-  const total = selected.reduce((sum, row) => sum + Number(row.price_gbp || 0), 0);
-  const opened = rows.find((row) => row.code === openCode) || null;
-
-  const subscribe = async () => {
-    if (!selected.length) {
-      toast.error("Select at least one module");
-      return;
-    }
+  const post = async (path: string) => {
     setBusy(true);
     try {
-      const res = await fetch(`${API_BASE}/modules/ops/school/modules/checkout`, {
-        method: "POST",
-        headers: headers(),
-        body: JSON.stringify({ codes: selected.map((row) => row.code) }),
-      });
+      const res = await fetch(`${API_BASE}/modules/ops${path}`, { method: "POST", headers: headers() });
       const data = await res.json();
-      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Checkout failed");
-      if (data.pay_url) window.location.href = data.pay_url;
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Request failed");
+      if (data.payment_reference) setPay(data as RequestRow);
+      toast.success(data.payment_reference ? "Awaiting transfer" : "Saved");
+      await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Checkout failed");
+      toast.error(e instanceof Error ? e.message : "Request failed");
     } finally {
       setBusy(false);
     }
   };
 
+  const bank = pay?.bank || snap?.bank;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-3xl font-bold">Modules</h1>
-        <Button disabled={busy || selected.length === 0} onClick={() => void subscribe()}>
-          Subscribe{selected.length ? ` · £${total.toFixed(2)}` : ""}
-        </Button>
+        <h1 className="text-3xl font-bold">Billing</h1>
+        <GuideButton onClick={() => setGuide(true)} />
       </div>
+      <GuideDrawer open={guide} onOpenChange={setGuide} title="Billing" description="Bank transfer for school products.">
+        <p>Core and interactive learning open after Madrasti marks the transfer received.</p>
+        <p>Live classroom opens when you agree to the month-end invoice. Pay that invoice by bank transfer.</p>
+        <p>Use the payment reference on the transfer.</p>
+      </GuideDrawer>
 
-      <div className="grid gap-3 md:grid-cols-2">
-        {rows.map((row) => (
-          <article key={row.code} className="rounded-2xl border bg-card p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="font-semibold">{row.name}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">£{Number(row.price_gbp).toFixed(2)} / month</p>
-              </div>
-              {row.open ? (
-                <span className="text-xs font-semibold text-emerald-700">Open</span>
-              ) : (
-                <Switch
-                  checked={Boolean(picked[row.code])}
-                  onCheckedChange={(value) => setPicked((prev) => ({ ...prev, [row.code]: value }))}
-                />
-              )}
-            </div>
-            <Button className="mt-3" size="sm" variant="outline" onClick={() => setOpenCode(row.code)}>
-              Open
-            </Button>
-          </article>
-        ))}
-      </div>
+      {snap ? (
+        <>
+          <section className="rounded-2xl border bg-card p-4">
+            <h2 className="font-semibold">Core</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {snap.active_students} active students · £{Number(snap.core_price_gbp).toFixed(2)} / year
+            </p>
+            <p className="mt-2 text-sm">{snap.core_open ? "Open" : "Closed"}</p>
+            {!snap.core_open ? (
+              <Button className="mt-3" disabled={busy} onClick={() => void post("/school/billing/core")}>
+                Request core
+              </Button>
+            ) : null}
+          </section>
 
-      {opened ? (
-        <section className="rounded-2xl border bg-card p-5">
-          <h2 className="text-xl font-bold">{opened.name}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">{opened.description}</p>
-          <p className="mt-3 text-sm font-medium">£{Number(opened.price_gbp).toFixed(2)} / month</p>
-        </section>
+          <section className="rounded-2xl border bg-card p-4">
+            <h2 className="font-semibold">Interactive learning</h2>
+            <p className="mt-1 text-sm text-muted-foreground">£{Number(snap.interactive_price_gbp).toFixed(2)} / year</p>
+            <p className="mt-2 text-sm">{snap.interactive_open ? "Open" : "Closed"}</p>
+            {!snap.interactive_open ? (
+              <Button className="mt-3" disabled={busy} onClick={() => void post("/school/billing/interactive")}>
+                Request interactive learning
+              </Button>
+            ) : null}
+          </section>
+
+          <section className="rounded-2xl border bg-card p-4">
+            <h2 className="font-semibold">Live classroom</h2>
+            <p className="mt-1 text-sm text-muted-foreground">£{Number(snap.live_hour_price_gbp).toFixed(2)} / hour, invoiced at month end</p>
+            <p className="mt-2 text-sm">{snap.live_open ? "Open" : snap.live_agreed ? "Agreed" : "Not agreed"}</p>
+            {!snap.live_agreed ? (
+              <Button className="mt-3" disabled={busy} onClick={() => void post("/school/billing/live")}>
+                Agree and subscribe
+              </Button>
+            ) : null}
+            <ul className="mt-3 space-y-2 text-sm">
+              {snap.invoices.map((inv) => (
+                <li key={inv.id} className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    {inv.period_start} · {inv.hours} h · £{Number(inv.amount_gbp).toFixed(2)} · {inv.status} · due {inv.due_on}
+                  </span>
+                  {inv.status !== "paid" ? (
+                    <Button size="sm" disabled={busy} onClick={() => void post(`/school/billing/invoices/${inv.id}/pay`)}>
+                      Pay invoice
+                    </Button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {pay && bank ? (
+            <section className="rounded-2xl border bg-card p-4 text-sm">
+              <h2 className="font-semibold">Awaiting transfer</h2>
+              <p className="mt-2">Amount £{Number(pay.amount_gbp).toFixed(2)}</p>
+              <p>Reference {pay.payment_reference}</p>
+              <p>{bank.account_name}</p>
+              <p>{bank.bank_name}</p>
+              <p>{bank.sort_code}</p>
+              <p>{bank.account_number}</p>
+              <p>{bank.iban}</p>
+              <p>{bank.instructions}</p>
+            </section>
+          ) : null}
+        </>
       ) : null}
     </div>
   );

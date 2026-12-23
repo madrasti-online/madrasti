@@ -11,6 +11,13 @@ from app.services.school_packages import catalog_by_code, public_package_payload
 router = APIRouter(prefix="/pricing", tags=["pricing"])
 
 
+@router.get("/catalog")
+async def billing_catalog(db: AsyncSession = Depends(get_db)) -> dict:
+    from app.services.billing import bank_details, list_rates, rate_out
+
+    return {"rates": [rate_out(row) for row in await list_rates(db)], "bank_ready": (await bank_details(db))["ready"]}
+
+
 @router.get("/school-packages")
 async def school_packages(db: AsyncSession = Depends(get_db)) -> list[dict]:
     rows = (
@@ -30,7 +37,7 @@ async def school_packages(db: AsyncSession = Depends(get_db)) -> list[dict]:
             "name": row["name"],
             "description": row["description"],
             "price_gbp": float(row["price_gbp"]),
-            "billing_period": "monthly",
+            "billing_period": "year",
             "max_students": row["max_students"],
             "modules": list(row["modules"]),
             "options": row["options"],

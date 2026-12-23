@@ -163,7 +163,13 @@ def register(router: APIRouter) -> None:
         return _order_out(order, product)
 
     @router.post("/checkout", status_code=201)
-    async def checkout(payload: CheckoutBody, db: AsyncSession = Depends(get_db)) -> dict:
+    async def checkout(
+        payload: CheckoutBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        if (user.email or "").lower() != str(payload.buyer_email).lower() and user.global_role != GlobalRole.platform_admin:
+            raise HTTPException(status_code=403, detail="Checkout email must match the signed-in account")
         p = (
             await db.execute(select(MarketplaceProduct).where(MarketplaceProduct.id == payload.product_id))
         ).scalar_one_or_none()

@@ -1,16 +1,19 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { GuideButton, GuideDrawer } from "@/components/dash/GuideDrawer";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 
-type Mod = {
-  code: string;
-  name: string;
-  description: string;
-  price_gbp: number;
-  is_active: boolean;
+type Rate = { code: string; name: string; price_gbp: number; unit: string };
+type Req = {
+  id: number;
+  product_code: string;
+  status: string;
+  amount_gbp: number;
+  payment_reference: string;
+  organisation_id: number | null;
+  payer_user_id: number | null;
 };
 
 function headers(): HeadersInit {
@@ -21,31 +24,32 @@ function headers(): HeadersInit {
 }
 
 export function AdminSchoolModules() {
-  const [rows, setRows] = useState<Mod[]>([]);
+  const [rates, setRates] = useState<Rate[]>([]);
+  const [rows, setRows] = useState<Req[]>([]);
+  const [guide, setGuide] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = async () => {
-    const res = await fetch(`${API_BASE}/modules/ops/admin/school-modules`, { headers: headers() });
-    if (!res.ok) throw new Error("Could not load modules");
-    setRows((await res.json()) as Mod[]);
+    const [rateRes, reqRes] = await Promise.all([
+      fetch(`${API_BASE}/modules/ops/admin/billing/rates`, { headers: headers() }),
+      fetch(`${API_BASE}/modules/ops/admin/billing/requests`, { headers: headers() }),
+    ]);
+    if (!rateRes.ok || !reqRes.ok) throw new Error("Could not load billing");
+    setRates((await rateRes.json()) as Rate[]);
+    setRows((await reqRes.json()) as Req[]);
   };
 
   useEffect(() => {
     void load().catch((e) => toast.error(e instanceof Error ? e.message : "Load failed"));
   }, []);
 
-  const save = async (row: Mod) => {
+  const save = async (row: Rate) => {
     setBusy(row.code);
     try {
-      const res = await fetch(`${API_BASE}/modules/ops/admin/school-modules/${encodeURIComponent(row.code)}`, {
+      const res = await fetch(`${API_BASE}/modules/ops/admin/billing/rates/${encodeURIComponent(row.code)}`, {
         method: "PATCH",
         headers: headers(),
-        body: JSON.stringify({
-          name: row.name,
-          description: row.description,
-          price_gbp: Number(row.price_gbp),
-          is_active: row.is_active,
-        }),
+        body: JSON.stringify({ price_gbp: Number(row.price_gbp) }),
       });
       if (!res.ok) throw new Error("Save failed");
       toast.success("Saved");
@@ -57,59 +61,89 @@ export function AdminSchoolModules() {
     }
   };
 
+  const decide = async (id: number, action: "received" | "reject") => {
+    setBusy(String(id));
+    try {
+      const res = await fetch(`${API_BASE}/modules/ops/admin/billing/requests/${id}/${action}`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({}),
+      });
+      if (!res.ok) throw new Error("Update failed");
+      toast.success(action === "received" ? "Marked received" : "Rejected");
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Update failed");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return (
-    <div className="space-y-4">
-      <h1 className="text-3xl font-bold">School modules</h1>
-      {rows.map((row) => (
-        <section key={row.code} className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2">
-          <label className="text-sm">
-            Name
-            <input
-              className="mt-1 w-full rounded-md border px-3 py-2"
-              value={row.name}
-              onChange={(e) => setRows((prev) => prev.map((item) => (item.code === row.code ? { ...item, name: e.target.value } : item)))}
-            />
-          </label>
-          <label className="text-sm">
-            Monthly price £
-            <input
-              className="mt-1 w-full rounded-md border px-3 py-2"
-              type="number"
-              min="0"
-              step="0.01"
-              value={row.price_gbp}
-              onChange={(e) =>
-                setRows((prev) => prev.map((item) => (item.code === row.code ? { ...item, price_gbp: Number(e.target.value) } : item)))
-              }
-            />
-          </label>
-          <label className="text-sm md:col-span-2">
-            Description
-            <textarea
-              className="mt-1 w-full rounded-md border px-3 py-2"
-              rows={3}
-              value={row.description}
-              onChange={(e) =>
-                setRows((prev) => prev.map((item) => (item.code === row.code ? { ...item, description: e.target.value } : item)))
-              }
-            />
-          </label>
-          <label className="flex items-center justify-between gap-3 text-sm">
-            <span>Available</span>
-            <Switch
-              checked={row.is_active}
-              onCheckedChange={(value) =>
-                setRows((prev) => prev.map((item) => (item.code === row.code ? { ...item, is_active: value } : item)))
-              }
-            />
-          </label>
-          <div className="flex justify-end">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h1 className="text-3xl font-bold">Billing</h1>
+        <GuideButton onClick={() => setGuide(true)} />
+      </div>
+      <GuideDrawer open={guide} onOpenChange={setGuide} title="Billing" description="Prices and bank transfers.">
+        <p>Turn bank transfer on in Settings and save the bank details before payers can request a transfer.</p>
+        <p>Mark received only after the money arrives. Access opens at that moment.</p>
+      </GuideDrawer>
+
+      <section className="space-y-3">
+        <h2 className="text-xl font-semibold">Prices</h2>
+        {rates.map((row) => (
+          <div key={row.code} className="flex flex-wrap items-end gap-3 rounded-2xl border bg-card p-4">
+            <div className="min-w-48 flex-1">
+              <div className="font-medium">{row.name}</div>
+              <div className="text-xs text-muted-foreground">{row.unit}</div>
+            </div>
+            <label className="text-sm">
+              £
+              <input
+                className="ms-2 w-28 rounded-md border px-3 py-2"
+                type="number"
+                min="0"
+                step="0.01"
+                value={row.price_gbp}
+                onChange={(e) =>
+                  setRates((prev) => prev.map((item) => (item.code === row.code ? { ...item, price_gbp: Number(e.target.value) } : item)))
+                }
+              />
+            </label>
             <Button disabled={busy === row.code} onClick={() => void save(row)}>
               Save
             </Button>
           </div>
-        </section>
-      ))}
+        ))}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-xl font-semibold">Transfers</h2>
+        {rows.length === 0 ? <p className="text-sm text-muted-foreground">No transfer requests.</p> : null}
+        {rows.map((row) => (
+          <div key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4 text-sm">
+            <div>
+              <div className="font-medium">
+                {row.product_code} · £{Number(row.amount_gbp).toFixed(2)}
+              </div>
+              <div className="text-muted-foreground">
+                {row.payment_reference} · {row.status}
+              </div>
+            </div>
+            {row.status === "awaiting" ? (
+              <div className="flex gap-2">
+                <Button disabled={busy === String(row.id)} onClick={() => void decide(row.id, "received")}>
+                  Mark received
+                </Button>
+                <Button variant="outline" disabled={busy === String(row.id)} onClick={() => void decide(row.id, "reject")}>
+                  Reject
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </section>
     </div>
   );
 }

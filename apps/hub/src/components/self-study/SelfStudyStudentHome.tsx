@@ -85,7 +85,7 @@ export function SelfStudyStudentHome() {
   const todayQ = useQuery({
     queryKey: ["ss-today", learnerId],
     queryFn: () => ssGet<TodayPayload>(`/learners/${learnerId}/today`),
-    enabled: Boolean(learnerId && ent?.has_active_subscription && ent?.arabic_access),
+    enabled: Boolean(learnerId && ent?.arabic_access),
     retry: false,
   });
   const dailyQ = useQuery({
@@ -95,7 +95,7 @@ export function SelfStudyStudentHome() {
         combined_study_minutes: number;
         quran: { bound?: boolean; today?: { sabaq?: string[]; sabqi?: string[]; manzil?: string[] }; estimated_minutes?: number } | null;
       }>(`/learners/${learnerId}/daily-summary`),
-    enabled: Boolean(learnerId && ent?.has_active_subscription),
+    enabled: Boolean(learnerId && (ent?.arabic_access || ent?.quran_access)),
     retry: false,
   });
 
@@ -169,7 +169,7 @@ export function SelfStudyStudentHome() {
             </Button>
           </div>
         </section>
-      ) : !ent?.has_active_subscription ? (
+      ) : !ent?.arabic_access && !ent?.quran_access ? (
         <section className="space-y-3 rounded-lg border border-border p-6" style={cardStyle}>
           <div className="flex items-center gap-2 font-semibold">
             <CreditCard className="h-5 w-5" /> خطط الاشتراك

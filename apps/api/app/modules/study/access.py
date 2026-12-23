@@ -418,6 +418,43 @@ async def assert_can_play_lesson(db: AsyncSession, user: User, lesson_id: int) -
     if user_on_study_allowlist(user):
         return
     if await _self_study_planned_lesson(db, user, lesson_id):
+        from app.models.self_study import SelfStudyLearner
+        from app.modules.self_study import entitlements as ss_ent
+        from sqlalchemy import or_, select
+
+        learners = (
+            await db.execute(
+                select(SelfStudyLearner).where(
+                    or_(
+                        SelfStudyLearner.user_id == user.id,
+                    )
+                )
+            )
+        ).scalars().all()
+        allowed = False
+        for learner in learners:
+            ent = await ss_ent.entitlement_summary_for_learner(db, learner.id)
+            if ent.get("arabic_access"):
+                allowed = True
+                break
+        if not allowed:
+            from app.models.self_study import SelfStudyParentLink
+
+            child_ids = (
+                await db.execute(
+                    select(SelfStudyParentLink.learner_id).where(
+                        SelfStudyParentLink.parent_user_id == user.id,
+                        SelfStudyParentLink.status == "active",
+                    )
+                )
+            ).scalars().all()
+            for learner_id in child_ids:
+                ent = await ss_ent.entitlement_summary_for_learner(db, int(learner_id))
+                if ent.get("arabic_access"):
+                    allowed = True
+                    break
+        if not allowed and not user_on_study_allowlist(user):
+            raise HTTPException(status_code=403, detail="Arabic self-study hours are required")
         return
 
     from app.models.study import StudyLesson

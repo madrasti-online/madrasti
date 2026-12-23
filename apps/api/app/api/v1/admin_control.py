@@ -935,8 +935,10 @@ async def order_mark_paid(
     from app.modules.marketplace import _mark_paid
 
     order = await _order_or_404(db, order_id)
-    if order.status != "pending":
-        raise HTTPException(status_code=400, detail=f"Only pending orders can be marked paid (this one is {order.status})")
+    if order.status == "paid":
+        return (await _order_rows(db, [order]))[0]
+    if order.status not in ("pending", "awaiting_wire"):
+        raise HTTPException(status_code=400, detail=f"Only pending or awaiting transfers can be marked paid (this one is {order.status})")
     product = await db.get(MarketplaceProduct, order.product_id)
     if product is None:
         raise HTTPException(status_code=404, detail="Product not found")

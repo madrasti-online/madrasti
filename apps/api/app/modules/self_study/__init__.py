@@ -254,11 +254,7 @@ def register(router: APIRouter) -> None:
             await db.commit()
         # Address not readable (private network, blocked lookup): keep the country saved from an earlier readable address.
         country = ip_country or ((learner.country_code if learner else None) or "").strip().upper()
-        free_quran = bool(
-            country
-            and country in await geo.free_quran_countries(db)
-            and ss_access.quran_product_enabled()
-        )
+        free_quran = bool(ss_access.quran_product_enabled())
         scopes: list[str] = []
         if learner is not None:
             subs = await ss_ent.active_subscriptions_for_learner(db, learner.id)

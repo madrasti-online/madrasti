@@ -116,6 +116,31 @@ export function ParentSelfStudy() {
             {guideQ.data ? (
               <>
                 <section className="rounded-lg border border-border p-4">
+                  <h2 className="font-semibold">{tx("Arabic hours", "ساعات العربية")}</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">{tx("£7 per prepaid hour. Quran self-study is free.", "٧ جنيهات لكل ساعة مدفوعة مسبقاً. دراسة القرآن الذاتية مجانية.")}</p>
+                  <Button
+                    className="mt-3"
+                    size="sm"
+                    onClick={() => {
+                      if (!activeId) return;
+                      const token = getAccessToken();
+                      void fetch(`${API_BASE}/modules/ops/billing/hours`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+                        body: JSON.stringify({ learner_id: activeId, hours: 1, kind: "arabic" }),
+                      })
+                        .then(async (res) => {
+                          const data = await res.json();
+                          if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Could not start transfer");
+                          window.alert(`${data.payment_reference} · £${Number(data.amount_gbp || 0).toFixed(2)}`);
+                        })
+                        .catch((e) => window.alert(e instanceof Error ? e.message : "Could not start transfer"));
+                    }}
+                  >
+                    {tx("Buy 1 Arabic hour", "اشترِ ساعة عربية")}
+                  </Button>
+                </section>
+                <section className="rounded-lg border border-border p-4">
                   <h2 className="font-semibold">{tx("This child’s plan", "خطة هذا الطفل")}</h2>
                   <form
                     className="mt-3 flex flex-wrap items-end gap-2"

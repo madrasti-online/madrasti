@@ -80,6 +80,10 @@ async def _save_audio(
     file: UploadFile,
     duration_ms: int | None,
 ) -> QuranRecording:
+    from app.services.billing import charge_started_hour
+
+    minutes = max(1, int((duration_ms or 60000) / 60000))
+    await charge_started_hour(db, owner_user_id=user_id, learner_id=0, kind="recording", minutes=minutes)
     rel, mime, size, original = await save_recording_upload(
         organisation_id=0,
         assignment_id=0,

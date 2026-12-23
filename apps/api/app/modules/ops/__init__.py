@@ -397,8 +397,12 @@ async def _tutor_earnings_snapshot(db: AsyncSession, tp: TutorProfile) -> dict[s
     hour_paid = await hour_paid_booking_ids(db)
     gross = 0.0
     counted = 0
+    from app.services.billing import booking_has_request, booking_payment_received
+
     for b, o in rows:
         if b.id in hour_paid:
+            continue
+        if await booking_has_request(db, b.id) and not await booking_payment_received(db, b.id):
             continue
         gross += float(o.price_gbp or 0)
         counted += 1
@@ -907,6 +911,9 @@ def register(router: APIRouter) -> None:
     from app.modules.ops.tutor_packs import register_tutor_pack_routes
 
     register_tutor_pack_routes(router)
+    from app.modules.ops.billing_routes import register_billing_routes
+
+    register_billing_routes(router)
 
     @router.get("/public/tutor-offerings/{slug}")
     async def public_tutor_offerings(slug: str, db: AsyncSession = Depends(get_db)) -> list[dict]:
@@ -1773,7 +1780,8 @@ def register(router: APIRouter) -> None:
         sub.package_id = pkg.id
         sub.plan = pkg.name
         sub.amount_gbp = float(pkg.price_gbp or 0)
-        sub.status = "Trial" if wanted != "Custom" else "Active"
+        sub.status = "Cancelled"
+        sub.renews_on = None
 
     @router.post("/admin/schools/{org_id}/media")
     async def admin_school_media(
@@ -5034,14 +5042,18 @@ def register(router: APIRouter) -> None:
             b.status = data["status"]
             # Single-gate approve: notify parent once when confirmed
             if b.status == "Confirmed":
+                from app.services.billing import booking_has_request, booking_payment_received
                 from app.services.tutor_credits import consume_hour_for_booking
 
-                await consume_hour_for_booking(
+                price = Decimal(str(o.price_gbp or 0))
+                hour_ok = await consume_hour_for_booking(
                     db,
                     booking_id=b.id,
                     tutor_profile_id=tp.id,
                     parent_user_id=b.parent_user_id,
                 )
+                if price > 0 and not hour_ok and await booking_has_request(db, b.id) and not await booking_payment_received(db, b.id):
+                    raise HTTPException(status_code=402, detail="Bank transfer must be marked received before confirmation")
                 parent = (
                     await db.execute(select(User).where(func.lower(User.email) == (b.parent_email or "").lower()))
                 ).scalar_one_or_none()
@@ -5415,6 +5427,19 @@ def register(router: APIRouter) -> None:
         )
         db.add(b)
         await db.flush()
+        payment = None
+        price = Decimal(str(o.price_gbp or 0))
+        if price > 0:
+            from app.services.billing import create_request, request_out, bank_details
+
+            req = await create_request(
+                db,
+                product_code="tutor_booking",
+                amount=price,
+                payer=user,
+                booking_id=b.id,
+            )
+            payment = request_out(req, bank=await bank_details(db))
         if child.user_id:
             db.add(TutorBookingMember(booking_id=b.id, user_id=child.user_id))
         await _notify_parent_booking(
@@ -5428,7 +5453,7 @@ def register(router: APIRouter) -> None:
         )
         await db.commit()
         await db.refresh(b)
-        return {"id": b.id, "status": b.status}
+        return {"id": b.id, "status": b.status, "payment": payment}
 
     @router.get("/parent/bookings")
     async def parent_list_bookings(

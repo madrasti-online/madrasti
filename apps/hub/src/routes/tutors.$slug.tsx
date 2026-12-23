@@ -161,7 +161,12 @@ function TutorPage({ data }: { data: TutorPageData }) {
         return;
       }
       if (!res.ok) throw new Error((await res.json()).detail || `Booking failed (${res.status})`);
-      toast.success("Booking requested — tutor will confirm");
+      const booked = (await res.json()) as { payment?: { payment_reference?: string; amount_gbp?: number } };
+      toast.success(
+        booked.payment?.payment_reference
+          ? `Awaiting transfer · ${booked.payment.payment_reference} · £${Number(booked.payment.amount_gbp || 0).toFixed(2)}`
+          : "Booking requested — tutor will confirm",
+      );
       setSlot("");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Booking failed");

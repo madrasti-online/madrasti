@@ -101,7 +101,6 @@ export function SelfStudyHomePanel({
         const ent = mine.entitlements;
         if (
           mine.learner?.id &&
-          ent?.has_active_subscription &&
           (ent.arabic_access || ent.quran_access)
         ) {
           await reloadToday(mine.learner.id);
@@ -173,7 +172,7 @@ export function SelfStudyHomePanel({
     );
   }
 
-  const subscribed = Boolean(me?.entitlements?.has_active_subscription);
+  const subscribed = Boolean(me?.entitlements?.arabic_access || me?.entitlements?.quran_access);
   const learner = me?.learner;
   const primary = today?.primary;
   const lessonProgress = unfinishedLessonProgress(primary ?? null);

@@ -713,6 +713,10 @@ def register_personal_routes(router: APIRouter) -> None:
         session = await db.get(QuranPersonalSession, session_id)
         if not session or session.user_id != user.id:
             raise HTTPException(status_code=404, detail="Session not found")
+        from app.services.billing import charge_started_hour
+
+        minutes = max(1, int((duration_ms or 60000) / 60000))
+        await charge_started_hour(db, owner_user_id=user.id, learner_id=0, kind="recording", minutes=minutes)
         rel, mime, size, original = await save_recording_upload(
             organisation_id=0,
             assignment_id=session.programme_id,

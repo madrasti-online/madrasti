@@ -1,0 +1,556 @@
+"""Catalog prices, bank-transfer requests, and product access after payment."""
+
+from __future__ import annotations
+
+import json
+import math
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
+
+from fastapi import HTTPException
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import Organisation, SchoolSubscription, StudentProfile, SubscriptionPackage, User
+from app.models.billing import BankTransferRequest, BillingRate, HourBalance, LiveClassAgreement, LiveClassInvoice
+from app.models.classroom import LiveClassSession
+from app.models.school_module import SchoolModuleGrant
+
+CORE_BANDS = (
+    ("core_100", "Core — up to 100 students", 100, Decimal("99.00"), 20),
+    ("core_200", "Core — 101 to 200 students", 200, Decimal("170.00"), 30),
+    ("core_300", "Core — 201 to 300 students", 300, Decimal("250.00"), 40),
+    ("core_500", "Core — 301 to 500 students", 500, Decimal("350.00"), 50),
+    ("core_501", "Core — 501+ students", None, Decimal("450.00"), 60),
+)
+
+RATE_DEFAULTS = (
+    ("listing", "Website listing and announcements", "Free public listing and website announcements.", Decimal("0.00"), "year", 10),
+    ("core_100", "Core — up to 100 students", "Yearly core for up to 100 active students.", Decimal("99.00"), "year", 20),
+    ("core_200", "Core — 101 to 200 students", "Yearly core for 101 to 200 active students.", Decimal("170.00"), "year", 30),
+    ("core_300", "Core — 201 to 300 students", "Yearly core for 201 to 300 active students.", Decimal("250.00"), "year", 40),
+    ("core_500", "Core — 301 to 500 students", "Yearly core for 301 to 500 active students.", Decimal("350.00"), "year", 50),
+    ("core_501", "Core — 501+ students", "Yearly core for 501 or more active students.", Decimal("450.00"), "year", 60),
+    ("interactive_learning", "Interactive learning", "Yearly interactive learning add-on.", Decimal("150.00"), "year", 70),
+    ("live_class_hour", "Live classroom hour", "Charged from class start to class end. A started hour counts as one hour.", Decimal("4.00"), "hour", 80),
+    ("arabic_hour", "Arabic self-study hour", "Prepaid Arabic self-study. A started hour counts as one hour.", Decimal("7.00"), "hour", 90),
+    ("recording_hour", "Quran recording hour", "Prepaid Quran recording. £7 per 60 minutes.", Decimal("7.00"), "hour", 100),
+)
+
+CORE_MODULES = (
+    "mobile_app",
+    "classes",
+    "students",
+    "staff",
+    "messages",
+    "quran",
+    "fees",
+    "safeguarding",
+    "hr_finance",
+)
+
+OLD_PACKAGE_CODES = ("starter_50", "growth_200", "pro_unlimited")
+INVOICE_DUE_DAYS = 14
+
+
+def band_for_students(count: int) -> tuple[str, int | None]:
+    n = max(0, int(count))
+    if n <= 100:
+        return "core_100", 100
+    if n <= 200:
+        return "core_200", 200
+    if n <= 300:
+        return "core_300", 300
+    if n <= 500:
+        return "core_500", 500
+    return "core_501", None
+
+
+def started_hours(seconds: float) -> int:
+    if seconds <= 0:
+        return 0
+    return max(1, math.ceil(seconds / 3600))
+
+
+def rate_out(row: BillingRate) -> dict:
+    return {
+        "code": row.code,
+        "name": row.name,
+        "description": row.description,
+        "price_gbp": float(row.price_gbp or 0),
+        "unit": row.unit,
+        "sort_order": row.sort_order,
+    }
+
+
+async def ensure_billing_rates(db: AsyncSession) -> None:
+    for code, name, description, price, unit, sort_order in RATE_DEFAULTS:
+        existing = (await db.execute(select(BillingRate).where(BillingRate.code == code))).scalar_one_or_none()
+        if existing is None:
+            db.add(
+                BillingRate(
+                    code=code,
+                    name=name,
+                    description=description,
+                    price_gbp=price,
+                    unit=unit,
+                    sort_order=sort_order,
+                )
+            )
+    await db.commit()
+
+
+async def list_rates(db: AsyncSession) -> list[BillingRate]:
+    await ensure_billing_rates(db)
+    return list((await db.execute(select(BillingRate).order_by(BillingRate.sort_order, BillingRate.id))).scalars().all())
+
+
+async def rate_price(db: AsyncSession, code: str) -> Decimal:
+    await ensure_billing_rates(db)
+    row = (await db.execute(select(BillingRate).where(BillingRate.code == code))).scalar_one_or_none()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Price not found")
+    return Decimal(str(row.price_gbp or 0))
+
+
+async def bank_details(db: AsyncSession) -> dict:
+    from app.services.platform_settings import payment_config_dict
+
+    cfg = await payment_config_dict(db)
+    enabled = (cfg.get("bank_wire_enabled") or "").strip().lower() in ("1", "true", "yes", "on")
+    name = (cfg.get("bank_account_name") or "").strip()
+    bank = (cfg.get("bank_name") or "").strip()
+    ready = enabled and bool(name) and bool(bank)
+    return {
+        "enabled": enabled,
+        "ready": ready,
+        "account_name": name,
+        "bank_name": bank,
+        "sort_code": cfg.get("bank_sort_code") or "",
+        "account_number": cfg.get("bank_account_number") or "",
+        "iban": cfg.get("bank_iban") or "",
+        "bic": cfg.get("bank_bic") or "",
+        "instructions": (cfg.get("bank_instructions") or "").strip()
+        or "Pay by bank transfer and use the payment reference.",
+    }
+
+
+async def require_bank_ready(db: AsyncSession) -> dict:
+    details = await bank_details(db)
+    if not details["ready"]:
+        raise HTTPException(status_code=503, detail="Bank transfer is not available")
+    return details
+
+
+def request_out(row: BankTransferRequest, *, bank: dict | None = None) -> dict:
+    payload = {
+        "id": row.id,
+        "product_code": row.product_code,
+        "status": row.status,
+        "amount_gbp": float(row.amount_gbp or 0),
+        "currency": row.currency,
+        "payment_reference": row.payment_reference,
+        "provider": row.provider,
+        "payer_user_id": row.payer_user_id,
+        "organisation_id": row.organisation_id,
+        "learner_id": row.learner_id,
+        "booking_id": row.booking_id,
+        "invoice_id": row.invoice_id,
+        "quantity": row.quantity,
+        "payer_note": row.payer_note,
+        "admin_note": row.admin_note,
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+        "received_at": row.received_at.isoformat() if row.received_at else None,
+    }
+    if bank is not None:
+        payload["bank"] = bank
+    return payload
+
+
+async def active_student_count(db: AsyncSession, org_id: int) -> int:
+    used = (
+        await db.execute(
+            select(func.count())
+            .select_from(StudentProfile)
+            .where(StudentProfile.organisation_id == org_id, func.lower(StudentProfile.status) == "active")
+        )
+    ).scalar() or 0
+    return int(used)
+
+
+async def create_request(
+    db: AsyncSession,
+    *,
+    product_code: str,
+    amount: Decimal,
+    payer: User,
+    organisation_id: int | None = None,
+    learner_id: int | None = None,
+    booking_id: int | None = None,
+    invoice_id: int | None = None,
+    quantity: int = 1,
+    meta: dict | None = None,
+) -> BankTransferRequest:
+    await require_bank_ready(db)
+    if amount <= 0:
+        raise HTTPException(status_code=400, detail="This product does not need a transfer")
+    existing = None
+    if booking_id:
+        existing = (
+            await db.execute(
+                select(BankTransferRequest).where(
+                    BankTransferRequest.booking_id == booking_id,
+                    BankTransferRequest.status.in_(("awaiting", "received")),
+                )
+            )
+        ).scalar_one_or_none()
+    elif invoice_id:
+        existing = (
+            await db.execute(
+                select(BankTransferRequest).where(
+                    BankTransferRequest.invoice_id == invoice_id,
+                    BankTransferRequest.status == "awaiting",
+                )
+            )
+        ).scalar_one_or_none()
+    if existing is not None:
+        return existing
+    row = BankTransferRequest(
+        product_code=product_code,
+        status="awaiting",
+        amount_gbp=amount,
+        payment_reference="PENDING",
+        provider="bank_wire",
+        payer_user_id=payer.id,
+        organisation_id=organisation_id,
+        learner_id=learner_id,
+        booking_id=booking_id,
+        invoice_id=invoice_id,
+        quantity=quantity,
+        meta_json=json.dumps(meta or {}, ensure_ascii=False),
+    )
+    db.add(row)
+    await db.flush()
+    row.payment_reference = f"MDR-{row.id}"
+    await db.flush()
+    return row
+
+
+async def _package(db: AsyncSession, code: str) -> SubscriptionPackage | None:
+    return (await db.execute(select(SubscriptionPackage).where(SubscriptionPackage.code == code))).scalar_one_or_none()
+
+
+async def activate_core(db: AsyncSession, org_id: int, band_code: str, amount: Decimal) -> SchoolSubscription:
+    pkg = await _package(db, band_code)
+    if pkg is None:
+        raise HTTPException(status_code=500, detail="Core package is not configured")
+    sub = (
+        await db.execute(
+            select(SchoolSubscription)
+            .where(SchoolSubscription.organisation_id == org_id)
+            .order_by(SchoolSubscription.updated_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if sub is None:
+        sub = SchoolSubscription(organisation_id=org_id)
+        db.add(sub)
+    sub.package_id = pkg.id
+    sub.plan = pkg.name
+    sub.amount_gbp = amount
+    sub.status = "Active"
+    sub.renews_on = (date.today() + timedelta(days=365)).isoformat()
+    return sub
+
+
+async def activate_interactive(db: AsyncSession, org_id: int, amount: Decimal) -> None:
+    row = (
+        await db.execute(
+            select(SchoolModuleGrant).where(
+                SchoolModuleGrant.organisation_id == org_id,
+                SchoolModuleGrant.module_code == "interactive_learning",
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        row = SchoolModuleGrant(organisation_id=org_id, module_code="interactive_learning")
+        db.add(row)
+    row.status = "Active"
+    row.amount_gbp = amount
+    row.renews_on = (date.today() + timedelta(days=365)).isoformat()
+
+
+async def add_hour_minutes(
+    db: AsyncSession, *, owner_user_id: int, learner_id: int, kind: str, minutes: int
+) -> HourBalance:
+    row = (
+        await db.execute(
+            select(HourBalance).where(
+                HourBalance.owner_user_id == owner_user_id,
+                HourBalance.learner_id == learner_id,
+                HourBalance.kind == kind,
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        row = HourBalance(owner_user_id=owner_user_id, learner_id=learner_id, kind=kind, remaining_minutes=0)
+        db.add(row)
+        await db.flush()
+    row.remaining_minutes = int(row.remaining_minutes or 0) + minutes
+    return row
+
+
+async def remaining_minutes(db: AsyncSession, *, owner_user_id: int, learner_id: int, kind: str) -> int:
+    stmt = select(HourBalance).where(HourBalance.kind == kind)
+    if kind == "arabic":
+        stmt = stmt.where(HourBalance.learner_id == learner_id)
+    else:
+        stmt = stmt.where(HourBalance.owner_user_id == owner_user_id, HourBalance.learner_id == 0)
+    row = (await db.execute(stmt)).scalars().first()
+    return int(row.remaining_minutes or 0) if row else 0
+
+
+async def charge_started_hour(db: AsyncSession, *, owner_user_id: int, learner_id: int, kind: str, minutes: int) -> None:
+    need = max(1, math.ceil(max(1, minutes) / 60)) * 60
+    stmt = select(HourBalance).where(HourBalance.kind == kind)
+    if kind == "arabic":
+        stmt = stmt.where(HourBalance.learner_id == learner_id)
+    else:
+        stmt = stmt.where(HourBalance.owner_user_id == owner_user_id, HourBalance.learner_id == 0)
+    row = (await db.execute(stmt)).scalars().first()
+    have = int(row.remaining_minutes or 0) if row else 0
+    if row is None or have < need:
+        raise HTTPException(status_code=402, detail="Prepaid hours are required")
+    row.remaining_minutes = have - need
+
+
+async def learner_owner_id(db: AsyncSession, learner_id: int) -> int | None:
+    from app.models.self_study import SelfStudyLearner, SelfStudyParentLink
+
+    learner = await db.get(SelfStudyLearner, learner_id)
+    if learner is None:
+        return None
+    if learner.user_id:
+        return int(learner.user_id)
+    link = (
+        await db.execute(
+            select(SelfStudyParentLink).where(
+                SelfStudyParentLink.learner_id == learner_id,
+                SelfStudyParentLink.status == "active",
+            )
+        )
+    ).scalars().first()
+    return int(link.parent_user_id) if link else None
+
+
+async def arabic_minutes_for_learner(db: AsyncSession, learner_id: int) -> int:
+    owner = await learner_owner_id(db, learner_id)
+    if owner is None:
+        return 0
+    return await remaining_minutes(db, owner_user_id=owner, learner_id=learner_id, kind="arabic")
+
+
+async def mark_received(db: AsyncSession, row: BankTransferRequest, admin: User, note: str | None = None) -> BankTransferRequest:
+    if row.status == "received":
+        return row
+    if row.status != "awaiting":
+        raise HTTPException(status_code=400, detail=f"Request is {row.status}")
+    meta = {}
+    if row.meta_json:
+        try:
+            meta = json.loads(row.meta_json)
+        except json.JSONDecodeError:
+            meta = {}
+    amount = Decimal(str(row.amount_gbp or 0))
+    if row.product_code == "school_core" and row.organisation_id:
+        await activate_core(db, row.organisation_id, str(meta.get("band_code") or "core_100"), amount)
+    elif row.product_code == "interactive_learning" and row.organisation_id:
+        await activate_interactive(db, row.organisation_id, amount)
+    elif row.product_code == "live_invoice" and row.invoice_id:
+        invoice = await db.get(LiveClassInvoice, row.invoice_id)
+        if invoice is None:
+            raise HTTPException(status_code=404, detail="Invoice not found")
+        invoice.status = "paid"
+        invoice.transfer_request_id = row.id
+    elif row.product_code in ("arabic_hours", "recording_hours") and row.payer_user_id:
+        kind = "arabic" if row.product_code == "arabic_hours" else "recording"
+        await add_hour_minutes(
+            db,
+            owner_user_id=row.payer_user_id,
+            learner_id=int(row.learner_id or 0),
+            kind=kind,
+            minutes=int(row.quantity or 1) * 60,
+        )
+    elif row.product_code == "tutor_booking":
+        pass
+    else:
+        raise HTTPException(status_code=400, detail="Unknown product")
+    row.status = "received"
+    row.received_at = datetime.now(timezone.utc)
+    row.received_by_user_id = admin.id
+    if note:
+        row.admin_note = note.strip()
+    return row
+
+
+async def mark_rejected(db: AsyncSession, row: BankTransferRequest, admin: User, note: str | None = None) -> BankTransferRequest:
+    if row.status == "received":
+        raise HTTPException(status_code=400, detail="A received transfer cannot be rejected")
+    row.status = "rejected"
+    row.received_by_user_id = admin.id
+    if note:
+        row.admin_note = note.strip()
+    return row
+
+
+async def booking_payment_received(db: AsyncSession, booking_id: int) -> bool:
+    row = (
+        await db.execute(
+            select(BankTransferRequest).where(
+                BankTransferRequest.booking_id == booking_id,
+                BankTransferRequest.status == "received",
+            )
+        )
+    ).scalar_one_or_none()
+    return row is not None
+
+
+async def booking_has_request(db: AsyncSession, booking_id: int) -> bool:
+    row = (
+        await db.execute(select(BankTransferRequest.id).where(BankTransferRequest.booking_id == booking_id).limit(1))
+    ).scalar_one_or_none()
+    return row is not None
+
+
+async def live_agreement_active(db: AsyncSession, org_id: int) -> bool:
+    row = (
+        await db.execute(select(LiveClassAgreement).where(LiveClassAgreement.organisation_id == org_id))
+    ).scalar_one_or_none()
+    return row is not None and row.status == "active"
+
+
+async def overdue_live_invoice(db: AsyncSession, org_id: int, today: date | None = None) -> LiveClassInvoice | None:
+    today = today or date.today()
+    rows = (
+        await db.execute(
+            select(LiveClassInvoice).where(
+                LiveClassInvoice.organisation_id == org_id,
+                LiveClassInvoice.status.in_(("issued", "overdue")),
+            )
+        )
+    ).scalars().all()
+    for row in rows:
+        if row.due_on < today:
+            if row.status != "overdue":
+                row.status = "overdue"
+            return row
+    return None
+
+
+def _month_bounds(today: date) -> tuple[date, date]:
+    first_this = today.replace(day=1)
+    last_prev = first_this - timedelta(days=1)
+    first_prev = last_prev.replace(day=1)
+    return first_prev, last_prev
+
+
+async def issue_previous_month_invoices(db: AsyncSession, today: date | None = None) -> int:
+    today = today or date.today()
+    start, end = _month_bounds(today)
+    price = await rate_price(db, "live_class_hour")
+    agreements = (
+        await db.execute(select(LiveClassAgreement).where(LiveClassAgreement.status == "active"))
+    ).scalars().all()
+    created = 0
+    start_dt = datetime(start.year, start.month, start.day, tzinfo=timezone.utc)
+    end_dt = datetime(end.year, end.month, end.day, 23, 59, 59, tzinfo=timezone.utc)
+    for agreement in agreements:
+        existing = (
+            await db.execute(
+                select(LiveClassInvoice).where(
+                    LiveClassInvoice.organisation_id == agreement.organisation_id,
+                    LiveClassInvoice.period_start == start,
+                )
+            )
+        ).scalar_one_or_none()
+        if existing is not None:
+            continue
+        sessions = (
+            await db.execute(
+                select(LiveClassSession).where(
+                    LiveClassSession.organisation_id == agreement.organisation_id,
+                    LiveClassSession.started_at.is_not(None),
+                    LiveClassSession.ended_at.is_not(None),
+                    LiveClassSession.started_at >= start_dt,
+                    LiveClassSession.started_at <= end_dt,
+                )
+            )
+        ).scalars().all()
+        hours = 0
+        for session in sessions:
+            if session.started_at is None or session.ended_at is None:
+                continue
+            seconds = (session.ended_at - session.started_at).total_seconds()
+            hours += started_hours(seconds)
+        if hours <= 0:
+            continue
+        db.add(
+            LiveClassInvoice(
+                organisation_id=agreement.organisation_id,
+                period_start=start,
+                period_end=end,
+                hours=hours,
+                amount_gbp=(price * hours).quantize(Decimal("0.01")),
+                status="issued",
+                due_on=today + timedelta(days=INVOICE_DUE_DAYS),
+            )
+        )
+        created += 1
+    await db.commit()
+    return created
+
+
+async def school_billing_snapshot(db: AsyncSession, org: Organisation) -> dict:
+    await issue_previous_month_invoices(db)
+    count = await active_student_count(db, org.id)
+    band_code, band_max = band_for_students(count)
+    rates = {row.code: rate_out(row) for row in await list_rates(db)}
+    invoices = (
+        await db.execute(
+            select(LiveClassInvoice)
+            .where(LiveClassInvoice.organisation_id == org.id)
+            .order_by(LiveClassInvoice.period_start.desc())
+        )
+    ).scalars().all()
+    requests = (
+        await db.execute(
+            select(BankTransferRequest)
+            .where(BankTransferRequest.organisation_id == org.id)
+            .order_by(BankTransferRequest.id.desc())
+            .limit(20)
+        )
+    ).scalars().all()
+    bank = await bank_details(db)
+    return {
+        "active_students": count,
+        "band_code": band_code,
+        "band_max_students": band_max,
+        "core_price_gbp": rates.get(band_code, {}).get("price_gbp", 0),
+        "interactive_price_gbp": rates.get("interactive_learning", {}).get("price_gbp", 150),
+        "live_hour_price_gbp": rates.get("live_class_hour", {}).get("price_gbp", 4),
+        "live_agreed": await live_agreement_active(db, org.id),
+        "bank": bank,
+        "invoices": [
+            {
+                "id": row.id,
+                "period_start": row.period_start.isoformat(),
+                "period_end": row.period_end.isoformat(),
+                "hours": row.hours,
+                "amount_gbp": float(row.amount_gbp or 0),
+                "status": row.status,
+                "due_on": row.due_on.isoformat(),
+            }
+            for row in invoices
+        ],
+        "requests": [request_out(row, bank=bank if row.status == "awaiting" else None) for row in requests],
+    }

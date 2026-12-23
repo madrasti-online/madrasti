@@ -57,6 +57,10 @@ async def lifespan(_app: FastAPI):
         from app.services.school_modules import ensure_school_module_offers
 
         await ensure_school_module_offers(session)
+        from app.services.billing import ensure_billing_rates, issue_previous_month_invoices
+
+        await ensure_billing_rates(session)
+        await issue_previous_month_invoices(session)
         from app.services.self_study_progression import seed_free_sample_lessons
 
         await seed_free_sample_lessons(session)

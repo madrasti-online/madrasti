@@ -390,9 +390,12 @@ def register_money(router: APIRouter) -> None:
         if inv.status not in OPEN:
             raise HTTPException(status_code=400, detail=f"Invoice is {inv.status}")
         when = datetime.combine(body.paid_on, datetime.now(timezone.utc).time(), tzinfo=timezone.utc) if body.paid_on else datetime.now(timezone.utc)
-        inv.status = "Paid"
         inv.payment_provider = body.method
         inv.payment_ref = (body.reference or "").strip() or f"recorded by {user.full_name or user.email}"
+        from app.modules.fees import finalize_fee_paid
+
+        await finalize_fee_paid(db, inv, ctx.org, body.method)
+        inv.status = "Paid"
         if body.notes:
             inv.notes = ((inv.notes or "") + "\n" + body.notes.strip()).strip()
         inv.paid_at = when

@@ -21,8 +21,8 @@ export const DEMO_PLANS: GuestPlanCard[] = [
     title_ar: "دراسة العربية الذاتية",
     body_en: "Level check first, then your own Arabic journey.",
     body_ar: "اختبار المستوى أولاً، ثم رحلتك العربية.",
-    price_en: "£7 a month",
-    price_ar: "٧ جنيهات شهرياً",
+    price_en: "£7 an hour",
+    price_ar: "٧ جنيهات للساعة",
   },
   {
     id: "quran",
@@ -45,11 +45,8 @@ export const DEMO_PLANS: GuestPlanCard[] = [
     body_ar: "سجّل تلاوتك ويصحّحها معلّم.",
     price_en: "",
     price_ar: "",
-    packs: [
-      { label_en: "60 min", label_ar: "٦٠ دقيقة", price: "£4.99" },
-      { label_en: "120 min", label_ar: "١٢٠ دقيقة", price: "£8.99" },
-      { label_en: "180 min", label_ar: "١٨٠ دقيقة", price: "£11.99" },
-    ],
+    price_en: "£7 / 60 min",
+    price_ar: "٧ جنيهات لكل ٦٠ دقيقة",
   },
   {
     id: "live-quran",

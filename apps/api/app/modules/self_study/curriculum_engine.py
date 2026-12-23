@@ -10,6 +10,7 @@ import json
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -854,6 +855,30 @@ async def complete_session(
 ) -> SelfStudySession:
     if session.status == "completed":
         return session
+    from app.models.self_study import SelfStudyLearner
+    from app.modules.self_study import entitlements as ss_ent
+    from app.services.billing import charge_started_hour, learner_owner_id
+
+    learner_row = await db.get(SelfStudyLearner, session.learner_id)
+    ent = await ss_ent.entitlement_summary_for_learner(db, session.learner_id)
+    grandfathered = any(
+        item.get("product_scope") in ("arabic", "complete") for item in (ent.get("subscriptions") or [])
+    )
+    if learner_row is not None and not grandfathered:
+        owner = await learner_owner_id(db, session.learner_id)
+        if owner is None:
+            raise HTTPException(status_code=402, detail="Prepaid Arabic hours are required")
+        schedule_minutes = 20
+        from app.models.self_study_curriculum import SelfStudySchedule
+
+        schedule = (
+            await db.execute(select(SelfStudySchedule).where(SelfStudySchedule.learner_id == session.learner_id))
+        ).scalar_one_or_none()
+        if schedule is not None:
+            schedule_minutes = int(schedule.session_minutes or 20)
+        await charge_started_hour(
+            db, owner_user_id=owner, learner_id=session.learner_id, kind="arabic", minutes=schedule_minutes
+        )
     session.status = "completed"
     session.completed_at = datetime.now(timezone.utc)
     if continue_position is not None:
