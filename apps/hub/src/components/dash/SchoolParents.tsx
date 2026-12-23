@@ -154,7 +154,14 @@ export function SchoolParents() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : tx("Save failed", "فشل الحفظ"));
+      if (!res.ok) {
+        const detailMsg = typeof data.detail === "string"
+          ? data.detail
+          : Array.isArray(data.detail) && typeof data.detail[0]?.msg === "string"
+            ? data.detail[0].msg
+            : tx("Save failed", "فشل الحفظ");
+        throw new Error(detailMsg);
+      }
       toast.success(tx("Parent saved", "تم حفظ ولي الأمر"));
       await load();
       await openParent(String(data.email || edit.email || detail.email));

@@ -563,7 +563,14 @@ export function SchoolOps({ page, canEdit = false }: { page: Page; canEdit?: boo
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : tx("Save failed", "فشل الحفظ"));
+      if (!res.ok) {
+        const detailMsg = typeof data.detail === "string"
+          ? data.detail
+          : Array.isArray(data.detail) && typeof data.detail[0]?.msg === "string"
+            ? data.detail[0].msg
+            : tx("Save failed", "فشل الحفظ");
+        throw new Error(detailMsg);
+      }
       toast.success(tx("Student saved", "تم حفظ الطالب"));
       await openStudent(detail.id);
       await load();

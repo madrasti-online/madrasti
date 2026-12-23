@@ -532,6 +532,16 @@ async def _parent_login_locked(db: AsyncSession, parent: User | None) -> bool:
     return tutor is not None
 
 
+def _contact_email(value: str | None) -> str:
+    email = (value or "").strip().lower()
+    if email.count("@") != 1 or " " in email:
+        raise HTTPException(status_code=400, detail="Parent email looks wrong")
+    local, domain = email.split("@", 1)
+    if not local or "." not in domain or domain.startswith(".") or domain.endswith("."):
+        raise HTTPException(status_code=400, detail="Parent email looks wrong")
+    return email
+
+
 def _student_linked_to_parent(student: StudentProfile, email: str, parent_user_id: int | None) -> bool:
     guardian = (student.guardian_email or "").strip().lower()
     if email and guardian == email:
@@ -863,7 +873,8 @@ class MessageCreate(BaseModel):
 class ParentFreezeBody(BaseModel):
     freeze: bool = True
     user_id: int | None = None
-    email: EmailStr | None = None
+    # Plain text: school records already include reserved domains such as .test.
+    email: str | None = Field(default=None, max_length=255)
 
 
 class SchoolParentStudentPatch(BaseModel):
@@ -872,9 +883,9 @@ class SchoolParentStudentPatch(BaseModel):
 
 
 class SchoolParentPatch(BaseModel):
-    email: EmailStr
+    email: str = Field(min_length=3, max_length=255)
     full_name: str | None = Field(default=None, max_length=200)
-    new_email: EmailStr | None = None
+    new_email: str | None = Field(default=None, max_length=255)
     phone: str | None = Field(default=None, max_length=64)
     student_ids: list[int] | None = None
     students: list[SchoolParentStudentPatch] | None = None
@@ -3544,7 +3555,7 @@ def register(router: APIRouter) -> None:
         if not await _school_can_edit_parents(db, user, org_id):
             raise HTTPException(status_code=403, detail="School administrators only")
 
-        email_l = str(payload.email).strip().lower()
+        email_l = _contact_email(payload.email)
         parent_user = (
             await db.execute(select(User).where(func.lower(User.email) == email_l))
         ).scalar_one_or_none()
@@ -3573,11 +3584,9 @@ def register(router: APIRouter) -> None:
         login_locked = await _parent_login_locked(db, parent_user)
         next_name = (payload.full_name or "").strip() if payload.full_name is not None else None
         next_phone = (payload.phone or "").strip() if payload.phone is not None else None
-        next_email = str(payload.new_email).strip().lower() if payload.new_email else email_l
+        next_email = _contact_email(payload.new_email) if payload.new_email else email_l
         if payload.full_name is not None and not next_name:
             raise HTTPException(status_code=400, detail="Parent name is required")
-        if next_email != email_l and ("@" not in next_email or "." not in next_email.split("@")[-1]):
-            raise HTTPException(status_code=400, detail="Parent email looks wrong")
 
         if login_locked and (
             (next_name is not None and parent_user and next_name != (parent_user.full_name or ""))

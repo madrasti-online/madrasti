@@ -164,7 +164,7 @@ class StudentBody(BaseModel):
     country: str | None = Field(default=None, max_length=64)
     year_label: str | None = Field(default=None, max_length=64)
     guardian_name: str | None = Field(default=None, max_length=200)
-    guardian_email: EmailStr | None = None
+    guardian_email: str | None = Field(default=None, max_length=255)
     guardian_phone: str | None = Field(default=None, max_length=64)
     status: str = Field(default="Active", max_length=32)
     notes: str | None = None
@@ -607,6 +607,16 @@ async def _resolve_assistant_assignment(
         role=MembershipRole.assistant,
         label="assistant",
     )
+
+
+def _contact_email(value: str | None) -> str:
+    email = (value or "").strip().lower()
+    if email.count("@") != 1 or " " in email:
+        raise HTTPException(status_code=400, detail="Parent email looks wrong")
+    local, domain = email.split("@", 1)
+    if not local or "." not in domain or domain.startswith(".") or domain.endswith("."):
+        raise HTTPException(status_code=400, detail="Parent email looks wrong")
+    return email
 
 
 def _compose_full_name(first: str | None, last: str | None, fallback: str | None = None) -> str:
@@ -1539,6 +1549,7 @@ def register(router: APIRouter) -> None:
         full = _compose_full_name(first, last, payload.full_name)
         if not payload.guardian_email:
             raise HTTPException(status_code=400, detail="Parent email is required")
+        guardian_email = _contact_email(payload.guardian_email)
         if (payload.status or "Active").strip().lower() == "active":
             await require_student_capacity(db, org)
         row = StudentProfile(
@@ -1550,7 +1561,7 @@ def register(router: APIRouter) -> None:
             country=(payload.country or "").strip() or None,
             year_label=payload.year_label,
             guardian_name=payload.guardian_name,
-            guardian_email=str(payload.guardian_email).lower() if payload.guardian_email else None,
+            guardian_email=guardian_email,
             guardian_phone=payload.guardian_phone,
             status=payload.status or "Active",
             notes=payload.notes,
@@ -1829,9 +1840,7 @@ def register(router: APIRouter) -> None:
             row.country = payload.country.strip() or None
         row.year_label = payload.year_label
         row.guardian_name = payload.guardian_name
-        next_guardian = (
-            str(payload.guardian_email).lower() if payload.guardian_email else (row.guardian_email or None)
-        )
+        next_guardian = _contact_email(payload.guardian_email) if payload.guardian_email else (row.guardian_email or None)
         if not next_guardian:
             raise HTTPException(status_code=400, detail="Parent email is required")
         previous_guardian = (row.guardian_email or "").strip().lower()
