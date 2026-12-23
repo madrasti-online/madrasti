@@ -44,6 +44,12 @@ class CoreStudentsBody(BaseModel):
     students: int | None = Field(default=None, ge=0, le=100000)
 
 
+class SubscribeBody(BaseModel):
+    students: int | None = Field(default=None, ge=0, le=100000)
+    interactive: bool = False
+    live: bool = False
+
+
 def _admin(user: User) -> None:
     if user.global_role != GlobalRole.platform_admin:
         raise HTTPException(status_code=403, detail="Platform admin only")
@@ -145,6 +151,81 @@ async def start_trial(
 ) -> dict:
     org = await _school_org(db, user)
     return await billing.start_school_trial(db, org)
+
+
+@router_billing.post("/school/billing/subscribe")
+async def subscribe_school(
+    body: SubscribeBody,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> dict:
+    org = await _school_org(db, user)
+    from app.core.management_access import management_open
+    from app.services.school_modules import school_module_open
+
+    core_open = await management_open(db, org)
+    interactive_open = await school_module_open(db, org, "interactive_learning")
+    active = await billing.active_student_count(db, org.id)
+    chosen = int(body.students) if body.students is not None else active
+    count = max(active, chosen)
+    band_code, _band_max = billing.band_for_students(count)
+    core_amount = await billing.rate_price(db, band_code)
+    interactive_amount = await billing.rate_price(db, "interactive_learning")
+    include_core = not core_open
+    include_interactive = bool(body.interactive) and not interactive_open
+    waiting = (
+        await db.execute(
+            select(BankTransferRequest).where(
+                BankTransferRequest.organisation_id == org.id,
+                BankTransferRequest.status == "awaiting",
+                BankTransferRequest.product_code.in_(("school_core", "interactive_learning", "school_subscribe")),
+            )
+        )
+    ).scalars().first()
+    if waiting is not None:
+        return {
+            "payment": billing.request_out(waiting, bank=await billing.bank_details(db)),
+            "live_agreed": bool(body.live),
+            "amount_gbp": float(waiting.amount_gbp or 0),
+        }
+    if body.live:
+        agreement = (
+            await db.execute(select(LiveClassAgreement).where(LiveClassAgreement.organisation_id == org.id))
+        ).scalar_one_or_none()
+        if agreement is None:
+            db.add(LiveClassAgreement(organisation_id=org.id, agreed_by_user_id=user.id, status="active"))
+        else:
+            agreement.status = "active"
+            agreement.agreed_by_user_id = user.id
+    amount = Decimal("0")
+    if include_core:
+        amount += core_amount
+    if include_interactive:
+        amount += interactive_amount
+    if amount <= 0 and not body.live:
+        raise HTTPException(status_code=400, detail="Choose Core or an add-on to subscribe")
+    payment = None
+    if amount > 0:
+        row = await billing.create_request(
+            db,
+            product_code="school_subscribe",
+            amount=amount,
+            payer=user,
+            organisation_id=org.id,
+            meta={
+                "core": include_core,
+                "interactive": include_interactive,
+                "live": bool(body.live),
+                "band_code": band_code,
+                "active_students": active,
+                "chosen_students": count,
+                "core_amount": float(core_amount if include_core else 0),
+                "interactive_amount": float(interactive_amount if include_interactive else 0),
+            },
+        )
+        payment = billing.request_out(row, bank=await billing.bank_details(db))
+    await db.commit()
+    return {"payment": payment, "live_agreed": bool(body.live), "amount_gbp": float(amount)}
 
 
 @router_billing.post("/school/billing/core")

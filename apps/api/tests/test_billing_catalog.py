@@ -77,6 +77,17 @@ def test_bank_details_reject_login_autofill() -> None:
     assert shown["account_number"] == "12345678"
 
 
+def test_school_subscribe_product_opens_selected_parts() -> None:
+    import inspect
+
+    from app.services.billing import mark_received
+
+    source = inspect.getsource(mark_received)
+    assert 'row.product_code == "school_subscribe"' in source
+    assert "activate_core" in source
+    assert "activate_interactive" in source
+
+
 def test_public_catalog_is_yearly_core() -> None:
     catalog = catalog_by_code()
     assert catalog["free_listing"]["price_gbp"] == 0

@@ -19,6 +19,7 @@ type Req = {
 
 const PRODUCT_NAMES: Record<string, string> = {
   school_core: "Core",
+  school_subscribe: "School subscribe",
   interactive_learning: "Interactive learning",
   live_invoice: "Live classroom invoice",
   arabic_hours: "Arabic hours",

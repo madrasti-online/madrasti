@@ -149,6 +149,13 @@ def request_out(row: BankTransferRequest, *, bank: dict | None = None) -> dict:
         "created_at": row.created_at.isoformat() if row.created_at else None,
         "received_at": row.received_at.isoformat() if row.received_at else None,
     }
+    meta = {}
+    if row.meta_json:
+        try:
+            meta = json.loads(row.meta_json)
+        except json.JSONDecodeError:
+            meta = {}
+    payload["meta"] = meta if isinstance(meta, dict) else {}
     if bank is not None:
         payload["bank"] = bank
     return payload
@@ -181,7 +188,7 @@ async def create_request(
     if amount <= 0:
         raise HTTPException(status_code=400, detail="This product does not need a transfer")
     existing = None
-    if organisation_id and product_code in ("school_core", "interactive_learning"):
+    if organisation_id and product_code in ("school_core", "interactive_learning", "school_subscribe"):
         existing = (
             await db.execute(
                 select(BankTransferRequest).where(
@@ -193,7 +200,7 @@ async def create_request(
         ).scalar_one_or_none()
         if existing is not None:
             return existing
-    if not (organisation_id and product_code in ("school_core", "interactive_learning")):
+    if not (organisation_id and product_code in ("school_core", "interactive_learning", "school_subscribe")):
         await require_bank_ready(db)
     if booking_id:
         existing = (
@@ -366,6 +373,16 @@ async def mark_received(db: AsyncSession, row: BankTransferRequest, admin: User,
         await activate_core(db, row.organisation_id, str(meta.get("band_code") or "core_100"), amount)
     elif row.product_code == "interactive_learning" and row.organisation_id:
         await activate_interactive(db, row.organisation_id, amount)
+    elif row.product_code == "school_subscribe" and row.organisation_id:
+        if meta.get("core"):
+            await activate_core(
+                db,
+                row.organisation_id,
+                str(meta.get("band_code") or "core_100"),
+                Decimal(str(meta.get("core_amount") or amount)),
+            )
+        if meta.get("interactive"):
+            await activate_interactive(db, row.organisation_id, Decimal(str(meta.get("interactive_amount") or 0)))
     elif row.product_code == "live_invoice" and row.invoice_id:
         invoice = await db.get(LiveClassInvoice, row.invoice_id)
         if invoice is None:

@@ -201,7 +201,7 @@ export function SchoolHome() {
           <h1 className="mt-4 text-3xl font-extrabold">{tx("Subscribe to open the school dashboard", "اشترك لفتح لوحة المدرسة")}</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             {tx(
-              "Core is closed. Open Modules, choose the student count, then click Subscribe. The payment page comes next.",
+              "Core is closed. Open Modules, choose Core and any add-ons, then click Subscribe. Review the table, then subscribe to pay.",
               "النواة مغلقة. افتح الوحدات، اختر عدد الطلاب، ثم اضغط اشترك. صفحة الدفع تأتي بعد ذلك.",
             )}
           </p>
