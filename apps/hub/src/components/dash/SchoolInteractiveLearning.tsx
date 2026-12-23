@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { studyApi } from "@/lib/study-api";
+import { tx, useLang } from "@/lib/i18n";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { CategoryStrip } from "@/components/study/CategoryStrip";
@@ -73,6 +74,7 @@ export function SchoolInteractiveLearning({
   /** School admin gets overview/curriculum/reports/subscription chips */
   fullNav?: boolean;
 }) {
+  useLang();
   const navigate = useNavigate();
   const initial = (page && PAGE_TO_TAB[page] ? PAGE_TO_TAB[page] : "library") as Tab;
   const [tab, setTab] = useState<Tab>(initial);
@@ -268,8 +270,8 @@ export function SchoolInteractiveLearning({
     <div className="space-y-4" dir="ltr">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold">Interactive Learning</h1>
-          <p className="text-sm text-muted-foreground">Shared school library and homework builder</p>
+          <h1 className="text-2xl font-extrabold">{tx("Interactive Learning", "التعلم التفاعلي")}</h1>
+          <p className="text-sm text-muted-foreground">{tx("Shared school library and homework builder", "مكتبة المدرسة المشتركة ومنشئ الواجبات")}</p>
         </div>
       </div>
 

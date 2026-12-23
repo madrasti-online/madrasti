@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { tx, useLang } from "@/lib/i18n";
 
 type Overview = {
   currency: string;
@@ -20,6 +21,7 @@ const money = (n: number, currency: string) =>
   new Intl.NumberFormat("en-GB", { style: "currency", currency: (currency || "gbp").toUpperCase() }).format(n);
 
 export function SchoolHr() {
+  useLang();
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState("");
 
@@ -51,8 +53,8 @@ export function SchoolHr() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">HR & Finance</h1>
-        <p className="mt-1 text-sm text-muted-foreground">People, fees, expenses and teacher pay for this school.</p>
+        <h1 className="text-3xl font-bold">{tx("HR & Finance", "الموارد البشرية والمالية")}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{tx("People, fees, expenses and teacher pay for this school.", "الأفراد والرسوم والمصروفات ورواتب المعلمين لهذه المدرسة.")}</p>
       </div>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

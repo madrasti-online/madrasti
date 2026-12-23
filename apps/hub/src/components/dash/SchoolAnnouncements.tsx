@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { tx, useLang } from "@/lib/i18n";
 
 type Row = {
   id: number;
@@ -15,6 +16,7 @@ type Row = {
 };
 
 export function SchoolAnnouncements() {
+  useLang();
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ title: "", body: "" });
@@ -150,34 +152,34 @@ export function SchoolAnnouncements() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Announcements</h1>
+          <h1 className="text-3xl font-bold">{tx("Announcements", "الإعلانات")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Only one announcement can be shown on the school page. Hide it before showing another. Emojis welcome 🎉
+            {tx("Only one announcement can be shown on the school page. Hide it before showing another.", "يمكن إظهار إعلان واحد فقط في صفحة المدرسة. أخفِه قبل إظهار إعلان آخر.")}
           </p>
         </div>
         <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>
-          <RefreshCw className="h-4 w-4" /> Refresh
+          <RefreshCw className="h-4 w-4" /> {tx("Refresh", "تحديث")}
         </Button>
       </div>
 
       <div className="rounded-2xl border bg-card p-4">
-        <h2 className="font-semibold">New announcement</h2>
+        <h2 className="font-semibold">{tx("New announcement", "إعلان جديد")}</h2>
         <div className="mt-3 space-y-2">
           <input
             className="w-full rounded-md border px-3 py-2 text-sm"
-            placeholder="Title — e.g. 📢 Open day this Saturday"
+            placeholder={tx("Title", "العنوان")}
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
           />
           <textarea
             className="min-h-24 w-full rounded-md border px-3 py-2 text-sm"
-            placeholder="Message — emojis allowed 🙂"
+            placeholder={tx("Message", "الرسالة")}
             value={form.body}
             onChange={(e) => setForm({ ...form, body: e.target.value })}
           />
         </div>
         <Button className="mt-3" disabled={busy} onClick={() => void create()}>
-          <Plus className="h-4 w-4" /> {shownCount > 0 ? "Save (hidden)" : "Publish"}
+          <Plus className="h-4 w-4" /> {shownCount > 0 ? tx("Save (hidden)", "حفظ (مخفي)") : tx("Publish", "نشر")}
         </Button>
       </div>
 
@@ -219,7 +221,7 @@ export function SchoolAnnouncements() {
                             shown ? "bg-emerald-100 text-emerald-800" : "bg-muted text-muted-foreground"
                           }`}
                         >
-                          {shown ? "Shown" : "Hidden"}
+                          {shown ? tx("Shown", "ظاهر") : tx("Hidden", "مخفي")}
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-muted-foreground">
@@ -232,19 +234,19 @@ export function SchoolAnnouncements() {
                 {!editing ? (
                   <div className="flex flex-wrap gap-2">
                     <Button size="sm" variant="outline" onClick={() => startEdit(r)}>
-                      <Pencil className="h-3.5 w-3.5" /> Edit
+                      <Pencil className="h-3.5 w-3.5" /> {tx("Edit", "تعديل")}
                     </Button>
                     {shown ? (
                       <Button size="sm" variant="outline" disabled={busy} onClick={() => void setVisibility(r.id, "Hidden")}>
-                        <EyeOff className="h-3.5 w-3.5" /> Hide
+                        <EyeOff className="h-3.5 w-3.5" /> {tx("Hide", "إخفاء")}
                       </Button>
                     ) : (
                       <Button size="sm" variant="outline" disabled={busy} onClick={() => void setVisibility(r.id, "Published")}>
-                        <Eye className="h-3.5 w-3.5" /> Show
+                        <Eye className="h-3.5 w-3.5" /> {tx("Show", "إظهار")}
                       </Button>
                     )}
                     <Button size="sm" variant="outline" onClick={() => void remove(r.id)}>
-                      <Trash2 className="h-3.5 w-3.5" /> Delete
+                      <Trash2 className="h-3.5 w-3.5" /> {tx("Delete", "حذف")}
                     </Button>
                   </div>
                 ) : null}

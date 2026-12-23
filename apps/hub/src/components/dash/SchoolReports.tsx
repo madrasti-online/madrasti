@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { KpiGrid } from "@/components/dash/KpiCard";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { tx, useLang } from "@/lib/i18n";
 import { reportBrandHeaderHtml } from "@/lib/report-brand";
 
 type StudentRow = {
@@ -121,6 +122,7 @@ function escapeHtml(value: string) {
 }
 
 export function SchoolReports() {
+  useLang();
   const [tab, setTab] = useState<"finance" | "students" | "classes" | "teachers">("finance");
   const [students, setStudents] = useState<StudentRow[]>([]);
   const [classes, setClasses] = useState<ClassRow[]>([]);
@@ -262,8 +264,8 @@ ${reportBodyHtml()}
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Reports</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Live school figures with charts and export.</p>
+          <h1 className="text-3xl font-bold">{tx("Reports", "التقارير")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{tx("Live school figures with charts and export.", "أرقام المدرسة مع الرسوم والتصدير.")}</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={exportExcel}>Export Excel</Button>

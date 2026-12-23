@@ -7,6 +7,7 @@ import { GuideButton, GuideDrawer } from "@/components/dash/GuideDrawer";
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { tx, useLang } from "@/lib/i18n";
 
 type ParentRow = {
   user_id?: number | null;
@@ -65,6 +66,7 @@ type Invite = {
 };
 
 export function SchoolParents() {
+  useLang();
   const [rows, setRows] = useState<ParentRow[]>([]);
   const [invites, setInvites] = useState<Invite[]>([]);
   const [busy, setBusy] = useState(false);
@@ -237,12 +239,12 @@ export function SchoolParents() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Parents</h1>
+          <h1 className="text-3xl font-bold">{tx("Parents", "أولياء الأمور")}</h1>
         </div>
         <div className="flex items-center gap-2">
           <GuideButton onClick={() => setGuideOpen(true)} />
           <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>
-            <RefreshCw className="h-4 w-4" /> Refresh
+            <RefreshCw className="h-4 w-4" /> {tx("Refresh", "تحديث")}
           </Button>
         </div>
       </div>
@@ -265,11 +267,11 @@ export function SchoolParents() {
         <table className="w-full min-w-[760px] text-left text-sm">
           <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
-              <th className="px-3 py-2">Parent</th>
-              <th className="px-3 py-2">Email</th>
-              <th className="px-3 py-2">Phone</th>
-              <th className="px-3 py-2">Children</th>
-              <th className="px-3 py-2">Status</th>
+              <th className="px-3 py-2">{tx("Parent", "ولي الأمر")}</th>
+              <th className="px-3 py-2">{tx("Email", "البريد")}</th>
+              <th className="px-3 py-2">{tx("Phone", "الهاتف")}</th>
+              <th className="px-3 py-2">{tx("Children", "الأبناء")}</th>
+              <th className="px-3 py-2">{tx("Status", "الحالة")}</th>
               <th className="px-3 py-2" />
             </tr>
           </thead>
@@ -281,11 +283,11 @@ export function SchoolParents() {
                 <td className="px-3 py-2">{r.phone || "—"}</td>
                 <td className="px-3 py-2">{r.children_count}</td>
                 <td className="px-3 py-2">
-                  {r.frozen ? "Frozen" : r.user_id ? "Active" : "No account"}
+                  {r.frozen ? tx("Frozen", "مجمّد") : r.user_id ? tx("Active", "نشط") : tx("No account", "بدون حساب")}
                 </td>
                 <td className="px-3 py-2 text-end">
                   <Button size="sm" variant="outline" onClick={() => void openParent(r.email)}>
-                    <Eye className="h-3.5 w-3.5" /> Open
+                    <Eye className="h-3.5 w-3.5" /> {tx("Open", "فتح")}
                   </Button>
                 </td>
               </tr>
@@ -293,7 +295,7 @@ export function SchoolParents() {
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
-                  No parents yet
+                  {tx("No parents yet", "لا يوجد أولياء أمور بعد")}
                 </td>
               </tr>
             ) : null}
@@ -303,30 +305,30 @@ export function SchoolParents() {
 
       <form onSubmit={createInvite} className="grid gap-3 rounded-2xl border bg-card p-5 md:grid-cols-2">
         <h2 className="md:col-span-2 flex items-center gap-2 font-semibold">
-          <MailPlus className="h-4 w-4 text-primary" /> Invite parent
+          <MailPlus className="h-4 w-4 text-primary" /> {tx("Invite parent", "دعوة ولي أمر")}
         </h2>
         <input
           className="rounded-md border bg-background px-3 py-2"
           type="email"
           required
-          placeholder="Parent email *"
+          placeholder={tx("Parent email *", "بريد ولي الأمر *")}
           value={inviteForm.email}
           onChange={(e) => setInviteForm((f) => ({ ...f, email: e.target.value }))}
         />
         <input
           className="rounded-md border bg-background px-3 py-2"
-          placeholder="Parent name"
+          placeholder={tx("Parent name", "اسم ولي الأمر")}
           value={inviteForm.parent_name}
           onChange={(e) => setInviteForm((f) => ({ ...f, parent_name: e.target.value }))}
         />
         <textarea
           className="md:col-span-2 min-h-20 rounded-md border bg-background px-3 py-2"
-          placeholder="Optional message"
+          placeholder={tx("Optional message", "رسالة اختيارية")}
           value={inviteForm.message}
           onChange={(e) => setInviteForm((f) => ({ ...f, message: e.target.value }))}
         />
         <Button type="submit" disabled={busy} className="md:col-span-2">
-          Send invite
+          {tx("Send invite", "إرسال الدعوة")}
         </Button>
       </form>
 
@@ -435,7 +437,7 @@ export function SchoolParents() {
               ) : null}
 
               <section className="space-y-2">
-                <h3 className="text-sm font-semibold">Children</h3>
+                <h3 className="text-sm font-semibold">{tx("Children", "الأبناء")}</h3>
                 {detail.children.length ? (
                   detail.children.map((c) => (
                     <div key={c.id} className="rounded-xl border px-3 py-2 text-sm">
@@ -446,14 +448,14 @@ export function SchoolParents() {
                     </div>
                   ))
                 ) : (
-                  <p className="text-sm text-muted-foreground">No linked children</p>
+                  <p className="text-sm text-muted-foreground">{tx("No linked children", "لا يوجد أبناء مرتبطون")}</p>
                 )}
               </section>
 
               <section className="space-y-2">
-                <h3 className="text-sm font-semibold">Invoices to pay · {detail.year}</h3>
+                <h3 className="text-sm font-semibold">{tx("Invoices to pay", "فواتير مستحقة")} · {detail.year}</h3>
                 <div className="rounded-xl bg-muted/40 px-3 py-2 text-sm">
-                  Outstanding: <b>{detail.invoices_to_pay_total.toFixed(2)}</b>
+                  {tx("Outstanding", "المتبقي")}: <b>{detail.invoices_to_pay_total.toFixed(2)}</b>
                 </div>
                 {detail.invoices_to_pay.length ? (
                   detail.invoices_to_pay.map((inv) => (
@@ -472,12 +474,12 @@ export function SchoolParents() {
                     </div>
                   ))
                 ) : (
-                  <p className="text-sm text-muted-foreground">No unpaid invoices this year</p>
+                  <p className="text-sm text-muted-foreground">{tx("No unpaid invoices this year", "لا توجد فواتير غير مدفوعة هذا العام")}</p>
                 )}
               </section>
 
               <section className="space-y-2">
-                <h3 className="text-sm font-semibold">All invoices · {detail.year}</h3>
+                <h3 className="text-sm font-semibold">{tx("All invoices", "كل الفواتير")} · {detail.year}</h3>
                 {detail.invoices.length ? (
                   detail.invoices.map((inv) => (
                     <div key={inv.id} className="rounded-xl border px-3 py-2 text-sm">
@@ -491,7 +493,7 @@ export function SchoolParents() {
                     </div>
                   ))
                 ) : (
-                  <p className="text-sm text-muted-foreground">No invoices this year</p>
+                  <p className="text-sm text-muted-foreground">{tx("No invoices this year", "لا توجد فواتير هذا العام")}</p>
                 )}
               </section>
             </>

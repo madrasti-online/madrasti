@@ -301,7 +301,7 @@ export function AdminSchoolModules() {
           <section className="space-y-3">
             <div>
               <h2 className="text-lg font-semibold">Pending invoicing</h2>
-              <p className="text-sm text-muted-foreground">Live classroom hours used this month. The invoice is issued after the month ends.</p>
+              <p className="text-sm text-muted-foreground">Live classroom hours used this month. A class counts after 8 minutes from the start. The invoice is issued after the month ends.</p>
             </div>
             <div className="overflow-x-auto rounded-2xl border bg-card">
               <table className="w-full min-w-[760px] text-left text-sm">

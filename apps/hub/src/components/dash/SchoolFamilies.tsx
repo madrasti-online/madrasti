@@ -5,6 +5,7 @@ import { GuideButton, GuideDrawer } from "@/components/dash/GuideDrawer";
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { tx, useLang } from "@/lib/i18n";
 
 type Invite = {
   id: number;
@@ -17,6 +18,7 @@ type Invite = {
 };
 
 export function SchoolFamilies() {
+  useLang();
   const [rows, setRows] = useState<Invite[]>([]);
   const [busy, setBusy] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -73,8 +75,8 @@ export function SchoolFamilies() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Families</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Invite parents to join this school.</p>
+          <h1 className="text-3xl font-bold">{tx("Families", "العائلات")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{tx("Invite parents to join this school.", "ادعُ أولياء الأمور للانضمام إلى هذه المدرسة.")}</p>
         </div>
         <div className="flex items-center gap-2">
           <GuideButton onClick={() => setGuideOpen(true)} />

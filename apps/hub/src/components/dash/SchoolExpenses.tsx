@@ -5,6 +5,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { tx, useLang } from "@/lib/i18n";
 
 const CATEGORIES = ["Rent", "Salaries", "Utilities", "Supplies", "Transport", "Maintenance", "Insurance", "Other"];
 const METHODS = ["Cash", "Bank transfer", "Card", "Other"];
@@ -35,6 +36,7 @@ const empty = {
 };
 
 export function SchoolExpenses() {
+  useLang();
   const [rows, setRows] = useState<Expense[]>([]);
   const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState<number | null>(null);
@@ -124,8 +126,8 @@ export function SchoolExpenses() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Expenses</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Money this school has paid out.</p>
+          <h1 className="text-3xl font-bold">{tx("Expenses", "المصروفات")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{tx("Money this school has paid out.", "ما دفعته المدرسة من مصروفات.")}</p>
         </div>
         <Button onClick={() => { setEditing(null); setForm(empty); setOpen(true); }}>
           <Plus className="h-4 w-4" /> Add expense

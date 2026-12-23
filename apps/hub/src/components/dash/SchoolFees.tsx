@@ -5,6 +5,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { tx, useLang } from "@/lib/i18n";
 
 type Invoice = {
   id: number;
@@ -41,6 +42,7 @@ const emptyForm = {
 };
 
 export function SchoolFees() {
+  useLang();
   const [rows, setRows] = useState<Invoice[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [busy, setBusy] = useState(false);
@@ -150,8 +152,8 @@ export function SchoolFees() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Student fees</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Invoices parents pay online.</p>
+          <h1 className="text-3xl font-bold">{tx("Student fees", "رسوم الطلاب")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{tx("Invoices parents pay online.", "فواتير يدفعها أولياء الأمور.")}</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>

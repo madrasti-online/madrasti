@@ -1499,15 +1499,15 @@ def register(router: APIRouter) -> None:
         ).scalars().all()
         out = []
         for s in rows:
-            enroll = (
+            enrolls = (
                 await db.execute(
                     select(Enrollment, ClassGroup)
                     .join(ClassGroup, ClassGroup.id == Enrollment.class_group_id)
                     .where(Enrollment.student_id == s.id, Enrollment.status == "Active")
-                    .limit(1)
+                    .order_by(ClassGroup.name)
                 )
-            ).first()
-            class_name = enroll[1].name if enroll else None
+            ).all()
+            class_name = " · ".join(row[1].name for row in enrolls) or None
             total = (
                 await db.execute(
                     select(func.count()).select_from(AttendanceMark).where(AttendanceMark.student_id == s.id)
@@ -1698,7 +1698,8 @@ def register(router: APIRouter) -> None:
                 "description": last_fee_row.description,
                 "paid": str(last_fee_row.status).lower() == "paid",
             }
-        out = _student_out(row, primary["class_name"] if primary else None, rate)
+        class_names = " · ".join(c["class_name"] for c in classes if c.get("class_name"))
+        out = _student_out(row, class_names or (primary["class_name"] if primary else None), rate)
         out.update(
             {
                 "classes": classes,

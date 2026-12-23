@@ -6,6 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { tx, useLang } from "@/lib/i18n";
 
 const MONTH_NAMES = [
   "",
@@ -46,6 +47,7 @@ type Payment = {
 };
 
 export function SchoolTeacherPay() {
+  useLang();
   const [staff, setStaff] = useState<Staff[]>([]);
   const [agreements, setAgreements] = useState<Agreement[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -243,9 +245,9 @@ export function SchoolTeacherPay() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Teacher payments</h1>
+          <h1 className="text-3xl font-bold">{tx("Teacher payments", "رواتب المعلمين")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Set working months, auto-generate who to pay, then admin or accountant approves.
+            {tx("Set working months, auto-generate who to pay, then admin or accountant approves.", "حدّد أشهر العمل، ثم يُنشأ كشف المستحقين ويوافق المدير أو المحاسب.")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

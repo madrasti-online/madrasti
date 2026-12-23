@@ -36,6 +36,19 @@ def test_started_hour_counts_as_one() -> None:
     assert started_hours(3601) == 2
 
 
+def test_live_session_counts_after_eight_minutes_from_start() -> None:
+    from datetime import datetime, timedelta, timezone
+
+    from app.services.billing import billable_session_hours
+
+    start = datetime(2026, 12, 23, 16, 0, tzinfo=timezone.utc)
+    assert billable_session_hours(start, start + timedelta(minutes=7)) == 0
+    assert billable_session_hours(start, start + timedelta(minutes=8)) == 1
+    assert billable_session_hours(start, None, start + timedelta(minutes=8)) == 1
+    assert billable_session_hours(start, None, start + timedelta(minutes=3)) == 0
+    assert billable_session_hours(start, start + timedelta(minutes=61)) == 2
+
+
 def test_core_cards_include_family_and_push() -> None:
     from app.services.billing import CORE_MODULE_CARDS, FREE_MODULE_CARDS
 

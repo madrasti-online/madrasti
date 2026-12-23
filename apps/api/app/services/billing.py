@@ -33,7 +33,7 @@ RATE_DEFAULTS = (
     ("core_500", "Core — 301 to 500 students", "Yearly core for 301 to 500 active students.", Decimal("350.00"), "year", 50),
     ("core_501", "Core — 501+ students", "Yearly core for 501 or more active students.", Decimal("450.00"), "year", 60),
     ("interactive_learning", "Interactive learning", "Yearly interactive learning add-on.", Decimal("150.00"), "year", 70),
-    ("live_class_hour", "Live classroom hour", "Charged from class start to class end. A started hour counts as one hour.", Decimal("4.00"), "hour", 80),
+    ("live_class_hour", "Live classroom hour", "A class counts after it has been running for 8 minutes. A started hour counts as one hour.", Decimal("4.00"), "hour", 80),
     ("arabic_hour", "Arabic self-study hour", "Prepaid Arabic self-study. A started hour counts as one hour.", Decimal("7.00"), "hour", 90),
     ("recording_hour", "Quran recording hour", "Prepaid Quran recording. £7 per 60 minutes.", Decimal("7.00"), "hour", 100),
 )
@@ -87,10 +87,35 @@ def band_for_students(count: int) -> tuple[str, int | None]:
     return "core_501", None
 
 
+SESSION_MIN_SECONDS = 8 * 60
+
+
 def started_hours(seconds: float) -> int:
     if seconds <= 0:
         return 0
     return max(1, math.ceil(seconds / 3600))
+
+
+def _aware(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value
+
+
+def billable_session_hours(
+    started_at: datetime | None,
+    ended_at: datetime | None,
+    now: datetime | None = None,
+) -> int:
+    """A live class counts once it has been running for 8 minutes, even if it has not ended."""
+    if started_at is None:
+        return 0
+    start = _aware(started_at)
+    end = _aware(ended_at) if ended_at is not None else _aware(now or datetime.now(timezone.utc))
+    seconds = (end - start).total_seconds()
+    if seconds < SESSION_MIN_SECONDS:
+        return 0
+    return started_hours(seconds)
 
 
 def rate_out(row: BillingRate) -> dict:
@@ -118,6 +143,10 @@ async def ensure_billing_rates(db: AsyncSession) -> None:
                     sort_order=sort_order,
                 )
             )
+        elif code == "live_class_hour" and (existing.description or "") == (
+            "Charged from class start to class end. A started hour counts as one hour."
+        ):
+            existing.description = description
     await db.commit()
 
 
@@ -555,18 +584,15 @@ async def live_hours_in_period(db: AsyncSession, org_id: int, start: date, end: 
             select(LiveClassSession).where(
                 LiveClassSession.organisation_id == org_id,
                 LiveClassSession.started_at.is_not(None),
-                LiveClassSession.ended_at.is_not(None),
                 LiveClassSession.started_at >= start_dt,
                 LiveClassSession.started_at <= end_dt,
             )
         )
     ).scalars().all()
+    now = datetime.now(timezone.utc)
     hours = 0
     for session in sessions:
-        if session.started_at is None or session.ended_at is None:
-            continue
-        seconds = (session.ended_at - session.started_at).total_seconds()
-        hours += started_hours(seconds)
+        hours += billable_session_hours(session.started_at, session.ended_at, now)
     return hours
 
 

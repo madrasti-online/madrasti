@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { tt } from "@/lib/tutor-tools-api";
+import { tx, useLang } from "@/lib/i18n";
 
 type Page = "staff" | "settings" | "messages";
 
@@ -155,6 +156,7 @@ const emptyStaffForm = {
 };
 
 export function SchoolStaff({ page }: { page: Page }) {
+  useLang();
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [settings, setSettings] = useState<SettingsState>(emptySettings);
   const [busy, setBusy] = useState(false);
@@ -621,7 +623,7 @@ export function SchoolStaff({ page }: { page: Page }) {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold">School profile</h1>
+          <h1 className="text-3xl font-bold">{tx("School profile", "ملف المدرسة")}</h1>
           <p className="text-sm text-muted-foreground">
             Slug: {settings.slug || "—"} · Join code: {settings.join_code || "—"} · Top image = Cover (banner)
           </p>
@@ -845,7 +847,7 @@ export function SchoolStaff({ page }: { page: Page }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">{page === "staff" ? "Staff" : "Messages"}</h1>
+          <h1 className="text-3xl font-bold">{page === "staff" ? tx("Staff", "الطاقم") : tx("Messages", "الرسائل")}</h1>
         </div>
         <div className="flex items-center gap-2">
           {page === "staff" ? <GuideButton onClick={() => setGuideOpen(true)} /> : null}
@@ -859,7 +861,7 @@ export function SchoolStaff({ page }: { page: Page }) {
                 setAddOpen(true);
               }}
             >
-              <Plus className="h-4 w-4" /> Create staff
+              <Plus className="h-4 w-4" /> {tx("Create staff", "إضافة موظف")}
             </Button>
           ) : null}
           {page === "messages" ? (
@@ -1005,11 +1007,11 @@ export function SchoolStaff({ page }: { page: Page }) {
           <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
             {page === "staff" ? (
               <tr>
-                <th className="px-3 py-2">Name</th>
-                <th className="px-3 py-2">Email</th>
-                <th className="px-3 py-2">Role</th>
-                <th className="px-3 py-2">Linked / tasks</th>
-                <th className="px-3 py-2">Status</th>
+                <th className="px-3 py-2">{tx("Name", "الاسم")}</th>
+                <th className="px-3 py-2">{tx("Email", "البريد")}</th>
+                <th className="px-3 py-2">{tx("Role", "الدور")}</th>
+                <th className="px-3 py-2">{tx("Linked / tasks", "الارتباط والمهام")}</th>
+                <th className="px-3 py-2">{tx("Status", "الحالة")}</th>
                 <th className="px-3 py-2" />
               </tr>
             ) : (
@@ -1042,11 +1044,11 @@ export function SchoolStaff({ page }: { page: Page }) {
                       </div>
                     </td>
                     <td className="px-3 py-2">{String(r.email)}</td>
-                    <td className="px-3 py-2 capitalize">{String(r.role).replace(/_/g, " ")}</td>
+                    <td className="px-3 py-2">{({ teacher: tx("Teacher", "معلم"), assistant: tx("Assistant", "مساعد"), school_manager: tx("Manager", "مدير"), accountant: tx("Accountant", "محاسب"), school_admin: tx("School admin", "مدير المدرسة") } as Record<string, string>)[String(r.role)] || String(r.role)}</td>
                     <td className="px-3 py-2 text-xs text-muted-foreground">
                       {String(r.role) === "assistant" ? (
                         <div>
-                          <div>{r.linked_teacher_name ? `Teacher: ${String(r.linked_teacher_name)}` : "No teacher linked"}</div>
+                          <div>{r.linked_teacher_name ? `${tx("Teacher", "المعلم")}: ${String(r.linked_teacher_name)}` : tx("No teacher linked", "لا يوجد معلم مرتبط")}</div>
                           {Array.isArray(r.assistant_tasks) && (r.assistant_tasks as string[]).length ? (
                             <div className="mt-0.5">{(r.assistant_tasks as string[]).map((t) => t.replace(/_/g, " ")).join(" · ")}</div>
                           ) : null}
@@ -1055,14 +1057,14 @@ export function SchoolStaff({ page }: { page: Page }) {
                         "—"
                       )}
                     </td>
-                    <td className="px-3 py-2">{r.is_active ? "Active" : "Frozen"}</td>
+                    <td className="px-3 py-2">{r.is_active ? tx("Active", "نشط") : tx("Frozen", "مجمّد")}</td>
                     <td className="px-3 py-2 text-end">
                       <Button
                         size="sm"
                         variant="outline"
                         onClick={() => void openStaff(Number(r.user_id)).catch((e) => toast.error(String(e)))}
                       >
-                        <Eye className="h-3.5 w-3.5" /> Open
+                        <Eye className="h-3.5 w-3.5" /> {tx("Open", "فتح")}
                       </Button>
                     </td>
                   </tr>
@@ -1104,11 +1106,11 @@ export function SchoolStaff({ page }: { page: Page }) {
       <Sheet open={addOpen} onOpenChange={setAddOpen}>
         <SheetContent className="flex w-full flex-col gap-3 overflow-y-auto p-5 sm:max-w-xl">
           <SheetHeader className="text-start">
-            <SheetTitle>Create staff</SheetTitle>
+            <SheetTitle>{tx("Create staff", "إضافة موظف")}</SheetTitle>
           </SheetHeader>
           <div className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2">
             <label className="text-sm">
-              Role *
+              {tx("Role *", "الدور *")}
               <select
                 className="mt-1 w-full rounded-md border px-3 py-2"
                 value={staffForm.role}
@@ -1120,11 +1122,11 @@ export function SchoolStaff({ page }: { page: Page }) {
                   })
                 }
               >
-                <option value="teacher">Teacher</option>
-                <option value="assistant">Assistant</option>
-                <option value="school_manager">Manager</option>
-                <option value="accountant">Accountant</option>
-                <option value="school_admin">School admin</option>
+                <option value="teacher">{tx("Teacher", "معلم")}</option>
+                <option value="assistant">{tx("Assistant", "مساعد")}</option>
+                <option value="school_manager">{tx("Manager", "مدير")}</option>
+                <option value="accountant">{tx("Accountant", "محاسب")}</option>
+                <option value="school_admin">{tx("School admin", "مدير المدرسة")}</option>
               </select>
             </label>
             <label className="text-sm">

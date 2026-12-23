@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import cover from "@/assets/school-2.jpg";
 import logo from "@/assets/madrasti-logo.png.asset.json";
 import { getDemoUser } from "@/lib/demo-accounts";
+import { tx, useLang } from "@/lib/i18n";
 
 type Banner = {
   id: string;
@@ -80,6 +81,7 @@ function persistTheme(theme: Theme) {
 const input = "w-full rounded-md border bg-background px-3 py-2";
 
 export function SchoolTheme() {
+  useLang();
   const [saved, setSaved] = useState<Theme>(defaultTheme);
   const [draft, setDraft] = useState<Theme>(defaultTheme);
   const [hydrated, setHydrated] = useState(false);
@@ -178,9 +180,9 @@ export function SchoolTheme() {
       <div className="space-y-6">
         <h1 className="flex items-center gap-3 text-3xl font-bold">
           <Palette className="text-primary" />
-          Theme
+          {tx("Theme", "المظهر")}
         </h1>
-        <p className="text-sm text-muted-foreground">Loading saved theme…</p>
+        <p className="text-sm text-muted-foreground">{tx("Loading saved theme…", "جارٍ تحميل المظهر المحفوظ…")}</p>
       </div>
     );
   }
@@ -190,7 +192,7 @@ export function SchoolTheme() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="flex items-center gap-3 text-3xl font-bold">
           <Palette className="text-primary" />
-          Theme
+          {tx("Theme", "المظهر")}
         </h1>
         <div className="flex gap-2">
           <Button

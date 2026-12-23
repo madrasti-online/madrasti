@@ -5,6 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import { GuideButton, GuideDrawer } from "@/components/dash/GuideDrawer";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { tx, useLang } from "@/lib/i18n";
 
 type Bank = {
   ready: boolean;
@@ -166,6 +167,7 @@ function LinesTable({
 }
 
 export function SchoolModules() {
+  useLang();
   const [snap, setSnap] = useState<Snap | null>(null);
   const [guide, setGuide] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -375,7 +377,7 @@ export function SchoolModules() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-3xl font-bold">Modules</h1>
+        <h1 className="text-3xl font-bold">{tx("Modules", "الوحدات")}</h1>
         <GuideButton onClick={() => setGuide(true)} />
       </div>
       <GuideDrawer open={guide} onOpenChange={setGuide} title="Modules" description="Core modules and add-ons.">
@@ -623,7 +625,7 @@ export function SchoolModules() {
                         <span className="block font-semibold">Live classroom</span>
                         <span className="mt-1 block text-3xl font-extrabold" dir="ltr">{money(liveRate)} / hour</span>
                         <span className="mt-2 block text-sm text-muted-foreground">
-                          Enabling live classroom is a subscription option. At the end of each month the system issues an invoice for the hours used. You agree to pay that invoice. Nothing is charged until classes are used.
+                          {tx("A class counts after 8 minutes from the start, even before it ends. At the end of each month the system issues an invoice for the hours used.", "تُحتسب الحصة بعد 8 دقائق من بدايتها حتى لو لم تنتهِ. في نهاية كل شهر يصدر النظام فاتورة بالساعات المستخدمة.")}
                         </span>
                       </span>
                       <Switch
@@ -693,7 +695,7 @@ export function SchoolModules() {
 
           {snap.invoices.length ? (
             <section className="rounded-2xl border bg-card p-4">
-              <h2 className="font-semibold">Live classroom invoices</h2>
+              <h2 className="font-semibold">{tx("Live classroom invoices", "فواتير الحصص المباشرة")}</h2>
               <ul className="mt-3 space-y-2 text-sm">
                 {snap.invoices.map((inv) => (
                   <li key={inv.id} className="flex flex-wrap items-center justify-between gap-2">

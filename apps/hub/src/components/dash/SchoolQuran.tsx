@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { quranApi, type QuranChapter } from "@/lib/quran-api";
+import { tx, useLang } from "@/lib/i18n";
 
 type Tab = "overview" | "assign" | "homework" | "review";
 
@@ -40,6 +41,7 @@ async function fetchClasses(): Promise<{ id: number; name: string }[]> {
 }
 
 export function SchoolQuran({ page, fullNav = false }: { page?: string; fullNav?: boolean }) {
+  useLang();
   const navigate = useNavigate();
   const tabs = fullNav ? TABS_FULL : TABS_TEACHER;
   const [tab, setTab] = useState<Tab>(pageToTab(page, fullNav));
@@ -193,7 +195,7 @@ export function SchoolQuran({ page, fullNav = false }: { page?: string; fullNav?
     <div className="space-y-5" dir="auto">
       <div>
         <p className="text-xs text-muted-foreground">Learning / Quran</p>
-        <h1 className="text-2xl font-extrabold tracking-tight">Quran homework</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight">{tx("Quran homework", "واجبات القرآن")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Assign Surah/ayah ranges for listening or sync memorisation.
         </p>

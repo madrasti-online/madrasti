@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { Link } from "@tanstack/react-router";
+import { tx, useLang } from "@/lib/i18n";
 
 type Staff = {
   user_id: number;
@@ -27,6 +28,7 @@ type PaySettings = {
 };
 
 export function SchoolHrSettings() {
+  useLang();
   const [staff, setStaff] = useState<Staff[]>([]);
   const [pay, setPay] = useState<PaySettings | null>(null);
   const [open, setOpen] = useState(false);
@@ -126,8 +128,8 @@ export function SchoolHrSettings() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">HR & Finance settings</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Departments, contracts, shifts and payment gateway.</p>
+        <h1 className="text-3xl font-bold">{tx("HR & Finance settings", "إعدادات الموارد البشرية والمالية")}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{tx("Departments, contracts, shifts and payment gateway.", "الأقسام والعقود والورديات وبوابة الدفع.")}</p>
       </div>
 
       <section className="rounded-2xl border bg-card p-4">

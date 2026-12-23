@@ -6,6 +6,7 @@ import { GuideButton, GuideDrawer } from "@/components/dash/GuideDrawer";
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { tx, useLang } from "@/lib/i18n";
 
 type Enquiry = {
   id: number;
@@ -28,6 +29,7 @@ const CONTACT_LABEL: Record<string, string> = {
 };
 
 export function SchoolEnquiries() {
+  useLang();
   const [rows, setRows] = useState<Enquiry[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
   const [busy, setBusy] = useState(false);
@@ -95,7 +97,7 @@ export function SchoolEnquiries() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Enquiries</h1>
+          <h1 className="text-3xl font-bold">{tx("Enquiries", "الاستفسارات")}</h1>
         </div>
         <div className="flex items-center gap-2">
           <GuideButton onClick={() => setGuideOpen(true)} />

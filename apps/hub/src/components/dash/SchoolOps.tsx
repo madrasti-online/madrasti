@@ -7,6 +7,7 @@ import { GuideButton, GuideDrawer } from "@/components/dash/GuideDrawer";
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { tx, useLang } from "@/lib/i18n";
 
 type Page = "classes" | "students" | "attendance";
 
@@ -150,6 +151,7 @@ type AttendanceSummary = {
 type RosterRow = { student_id: number; full_name: string };
 
 export function SchoolOps({ page }: { page: Page }) {
+  const { lang } = useLang();
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [students, setStudents] = useState<StudentRow[]>([]);
   const [summary, setSummary] = useState<AttendanceSummary[]>([]);
@@ -369,10 +371,10 @@ export function SchoolOps({ page }: { page: Page }) {
   }, [takeClassId]);
 
   const title = useMemo(() => {
-    if (page === "classes") return "Classes";
-    if (page === "students") return "Students";
-    return "Attendance";
-  }, [page]);
+    if (page === "classes") return tx("Classes", "الصفوف");
+    if (page === "students") return tx("Students", "الطلاب");
+    return tx("Attendance", "الحضور");
+  }, [page, lang]);
 
   const openClass = async (classId: number) => {
     try {
@@ -400,7 +402,7 @@ export function SchoolOps({ page }: { page: Page }) {
   const saveClassAssignment = async () => {
     if (!classDetail) return;
     if (!classEdit.teacher_user_id) {
-      toast.error("Assign a teacher from the school staff list");
+      toast.error(tx("Assign a teacher from the school staff list", "عيّن معلمًا من قائمة طاقم المدرسة"));
       return;
     }
     setBusy(true);
@@ -429,7 +431,7 @@ export function SchoolOps({ page }: { page: Page }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || `Failed (${res.status})`);
-      toast.success("Class updated");
+      toast.success(tx("Class updated", "تم تحديث الصف"));
       await load(selectedYearId);
       await openClass(classDetail.id);
     } catch (err) {
@@ -442,7 +444,7 @@ export function SchoolOps({ page }: { page: Page }) {
   const createClass = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!classForm.teacher_user_id) {
-      toast.error("Assign a teacher from the school staff list");
+      toast.error(tx("Assign a teacher from the school staff list", "عيّن معلمًا من قائمة طاقم المدرسة"));
       return;
     }
     setBusy(true);
@@ -507,11 +509,11 @@ export function SchoolOps({ page }: { page: Page }) {
 
   const createStudent = async () => {
     if (!studentForm.first_name.trim() && !studentForm.last_name.trim()) {
-      toast.error("First or last name is required");
+      toast.error(tx("First or last name is required", "الاسم الأول أو اسم العائلة مطلوب"));
       return;
     }
     if (!studentForm.guardian_email.trim()) {
-      toast.error("Parent email is required to send the join QR");
+      toast.error(tx("Parent email is required to send the join QR", "بريد ولي الأمر مطلوب لإرسال رمز الانضمام"));
       return;
     }
     setBusy(true);
@@ -573,7 +575,7 @@ export function SchoolOps({ page }: { page: Page }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || `Upload failed (${res.status})`);
-      toast.success("Photo updated");
+      toast.success(tx("Photo updated", "تم تحديث الصورة"));
       await openStudent(studentId);
       await load();
     } catch (err) {
@@ -586,7 +588,7 @@ export function SchoolOps({ page }: { page: Page }) {
   const sendStudentLogin = async (studentId: number) => {
     const email = studentLoginEmail.trim().toLowerCase();
     if (!email || !email.includes("@")) {
-      toast.error("Enter the student email for their login");
+      toast.error(tx("Enter the student email for their login", "أدخل بريد الطالب لحساب الدخول"));
       return;
     }
     setBusy(true);
@@ -599,7 +601,7 @@ export function SchoolOps({ page }: { page: Page }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || `Invite failed (${res.status})`);
       setStudentLoginPreview(data as Record<string, unknown>);
-      toast.success("Student login invite sent");
+      toast.success(tx("Student login invite sent", "تم إرسال دعوة دخول الطالب"));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Invite failed");
     } finally {
@@ -639,7 +641,7 @@ export function SchoolOps({ page }: { page: Page }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || `Revoke failed (${res.status})`);
       setStudentLoginPreview(null);
-      toast.success("Invite revoked");
+      toast.success(tx("Invite revoked", "تم إلغاء الدعوة"));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Revoke failed");
     } finally {
@@ -725,7 +727,7 @@ export function SchoolOps({ page }: { page: Page }) {
   const createAcademicYear = async () => {
     const code = newYearCode.trim();
     if (!code) {
-      toast.error("Enter a year code e.g. 2027");
+      toast.error(tx("Enter a year code e.g. 2027", "أدخل رمز السنة مثل 2027"));
       return;
     }
     setBusy(true);
@@ -789,7 +791,7 @@ export function SchoolOps({ page }: { page: Page }) {
   const addHoliday = async () => {
     if (!selectedYearId) return;
     if (!holidayForm.name.trim() || !holidayForm.start_date || !holidayForm.end_date) {
-      toast.error("Holiday name and dates required");
+      toast.error(tx("Holiday name and dates required", "اسم الإجازة والتواريخ مطلوبة"));
       return;
     }
     setBusy(true);
@@ -826,7 +828,7 @@ export function SchoolOps({ page }: { page: Page }) {
         const data = await res.json().catch(() => ({}));
         throw new Error((data as { detail?: string }).detail || `Failed (${res.status})`);
       }
-      toast.success("Holiday removed");
+      toast.success(tx("Holiday removed", "تم حذف الإجازة"));
       await loadYears();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Delete failed");
@@ -846,7 +848,7 @@ export function SchoolOps({ page }: { page: Page }) {
           {page === "classes" ? <GuideButton onClick={() => setClassGuideOpen(true)} /> : null}
           {page === "attendance" ? <GuideButton onClick={() => setAttendanceGuideOpen(true)} /> : null}
           <Button variant="outline" onClick={() => void refresh()}>
-            <RefreshCw className="h-4 w-4" /> Refresh
+            <RefreshCw className="h-4 w-4" /> {tx("Refresh", "تحديث")}
           </Button>
         </div>
       </div>
@@ -855,14 +857,14 @@ export function SchoolOps({ page }: { page: Page }) {
         <GuideDrawer
           open={guideOpen}
           onOpenChange={setGuideOpen}
-          title="Students guide"
-          description="Add pupils, attach parent contact, and invite parents with a join QR."
+          title={tx("Students guide", "دليل الطلاب")}
+          description={tx("Add pupils, attach parent contact, and invite parents with a join QR.", "أضف الطلاب، واربط ولي الأمر، وادعُ أولياء الأمور برمز الانضمام.")}
         >
           <ol className="list-decimal space-y-2 ps-4 text-sm text-muted-foreground">
-            <li>Click <strong>Add student</strong> and fill student + parent name/email (and optional photo, class, DOB).</li>
-            <li>Parent email must match the email they use to sign in — that links the child to their parent account.</li>
-            <li>Leave <strong>Email join QR</strong> on to send the school join link + QR when you save, or open the student later and click <strong>Send QR to parent</strong>.</li>
-            <li>Use <strong>Open</strong> on a row for full student, parent, class/teacher, attendance, photo, and QR preview.</li>
+            <li>{tx("Click Add student and fill student and parent name and email.", "اضغط إضافة طالب وأدخل اسم الطالب وولي الأمر والبريد.")}</li>
+            <li>{tx("Parent email must match the email they use to sign in.", "يجب أن يطابق بريد ولي الأمر البريد الذي يسجّل به الدخول.")}</li>
+            <li>{tx("Leave Email join QR on to send the school join link when you save.", "اترك إرسال رمز الانضمام مفعّلاً ليصل الرابط عند الحفظ.")}</li>
+            <li>{tx("Use Open on a row for the full student record.", "استخدم فتح في الصف لعرض ملف الطالب كاملاً.")}</li>
           </ol>
         </GuideDrawer>
       ) : null}
@@ -872,14 +874,14 @@ export function SchoolOps({ page }: { page: Page }) {
           <GuideDrawer
             open={classGuideOpen}
             onOpenChange={setClassGuideOpen}
-            title="Classes guide"
-            description="Pick an academic year, set semesters and holidays, then create classes with start/end dates."
+            title={tx("Classes guide", "دليل الصفوف")}
+            description={tx("Pick an academic year, set semesters and holidays, then create classes.", "اختر السنة الدراسية، وحدّد الفصول والإجازات، ثم أنشئ الصفوف.")}
           >
             <ol className="list-decimal space-y-2 ps-4 text-sm text-muted-foreground">
-              <li>Pick a year, then open <strong>School holidays</strong> to edit semesters and holidays in a drawer.</li>
-              <li>Each class card shows semester count and fee per semester — click to open details.</li>
-              <li>Use <strong>Add class</strong> for name, dates, teacher, and semester fees.</li>
-              <li>Open an older year anytime to review that year’s classes.</li>
+              <li>{tx("Pick a year, then open School holidays to edit semesters and holidays.", "اختر السنة ثم افتح إجازات المدرسة لتعديل الفصول والإجازات.")}</li>
+              <li>{tx("Each class card shows the semester count and fee. Click to open details.", "تعرض بطاقة الصف عدد الفصول والرسوم. اضغط لفتح التفاصيل.")}</li>
+              <li>{tx("Use Add class for the name, dates, teacher, and semester fees.", "استخدم إضافة صف للاسم والتواريخ والمعلم ورسوم الفصل.")}</li>
+              <li>{tx("Open an older year anytime to review that year’s classes.", "افتح سنة سابقة في أي وقت لمراجعة صفوفها.")}</li>
             </ol>
           </GuideDrawer>
 
@@ -892,7 +894,7 @@ export function SchoolOps({ page }: { page: Page }) {
                 onClick={() => setSelectedYearId(y.id)}
               >
                 {y.label}
-                {y.is_current ? " · current" : ""}
+                {y.is_current ? tx(" · current", " · الحالية") : ""}
               </Button>
             ))}
             <div className="ms-auto flex flex-wrap items-center gap-2">
@@ -903,11 +905,11 @@ export function SchoolOps({ page }: { page: Page }) {
                 onChange={(e) => setNewYearCode(e.target.value)}
               />
               <Button size="sm" variant="outline" disabled={busy} onClick={() => void createAcademicYear()}>
-                <Plus className="h-3.5 w-3.5" /> Open year
+                <Plus className="h-3.5 w-3.5" /> {tx("Open year", "فتح سنة")}
               </Button>
               {selectedYear && !selectedYear.is_current ? (
                 <Button size="sm" variant="outline" disabled={busy} onClick={() => void setCurrentYear(selectedYear.id)}>
-                  Set current
+                  {tx("Set current", "تعيين كحالية")}
                 </Button>
               ) : null}
             </div>
@@ -917,37 +919,37 @@ export function SchoolOps({ page }: { page: Page }) {
             <>
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3">
                 <div>
-                  <h2 className="text-base font-semibold">School holidays · {selectedYear.label}</h2>
+                  <h2 className="text-base font-semibold">{tx("School holidays", "إجازات المدرسة")} · {selectedYear.label}</h2>
                   <p className="text-xs text-muted-foreground">
-                    {selectedYear.semesters.length} semesters · {selectedYear.holidays.length} holidays
+                    {selectedYear.semesters.length} {tx("semesters", "فصول")} · {selectedYear.holidays.length} {tx("holidays", "إجازات")}
                     {selectedYear.start_date || selectedYear.end_date
                       ? ` · ${[selectedYear.start_date, selectedYear.end_date].filter(Boolean).join(" → ")}`
                       : ""}
                   </p>
                 </div>
                 <Button size="sm" onClick={() => setHolidaysOpen(true)}>
-                  Open
+                  {tx("Open", "فتح")}
                 </Button>
               </div>
 
               <Sheet open={holidaysOpen} onOpenChange={setHolidaysOpen}>
                 <SheetContent className="flex w-full flex-col gap-4 overflow-y-auto p-5 sm:max-w-lg">
                   <SheetHeader className="text-start">
-                    <SheetTitle>School holidays · {selectedYear.label}</SheetTitle>
+                    <SheetTitle>{tx("School holidays", "إجازات المدرسة")} · {selectedYear.label}</SheetTitle>
                   </SheetHeader>
                   <p className="text-sm text-muted-foreground">
-                    Set semester dates and school holidays for this year.
+                    {tx("Set semester dates and school holidays for this year.", "حدّد تواريخ الفصول وإجازات المدرسة لهذه السنة.")}
                   </p>
 
                   <section className="space-y-3">
-                    <h3 className="text-sm font-semibold">Semesters</h3>
+                    <h3 className="text-sm font-semibold">{tx("Semesters", "الفصول الدراسية")}</h3>
                     <div className="space-y-2">
                       {selectedYear.semesters.map((sem) => (
                         <div key={sem.id} className="rounded-2xl border bg-muted/20 p-3">
                           <div className="text-sm font-medium">{sem.name}</div>
                           <div className="mt-2 grid gap-2 sm:grid-cols-2">
                             <label className="text-xs text-muted-foreground">
-                              Start
+                              {tx("Start", "البداية")}
                               <input
                                 type="date"
                                 className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground"
@@ -960,7 +962,7 @@ export function SchoolOps({ page }: { page: Page }) {
                               />
                             </label>
                             <label className="text-xs text-muted-foreground">
-                              End
+                              {tx("End", "النهاية")}
                               <input
                                 type="date"
                                 className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground"
@@ -976,13 +978,13 @@ export function SchoolOps({ page }: { page: Page }) {
                         </div>
                       ))}
                       {selectedYear.semesters.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">No semesters yet</p>
+                        <p className="text-sm text-muted-foreground">{tx("No semesters yet", "لا توجد فصول بعد")}</p>
                       ) : null}
                     </div>
                   </section>
 
                   <section className="space-y-3">
-                    <h3 className="text-sm font-semibold">Holidays</h3>
+                    <h3 className="text-sm font-semibold">{tx("Holidays", "الإجازات")}</h3>
                     <div className="space-y-2">
                       {selectedYear.holidays.map((h) => (
                         <div
@@ -996,18 +998,18 @@ export function SchoolOps({ page }: { page: Page }) {
                             </div>
                           </div>
                           <Button size="sm" variant="outline" disabled={busy} onClick={() => void removeHoliday(h.id)}>
-                            Remove
+                            {tx("Remove", "حذف")}
                           </Button>
                         </div>
                       ))}
                       {selectedYear.holidays.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">No holidays yet</p>
+                        <p className="text-sm text-muted-foreground">{tx("No holidays yet", "لا توجد إجازات بعد")}</p>
                       ) : null}
                     </div>
                     <div className="grid gap-2">
                       <input
                         className="rounded-md border bg-background px-3 py-2 text-sm"
-                        placeholder="Holiday name"
+                        placeholder={tx("Holiday name", "اسم الإجازة")}
                         value={holidayForm.name}
                         onChange={(e) => setHolidayForm((f) => ({ ...f, name: e.target.value }))}
                       />
@@ -1026,7 +1028,7 @@ export function SchoolOps({ page }: { page: Page }) {
                         />
                       </div>
                       <Button disabled={busy} onClick={() => void addHoliday()}>
-                        <Plus className="h-3.5 w-3.5" /> Add holiday
+                        <Plus className="h-3.5 w-3.5" /> {tx("Add holiday", "إضافة إجازة")}
                       </Button>
                     </div>
                   </section>
@@ -1037,16 +1039,16 @@ export function SchoolOps({ page }: { page: Page }) {
 
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-semibold">Classes</h2>
+              <h2 className="text-base font-semibold">{tx("Classes", "الصفوف")}</h2>
               <span className="text-xs text-muted-foreground">
-                {classes.length} in {selectedYear?.label || "this year"} · click a class to open
+                {classes.length} {tx("in", "في")} {selectedYear?.label || tx("this year", "هذا العام")} · {tx("click a class to open", "اضغط على الصف لفتحه")}
               </span>
             </div>
 
             <form onSubmit={createClass} className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-3 lg:grid-cols-6">
               <input
                 className="rounded-md border bg-background px-3 py-2"
-                placeholder="Class name * e.g. Class A"
+                placeholder={tx("Class name * e.g. Class A", "اسم الصف * مثال: الصف الثالث")}
                 required
                 value={classForm.name}
                 onChange={(e) => setClassForm((f) => ({ ...f, name: e.target.value }))}
@@ -1054,20 +1056,20 @@ export function SchoolOps({ page }: { page: Page }) {
               <input
                 type="date"
                 className="rounded-md border bg-background px-3 py-2"
-                title="Start date"
+                title={tx("Start date", "تاريخ البداية")}
                 value={classForm.start_date}
                 onChange={(e) => setClassForm((f) => ({ ...f, start_date: e.target.value }))}
               />
               <input
                 type="date"
                 className="rounded-md border bg-background px-3 py-2"
-                title="End date"
+                title={tx("End date", "تاريخ النهاية")}
                 value={classForm.end_date}
                 onChange={(e) => setClassForm((f) => ({ ...f, end_date: e.target.value }))}
               />
               <input
                 className="rounded-md border bg-background px-3 py-2 md:col-span-2 lg:col-span-2"
-                placeholder="Short description (public)"
+                placeholder={tx("Short description (public)", "وصف قصير يظهر للعامة")}
                 value={classForm.description}
                 onChange={(e) => setClassForm((f) => ({ ...f, description: e.target.value }))}
               />
@@ -1076,7 +1078,7 @@ export function SchoolOps({ page }: { page: Page }) {
                 value={classForm.teacher_user_id}
                 onChange={(e) => setClassForm((f) => ({ ...f, teacher_user_id: e.target.value }))}
               >
-                <option value="">Assign teacher</option>
+                <option value="">{tx("Assign teacher", "تعيين معلم")}</option>
                 {teachers.map((t) => (
                   <option key={t.user_id} value={t.user_id}>
                     {t.full_name}
@@ -1088,7 +1090,7 @@ export function SchoolOps({ page }: { page: Page }) {
                 value={classForm.assistant_user_id}
                 onChange={(e) => setClassForm((f) => ({ ...f, assistant_user_id: e.target.value }))}
               >
-                <option value="">Assign assistant</option>
+                <option value="">{tx("Assign assistant", "تعيين مساعد")}</option>
                 {assistants.map((a) => (
                   <option key={a.user_id} value={a.user_id}>
                     {a.full_name}
@@ -1097,7 +1099,7 @@ export function SchoolOps({ page }: { page: Page }) {
               </select>
               <input
                 className="rounded-md border bg-background px-3 py-2"
-                placeholder="Room"
+                placeholder={tx("Room", "القاعة")}
                 value={classForm.room}
                 onChange={(e) => setClassForm((f) => ({ ...f, room: e.target.value }))}
               />
@@ -1108,7 +1110,7 @@ export function SchoolOps({ page }: { page: Page }) {
                   min={0}
                   step="0.01"
                   className="rounded-md border bg-background px-3 py-2"
-                  placeholder={`${sem.name} fee (${currency})`}
+                  placeholder={`${sem.name} ${tx("fee", "الرسوم")} (${currency})`}
                   value={classForm.semester_fees[i] || ""}
                   onChange={(e) =>
                     setClassForm((f) => {
@@ -1121,7 +1123,7 @@ export function SchoolOps({ page }: { page: Page }) {
                 />
               ))}
               <Button type="submit" disabled={busy || !selectedYearId}>
-                <Plus className="h-4 w-4" /> Add class
+                <Plus className="h-4 w-4" /> {tx("Add class", "إضافة صف")}
               </Button>
             </form>
 
@@ -1142,12 +1144,12 @@ export function SchoolOps({ page }: { page: Page }) {
                         <div className="truncate text-lg font-semibold tracking-tight">{c.name}</div>
                         <div className="mt-1 text-xs text-muted-foreground">
                           {c.year_label || selectedYear?.label || "—"}
-                          {c.room ? ` · Room ${c.room}` : ""}
+                          {c.room ? ` · ${tx("Room", "القاعة")} ${c.room}` : ""}
                         </div>
                       </div>
                       <span className="shrink-0 rounded-full bg-white/70 px-2 py-0.5 text-xs font-medium text-foreground/80">
                         {c.student_count}
-                        {c.capacity ? `/${c.capacity}` : ""} pupils
+                        {c.capacity ? `/${c.capacity}` : ""} {tx("pupils", "طلاب")}
                       </span>
                     </div>
                     {c.description ? (
@@ -1155,7 +1157,7 @@ export function SchoolOps({ page }: { page: Page }) {
                     ) : null}
                     <div className="mt-3 rounded-xl bg-white/55 px-3 py-2">
                       <div className="text-xs font-semibold text-foreground/80">
-                        {semesterCount} {semesterCount === 1 ? "semester" : "semesters"}
+                        {semesterCount} {semesterCount === 1 ? tx("semester", "فصل دراسي") : tx("semesters", "فصول دراسية")}
                       </div>
                       <div className="mt-1 space-y-0.5 text-xs text-muted-foreground">
                         {feeRows.length ? (
@@ -1166,16 +1168,16 @@ export function SchoolOps({ page }: { page: Page }) {
                             </div>
                           ))
                         ) : (
-                          <div>Set semester fees in class details</div>
+                          <div>{tx("Set semester fees in class details", "حدّد رسوم الفصل من تفاصيل الصف")}</div>
                         )}
                       </div>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                      <span>Teacher: {c.teacher_name || "—"}</span>
-                      <span>Assistant: {c.assistant_name || "—"}</span>
+                      <span>{tx("Teacher", "المعلم")}: {c.teacher_name || "—"}</span>
+                      <span>{tx("Assistant", "المساعد")}: {c.assistant_name || "—"}</span>
                     </div>
                     <div className="mt-2 text-xs text-muted-foreground">
-                      {[c.start_date, c.end_date].filter(Boolean).join(" → ") || "Dates not set"}
+                      {[c.start_date, c.end_date].filter(Boolean).join(" → ") || tx("Dates not set", "التواريخ غير محددة")}
                     </div>
                   </button>
                 );
@@ -1183,7 +1185,7 @@ export function SchoolOps({ page }: { page: Page }) {
             </div>
             {classes.length === 0 ? (
               <div className="rounded-2xl border border-dashed bg-muted/20 px-4 py-10 text-center text-sm text-muted-foreground">
-                No classes in {selectedYear?.label || "this year"} yet — add Class A, Class B…
+                {tx("No classes in this year yet.", "لا توجد صفوف في هذه السنة بعد.")}
               </div>
             ) : null}
           </section>
@@ -1196,21 +1198,21 @@ export function SchoolOps({ page }: { page: Page }) {
                     <SheetTitle>{classDetail.name}</SheetTitle>
                   </SheetHeader>
                   <div className="text-sm text-muted-foreground">
-                    {classDetail.student_count} enrolled
-                    {classDetail.capacity ? ` · capacity ${classDetail.capacity}` : ""} · {classDetail.status}
+                    {classDetail.student_count} {tx("enrolled", "مسجّلون")}
+                    {classDetail.capacity ? ` · ${tx("capacity", "السعة")} ${classDetail.capacity}` : ""} · {classDetail.status === "Active" ? tx("Active", "نشط") : classDetail.status}
                   </div>
 
                   <section className="space-y-3 rounded-2xl border bg-card p-3">
-                    <h3 className="text-sm font-semibold">Assignment</h3>
+                    <h3 className="text-sm font-semibold">{tx("Assignment", "التعيين")}</h3>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <label className="text-sm">
-                        Teacher
+                        {tx("Teacher", "المعلم")}
                         <select
                           className="mt-1 w-full rounded-md border px-3 py-2"
                           value={classEdit.teacher_user_id}
                           onChange={(e) => setClassEdit((f) => ({ ...f, teacher_user_id: e.target.value }))}
                         >
-                          <option value="">Unassigned</option>
+                          <option value="">{tx("Unassigned", "غير معيّن")}</option>
                           {teachers.map((t) => (
                             <option key={t.user_id} value={String(t.user_id)}>
                               {t.full_name}
@@ -1219,13 +1221,13 @@ export function SchoolOps({ page }: { page: Page }) {
                         </select>
                       </label>
                       <label className="text-sm">
-                        Assistant
+                        {tx("Assistant", "المساعد")}
                         <select
                           className="mt-1 w-full rounded-md border px-3 py-2"
                           value={classEdit.assistant_user_id}
                           onChange={(e) => setClassEdit((f) => ({ ...f, assistant_user_id: e.target.value }))}
                         >
-                          <option value="">Unassigned</option>
+                          <option value="">{tx("Unassigned", "غير معيّن")}</option>
                           {assistants.map((a) => (
                             <option key={a.user_id} value={String(a.user_id)}>
                               {a.full_name}
@@ -1234,7 +1236,7 @@ export function SchoolOps({ page }: { page: Page }) {
                         </select>
                       </label>
                       <label className="text-sm">
-                        Year label
+                        {tx("Year label", "المرحلة")}
                         <input
                           className="mt-1 w-full rounded-md border px-3 py-2"
                           value={classEdit.year_label}
@@ -1242,7 +1244,7 @@ export function SchoolOps({ page }: { page: Page }) {
                         />
                       </label>
                       <label className="text-sm">
-                        Room
+                        {tx("Room", "القاعة")}
                         <input
                           className="mt-1 w-full rounded-md border px-3 py-2"
                           value={classEdit.room}
@@ -1250,7 +1252,7 @@ export function SchoolOps({ page }: { page: Page }) {
                         />
                       </label>
                       <label className="text-sm">
-                        Start date
+                        {tx("Start date", "تاريخ البداية")}
                         <input
                           type="date"
                           className="mt-1 w-full rounded-md border px-3 py-2"
@@ -1259,7 +1261,7 @@ export function SchoolOps({ page }: { page: Page }) {
                         />
                       </label>
                       <label className="text-sm">
-                        End date
+                        {tx("End date", "تاريخ النهاية")}
                         <input
                           type="date"
                           className="mt-1 w-full rounded-md border px-3 py-2"
@@ -1268,17 +1270,17 @@ export function SchoolOps({ page }: { page: Page }) {
                         />
                       </label>
                       <label className="text-sm sm:col-span-2">
-                        Public description
+                        {tx("Public description", "الوصف العام")}
                         <textarea
                           className="mt-1 w-full rounded-md border px-3 py-2"
                           rows={2}
                           value={classEdit.description}
                           onChange={(e) => setClassEdit((f) => ({ ...f, description: e.target.value }))}
-                          placeholder="Shown on the public school page"
+                          placeholder={tx("Shown on the public school page", "يظهر في صفحة المدرسة العامة")}
                         />
                       </label>
                       <label className="text-sm sm:col-span-2">
-                        Capacity
+                        {tx("Capacity", "السعة")}
                         <input
                           type="number"
                           min={1}
@@ -1291,7 +1293,7 @@ export function SchoolOps({ page }: { page: Page }) {
                     {yearSemesters.length ? (
                       <div className="space-y-2 rounded-xl border bg-muted/20 p-3">
                         <div className="text-sm font-semibold">
-                          Semester fees · {yearSemesters.length} semesters
+                          {tx("Semester fees", "رسوم الفصول")} · {yearSemesters.length} {tx("semesters", "فصول")}
                         </div>
                         <div className="grid gap-2 sm:grid-cols-2">
                           {yearSemesters.map((sem, i) => (
@@ -1318,12 +1320,12 @@ export function SchoolOps({ page }: { page: Page }) {
                       </div>
                     ) : null}
                     <Button type="button" disabled={busy} onClick={() => void saveClassAssignment()}>
-                      <Save className="h-4 w-4" /> {busy ? "Saving…" : "Save assignment"}
+                      <Save className="h-4 w-4" /> {busy ? tx("Saving…", "جارٍ الحفظ…") : tx("Save assignment", "حفظ التعيين")}
                     </Button>
                   </section>
 
                   <section className="space-y-3 rounded-2xl border bg-card p-3">
-                    <h3 className="text-sm font-semibold">Enrolled students</h3>
+                    <h3 className="text-sm font-semibold">{tx("Enrolled students", "الطلاب المسجّلون")}</h3>
                     <div className="space-y-2">
                       {(classDetail.students || []).map((s) => (
                         <div
@@ -1350,12 +1352,12 @@ export function SchoolOps({ page }: { page: Page }) {
                             variant="outline"
                             onClick={() => void openStudent(s.student_id || s.id || 0)}
                           >
-                            <Eye className="h-3.5 w-3.5" /> Open
+                            <Eye className="h-3.5 w-3.5" /> {tx("Open", "فتح")}
                           </Button>
                         </div>
                       ))}
                       {!(classDetail.students || []).length ? (
-                        <p className="text-sm text-muted-foreground">No students enrolled yet.</p>
+                        <p className="text-sm text-muted-foreground">{tx("No students enrolled yet.", "لا يوجد طلاب مسجّلون بعد.")}</p>
                       ) : null}
                     </div>
                   </section>
@@ -1378,19 +1380,19 @@ export function SchoolOps({ page }: { page: Page }) {
                 setAddOpen(true);
               }}
             >
-              <Plus className="h-4 w-4" /> Add student
+              <Plus className="h-4 w-4" /> {tx("Add student", "إضافة طالب")}
             </Button>
           </div>
           <div className="overflow-x-auto rounded-2xl border bg-card">
             <table className="w-full min-w-[860px] text-left text-sm">
               <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
-                  <th className="px-3 py-2">Student</th>
-                  <th className="px-3 py-2">Year</th>
-                  <th className="px-3 py-2">Class</th>
-                  <th className="px-3 py-2">Parent</th>
-                  <th className="px-3 py-2">Attendance</th>
-                  <th className="px-3 py-2">Status</th>
+                  <th className="px-3 py-2">{tx("Student", "الطالب")}</th>
+                  <th className="px-3 py-2">{tx("Year", "السنة")}</th>
+                  <th className="px-3 py-2">{tx("Class", "الصف")}</th>
+                  <th className="px-3 py-2">{tx("Parent", "ولي الأمر")}</th>
+                  <th className="px-3 py-2">{tx("Attendance", "الحضور")}</th>
+                  <th className="px-3 py-2">{tx("Status", "الحالة")}</th>
                   <th className="px-3 py-2" />
                 </tr>
               </thead>
@@ -1416,10 +1418,10 @@ export function SchoolOps({ page }: { page: Page }) {
                       <div className="text-xs text-muted-foreground">{s.guardian_email || ""}</div>
                     </td>
                     <td className="px-3 py-2">{s.attendance_rate || "—"}</td>
-                    <td className="px-3 py-2">{s.status}</td>
+                    <td className="px-3 py-2">{s.status === "Active" ? tx("Active", "نشط") : s.status}</td>
                     <td className="px-3 py-2 text-end">
                       <Button size="sm" variant="outline" onClick={() => void openStudent(s.id)}>
-                        <Eye className="h-3.5 w-3.5" /> Open
+                        <Eye className="h-3.5 w-3.5" /> {tx("Open", "فتح")}
                       </Button>
                     </td>
                   </tr>
@@ -1427,7 +1429,7 @@ export function SchoolOps({ page }: { page: Page }) {
                 {students.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">
-                      No students yet
+                      {tx("No students yet", "لا يوجد طلاب بعد")}
                     </td>
                   </tr>
                 ) : null}
@@ -1438,7 +1440,7 @@ export function SchoolOps({ page }: { page: Page }) {
           <Sheet open={addOpen} onOpenChange={setAddOpen}>
             <SheetContent className="flex w-full flex-col gap-3 overflow-y-auto p-5 sm:max-w-xl">
               <SheetHeader className="text-start">
-                <SheetTitle>Add student</SheetTitle>
+                <SheetTitle>{tx("Add student", "إضافة طالب")}</SheetTitle>
               </SheetHeader>
               <div className="grid flex-1 gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2">
                 <div className="flex items-center gap-3 md:col-span-2">
@@ -1446,12 +1448,12 @@ export function SchoolOps({ page }: { page: Page }) {
                     {pendingPhotoPreview ? (
                       <img src={pendingPhotoPreview} alt="" className="h-full w-full object-cover" />
                     ) : (
-                      <div className="grid h-full place-items-center text-[10px] text-muted-foreground">Photo</div>
+                      <div className="grid h-full place-items-center text-[10px] text-muted-foreground">{tx("Photo", "صورة")}</div>
                     )}
                   </div>
                   <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium">
                     <Camera className="h-3.5 w-3.5" />
-                    {pendingPhoto ? "Change photo" : "Add photo"}
+                    {pendingPhoto ? tx("Change photo", "تغيير الصورة") : tx("Add photo", "إضافة صورة")}
                     <input
                       type="file"
                       accept="image/*"
@@ -1466,61 +1468,61 @@ export function SchoolOps({ page }: { page: Page }) {
                   </label>
                 </div>
                 <label className="text-sm">
-                  First name *
+                  {tx("First name *", "الاسم الأول *")}
                   <input className="mt-1 w-full rounded-md border px-3 py-2" value={studentForm.first_name} onChange={(e) => setStudentForm((f) => ({ ...f, first_name: e.target.value }))} />
                 </label>
                 <label className="text-sm">
-                  Last name *
+                  {tx("Last name *", "اسم العائلة *")}
                   <input className="mt-1 w-full rounded-md border px-3 py-2" value={studentForm.last_name} onChange={(e) => setStudentForm((f) => ({ ...f, last_name: e.target.value }))} />
                 </label>
                 <label className="text-sm">
-                  Date of birth
+                  {tx("Date of birth", "تاريخ الميلاد")}
                   <input type="date" className="mt-1 w-full rounded-md border px-3 py-2" value={studentForm.date_of_birth} onChange={(e) => setStudentForm((f) => ({ ...f, date_of_birth: e.target.value }))} />
                 </label>
                 <label className="text-sm">
-                  Year / grade
+                  {tx("Year / grade", "السنة / الصف")}
                   <input className="mt-1 w-full rounded-md border px-3 py-2" value={studentForm.year_label} onChange={(e) => setStudentForm((f) => ({ ...f, year_label: e.target.value }))} />
                 </label>
                 <label className="text-sm md:col-span-2">
-                  Address
+                  {tx("Address", "العنوان")}
                   <input className="mt-1 w-full rounded-md border px-3 py-2" value={studentForm.address} onChange={(e) => setStudentForm((f) => ({ ...f, address: e.target.value }))} />
                 </label>
                 <label className="text-sm md:col-span-2">
-                  Country
+                  {tx("Country", "الدولة")}
                   <input className="mt-1 w-full rounded-md border px-3 py-2" value={studentForm.country} onChange={(e) => setStudentForm((f) => ({ ...f, country: e.target.value }))} />
                 </label>
                 <label className="text-sm md:col-span-2">
-                  Class
+                  {tx("Class", "الصف")}
                   <select className="mt-1 w-full rounded-md border px-3 py-2" value={studentForm.class_group_id} onChange={(e) => setStudentForm((f) => ({ ...f, class_group_id: e.target.value }))}>
-                    <option value="">Select class</option>
+                    <option value="">{tx("Select class", "اختر الصف")}</option>
                     {classes.map((c) => (
                       <option key={c.id} value={c.id}>{c.name}{c.teacher_name ? ` · ${c.teacher_name}` : ""}</option>
                     ))}
                   </select>
                 </label>
                 <label className="text-sm">
-                  Parent name *
+                  {tx("Parent name *", "اسم ولي الأمر *")}
                   <input className="mt-1 w-full rounded-md border px-3 py-2" value={studentForm.guardian_name} onChange={(e) => setStudentForm((f) => ({ ...f, guardian_name: e.target.value }))} />
                 </label>
                 <label className="text-sm">
-                  Parent phone
+                  {tx("Parent phone", "هاتف ولي الأمر")}
                   <input className="mt-1 w-full rounded-md border px-3 py-2" value={studentForm.guardian_phone} onChange={(e) => setStudentForm((f) => ({ ...f, guardian_phone: e.target.value }))} />
                 </label>
                 <label className="text-sm md:col-span-2">
-                  Parent email * (must match parent login)
+                  {tx("Parent email * (must match parent login)", "بريد ولي الأمر * (يجب أن يطابق حسابه)")}
                   <input type="email" className="mt-1 w-full rounded-md border px-3 py-2" value={studentForm.guardian_email} onChange={(e) => setStudentForm((f) => ({ ...f, guardian_email: e.target.value }))} />
                 </label>
                 <label className="text-sm md:col-span-2">
-                  Notes
+                  {tx("Notes", "ملاحظات")}
                   <textarea className="mt-1 w-full rounded-md border px-3 py-2" rows={2} value={studentForm.notes} onChange={(e) => setStudentForm((f) => ({ ...f, notes: e.target.value }))} />
                 </label>
                 <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm md:col-span-2">
-                  <span>Email join QR to parent after save</span>
+                  <span>{tx("Email join QR to parent after save", "إرسال رمز الانضمام لولي الأمر بعد الحفظ")}</span>
                   <Switch checked={studentForm.send_join_qr} onCheckedChange={(v) => setStudentForm((f) => ({ ...f, send_join_qr: v }))} />
                 </label>
               </div>
               <Button disabled={busy} onClick={() => void createStudent()}>
-                <Users className="h-4 w-4" /> {busy ? "Saving…" : "Save student"}
+                <Users className="h-4 w-4" /> {busy ? tx("Saving…", "جارٍ الحفظ…") : tx("Save student", "حفظ الطالب")}
               </Button>
             </SheetContent>
           </Sheet>
@@ -1542,15 +1544,15 @@ export function SchoolOps({ page }: { page: Page }) {
                       {detail.photo_url ? (
                         <img src={detail.photo_url} alt="" className="h-full w-full object-cover" />
                       ) : (
-                        <div className="grid h-full place-items-center text-xs text-muted-foreground">No photo</div>
+                        <div className="grid h-full place-items-center text-xs text-muted-foreground">{tx("No photo", "لا توجد صورة")}</div>
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm text-muted-foreground">{detail.year_label || "—"} · {detail.status}</div>
-                      <div className="mt-1 text-sm">{detail.class_name || "No class"}{detail.teacher_name ? ` · ${detail.teacher_name}` : ""}</div>
+                      <div className="text-sm text-muted-foreground">{detail.year_label || "—"} · {detail.status === "Active" ? tx("Active", "نشط") : detail.status}</div>
+                      <div className="mt-1 text-sm">{detail.class_name || tx("No class", "بدون صف")}{detail.teacher_name ? ` · ${detail.teacher_name}` : ""}</div>
                       <label className="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium">
                         <Camera className="h-3.5 w-3.5" />
-                        {photoBusy ? "Uploading…" : "Update photo"}
+                        {photoBusy ? tx("Uploading…", "جارٍ الرفع…") : tx("Update photo", "تحديث الصورة")}
                         <input
                           type="file"
                           accept="image/*"
@@ -1567,26 +1569,26 @@ export function SchoolOps({ page }: { page: Page }) {
                   </div>
 
                   <section className="rounded-2xl border bg-card p-3 space-y-2">
-                    <h3 className="text-sm font-semibold">Student details</h3>
+                    <h3 className="text-sm font-semibold">{tx("Student details", "بيانات الطالب")}</h3>
                     <div className="grid gap-2 text-sm sm:grid-cols-2">
                       <div className="rounded-xl border bg-background px-3 py-2">
-                        <div className="text-xs text-muted-foreground">First name</div>
+                        <div className="text-xs text-muted-foreground">{tx("First name", "الاسم الأول")}</div>
                         <div className="font-medium">{detail.first_name || "—"}</div>
                       </div>
                       <div className="rounded-xl border bg-background px-3 py-2">
-                        <div className="text-xs text-muted-foreground">Last name</div>
+                        <div className="text-xs text-muted-foreground">{tx("Last name", "اسم العائلة")}</div>
                         <div className="font-medium">{detail.last_name || "—"}</div>
                       </div>
                       <div className="rounded-xl border bg-background px-3 py-2">
-                        <div className="text-xs text-muted-foreground">Date of birth</div>
+                        <div className="text-xs text-muted-foreground">{tx("Date of birth", "تاريخ الميلاد")}</div>
                         <div className="font-medium">{detail.date_of_birth ? new Date(detail.date_of_birth).toLocaleDateString() : "—"}</div>
                       </div>
                       <div className="rounded-xl border bg-background px-3 py-2">
-                        <div className="text-xs text-muted-foreground">Country</div>
+                        <div className="text-xs text-muted-foreground">{tx("Country", "الدولة")}</div>
                         <div className="font-medium">{detail.country || "—"}</div>
                       </div>
                       <div className="rounded-xl border bg-background px-3 py-2 sm:col-span-2">
-                        <div className="text-xs text-muted-foreground">Address</div>
+                        <div className="text-xs text-muted-foreground">{tx("Address", "العنوان")}</div>
                         <div className="font-medium">{detail.address || "—"}</div>
                       </div>
                     </div>
@@ -1594,9 +1596,9 @@ export function SchoolOps({ page }: { page: Page }) {
 
                   <div className="grid grid-cols-3 gap-2">
                     {[
-                      { label: "Present", value: detail.present ?? 0 },
-                      { label: "Absent", value: detail.absent ?? 0 },
-                      { label: "Late", value: detail.late ?? 0 },
+                      { label: tx("Present", "حاضر"), value: detail.present ?? 0 },
+                      { label: tx("Absent", "غائب"), value: detail.absent ?? 0 },
+                      { label: tx("Late", "متأخر"), value: detail.late ?? 0 },
                     ].map((k) => (
                       <div key={k.label} className="rounded-2xl border bg-card p-3">
                         <div className="text-[10px] font-semibold uppercase text-muted-foreground">{k.label}</div>
@@ -1607,22 +1609,22 @@ export function SchoolOps({ page }: { page: Page }) {
 
                   <div className="flex items-center justify-between rounded-2xl border bg-card px-3 py-2">
                     <div>
-                      <div className="text-sm font-semibold">Attendance</div>
-                      <div className="text-xs text-muted-foreground">{detail.absent ?? 0} absent · {detail.late ?? 0} late</div>
+                      <div className="text-sm font-semibold">{tx("Attendance", "الحضور")}</div>
+                      <div className="text-xs text-muted-foreground">{detail.absent ?? 0} {tx("absent", "غائب")} · {detail.late ?? 0} {tx("late", "متأخر")}</div>
                     </div>
                     <Button size="sm" variant="outline" onClick={() => setAbsencesOpen(true)}>
-                      <Eye className="h-3.5 w-3.5" /> Open
+                      <Eye className="h-3.5 w-3.5" /> {tx("Open", "فتح")}
                     </Button>
                   </div>
 
                   <section className="rounded-2xl border bg-card p-3 space-y-2">
-                    <h3 className="text-sm font-semibold">Last fee</h3>
+                    <h3 className="text-sm font-semibold">{tx("Last fee", "آخر رسوم")}</h3>
                     {detail.last_fee ? (
                       <div className="rounded-xl border bg-background px-3 py-2 text-sm">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-medium">{detail.last_fee.invoice_no || "Invoice"}</span>
+                          <span className="font-medium">{detail.last_fee.invoice_no || tx("Invoice", "فاتورة")}</span>
                           <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${detail.last_fee.paid ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>
-                            {detail.last_fee.paid ? "Paid" : detail.last_fee.status || "Unpaid"}
+                            {detail.last_fee.paid ? tx("Paid", "مدفوعة") : detail.last_fee.status === "Due" ? tx("Due", "مستحقة") : detail.last_fee.status || tx("Unpaid", "غير مدفوعة")}
                           </span>
                         </div>
                         <div className="mt-1 text-muted-foreground">
@@ -1631,60 +1633,60 @@ export function SchoolOps({ page }: { page: Page }) {
                         </div>
                       </div>
                     ) : (
-                      <p className="text-sm text-muted-foreground">No fee invoice linked yet.</p>
+                      <p className="text-sm text-muted-foreground">{tx("No fee invoice linked yet.", "لا توجد فاتورة مرتبطة بعد.")}</p>
                     )}
                   </section>
 
                   <section className="rounded-2xl border bg-card p-3 space-y-2">
-                    <h3 className="text-sm font-semibold">Parent details</h3>
+                    <h3 className="text-sm font-semibold">{tx("Parent details", "بيانات ولي الأمر")}</h3>
                     <div className="grid gap-2 text-sm sm:grid-cols-2">
                       <div className="rounded-xl border bg-background px-3 py-2">
-                        <div className="text-xs text-muted-foreground">Name</div>
+                        <div className="text-xs text-muted-foreground">{tx("Name", "الاسم")}</div>
                         <div className="font-medium">{detail.parent?.name || detail.guardian_name || "—"}</div>
                       </div>
                       <div className="rounded-xl border bg-background px-3 py-2">
-                        <div className="text-xs text-muted-foreground">Phone</div>
+                        <div className="text-xs text-muted-foreground">{tx("Phone", "الهاتف")}</div>
                         <div className="font-medium">{detail.parent?.phone || detail.guardian_phone || "—"}</div>
                       </div>
                       <div className="rounded-xl border bg-background px-3 py-2 sm:col-span-2">
-                        <div className="text-xs text-muted-foreground">Email</div>
+                        <div className="text-xs text-muted-foreground">{tx("Email", "البريد")}</div>
                         <div className="font-medium break-all">{detail.parent?.email || detail.guardian_email || "—"}</div>
                       </div>
                     </div>
                   </section>
 
                   <section className="rounded-2xl border bg-card p-3 space-y-2">
-                    <h3 className="text-sm font-semibold">Classes & teacher</h3>
+                    <h3 className="text-sm font-semibold">{tx("Classes and teacher", "الصفوف والمعلم")}</h3>
                     {(detail.classes || []).map((c) => (
                       <div key={c.class_id} className="rounded-xl border bg-background px-3 py-2 text-sm">
                         <div className="font-medium">{c.class_name}</div>
                         <div className="text-xs text-muted-foreground">
-                          Teacher: {c.teacher_name || "—"} · Room: {c.room || "—"} · {c.status}
+                          {tx("Teacher", "المعلم")}: {c.teacher_name || "—"} · {tx("Room", "القاعة")}: {c.room || "—"} · {c.status === "Active" ? tx("Active", "نشط") : c.status}
                         </div>
                       </div>
                     ))}
-                    {!(detail.classes || []).length && <p className="text-sm text-muted-foreground">Not enrolled in a class yet.</p>}
+                    {!(detail.classes || []).length && <p className="text-sm text-muted-foreground">{tx("Not enrolled in a class yet.", "غير مسجّل في صف بعد.")}</p>}
                   </section>
 
                   {detail.notes ? (
                     <section className="rounded-2xl border bg-card p-3">
-                      <h3 className="mb-1 text-sm font-semibold">Notes</h3>
+                      <h3 className="mb-1 text-sm font-semibold">{tx("Notes", "ملاحظات")}</h3>
                       <p className="text-sm text-muted-foreground whitespace-pre-wrap">{detail.notes}</p>
                     </section>
                   ) : null}
 
                   <section className="rounded-2xl border bg-card p-3 space-y-3">
                     <h3 className="flex items-center gap-2 text-sm font-semibold">
-                      <Send className="h-4 w-4" /> Student login
+                      <Send className="h-4 w-4" /> {tx("Student login", "دخول الطالب")}
                     </h3>
                     {detail.has_login || detail.user_id ? (
                       <p className="text-sm text-muted-foreground">
-                        This pupil already has a login (user #{detail.user_id}).
+                        {tx("This pupil already has a login.", "هذا الطالب لديه حساب دخول بالفعل.")}
                       </p>
                     ) : (
                       <>
                         <p className="text-xs text-muted-foreground">
-                          Sends an invite so the pupil can open school homework and live classes with their own account.
+                          {tx("Sends an invite so the pupil can open school homework and live classes with their own account.", "يرسل دعوة ليتمكن الطالب من فتح الواجبات والحصص المباشرة بحسابه.")}
                         </p>
                         <input
                           className="w-full rounded-md border bg-background px-3 py-2 text-sm"
@@ -1694,7 +1696,7 @@ export function SchoolOps({ page }: { page: Page }) {
                           onChange={(e) => setStudentLoginEmail(e.target.value)}
                         />
                         <Button disabled={busy || !studentLoginEmail.trim()} onClick={() => void sendStudentLogin(detail.id)}>
-                          <Send className="h-4 w-4" /> {busy ? "Sending…" : "Send student login invite"}
+                          <Send className="h-4 w-4" /> {busy ? tx("Sending…", "جارٍ الإرسال…") : tx("Send student login invite", "إرسال دعوة دخول الطالب")}
                         </Button>
                         {studentLoginPreview ? (
                           <div className="rounded-xl border bg-background p-3 text-sm space-y-2">
@@ -1702,15 +1704,15 @@ export function SchoolOps({ page }: { page: Page }) {
                               {String(studentLoginPreview.invite_url || "")}
                             </div>
                             <div className="font-mono text-sm font-semibold">
-                              Code: {String(studentLoginPreview.short_code || "")}
+                              {tx("Code", "الرمز")}: {String(studentLoginPreview.short_code || "")}
                             </div>
                             {studentLoginPreview.id ? (
                               <div className="flex flex-wrap gap-2">
                                 <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void resendStudentLogin()}>
-                                  <MailPlus className="h-3.5 w-3.5" /> Resend
+                                  <MailPlus className="h-3.5 w-3.5" /> {tx("Resend", "إعادة الإرسال")}
                                 </Button>
                                 <Button type="button" size="sm" variant="ghost" className="text-destructive" disabled={busy} onClick={() => void revokeStudentLogin()}>
-                                  <Ban className="h-3.5 w-3.5" /> Revoke
+                                  <Ban className="h-3.5 w-3.5" /> {tx("Revoke", "إلغاء")}
                                 </Button>
                               </div>
                             ) : null}
@@ -1722,10 +1724,10 @@ export function SchoolOps({ page }: { page: Page }) {
 
                   <section className="rounded-2xl border bg-card p-3 space-y-3">
                     <h3 className="flex items-center gap-2 text-sm font-semibold">
-                      <QrCode className="h-4 w-4" /> Parent join QR
+                      <QrCode className="h-4 w-4" /> {tx("Parent join QR", "رمز انضمام ولي الأمر")}
                     </h3>
                     <Button disabled={busy || !detail.guardian_email} onClick={() => void sendJoinQr(detail.id)}>
-                      <Send className="h-4 w-4" /> {busy ? "Sending…" : "Send QR to parent"}
+                      <Send className="h-4 w-4" /> {busy ? tx("Sending…", "جارٍ الإرسال…") : tx("Send QR to parent", "إرسال الرمز لولي الأمر")}
                     </Button>
                     {joinPreview && (
                       <div className="rounded-xl border bg-background p-3 text-sm">
@@ -1733,7 +1735,7 @@ export function SchoolOps({ page }: { page: Page }) {
                           <img src={String(joinPreview.qr_image_url)} alt="Join QR" className="mx-auto mb-2 h-40 w-40 rounded-lg bg-white p-2" />
                         ) : null}
                         <div className="break-all text-xs text-muted-foreground">{String(joinPreview.join_url || "")}</div>
-                        <div className="mt-1 font-mono text-sm font-semibold">Code: {String(joinPreview.join_code || "")}</div>
+                        <div className="mt-1 font-mono text-sm font-semibold">{tx("Code", "الرمز")}: {String(joinPreview.join_code || "")}</div>
                       </div>
                     )}
                   </section>
@@ -1745,15 +1747,15 @@ export function SchoolOps({ page }: { page: Page }) {
           <Sheet open={absencesOpen} onOpenChange={setAbsencesOpen}>
             <SheetContent className="flex w-full flex-col gap-3 overflow-y-auto p-5 sm:max-w-xl">
               <SheetHeader className="text-start">
-                <SheetTitle>Absences{detail ? ` — ${detail.full_name}` : ""}</SheetTitle>
+                <SheetTitle>{tx("Absences", "الغياب")}{detail ? ` — ${detail.full_name}` : ""}</SheetTitle>
               </SheetHeader>
               <div className="overflow-x-auto rounded-2xl border bg-card">
                 <table className="w-full min-w-[420px] text-left text-sm">
                   <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
                     <tr>
-                      <th className="px-3 py-2">Date</th>
-                      <th className="px-3 py-2">Status</th>
-                      <th className="px-3 py-2">Reason</th>
+                      <th className="px-3 py-2">{tx("Date", "التاريخ")}</th>
+                      <th className="px-3 py-2">{tx("Status", "الحالة")}</th>
+                      <th className="px-3 py-2">{tx("Reason", "السبب")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1767,7 +1769,7 @@ export function SchoolOps({ page }: { page: Page }) {
                     {!(detail?.absences || []).length ? (
                       <tr>
                         <td colSpan={3} className="px-3 py-8 text-center text-muted-foreground">
-                          No absences recorded
+                          {tx("No absences recorded", "لا يوجد غياب مسجّل")}
                         </td>
                       </tr>
                     ) : null}
@@ -1784,14 +1786,14 @@ export function SchoolOps({ page }: { page: Page }) {
           <GuideDrawer
             open={attendanceGuideOpen}
             onOpenChange={setAttendanceGuideOpen}
-            title="Attendance guide"
-            description="Mark today’s register for a class, then review rates by class."
+            title={tx("Attendance guide", "دليل الحضور")}
+            description={tx("Mark today’s register for a class, then review rates by class.", "سجّل حضور اليوم للصف، ثم راجع النسب حسب الصف.")}
           >
             <ol className="list-decimal space-y-2 ps-4 text-sm text-muted-foreground">
-              <li>Choose a class below.</li>
-              <li>Tap Present, Late, or Absent for each student. Add a reason for late/absent if needed.</li>
-              <li>Use <strong>Mark all present</strong> for a quick start, then adjust absences.</li>
-              <li>Click <strong>Save today’s register</strong>. Class summaries update underneath.</li>
+              <li>{tx("Choose a class below.", "اختر صفًا من الأسفل.")}</li>
+              <li>{tx("Mark each student present, late, or absent.", "علّم كل طالب حاضرًا أو متأخرًا أو غائبًا.")}</li>
+              <li>{tx("Use Mark all present, then adjust absences.", "استخدم تعليم الكل حاضر ثم عدّل الغياب.")}</li>
+              <li>{tx("Save today’s register. Class summaries update underneath.", "احفظ سجل اليوم. تتحدّث ملخصات الصفوف في الأسفل.")}</li>
             </ol>
           </GuideDrawer>
 
@@ -1799,7 +1801,7 @@ export function SchoolOps({ page }: { page: Page }) {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="flex items-center gap-2 text-lg font-semibold">
-                  <CheckCircle2 className="h-5 w-5 text-primary" /> Today’s register
+                  <CheckCircle2 className="h-5 w-5 text-primary" /> {tx("Today’s register", "سجل اليوم")}
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {new Date().toLocaleDateString(undefined, {
@@ -1812,16 +1814,16 @@ export function SchoolOps({ page }: { page: Page }) {
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="outline" disabled={!roster.length} onClick={markAllPresent}>
-                  Mark all present
+                  {tx("Mark all present", "تعليم الكل حاضر")}
                 </Button>
                 <Button type="button" disabled={busy || !roster.length} onClick={() => void takeAttendance()}>
-                  <Save className="h-4 w-4" /> Save today’s register
+                  <Save className="h-4 w-4" /> {tx("Save today’s register", "حفظ سجل اليوم")}
                 </Button>
               </div>
             </div>
 
             <div className="mt-4">
-              <div className="mb-2 text-sm font-medium">Class</div>
+              <div className="mb-2 text-sm font-medium">{tx("Class", "الصف")}</div>
               <div className="flex flex-wrap gap-2">
                 {classes.map((c) => {
                   const active = String(c.id) === takeClassId;
@@ -1841,7 +1843,7 @@ export function SchoolOps({ page }: { page: Page }) {
                   );
                 })}
                 {classes.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Create a class first, then take attendance here.</p>
+                  <p className="text-sm text-muted-foreground">{tx("Create a class first, then take attendance here.", "أنشئ صفًا أولًا ثم سجّل الحضور هنا.")}</p>
                 ) : null}
               </div>
             </div>
@@ -1849,15 +1851,15 @@ export function SchoolOps({ page }: { page: Page }) {
             {roster.length ? (
               <div className="mt-4 grid grid-cols-3 gap-2 sm:max-w-md">
                 <div className="rounded-xl bg-emerald-50 px-3 py-2 text-center">
-                  <div className="text-xs font-medium text-emerald-800">Present</div>
+                  <div className="text-xs font-medium text-emerald-800">{tx("Present", "حاضر")}</div>
                   <div className="text-xl font-bold tabular-nums text-emerald-900">{attendanceCounts.present}</div>
                 </div>
                 <div className="rounded-xl bg-amber-50 px-3 py-2 text-center">
-                  <div className="text-xs font-medium text-amber-800">Late</div>
+                  <div className="text-xs font-medium text-amber-800">{tx("Late", "متأخر")}</div>
                   <div className="text-xl font-bold tabular-nums text-amber-900">{attendanceCounts.late}</div>
                 </div>
                 <div className="rounded-xl bg-rose-50 px-3 py-2 text-center">
-                  <div className="text-xs font-medium text-rose-800">Absent</div>
+                  <div className="text-xs font-medium text-rose-800">{tx("Absent", "غائب")}</div>
                   <div className="text-xl font-bold tabular-nums text-rose-900">{attendanceCounts.absent}</div>
                 </div>
               </div>
@@ -1873,9 +1875,9 @@ export function SchoolOps({ page }: { page: Page }) {
                       <div className="flex flex-wrap gap-1.5">
                         {(
                           [
-                            ["present", "Present", "border-emerald-600 bg-emerald-600 text-white"],
-                            ["late", "Late", "border-amber-600 bg-amber-600 text-white"],
-                            ["absent", "Absent", "border-rose-600 bg-rose-600 text-white"],
+                            ["present", tx("Present", "حاضر"), "border-emerald-600 bg-emerald-600 text-white"],
+                            ["late", tx("Late", "متأخر"), "border-amber-600 bg-amber-600 text-white"],
+                            ["absent", tx("Absent", "غائب"), "border-rose-600 bg-rose-600 text-white"],
                           ] as const
                         ).map(([value, label, activeCls]) => {
                           const on = status === value;
@@ -1897,7 +1899,7 @@ export function SchoolOps({ page }: { page: Page }) {
                     {status === "absent" || status === "late" ? (
                       <input
                         className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                        placeholder="Reason (optional)"
+                        placeholder={tx("Reason (optional)", "السبب (اختياري)")}
                         value={markNotes[r.student_id] || ""}
                         onChange={(e) => setMarkNotes((n) => ({ ...n, [r.student_id]: e.target.value }))}
                       />
@@ -1906,13 +1908,13 @@ export function SchoolOps({ page }: { page: Page }) {
                 );
               })}
               {takeClassId && roster.length === 0 ? (
-                <p className="px-4 py-6 text-sm text-muted-foreground">No students enrolled in this class yet.</p>
+                <p className="px-4 py-6 text-sm text-muted-foreground">{tx("No students enrolled in this class yet.", "لا يوجد طلاب مسجّلون في هذا الصف بعد.")}</p>
               ) : null}
             </div>
           </div>
 
           <div>
-            <h2 className="mb-3 text-lg font-semibold">Class summary</h2>
+            <h2 className="mb-3 text-lg font-semibold">{tx("Class summary", "ملخص الصف")}</h2>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {summary.map((row) => (
                 <button
@@ -1925,31 +1927,31 @@ export function SchoolOps({ page }: { page: Page }) {
                 >
                   <div className="font-semibold">{row.class_name}</div>
                   <div className="mt-1 text-sm text-muted-foreground">
-                    Last session · {row.session_date || "not taken yet"}
+                    {tx("Last session", "آخر حصة")} · {row.session_date || tx("not taken yet", "لم يُسجَّل بعد")}
                   </div>
                   <div className="mt-3 grid grid-cols-4 gap-2 text-center text-xs">
                     <div>
                       <div className="font-bold tabular-nums text-emerald-700">{row.present}</div>
-                      <div className="text-muted-foreground">Present</div>
+                      <div className="text-muted-foreground">{tx("Present", "حاضر")}</div>
                     </div>
                     <div>
                       <div className="font-bold tabular-nums text-amber-700">{row.late}</div>
-                      <div className="text-muted-foreground">Late</div>
+                      <div className="text-muted-foreground">{tx("Late", "متأخر")}</div>
                     </div>
                     <div>
                       <div className="font-bold tabular-nums text-rose-700">{row.absent}</div>
-                      <div className="text-muted-foreground">Absent</div>
+                      <div className="text-muted-foreground">{tx("Absent", "غائب")}</div>
                     </div>
                     <div>
                       <div className="font-bold tabular-nums">{row.rate}</div>
-                      <div className="text-muted-foreground">Rate</div>
+                      <div className="text-muted-foreground">{tx("Rate", "النسبة")}</div>
                     </div>
                   </div>
                 </button>
               ))}
               {summary.length === 0 ? (
                 <div className="rounded-2xl border border-dashed px-4 py-8 text-sm text-muted-foreground sm:col-span-2 xl:col-span-3">
-                  No attendance saved yet. Take today’s register above.
+                  {tx("No attendance saved yet. Take today’s register above.", "لا يوجد حضور محفوظ بعد. سجّل حضور اليوم أعلاه.")}
                 </div>
               ) : null}
             </div>

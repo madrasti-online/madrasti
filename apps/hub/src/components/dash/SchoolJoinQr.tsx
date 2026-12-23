@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { tx, useLang } from "@/lib/i18n";
 
 type JoinInfo = {
   organisation_id: number;
@@ -13,6 +14,7 @@ type JoinInfo = {
 };
 
 export function SchoolJoinQr() {
+  useLang();
   const [info, setInfo] = useState<JoinInfo | null>(null);
   const [busy, setBusy] = useState(false);
   const [linkPassword, setLinkPassword] = useState("");
@@ -85,14 +87,14 @@ export function SchoolJoinQr() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Join QR</h1>
+          <h1 className="text-3xl font-bold">{tx("Join QR", "رمز الانضمام")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Parents scan this code (or enter it) to join your school. Phase 3 parent network.
           </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>
-            <RefreshCw className="h-4 w-4" /> Refresh
+            <RefreshCw className="h-4 w-4" /> {tx("Refresh", "تحديث")}
           </Button>
           <Button variant="outline" disabled={busy} onClick={() => void rotate()}>
             Rotate code
@@ -111,11 +113,11 @@ export function SchoolJoinQr() {
               <div className="mt-1 text-lg font-semibold">{info.school_name}</div>
             </div>
             <div>
-              <div className="text-xs font-bold uppercase text-muted-foreground">Join code</div>
+              <div className="text-xs font-bold uppercase text-muted-foreground">{tx("Join code", "رمز الانضمام")}</div>
               <div className="mt-1 font-mono text-3xl font-extrabold tracking-widest">{info.join_code}</div>
             </div>
             <div>
-              <div className="text-xs font-bold uppercase text-muted-foreground">Join link</div>
+              <div className="text-xs font-bold uppercase text-muted-foreground">{tx("Join link", "رابط الانضمام")}</div>
               <div className="mt-1 break-all text-sm text-muted-foreground">{info.join_url}</div>
             </div>
             <Button

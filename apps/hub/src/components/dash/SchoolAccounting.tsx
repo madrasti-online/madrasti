@@ -5,12 +5,14 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { toast } from "sonner";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
+import { tx, useLang } from "@/lib/i18n";
 
 type Supplier = { id: number; name: string; email?: string | null; phone?: string | null; frappe_supplier?: string | null };
 type Log = { id: number; action: string; doctype?: string | null; remote_name?: string | null; ok: boolean; detail?: string | null; created_at?: string | null };
 type Overview = { income: number; expenses: number; outstanding_fees: number; net: number; currency: string; frappe_company?: string | null };
 
 export function SchoolAccounting() {
+  useLang();
   const [overview, setOverview] = useState<Overview | null>(null);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [logs, setLogs] = useState<Log[]>([]);
@@ -89,8 +91,8 @@ export function SchoolAccounting() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Accounting</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Income, expenses, suppliers and optional books sync.</p>
+        <h1 className="text-3xl font-bold">{tx("Accounting", "المحاسبة")}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{tx("Income, expenses, suppliers and optional books sync.", "الإيرادات والمصروفات والموردون ومزامنة الدفاتر.")}</p>
       </div>
       {overview ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

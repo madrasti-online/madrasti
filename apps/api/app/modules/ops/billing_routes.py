@@ -134,7 +134,7 @@ async def school_billing(
                     "name": "Live classroom",
                     "description": (
                         "Online live classes. Agree to pay, then "
-                        f"£{float(snap.get('live_hour_price_gbp') or 4):.2f} per started hour on the month-end invoice."
+                        f"£{float(snap.get('live_hour_price_gbp') or 4):.2f} per started hour on the month-end invoice. A class counts after 8 minutes from the start."
                     ),
                     "open": bool(snap["live_open"]),
                 },
