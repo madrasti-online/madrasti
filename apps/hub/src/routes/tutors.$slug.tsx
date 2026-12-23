@@ -37,7 +37,8 @@ export type TutorPageData =
 
 export async function loadTutorSlug(slug: string): Promise<TutorPageData> {
   try {
-    const res = await fetch(`${API_BASE}/modules/directory/tutors/${encodeURIComponent(slug)}`);
+    const lang = typeof window !== "undefined" && window.location.pathname.startsWith("/ar") ? "ar" : "en";
+    const res = await fetch(`${API_BASE}/modules/directory/tutors/${encodeURIComponent(slug)}?lang=${lang}`);
     if (res.ok) {
       const api = (await res.json()) as ApiTutor;
       return { source: "api", api, catalog: null };

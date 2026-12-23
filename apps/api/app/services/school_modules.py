@@ -361,28 +361,10 @@ def teaching_from_details(details_json: str | None) -> list[dict]:
 
 
 async def public_teaching(db: AsyncSession, details_json: str | None) -> list[dict]:
-    from app.models.ops import TeachingCatalogOption
+    from app.services.teaching_catalog import catalog_by_code, visible_subject_rows
 
     rows = teaching_from_details(details_json)
     if not rows:
         return []
-    codes = [str(item.get("subject_code") or "") for item in rows if isinstance(item, dict)]
-    catalog = (
-        await db.execute(select(TeachingCatalogOption).where(TeachingCatalogOption.code.in_(codes)))
-    ).scalars().all()
-    labels = {row.code: row for row in catalog}
-    out = []
-    for item in rows:
-        if not isinstance(item, dict):
-            continue
-        code = str(item.get("subject_code") or "")
-        opt = labels.get(code)
-        out.append(
-            {
-                "subject_code": code,
-                "label": opt.label if opt else code,
-                "label_ar": (opt.label_ar if opt else None),
-                "days": [str(day) for day in (item.get("days") or [])],
-            }
-        )
-    return out
+    catalog = await catalog_by_code(db, "subject")
+    return visible_subject_rows(rows, catalog)

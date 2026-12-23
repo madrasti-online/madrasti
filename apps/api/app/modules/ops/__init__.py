@@ -2719,6 +2719,13 @@ def register(router: APIRouter) -> None:
                     )
                 ).scalars().all()
             )
+            # Keep subjects the school already teaches when admin hides them from discovery.
+            from app.services.school_modules import teaching_from_details
+
+            for item in teaching_from_details(org.details_json):
+                code = str(item.get("subject_code") or "").strip().lower()
+                if code:
+                    allowed.add(code)
             existing_details["teaching"] = clean_teaching(teaching, allowed)
             org.details_json = json.dumps(existing_details) if existing_details else None
         if postcode_set:

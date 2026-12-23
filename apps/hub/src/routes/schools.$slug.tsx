@@ -22,6 +22,7 @@ import { ClaimListingForm } from "@/components/site/ClaimListingForm";
 import { SchoolEnrolForm } from "@/components/site/SchoolEnrolForm";
 import { SchoolMap } from "@/components/site/SchoolMap";
 import { fetchSchool, type ApiSchool } from "@/lib/api";
+import { useLang } from "@/lib/i18n";
 
 export type SchoolPageData =
   | { source: "catalog"; school: School; api: null }
@@ -31,7 +32,8 @@ export async function loadSchoolSlug(slug: string): Promise<SchoolPageData> {
   const catalog = findSchool(slug);
   if (catalog) return { source: "catalog", school: catalog, api: null };
   try {
-    const api = await fetchSchool(slug);
+    const lang = typeof window !== "undefined" && window.location.pathname.startsWith("/ar") ? "ar" : "en";
+    const api = await fetchSchool(slug, lang);
     return { source: "api", school: null, api };
   } catch {
     throw notFound();
@@ -72,6 +74,7 @@ function SchoolPage({ data, preview = false }: { data: SchoolPageData; preview?:
 }
 
 function ApiSchoolPage({ s, preview = false }: { s: ApiSchool; preview?: boolean }) {
+  const { lang } = useLang();
   const [photo, setPhoto] = useState(0);
   const gallery = [
     ...(s.cover_image_url ? [s.cover_image_url] : []),
@@ -177,7 +180,7 @@ function ApiSchoolPage({ s, preview = false }: { s: ApiSchool; preview?: boolean
               <div className="divide-y">
                 {(s.teaching || []).map((row) => (
                   <div key={row.subject_code} className="py-3">
-                    <b>{row.label}</b>
+                    <b>{((lang === "ar" || s.display_lang === "ar") && row.label_ar) || row.label}</b>
                     {row.days?.length ? <p className="mt-1 text-sm text-muted-foreground">{row.days.join(", ")}</p> : null}
                   </div>
                 ))}

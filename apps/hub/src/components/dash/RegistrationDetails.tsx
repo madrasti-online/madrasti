@@ -5,6 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { FieldView, type Field } from "@/components/wizard/Wizard";
 import {
+  applySchoolCatalog,
   applyTeachingCatalog,
   registrationDetails,
   schoolContactDetailsStep,
@@ -326,13 +327,19 @@ export function RegistrationDetails({ role }: { role: RegistrationRole }) {
     (role === "tutor" || role === "school");
 
   useEffect(() => {
-    if (role !== "tutor") {
-      setSteps(registrationDetails[role]);
+    if (role === "tutor") {
+      void fetchTeachingOptionLabels()
+        .then((labels) => setSteps(applyTeachingCatalog(registrationDetails.tutor, labels)))
+        .catch(() => setSteps(registrationDetails.tutor));
       return;
     }
-    void fetchTeachingOptionLabels()
-      .then((labels) => setSteps(applyTeachingCatalog(registrationDetails.tutor, labels)))
-      .catch(() => setSteps(registrationDetails.tutor));
+    if (role === "school") {
+      void fetchTeachingOptionLabels()
+        .then((labels) => setSteps(applySchoolCatalog(registrationDetails.school, labels)))
+        .catch(() => setSteps(registrationDetails.school));
+      return;
+    }
+    setSteps(registrationDetails[role]);
   }, [role]);
 
   useEffect(() => {

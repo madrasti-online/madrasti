@@ -58,6 +58,8 @@ export type ApiSchool = {
     label_ar?: string | null;
     days: string[];
   }[];
+  languages?: string[];
+  display_lang?: "en" | "ar" | string | null;
 };
 
 export type ApiTutor = {
@@ -68,6 +70,8 @@ export type ApiTutor = {
   city?: string | null;
   country_code?: string | null;
   subjects?: string | null;
+  languages?: string[];
+  display_lang?: "en" | "ar" | string | null;
   bio?: string | null;
   is_verified: boolean;
   is_featured?: boolean;
@@ -96,7 +100,15 @@ export type ApiCourse = {
   teacher_name?: string | null;
   student_count: number;
   capacity?: number | null;
-  school: { id: number; name: string; slug: string; city?: string | null; is_featured?: boolean };
+  school: {
+    id: number;
+    name: string;
+    slug: string;
+    city?: string | null;
+    country_code?: string | null;
+    is_featured?: boolean;
+    display_lang?: string | null;
+  };
 };
 
 export type PublicSeo = {
@@ -114,6 +126,9 @@ export function fetchSchools(params?: {
   q?: string;
   country?: string;
   city?: string;
+  subject?: string;
+  language?: string;
+  lang?: string;
   limit?: number;
   offset?: number;
 }) {
@@ -121,6 +136,9 @@ export function fetchSchools(params?: {
   if (params?.q) sp.set("q", params.q);
   if (params?.country) sp.set("country", params.country);
   if (params?.city) sp.set("city", params.city);
+  if (params?.subject) sp.set("subject", params.subject);
+  if (params?.language) sp.set("language", params.language);
+  if (params?.lang) sp.set("lang", params.lang);
   sp.set("limit", String(params?.limit ?? 48));
   if (params?.offset) sp.set("offset", String(params.offset));
   return apiGet<ApiSchool[]>(`/modules/directory/schools?${sp.toString()}`);
@@ -130,6 +148,9 @@ export function fetchTutors(params?: {
   q?: string;
   country?: string;
   city?: string;
+  subject?: string;
+  language?: string;
+  lang?: string;
   limit?: number;
   offset?: number;
 }) {
@@ -137,6 +158,9 @@ export function fetchTutors(params?: {
   if (params?.q) sp.set("q", params.q);
   if (params?.country) sp.set("country", params.country);
   if (params?.city) sp.set("city", params.city);
+  if (params?.subject) sp.set("subject", params.subject);
+  if (params?.language) sp.set("language", params.language);
+  if (params?.lang) sp.set("lang", params.lang);
   sp.set("limit", String(params?.limit ?? 48));
   if (params?.offset) sp.set("offset", String(params.offset));
   return apiGet<ApiTutor[]>(`/modules/directory/tutors?${sp.toString()}`);
@@ -146,8 +170,9 @@ export function fetchPublicSeo() {
   return apiGet<PublicSeo>("/modules/seo/public");
 }
 
-export function fetchSchool(slug: string) {
-  return apiGet<ApiSchool>(`/modules/directory/schools/${encodeURIComponent(slug)}`);
+export function fetchSchool(slug: string, lang?: string) {
+  const sp = lang ? `?lang=${encodeURIComponent(lang)}` : "";
+  return apiGet<ApiSchool>(`/modules/directory/schools/${encodeURIComponent(slug)}${sp}`);
 }
 
 export function fetchProducts(params?: { q?: string; category?: string; limit?: number }) {
@@ -158,9 +183,12 @@ export function fetchProducts(params?: { q?: string; category?: string; limit?: 
   return apiGet<ApiProduct[]>(`/modules/marketplace/products?${sp.toString()}`);
 }
 
-export function fetchCourses(params?: { q?: string; limit?: number }) {
+export function fetchCourses(params?: { q?: string; subject?: string; language?: string; lang?: string; limit?: number }) {
   const sp = new URLSearchParams();
   if (params?.q) sp.set("q", params.q);
+  if (params?.subject) sp.set("subject", params.subject);
+  if (params?.language) sp.set("language", params.language);
+  if (params?.lang) sp.set("lang", params.lang);
   sp.set("limit", String(params?.limit ?? 48));
   return apiGet<ApiCourse[]>(`/modules/directory/courses?${sp.toString()}`);
 }
@@ -280,6 +308,41 @@ export type TeachingOptionLabels = {
   subject: string[];
   teaching_type: string[];
 };
+
+export type TeachingCatalogOption = {
+  id: number;
+  category: string;
+  label: string;
+  label_ar?: string | null;
+  code: string;
+  is_active: boolean;
+  sort_order: number;
+};
+
+export type TeachingCatalog = {
+  options: {
+    language: TeachingCatalogOption[];
+    age_group: TeachingCatalogOption[];
+    level: TeachingCatalogOption[];
+    subject: TeachingCatalogOption[];
+    teaching_type: TeachingCatalogOption[];
+  };
+};
+
+export async function fetchTeachingCatalog(lang: "en" | "ar" = "en"): Promise<TeachingCatalog> {
+  const res = await fetch(`${API_BASE}/modules/directory/teaching-options?lang=${lang}`);
+  if (!res.ok) throw new Error(`Teaching catalog failed (${res.status})`);
+  const data = (await res.json()) as TeachingCatalog;
+  return {
+    options: {
+      language: data.options?.language || [],
+      age_group: data.options?.age_group || [],
+      level: data.options?.level || [],
+      subject: data.options?.subject || [],
+      teaching_type: data.options?.teaching_type || [],
+    },
+  };
+}
 
 export async function fetchTeachingOptionLabels(lang: "en" | "ar" = "en"): Promise<TeachingOptionLabels> {
   const res = await fetch(`${API_BASE}/modules/directory/teaching-options?lang=${lang}`);

@@ -4,7 +4,9 @@ import { PageShell } from "@/components/site/SiteHeader";
 import { LocaleLink } from "@/components/site/LocaleLink";
 import { HomeHero } from "@/components/site/HomeHero";
 import { schools as cSchools, classes as cClasses, tutors as cTutors } from "@/data/catalog";
-import { API_BASE, fetchTutors, mediaUrl } from "@/lib/api";
+import { API_BASE, fetchTeachingCatalog, fetchTutors, mediaUrl, type TeachingCatalog, type TeachingCatalogOption } from "@/lib/api";
+import { catalogLabel, discoveryOptions, subjectQuery } from "@/lib/teaching-catalog";
+import { useLocalePath } from "@/lib/locale-link";
 import { selfStudyApi } from "@/lib/self-study-api";
 import { useLang } from "@/lib/i18n";
 import { usePublicI18n } from "@/lib/public-i18n";
@@ -87,92 +89,141 @@ function useReveal(deps: unknown[] = []) {
 /* ---------- Search ---------- */
 
 type Field = {
+  key: string;
   label: string;
   icon: typeof MapPin;
   control: "text" | "select";
   placeholder?: string;
-  options?: string[];
+  options?: { value: string; label: string }[];
 };
 
-const searchTypes: { id: string; label: string; icon: typeof SchoolIcon; cta: string; fields: Field[] }[] = [
-  {
-    id: "school",
-    label: "School",
-    icon: SchoolIcon,
-    cta: "Search Schools",
-    fields: [
-      { label: "Location / postcode", icon: MapPin, control: "text", placeholder: "City or postcode" },
-      { label: "Distance", icon: MapPin, control: "select", options: ["Any distance", "Within 5 km", "Within 10 km", "Within 25 km"] },
-      { label: "Subject / interest", icon: BookOpen, control: "select", options: ["Arabic", "Quran", "Turkish", "Islamic Studies", "English", "Maths", "Science"] },
-      { label: "Age", icon: Users, control: "select", options: ["Ages 4–6", "Ages 7–11", "Ages 12–16", "Ages 17+"] },
-      { label: "Language", icon: Languages, control: "select", options: ["Arabic", "English", "Turkish", "French", "Urdu"] },
-    ],
-  },
-  {
-    id: "tutor",
-    label: "Tutor",
-    icon: GraduationCap,
-    cta: "Find Tutors",
-    fields: [
-      { label: "Subject", icon: BookOpen, control: "select", options: ["Arabic", "Quran", "Turkish", "Islamic Studies", "English", "Maths", "Science"] },
-      { label: "Student age", icon: Users, control: "select", options: ["Ages 4–6", "Ages 7–11", "Ages 12–16", "Ages 17+"] },
-      { label: "Level", icon: Sparkles, control: "select", options: ["Beginner", "Intermediate", "Advanced"] },
-      { label: "Language", icon: Languages, control: "select", options: ["Arabic", "English", "Turkish", "French", "Urdu"] },
-      { label: "Availability", icon: Clock, control: "select", options: ["Weekends", "Weekday evenings", "Weekday mornings"] },
-    ],
-  },
-  {
-    id: "class",
-    label: "Online Class",
-    icon: Video,
-    cta: "Find Classes",
-    fields: [
-      { label: "Subject", icon: BookOpen, control: "select", options: ["Quran", "Arabic", "Turkish", "English", "Maths", "Science", "School Support"] },
-      { label: "Age", icon: Users, control: "select", options: ["Kids", "Teens", "Adults"] },
-      { label: "Level", icon: Sparkles, control: "select", options: ["Beginner", "Intermediate", "Advanced"] },
-      { label: "Format", icon: Users, control: "select", options: ["Individual", "Group"] },
-      { label: "Language", icon: Languages, control: "select", options: ["Arabic", "English", "Turkish", "French", "Urdu"] },
-      { label: "Day / availability", icon: Calendar, control: "select", options: ["Saturday", "Sunday", "Weekday"] },
-    ],
-  },
-  {
-    id: "book",
-    label: "Book",
-    icon: BookOpen,
-    cta: "Search Marketplace",
-    fields: [
-      { label: "Search keyword", icon: Search, control: "text", placeholder: "Book title or keyword" },
-      { label: "Category", icon: BookOpen, control: "select", options: ["Books", "Arabic Books", "Quran Books", "Educational Games", "Gifts", "School Supplies", "Digital Content"] },
-      { label: "Language", icon: Languages, control: "select", options: ["Arabic", "English", "Turkish", "French", "Urdu"] },
-      { label: "Age", icon: Users, control: "select", options: ["Ages 4–6", "Ages 7–11", "Ages 12–16", "Ages 17+"] },
-    ],
-  },
-  {
-    id: "product",
-    label: "Gift / Product",
-    icon: Gift,
-    cta: "Search Marketplace",
-    fields: [
-      { label: "Search keyword", icon: Search, control: "text", placeholder: "Product or gift idea" },
-      { label: "Category", icon: ShoppingBag, control: "select", options: ["Gifts", "Books", "Arabic Books", "Quran Books", "Educational Games", "School Supplies", "Digital Content"] },
-      { label: "Language", icon: Languages, control: "select", options: ["Arabic", "English", "Turkish", "French", "Urdu"] },
-      { label: "Age", icon: Users, control: "select", options: ["Ages 4–6", "Ages 7–11", "Ages 12–16", "Ages 17+"] },
-    ],
-  },
-];
+const SUBJECT_ICONS: Record<string, typeof BookOpen> = {
+  arabic: Languages,
+  quran: BookOpen,
+  "islamic-studies": Landmark,
+  turkish: Languages,
+  english: PenLine,
+  maths: Calculator,
+  science: Sparkles,
+  "school-support": GraduationCap,
+  "private-lessons": Users,
+  "group-classes": MessagesSquare,
+  books: BookOpen,
+  "educational-gifts": Gift,
+  tajweed: BookOpen,
+  hifz: BookOpen,
+};
 
-function SearchBox() {
-  const { t, opt } = useLang();
+function anyOption(label: string): { value: string; label: string } {
+  return { value: "", label };
+}
+
+function catalogChoices(rows: TeachingCatalogOption[] | undefined, lang: string, anyLabel: string) {
+  return [anyOption(anyLabel), ...discoveryOptions(rows).map((row) => ({ value: subjectQuery(row), label: catalogLabel(row, lang) }))];
+}
+
+function searchTypesFor(catalog: TeachingCatalog | undefined, lang: string): { id: string; label: string; icon: typeof SchoolIcon; cta: string; fields: Field[] }[] {
+  const subjects = catalogChoices(catalog?.options.subject, lang, "Any subject");
+  const languages = catalogChoices(catalog?.options.language, lang, "Any language");
+  const ages = catalogChoices(catalog?.options.age_group, lang, "Any age");
+  const levels = catalogChoices(catalog?.options.level, lang, "Any level");
+  return [
+    {
+      id: "school",
+      label: "School",
+      icon: SchoolIcon,
+      cta: "Search Schools",
+      fields: [
+        { key: "q", label: "Location / postcode", icon: MapPin, control: "text", placeholder: "City or postcode" },
+        { key: "distance", label: "Distance", icon: MapPin, control: "select", options: [anyOption("Any distance"), { value: "5", label: "Within 5 km" }, { value: "10", label: "Within 10 km" }, { value: "25", label: "Within 25 km" }] },
+        { key: "subject", label: "Subject / interest", icon: BookOpen, control: "select", options: subjects },
+        { key: "age", label: "Age", icon: Users, control: "select", options: ages },
+        { key: "language", label: "Language", icon: Languages, control: "select", options: languages },
+      ],
+    },
+    {
+      id: "tutor",
+      label: "Tutor",
+      icon: GraduationCap,
+      cta: "Find Tutors",
+      fields: [
+        { key: "subject", label: "Subject", icon: BookOpen, control: "select", options: subjects },
+        { key: "age", label: "Student age", icon: Users, control: "select", options: ages },
+        { key: "level", label: "Level", icon: Sparkles, control: "select", options: levels },
+        { key: "language", label: "Language", icon: Languages, control: "select", options: languages },
+        { key: "availability", label: "Availability", icon: Clock, control: "select", options: [anyOption("Any time"), { value: "Weekends", label: "Weekends" }, { value: "Weekday evenings", label: "Weekday evenings" }, { value: "Weekday mornings", label: "Weekday mornings" }] },
+      ],
+    },
+    {
+      id: "class",
+      label: "Online Class",
+      icon: Video,
+      cta: "Find Classes",
+      fields: [
+        { key: "subject", label: "Subject", icon: BookOpen, control: "select", options: subjects },
+        { key: "age", label: "Age", icon: Users, control: "select", options: ages },
+        { key: "level", label: "Level", icon: Sparkles, control: "select", options: levels },
+        { key: "format", label: "Format", icon: Users, control: "select", options: [anyOption("Any format"), { value: "Individual", label: "Individual" }, { value: "Group", label: "Group" }] },
+        { key: "language", label: "Language", icon: Languages, control: "select", options: languages },
+        { key: "day", label: "Day / availability", icon: Calendar, control: "select", options: [anyOption("Any day"), { value: "Saturday", label: "Saturday" }, { value: "Sunday", label: "Sunday" }, { value: "Weekday", label: "Weekday" }] },
+      ],
+    },
+    {
+      id: "book",
+      label: "Book",
+      icon: BookOpen,
+      cta: "Search Marketplace",
+      fields: [
+        { key: "q", label: "Search keyword", icon: Search, control: "text", placeholder: "Book title or keyword" },
+        { key: "category", label: "Category", icon: BookOpen, control: "select", options: [anyOption("Any category"), { value: "Books", label: "Books" }, { value: "Arabic Books", label: "Arabic Books" }, { value: "Quran Books", label: "Quran Books" }, { value: "Educational Games", label: "Educational Games" }, { value: "Gifts", label: "Gifts" }, { value: "School Supplies", label: "School Supplies" }, { value: "Digital Content", label: "Digital Content" }] },
+        { key: "language", label: "Language", icon: Languages, control: "select", options: languages },
+        { key: "age", label: "Age", icon: Users, control: "select", options: ages },
+      ],
+    },
+    {
+      id: "product",
+      label: "Gift / Product",
+      icon: Gift,
+      cta: "Search Marketplace",
+      fields: [
+        { key: "q", label: "Search keyword", icon: Search, control: "text", placeholder: "Product or gift idea" },
+        { key: "category", label: "Category", icon: ShoppingBag, control: "select", options: [anyOption("Any category"), { value: "Gifts", label: "Gifts" }, { value: "Books", label: "Books" }, { value: "Arabic Books", label: "Arabic Books" }, { value: "Quran Books", label: "Quran Books" }, { value: "Educational Games", label: "Educational Games" }, { value: "School Supplies", label: "School Supplies" }, { value: "Digital Content", label: "Digital Content" }] },
+        { key: "language", label: "Language", icon: Languages, control: "select", options: languages },
+        { key: "age", label: "Age", icon: Users, control: "select", options: ages },
+      ],
+    },
+  ];
+}
+
+function SearchBox({ catalog }: { catalog?: TeachingCatalog | undefined }) {
+  const { t, lang } = useLang();
+  const lp = useLocalePath();
   const [typeId, setTypeId] = useState("school");
-  const active = searchTypes.find((t) => t.id === typeId)!;
+  const [values, setValues] = useState<Record<string, string>>({});
+  const types = searchTypesFor(catalog, lang);
+  const active = types.find((row) => row.id === typeId) ?? types[0]!;
+
+  const submit = () => {
+    const params = new URLSearchParams();
+    if (values["q"]) params.set("q", values["q"]);
+    if (values["subject"]) params.set("subject", values["subject"]);
+    if (values["language"]) params.set("language", values["language"]);
+    const query = params.toString();
+    const path =
+      typeId === "tutor" ? "/tutors" : typeId === "class" ? "/classes" : typeId === "book" || typeId === "product" ? "/marketplace" : "/schools";
+    window.location.assign(lp(query ? `${path}?${query}` : path));
+  };
 
   return (
     <div className="reveal rounded-[2rem] border bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6" style={{ transitionDelay: "150ms" }}>
       <div className="flex flex-wrap gap-2">
-        {searchTypes.map((st) => (
+        {types.map((st) => (
           <button
             key={st.id}
-            onClick={() => setTypeId(st.id)}
+            onClick={() => {
+              setTypeId(st.id);
+              setValues({});
+            }}
             className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all ${
               st.id === typeId
                 ? "bg-primary text-primary-foreground shadow-sm"
@@ -186,20 +237,28 @@ function SearchBox() {
 
       <div key={typeId} className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {active.fields.map((f) => (
-          <label key={f.label} className="block">
+          <label key={f.key} className="block">
             <span className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
               <f.icon className="h-3.5 w-3.5" /> {t(f.label)}
             </span>
             {f.control === "text" ? (
               <input
                 type="text"
+                value={values[f.key] || ""}
+                onChange={(e) => setValues((prev) => ({ ...prev, [f.key]: e.target.value }))}
                 placeholder={t(f.placeholder ?? "")}
                 className="w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm outline-none transition-colors focus:border-primary"
               />
             ) : (
-              <select className="w-full rounded-xl border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary">
+              <select
+                value={values[f.key] || ""}
+                onChange={(e) => setValues((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                className="w-full rounded-xl border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary"
+              >
                 {f.options!.map((o) => (
-                  <option key={o}>{opt(o)}</option>
+                  <option key={`${f.key}-${o.value || o.label}`} value={o.value}>
+                    {t(o.label)}
+                  </option>
                 ))}
               </select>
             )}
@@ -207,7 +266,11 @@ function SearchBox() {
         ))}
       </div>
 
-      <button className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 font-display text-lg font-bold text-primary-foreground transition-all hover:brightness-110 active:scale-[0.99]">
+      <button
+        type="button"
+        onClick={submit}
+        className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 font-display text-lg font-bold text-primary-foreground transition-all hover:brightness-110 active:scale-[0.99]"
+      >
         <Search className="h-5 w-5" /> {t(active.cta)}
       </button>
     </div>
@@ -216,30 +279,9 @@ function SearchBox() {
 
 /* ---------- Sample content ---------- */
 
-const categories: [string, typeof BookOpen][] = [
-  ["Arabic", Languages],
-  ["Quran", BookOpen],
-  ["Islamic Studies", Landmark],
-  ["Turkish", Languages],
-  ["English", PenLine],
-  ["Maths", Calculator],
-  ["Science", Sparkles],
-  ["School Support", GraduationCap],
-  ["Private Lessons", Users],
-  ["Group Classes", MessagesSquare],
-  ["Books", BookOpen],
-  ["Educational Gifts", Gift],
-];
-
-const interests = [
-  "Quran classes",
-  "Arabic for children",
-  "Turkish lessons",
-  "Weekend schools",
-  "Islamic Studies",
-  "GCSE Arabic",
-  "Hifz",
-  "Tajweed",
+const FALLBACK_SUBJECTS: TeachingCatalogOption[] = [
+  { id: 0, category: "subject", label: "Arabic", label_ar: "العربية", code: "arabic", is_active: true, sort_order: 10 },
+  { id: 0, category: "subject", label: "Quran", label_ar: "القرآن الكريم", code: "quran", is_active: true, sort_order: 20 },
 ];
 
 const schools = [
@@ -496,12 +538,28 @@ export function HomePage() {
       .then((rows) => setBanners(Array.isArray(rows) ? rows : []))
       .catch(() => setBanners([]));
   }, []);
-  const { data: apiTutors } = useQuery({
-    queryKey: ["home-tutors"],
-    queryFn: () => fetchTutors({ limit: 8 }),
+  const catalogLang = lang === "ar" ? "ar" : "en";
+  const { data: catalog } = useQuery({
+    queryKey: ["teaching-catalog", catalogLang],
+    queryFn: () => fetchTeachingCatalog(catalogLang),
     staleTime: 60_000,
   });
-  useReveal([apiTutors, lang]);
+  const visibleSubjects = discoveryOptions(catalog?.options.subject?.length ? catalog.options.subject : FALLBACK_SUBJECTS);
+  const activeSubjectNames = useMemo(() => {
+    const names = new Set<string>();
+    for (const row of visibleSubjects) {
+      names.add(row.label.toLowerCase());
+      if (row.label_ar) names.add(row.label_ar.toLowerCase());
+      names.add(row.code.toLowerCase());
+    }
+    return names;
+  }, [visibleSubjects]);
+  const { data: apiTutors } = useQuery({
+    queryKey: ["home-tutors", catalogLang],
+    queryFn: () => fetchTutors({ limit: 8, lang: catalogLang }),
+    staleTime: 60_000,
+  });
+  useReveal([apiTutors, lang, visibleSubjects.length]);
 
   const homeTutors = useMemo(() => {
     if (apiTutors?.length) {
@@ -512,10 +570,10 @@ export function HomePage() {
           .filter(Boolean)
           .slice(0, 3);
         return {
-          name: lang === "ar" && tu.display_name_ar ? tu.display_name_ar : tu.display_name,
+          name: (lang === "ar" || tu.display_lang === "ar") && tu.display_name_ar ? tu.display_name_ar : tu.display_name,
           slug: tu.slug,
           subjects: subjects.length ? subjects : ["Tutor"],
-          languages: tu.city || tu.country_code || "Online",
+          languages: (tu.languages || []).join(", ") || tu.city || tu.country_code || "Online",
           ages: "All ages",
           price: tu.rate_from_gbp != null ? `from £${tu.rate_from_gbp} / hr` : "Rate on request",
           rating: "5.0",
@@ -525,13 +583,21 @@ export function HomePage() {
         };
       });
     }
-    return tutors.map((tu) => ({
-      ...tu,
-      slug: slugOf(cTutors, tu.name),
-      photo_url: null as string | null,
-      verified: true,
-    }));
-  }, [apiTutors, lang]);
+    return tutors
+      .filter((tu) => tu.subjects.some((s) => activeSubjectNames.has(s.toLowerCase())))
+      .map((tu) => ({
+        ...tu,
+        subjects: tu.subjects.filter((s) => activeSubjectNames.has(s.toLowerCase())),
+        slug: slugOf(cTutors, tu.name),
+        photo_url: null as string | null,
+        verified: true,
+      }));
+  }, [apiTutors, lang, activeSubjectNames]);
+
+  const visibleSchools = schools
+    .map((s) => ({ ...s, subjects: s.subjects.filter((sj) => activeSubjectNames.has(sj.toLowerCase())) }))
+    .filter((s) => s.subjects.length > 0);
+  const visibleClasses = classes.filter((c) => activeSubjectNames.has(c.subject.toLowerCase()));
 
   const toggle = (setter: typeof setFavourites, key: string) =>
     setter((prev) => {
@@ -557,7 +623,7 @@ export function HomePage() {
         <div className="pattern absolute inset-0 opacity-50 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
         <div className="relative mx-auto max-w-5xl px-6">
           <div className="text-start">
-            <SearchBox />
+            <SearchBox catalog={catalog} />
           </div>
         </div>
       </section>
@@ -566,19 +632,22 @@ export function HomePage() {
       <section id="categories" className="mx-auto max-w-7xl px-6 py-16">
         <SectionHead kicker={t("Browse by category")} title={t("What would you like to learn?")} />
         <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {categories.map(([name, Icon], k) => (
-            <a
-              key={name}
-              href="#schools"
-              className="reveal group flex flex-col items-center gap-3 rounded-2xl border bg-card px-4 py-6 text-center transition-all duration-300 hover:-translate-y-1 hover:border-primary hover:shadow-[var(--shadow-soft)]"
-              style={{ transitionDelay: `${(k % 6) * 60}ms` }}
-            >
-              <div className="grid h-12 w-12 place-items-center rounded-xl bg-secondary text-primary transition-transform duration-300 group-hover:scale-110">
-                <Icon className="h-6 w-6" />
-              </div>
-              <span className="text-sm font-semibold">{opt(name)}</span>
-            </a>
-          ))}
+          {visibleSubjects.map((row, k) => {
+            const Icon = SUBJECT_ICONS[row.code] || BookOpen;
+            return (
+              <LocaleLink
+                key={row.code}
+                path={`/schools?subject=${encodeURIComponent(subjectQuery(row))}`}
+                className="reveal group flex flex-col items-center gap-3 rounded-2xl border bg-card px-4 py-6 text-center transition-all duration-300 hover:-translate-y-1 hover:border-primary hover:shadow-[var(--shadow-soft)]"
+                style={{ transitionDelay: `${(k % 6) * 60}ms` }}
+              >
+                <div className="grid h-12 w-12 place-items-center rounded-xl bg-secondary text-primary transition-transform duration-300 group-hover:scale-110">
+                  <Icon className="h-6 w-6" />
+                </div>
+                <span className="text-sm font-semibold">{catalogLabel(row, lang)}</span>
+              </LocaleLink>
+            );
+          })}
         </div>
       </section>
 
@@ -592,7 +661,7 @@ export function HomePage() {
             </a>
           </div>
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {schools.map((s, k) => (
+            {visibleSchools.map((s, k) => (
               <div
                 key={s.name}
                 className="reveal group overflow-hidden rounded-3xl border bg-card transition-all duration-500 hover:-translate-y-1.5 hover:shadow-[var(--shadow-soft)]"
@@ -655,15 +724,19 @@ export function HomePage() {
       <section id="interest" className="mx-auto max-w-7xl px-6 py-20">
         <SectionHead kicker={t("Find by interest")} title={t("Know what you want, but not which school?")} sub={t("Start from what your child needs — we'll match the schools that teach it.")} />
         <div className="reveal mt-8 flex flex-wrap gap-3">
-          {interests.map((i) => (
-            <a key={i} href="#schools" className="rounded-full border bg-card px-5 py-2.5 text-sm font-semibold transition-all hover:-translate-y-0.5 hover:border-primary hover:text-primary">
-              {opt(i)}
-            </a>
+          {visibleSubjects.map((row) => (
+            <LocaleLink
+              key={row.code}
+              path={`/schools?subject=${encodeURIComponent(subjectQuery(row))}`}
+              className="rounded-full border bg-card px-5 py-2.5 text-sm font-semibold transition-all hover:-translate-y-0.5 hover:border-primary hover:text-primary"
+            >
+              {catalogLabel(row, lang)}
+            </LocaleLink>
           ))}
         </div>
-        <a href="#schools" className="reveal mt-8 inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3.5 font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5">
+        <LocaleLink path="/schools" className="reveal mt-8 inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3.5 font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5">
           {t("Explore Schools")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
-        </a>
+        </LocaleLink>
       </section>
 
       {/* ONLINE CLASSES */}
@@ -676,12 +749,18 @@ export function HomePage() {
             </a>
           </div>
           <div className="reveal mt-6 flex flex-wrap gap-2">
-            {["Quran", "Arabic", "Turkish", "English", "Maths", "Science", "School Support"].map((c) => (
-              <span key={c} className="rounded-full border bg-card px-3.5 py-1.5 text-xs font-semibold text-muted-foreground">{opt(c)}</span>
+            {visibleSubjects.map((row) => (
+              <LocaleLink
+                key={row.code}
+                path={`/classes?subject=${encodeURIComponent(subjectQuery(row))}`}
+                className="rounded-full border bg-card px-3.5 py-1.5 text-xs font-semibold text-muted-foreground hover:border-primary hover:text-primary"
+              >
+                {catalogLabel(row, lang)}
+              </LocaleLink>
             ))}
           </div>
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {classes.map((c, k) => (
+            {visibleClasses.map((c, k) => (
               <div
                 key={c.title}
                 className="reveal flex flex-col rounded-3xl border bg-card p-5 transition-all duration-500 hover:-translate-y-1.5 hover:shadow-[var(--shadow-soft)]"

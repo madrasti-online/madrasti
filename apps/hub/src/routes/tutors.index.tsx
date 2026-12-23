@@ -8,6 +8,7 @@ import { PageShell } from "@/components/site/SiteHeader";
 import { Chip, Initials, Stars } from "@/components/site/bits";
 import { fetchTutors, mediaUrl } from "@/lib/api";
 import { getPublicLocaleOverride, useLang } from "@/lib/i18n";
+import { readSearchParam } from "@/lib/teaching-catalog";
 import { selfStudyApi } from "@/lib/self-study-api";
 
 export const Route = createFileRoute("/tutors/")({
@@ -17,9 +18,18 @@ export const Route = createFileRoute("/tutors/")({
 function TutorsPage() {
   const { t, lang } = useLang();
   const isAr = (getPublicLocaleOverride() ?? lang) === "ar";
+  const subject = readSearchParam("subject");
+  const language = readSearchParam("language");
+  const q = readSearchParam("q");
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["directory-tutors"],
-    queryFn: () => fetchTutors(),
+    queryKey: ["directory-tutors", subject, language, q, isAr],
+    queryFn: () => {
+      const params: { subject?: string; language?: string; q?: string; lang: string } = { lang: isAr ? "ar" : "en" };
+      if (subject) params.subject = subject;
+      if (language) params.language = language;
+      if (q) params.q = q;
+      return fetchTutors(params);
+    },
     staleTime: 60_000,
   });
   const ssStatus = useQuery({
@@ -38,9 +48,9 @@ function TutorsPage() {
     apiList.length > 0
       ? apiList.map((tutor) => ({
           slug: tutor.slug,
-          name: isAr && tutor.display_name_ar ? tutor.display_name_ar : tutor.display_name,
+          name: (isAr || tutor.display_lang === "ar") && tutor.display_name_ar ? tutor.display_name_ar : tutor.display_name,
           headline: tutor.bio || tutor.subjects || "",
-          subjects: (tutor.subjects || "").split(",").map((s) => s.trim()).filter(Boolean),
+          subjects: (tutor.subjects || "").split(/[,،]/).map((s) => s.trim()).filter(Boolean),
           rating: 5,
           reviews: 0,
           price: tutor.rate_from_gbp != null ? `from £${tutor.rate_from_gbp}/hr` : "",

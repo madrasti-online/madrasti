@@ -7,15 +7,23 @@ import { classes as catalogClasses } from "@/data/catalog";
 import { PageShell } from "@/components/site/SiteHeader";
 import { Chip } from "@/components/site/bits";
 import { fetchCourses } from "@/lib/api";
+import { readSearchParam } from "@/lib/teaching-catalog";
 
 export const Route = createFileRoute("/classes/")({
   beforeLoad: async () => redirectLegacyPublic("/classes"),
 });
 
 function ClassesPage() {
+  const subject = readSearchParam("subject");
+  const language = readSearchParam("language");
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["directory-courses"],
-    queryFn: () => fetchCourses(),
+    queryKey: ["directory-courses", subject, language],
+    queryFn: () => {
+      const params: { subject?: string; language?: string } = {};
+      if (subject) params.subject = subject;
+      if (language) params.language = language;
+      return fetchCourses(params);
+    },
     staleTime: 60_000,
   });
 
@@ -49,7 +57,7 @@ function ClassesPage() {
     img: c.img,
   }));
 
-  const list = live.length > 0 ? live : catalog;
+  const list = live.length > 0 || subject || language ? live : catalog;
 
   return (
     <PageShell>

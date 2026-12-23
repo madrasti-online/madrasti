@@ -64,6 +64,9 @@ async def lifespan(_app: FastAPI):
         from app.services.self_study_progression import seed_free_sample_lessons
 
         await seed_free_sample_lessons(session)
+        from app.services.teaching_catalog import ensure_teaching_catalog
+
+        await ensure_teaching_catalog(session)
 
     from app.services.email import refresh_email_runtime
 

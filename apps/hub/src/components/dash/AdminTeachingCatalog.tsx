@@ -135,7 +135,7 @@ export function AdminTeachingCatalog() {
           label_ar: newLabelAr.trim() || null,
           description: newDesc.trim() || null,
           description_ar: newDescAr.trim() || null,
-          is_active: true,
+          is_active: false,
           sort_order: rows.length ? Math.max(...rows.map((r) => r.sort_order)) + 10 : 10,
         }),
       });
@@ -144,7 +144,7 @@ export function AdminTeachingCatalog() {
       setNewLabelAr("");
       setNewDesc("");
       setNewDescAr("");
-      toast.success("Option added");
+      toast.success("Option added and kept hidden until you turn it on");
       await load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed");
@@ -190,7 +190,7 @@ export function AdminTeachingCatalog() {
         open={guideOpen}
         onOpenChange={setGuideOpen}
         title="Teaching catalog"
-        description="Options shown on tutor registration and profile."
+        description="Options shown on the homepage, search, subject interest, and registration."
       >
         <p>
           Use the <strong>Teaching languages</strong> tab to add or remove languages. Changes appear immediately on the tutor Registration details Teaching profile (Teaching languages / Other languages).
@@ -198,7 +198,10 @@ export function AdminTeachingCatalog() {
         <p>
           Keep an <strong>Others</strong> language option so tutors can select it when their language is not listed. Subjects can also include Others.
         </p>
-        <p>Toggle Visible off to hide an option without deleting it. Use order arrows to control list order.</p>
+        <p>
+          Toggle <strong>Visible</strong> on to show a subject or language on the homepage under What would you like to learn, in search, and when a parent opens a subject interest. Lessons stay in place. Toggle Visible off to hide the option from those pages without deleting it.
+        </p>
+        <p>New options start hidden. Use order arrows to control list order. School pages use Arabic labels when the school is in an Arabic-speaking country, and tutor pages use Arabic labels when the tutor teaches Arabic.</p>
       </GuideDrawer>
 
       <div className="flex flex-wrap gap-2">

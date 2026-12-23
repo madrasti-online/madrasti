@@ -8,6 +8,7 @@ import { PageShell } from "@/components/site/SiteHeader";
 import { Chip } from "@/components/site/bits";
 import { fetchSchools } from "@/lib/api";
 import { getPublicLocaleOverride, useLang } from "@/lib/i18n";
+import { readSearchParam, teachingLabel } from "@/lib/teaching-catalog";
 
 export const Route = createFileRoute("/schools/")({
   beforeLoad: async () => redirectLegacyPublic("/schools"),
@@ -15,9 +16,19 @@ export const Route = createFileRoute("/schools/")({
 
 function SchoolsPage() {
   const { t, lang } = useLang();
+  const uiLang = (getPublicLocaleOverride() ?? lang) === "ar" ? "ar" : "en";
+  const subject = readSearchParam("subject");
+  const language = readSearchParam("language");
+  const q = readSearchParam("q");
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["directory-schools"],
-    queryFn: () => fetchSchools(),
+    queryKey: ["directory-schools", subject, language, q, uiLang],
+    queryFn: () => {
+      const params: { subject?: string; language?: string; q?: string; lang: string; limit: number } = { lang: uiLang, limit: 96 };
+      if (subject) params.subject = subject;
+      if (language) params.language = language;
+      if (q) params.q = q;
+      return fetchSchools(params);
+    },
     staleTime: 60_000,
   });
 
@@ -35,10 +46,10 @@ function SchoolsPage() {
   }));
 
   const list =
-    apiList.length > 0
+    apiList.length > 0 || subject || language || q
       ? apiList.map((s) => ({
           id: s.id,
-          name: ((getPublicLocaleOverride() ?? lang) === "ar" && s.name_ar ? s.name_ar : s.name),
+          name: (uiLang === "ar" && s.name_ar ? s.name_ar : s.name),
           slug: s.slug,
           city: s.city,
           country_code: s.country_code,
@@ -46,7 +57,7 @@ function SchoolsPage() {
           is_verified: s.is_verified,
           is_trusted: Boolean(s.is_trusted),
           is_featured: Boolean(s.is_featured),
-          subjects: (s.description || "").split("·")[0]?.split(",").map((x) => x.trim()).filter(Boolean) ?? [],
+          subjects: (s.teaching || []).map((row) => teachingLabel(row, uiLang, s.display_lang)),
           img: undefined as string | undefined,
         }))
       : fallback.map((s) => ({ ...s, is_featured: false, is_trusted: false }));
@@ -59,6 +70,7 @@ function SchoolsPage() {
             <h1 className="reveal text-4xl font-extrabold">{t("Schools near you")}</h1>
             <p className="mt-2 text-muted-foreground">
               {isLoading ? t("Loading…") || "Loading…" : `${list.length} listings`}
+              {subject ? ` · ${subject}` : ""}
               {isError ? " · showing sample catalogue (API offline)" : ""}
             </p>
           </div>

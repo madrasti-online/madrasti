@@ -148,11 +148,25 @@ def register(router: APIRouter) -> None:
         country: str | None = None,
         city: str | None = None,
         featured: bool | None = None,
+        subject: str | None = None,
+        language: str | None = None,
+        lang: str = Query("en", description="en | ar — visitor language"),
         limit: int = Query(48, ge=1, le=200),
         offset: int = Query(0, ge=0),
         channel: str | None = None,
         db: AsyncSession = Depends(get_db),
     ) -> list[dict]:
+        from app.services.school_modules import teaching_from_details
+        from app.services.teaching_catalog import (
+            catalog_by_code,
+            display_lang,
+            language_match,
+            school_hidden_from_discovery,
+            school_languages,
+            school_matches_subject,
+            visible_subject_rows,
+        )
+
         stmt = select(Organisation).where(Organisation.is_listed.is_(True))
         if settings.environment == "production":
             # Hide local seed/demo listings from the public directory
@@ -173,10 +187,8 @@ def register(router: APIRouter) -> None:
                     Organisation.description.ilike(like),
                 )
             )
-        result = await db.execute(
-            stmt.order_by(Organisation.is_featured.desc(), Organisation.name).offset(offset).limit(limit)
-        )
-        schools = result.scalars().all()
+        result = await db.execute(stmt.order_by(Organisation.is_featured.desc(), Organisation.name))
+        schools = list(result.scalars().all())
         if (channel or "").strip().lower() == "mobile":
             from app.services.school_modules import school_module_open
 
@@ -185,39 +197,66 @@ def register(router: APIRouter) -> None:
                 if await school_module_open(db, school, "mobile_app"):
                     visible.append(school)
             schools = visible
-        return [
-            {
-                "id": s.id,
-                "name": s.name,
-                "name_ar": s.name_ar,
-                "slug": s.slug,
-                "city": s.city,
-                "country_code": s.country_code,
-                "address": s.address,
-                "postcode": school_postcode(getattr(s, "details_json", None)),
-                "description": s.description,
-                "is_verified": s.is_verified,
-                "is_trusted": school_is_trusted(getattr(s, "approval_status", None), getattr(s, "details_json", None)),
-                "is_claimed": s.is_claimed,
-                "is_featured": bool(getattr(s, "is_featured", False)),
-                "latitude": float(s.latitude) if s.latitude is not None else None,
-                "longitude": float(s.longitude) if s.longitude is not None else None,
-                "place_id": getattr(s, "place_id", None),
-                "logo_url": getattr(s, "logo_url", None),
-                "cover_image_url": getattr(s, "cover_image_url", None),
-                "phone": getattr(s, "phone", None),
-                "whatsapp": _whatsapp_number(getattr(s, "details_json", None)),
-                "email": getattr(s, "email", None),
-                "website": getattr(s, "website", None),
-            }
-            for s in schools
-        ]
+        subject_catalog = await catalog_by_code(db, "subject")
+        language_catalog = list((await catalog_by_code(db, "language")).values())
+        filtered = []
+        for school in schools:
+            teaching_rows = teaching_from_details(getattr(school, "details_json", None))
+            if school_hidden_from_discovery(teaching_rows, subject_catalog):
+                continue
+            if not school_matches_subject(
+                teaching_rows=teaching_rows,
+                catalog=subject_catalog,
+                query=subject,
+                name=school.name,
+                description=school.description,
+            ):
+                continue
+            langs = school_languages(getattr(school, "details_json", None), school.country_code)
+            if not language_match(langs, language, language_catalog):
+                continue
+            filtered.append((school, teaching_rows, langs))
+        page = filtered[offset : offset + limit]
+        out = []
+        for s, teaching_rows, langs in page:
+            ui = display_lang(ui_lang=lang, country_code=s.country_code, languages=langs)
+            out.append(
+                {
+                    "id": s.id,
+                    "name": s.name,
+                    "name_ar": s.name_ar,
+                    "slug": s.slug,
+                    "city": s.city,
+                    "country_code": s.country_code,
+                    "address": s.address,
+                    "postcode": school_postcode(getattr(s, "details_json", None)),
+                    "description": s.description,
+                    "is_verified": s.is_verified,
+                    "is_trusted": school_is_trusted(getattr(s, "approval_status", None), getattr(s, "details_json", None)),
+                    "is_claimed": s.is_claimed,
+                    "is_featured": bool(getattr(s, "is_featured", False)),
+                    "latitude": float(s.latitude) if s.latitude is not None else None,
+                    "longitude": float(s.longitude) if s.longitude is not None else None,
+                    "place_id": getattr(s, "place_id", None),
+                    "logo_url": getattr(s, "logo_url", None),
+                    "cover_image_url": getattr(s, "cover_image_url", None),
+                    "phone": getattr(s, "phone", None),
+                    "whatsapp": _whatsapp_number(getattr(s, "details_json", None)),
+                    "email": getattr(s, "email", None),
+                    "website": getattr(s, "website", None),
+                    "teaching": visible_subject_rows(teaching_rows, subject_catalog),
+                    "languages": langs,
+                    "display_lang": ui,
+                }
+            )
+        return out
 
-    async def _school_public_payload(db: AsyncSession, s: Organisation) -> dict:
+    async def _school_public_payload(db: AsyncSession, s: Organisation, lang: str = "en") -> dict:
         import json
 
         from app.models import ClassGroup
         from app.services.school_modules import public_teaching
+        from app.services.teaching_catalog import display_lang, school_languages
 
         gallery = _school_gallery(getattr(s, "gallery_json", None))
 
@@ -282,6 +321,12 @@ def register(router: APIRouter) -> None:
             "classes": classes_out,
             "announcements": announcements_out,
             "teaching": await public_teaching(db, getattr(s, "details_json", None)),
+            "languages": school_languages(getattr(s, "details_json", None), s.country_code),
+            "display_lang": display_lang(
+                ui_lang=lang,
+                country_code=s.country_code,
+                languages=school_languages(getattr(s, "details_json", None), s.country_code),
+            ),
             "join_code": s.join_code if s.is_claimed else None,
             "is_verified": s.is_verified,
             "is_trusted": school_is_trusted(getattr(s, "approval_status", None), getattr(s, "details_json", None)),
@@ -296,7 +341,12 @@ def register(router: APIRouter) -> None:
         }
 
     @router.get("/schools/{slug}")
-    async def get_school(slug: str, channel: str | None = None, db: AsyncSession = Depends(get_db)) -> dict:
+    async def get_school(
+        slug: str,
+        channel: str | None = None,
+        lang: str = Query("en"),
+        db: AsyncSession = Depends(get_db),
+    ) -> dict:
         result = await db.execute(select(Organisation).where(Organisation.slug == slug))
         s = result.scalar_one_or_none()
         if s is None or not s.is_listed:
@@ -306,7 +356,7 @@ def register(router: APIRouter) -> None:
 
             if not await school_module_open(db, s, "mobile_app"):
                 raise HTTPException(status_code=404, detail="School not found")
-        return await _school_public_payload(db, s)
+        return await _school_public_payload(db, s, lang=lang)
 
     @router.post("/schools/{slug}/enrol", status_code=201)
     async def enrol_interest(slug: str, payload: SchoolEnrolBody, db: AsyncSession = Depends(get_db)) -> dict:
@@ -377,10 +427,23 @@ def register(router: APIRouter) -> None:
         country: str | None = None,
         city: str | None = None,
         featured: bool | None = None,
+        subject: str | None = None,
+        language: str | None = None,
+        lang: str = Query("en"),
         limit: int = Query(48, ge=1, le=200),
         offset: int = Query(0, ge=0),
         db: AsyncSession = Depends(get_db),
     ) -> list[dict]:
+        from app.services.teaching_catalog import (
+            catalog_by_code,
+            display_lang,
+            language_match,
+            tutor_hidden_from_discovery,
+            tutor_languages,
+            tutor_matches_subject,
+            visible_tutor_subjects,
+        )
+
         response.headers["Cache-Control"] = "no-cache"
         stmt = select(TutorProfile, User.avatar_url, User.phone, User.email).outerjoin(
             User, User.id == TutorProfile.user_id
@@ -402,36 +465,61 @@ def register(router: APIRouter) -> None:
                     TutorProfile.city.ilike(like),
                 )
             )
-        result = await db.execute(
-            stmt.order_by(TutorProfile.is_featured.desc(), TutorProfile.display_name)
-            .offset(offset)
-            .limit(limit)
-        )
+        result = await db.execute(stmt.order_by(TutorProfile.is_featured.desc(), TutorProfile.display_name))
         from app.services.currency import normalize_currency
 
-        return [
-            {
-                "id": t.id,
-                "display_name": t.display_name,
-                "display_name_ar": t.display_name_ar,
-                "slug": t.slug,
-                "city": t.city,
-                "country_code": t.country_code,
-                "subjects": t.subjects,
-                "bio": t.bio,
-                "is_verified": t.is_verified,
-                "is_featured": bool(getattr(t, "is_featured", False)),
-                "currency": normalize_currency(getattr(t, "currency", None) or "gbp"),
-                "rate_from_gbp": float(t.rate_from_gbp) if getattr(t, "rate_from_gbp", None) is not None else None,
-                "photo_url": account_photo(avatar, t.photo_url),
-                **_tutor_contacts(getattr(t, "details_json", None), user_phone, user_email),
-            }
-            for t, avatar, user_phone, user_email in result.all()
-        ]
+        subject_catalog = await catalog_by_code(db, "subject")
+        language_catalog = list((await catalog_by_code(db, "language")).values())
+        filtered = []
+        for t, avatar, user_phone, user_email in result.all():
+            if tutor_hidden_from_discovery(t.subjects, subject_catalog):
+                continue
+            if not tutor_matches_subject(t.subjects, subject_catalog, subject):
+                continue
+            langs = tutor_languages(getattr(t, "details_json", None), t.country_code)
+            if not language_match(langs, language, language_catalog):
+                continue
+            filtered.append((t, avatar, user_phone, user_email, langs))
+        out = []
+        for t, avatar, user_phone, user_email, langs in filtered[offset : offset + limit]:
+            ui = display_lang(ui_lang=lang, country_code=t.country_code, languages=langs)
+            visible = visible_tutor_subjects(t.subjects, subject_catalog, ui)
+            out.append(
+                {
+                    "id": t.id,
+                    "display_name": t.display_name,
+                    "display_name_ar": t.display_name_ar,
+                    "slug": t.slug,
+                    "city": t.city,
+                    "country_code": t.country_code,
+                    "subjects": ", ".join(visible),
+                    "languages": langs,
+                    "display_lang": ui,
+                    "bio": t.bio,
+                    "is_verified": t.is_verified,
+                    "is_featured": bool(getattr(t, "is_featured", False)),
+                    "currency": normalize_currency(getattr(t, "currency", None) or "gbp"),
+                    "rate_from_gbp": float(t.rate_from_gbp) if getattr(t, "rate_from_gbp", None) is not None else None,
+                    "photo_url": account_photo(avatar, t.photo_url),
+                    **_tutor_contacts(getattr(t, "details_json", None), user_phone, user_email),
+                }
+            )
+        return out
 
     @router.get("/tutors/{slug}")
-    async def get_tutor(slug: str, response: Response, db: AsyncSession = Depends(get_db)) -> dict:
+    async def get_tutor(
+        slug: str,
+        response: Response,
+        lang: str = Query("en"),
+        db: AsyncSession = Depends(get_db),
+    ) -> dict:
         from app.services.currency import format_money, normalize_currency
+        from app.services.teaching_catalog import (
+            catalog_by_code,
+            display_lang,
+            tutor_languages,
+            visible_tutor_subjects,
+        )
 
         response.headers["Cache-Control"] = "no-cache"
         row = (await db.execute(select(TutorProfile, User.avatar_url, User.phone, User.email)
@@ -442,6 +530,10 @@ def register(router: APIRouter) -> None:
         t, avatar, user_phone, user_email = row
         cur = normalize_currency(getattr(t, "currency", None) or "gbp")
         rate = float(t.rate_from_gbp) if getattr(t, "rate_from_gbp", None) is not None else None
+        langs = tutor_languages(getattr(t, "details_json", None), t.country_code)
+        ui = display_lang(ui_lang=lang, country_code=t.country_code, languages=langs)
+        subject_catalog = await catalog_by_code(db, "subject")
+        visible = visible_tutor_subjects(t.subjects, subject_catalog, ui)
         return {
             "id": t.id,
             "display_name": t.display_name,
@@ -449,7 +541,9 @@ def register(router: APIRouter) -> None:
             "slug": t.slug,
             "city": t.city,
             "country_code": t.country_code,
-            "subjects": t.subjects,
+            "subjects": ", ".join(visible),
+            "languages": langs,
+            "display_lang": ui,
             "bio": t.bio,
             "is_verified": t.is_verified,
             "is_featured": bool(getattr(t, "is_featured", False)),
@@ -463,12 +557,24 @@ def register(router: APIRouter) -> None:
     @router.get("/courses")
     async def list_public_courses(
         q: str | None = None,
+        subject: str | None = None,
+        language: str | None = None,
+        lang: str = Query("en"),
         limit: int = Query(48, ge=1, le=200),
         db: AsyncSession = Depends(get_db),
     ) -> list[dict]:
         """Discoverable school classes as public courses (Phase 4)."""
         from app.models import ClassGroup, Enrollment
         from sqlalchemy import func
+        from app.services.school_modules import teaching_from_details
+        from app.services.teaching_catalog import (
+            catalog_by_code,
+            display_lang,
+            language_match,
+            school_hidden_from_discovery,
+            school_languages,
+            school_matches_subject,
+        )
 
         stmt = (
             select(ClassGroup, Organisation)
@@ -484,9 +590,30 @@ def register(router: APIRouter) -> None:
                     Organisation.name.ilike(like),
                 )
             )
-        rows = (await db.execute(stmt.order_by(Organisation.is_featured.desc(), ClassGroup.name).limit(limit))).all()
-        out = []
+        rows = (await db.execute(stmt.order_by(Organisation.is_featured.desc(), ClassGroup.name))).all()
+        subject_catalog = await catalog_by_code(db, "subject")
+        language_catalog = list((await catalog_by_code(db, "language")).values())
+        matched = []
         for cg, org in rows:
+            teaching_rows = teaching_from_details(getattr(org, "details_json", None))
+            if school_hidden_from_discovery(teaching_rows, subject_catalog):
+                continue
+            if subject and not school_matches_subject(
+                teaching_rows=teaching_rows,
+                catalog=subject_catalog,
+                query=subject,
+                name=f"{cg.name} {org.name}",
+                description=org.description,
+            ):
+                blob = f"{cg.name or ''} {cg.year_label or ''}".lower()
+                if (subject or "").strip().lower() not in blob:
+                    continue
+            langs = school_languages(getattr(org, "details_json", None), org.country_code)
+            if not language_match(langs, language, language_catalog):
+                continue
+            matched.append((cg, org, langs))
+        out = []
+        for cg, org, langs in matched[:limit]:
             count = (
                 await db.execute(
                     select(func.count()).select_from(Enrollment).where(
@@ -503,7 +630,15 @@ def register(router: APIRouter) -> None:
                     "teacher_name": cg.teacher_name,
                     "student_count": int(count or 0),
                     "capacity": cg.capacity,
-                    "school": {"id": org.id, "name": org.name, "slug": org.slug, "city": org.city, "is_featured": bool(org.is_featured)},
+                    "school": {
+                        "id": org.id,
+                        "name": org.name,
+                        "slug": org.slug,
+                        "city": org.city,
+                        "country_code": org.country_code,
+                        "is_featured": bool(org.is_featured),
+                        "display_lang": display_lang(ui_lang=lang, country_code=org.country_code, languages=langs),
+                    },
                 }
             )
         return out

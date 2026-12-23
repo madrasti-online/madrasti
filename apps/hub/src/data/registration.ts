@@ -284,6 +284,25 @@ function withOthers(opts?: string[]): string[] | undefined {
   return has ? opts : [...opts, "Others"];
 }
 
+/** Patch school signup / profile steps with admin Teaching catalog labels. */
+export function applySchoolCatalog(steps: Step[], labels: TeachingLabels): Step[] {
+  const langs = labels.language;
+  const subjects = withOthers(labels.subject);
+  const map: Record<string, string[] | undefined> = {
+    defaultLang: langs,
+    extraLangs: langs,
+    subjects,
+  };
+  return steps.map((step) => ({
+    ...step,
+    fields: step.fields.map((f) => {
+      const opts = map[f.key];
+      if (!opts?.length) return f;
+      return { ...f, options: opts };
+    }),
+  }));
+}
+
 /** Patch tutor signup / profile steps with admin Teaching catalog labels. */
 export function applyTeachingCatalog(steps: Step[], labels: TeachingLabels): Step[] {
   const langs = withOthers(labels.language);
