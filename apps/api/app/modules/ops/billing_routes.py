@@ -205,6 +205,7 @@ async def subscribe_school(
     if amount <= 0 and not body.live:
         raise HTTPException(status_code=400, detail="Choose Core or an add-on to subscribe")
     payment = None
+    row = None
     if amount > 0:
         row = await billing.create_request(
             db,
@@ -223,8 +224,10 @@ async def subscribe_school(
                 "interactive_amount": float(interactive_amount if include_interactive else 0),
             },
         )
-        payment = billing.request_out(row, bank=await billing.bank_details(db))
     await db.commit()
+    if row is not None:
+        await db.refresh(row)
+        payment = billing.request_out(row, bank=await billing.bank_details(db))
     return {"payment": payment, "live_agreed": bool(body.live), "amount_gbp": float(amount)}
 
 

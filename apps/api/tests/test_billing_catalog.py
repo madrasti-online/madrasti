@@ -87,6 +87,12 @@ def test_school_subscribe_product_opens_selected_parts() -> None:
     assert "activate_core" in source
     assert "activate_interactive" in source
 
+    from app.modules.ops import billing_routes
+
+    route = inspect.getsource(billing_routes.subscribe_school)
+    assert "await db.refresh(row)" in route
+    assert route.index("await db.commit()") < route.index("billing.request_out(row")
+
 
 def test_public_catalog_is_yearly_core() -> None:
     catalog = catalog_by_code()

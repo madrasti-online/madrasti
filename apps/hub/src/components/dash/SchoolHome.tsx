@@ -205,7 +205,7 @@ export function SchoolHome() {
               "النواة مغلقة. افتح الوحدات، اختر عدد الطلاب، ثم اضغط اشترك. صفحة الدفع تأتي بعد ذلك.",
             )}
           </p>
-          <Button asChild className="mt-5 h-12 px-6 text-base font-extrabold">
+          <Button asChild className="mt-5 h-12 rounded-2xl bg-primary px-8 text-base font-extrabold text-primary-foreground shadow-sm hover:bg-primary/90">
             <Link to="/dashboard/$page" params={{ page: "modules" }}>
               {tx("Go to Subscribe", "اذهب إلى الاشتراك")}
             </Link>

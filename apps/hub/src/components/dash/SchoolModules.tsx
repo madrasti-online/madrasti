@@ -200,7 +200,13 @@ export function SchoolModules() {
         headers: headers(),
         body: body ? JSON.stringify(body) : undefined,
       });
-      const data = await res.json();
+      const text = await res.text();
+      let data: { detail?: unknown; payment?: RequestRow; payment_reference?: string; trial_ends_on?: string; live_agreed?: boolean } = {};
+      try {
+        data = text ? (JSON.parse(text) as typeof data) : {};
+      } catch {
+        throw new Error(res.ok ? "Could not subscribe" : "Could not subscribe. Try again.");
+      }
       if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Could not subscribe");
       const payment = (data.payment as RequestRow | undefined) || (data.payment_reference ? (data as RequestRow) : null);
       if (payment?.payment_reference) {
@@ -415,12 +421,12 @@ export function SchoolModules() {
                 </label>
               ) : null}
               <div className="mt-5 flex flex-wrap gap-2">
-                <Button type="button" variant="outline" onClick={() => setReview(false)}>
+                <Button type="button" variant="outline" className="h-12 rounded-2xl px-6 text-base font-semibold" onClick={() => setReview(false)}>
                   Back
                 </Button>
                 <Button
                   type="button"
-                  className="h-12 px-6 text-base font-extrabold"
+                  className="h-12 rounded-2xl bg-primary px-8 text-base font-extrabold text-primary-foreground shadow-sm hover:bg-primary/90"
                   disabled={busy || !canSubscribe || (enableLive && !liveAgree)}
                   onClick={() =>
                     void post("/school/billing/subscribe", {
@@ -548,7 +554,7 @@ export function SchoolModules() {
                     </Button>
                   ) : null}
                   <Button
-                    className="h-12 px-6 text-base font-extrabold"
+                    className="h-12 rounded-2xl bg-primary px-8 text-base font-extrabold text-primary-foreground shadow-sm hover:bg-primary/90"
                     disabled={busy || !canSubscribe}
                     onClick={() => setReview(true)}
                   >
