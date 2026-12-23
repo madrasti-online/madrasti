@@ -15,7 +15,17 @@ router = APIRouter(prefix="/pricing", tags=["pricing"])
 async def billing_catalog(db: AsyncSession = Depends(get_db)) -> dict:
     from app.services.billing import bank_details, list_rates, rate_out
 
-    return {"rates": [rate_out(row) for row in await list_rates(db)], "bank_ready": (await bank_details(db))["ready"]}
+    commission = 30.0
+    from app.models.hr_finance import PlatformHrSettings
+
+    settings_row = await db.get(PlatformHrSettings, 1)
+    if settings_row is not None and settings_row.default_commission_percent is not None:
+        commission = float(settings_row.default_commission_percent)
+    return {
+        "rates": [rate_out(row) for row in await list_rates(db)],
+        "bank_ready": (await bank_details(db))["ready"],
+        "tutor_commission_percent": commission,
+    }
 
 
 @router.get("/school-packages")
