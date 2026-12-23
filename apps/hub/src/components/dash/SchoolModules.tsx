@@ -139,9 +139,9 @@ function LinesTable({
             <tr key={line.code} className="border-t">
               <td className="px-4 py-3">
                 <span className="block font-semibold">{line.name}</span>
-                <span className="block text-muted-foreground">{line.detail}</span>
+                <span className="block text-muted-foreground" dir="ltr">{line.detail}</span>
               </td>
-              <td className="px-4 py-3 font-semibold">
+              <td className="px-4 py-3 font-semibold" dir="ltr">
                 {line.code === "live" ? `${money(line.amount)} / hour` : money(line.amount)}
               </td>
               {onRemove ? (
@@ -500,8 +500,8 @@ export function SchoolModules() {
                             className={`cursor-pointer ${row.code === band ? "bg-primary/10" : "hover:bg-muted/40"}`}
                             onClick={() => chooseBand(row.max)}
                           >
-                            <td className="px-4 py-2">{row.label}</td>
-                            <td className="px-4 py-2 font-semibold">{money(price(row.code, 0))}</td>
+                        <td className="px-4 py-2" dir="ltr">{row.label}</td>
+                        <td className="px-4 py-2 font-semibold" dir="ltr">{money(price(row.code, 0))}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -516,7 +516,7 @@ export function SchoolModules() {
                   <label className="flex items-center justify-between gap-4 rounded-2xl border p-4">
                     <span>
                       <span className="block font-semibold">Interactive learning</span>
-                      <span className="block text-sm text-muted-foreground">{money(interactiveRate)} / year</span>
+                      <span className="block text-sm text-muted-foreground" dir="ltr">{money(interactiveRate)} / year</span>
                     </span>
                     <Switch checked={interactive} onCheckedChange={setInteractive} disabled={snap.interactive_open} />
                   </label>
@@ -524,7 +524,7 @@ export function SchoolModules() {
                     <label className="flex items-start justify-between gap-4">
                       <span>
                         <span className="block font-semibold">Live classroom</span>
-                        <span className="mt-1 block text-3xl font-extrabold">{money(liveRate)} / hour</span>
+                        <span className="mt-1 block text-3xl font-extrabold" dir="ltr">{money(liveRate)} / hour</span>
                         <span className="mt-2 block text-sm text-muted-foreground">
                           Enabling live classroom is a subscription option. At the end of each month the system issues an invoice for the hours used. You agree to pay that invoice. Nothing is charged until classes are used.
                         </span>
