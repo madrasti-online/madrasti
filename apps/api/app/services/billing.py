@@ -193,7 +193,8 @@ async def create_request(
         ).scalar_one_or_none()
         if existing is not None:
             return existing
-    await require_bank_ready(db)
+    if not (organisation_id and product_code in ("school_core", "interactive_learning")):
+        await require_bank_ready(db)
     if booking_id:
         existing = (
             await db.execute(
