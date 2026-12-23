@@ -200,12 +200,19 @@ async def link_parent_students(db: AsyncSession, parent: User, organisation_id: 
     email = (parent.email or "").strip().lower()
     if not email:
         return 0
-    stmt = select(StudentProfile).where(func.lower(StudentProfile.guardian_email) == email)
+    stmt = select(StudentProfile).where(
+        or_(
+            func.lower(StudentProfile.guardian_email) == email,
+            StudentProfile.parent_user_id == parent.id,
+        )
+    )
     if organisation_id is not None:
         stmt = stmt.where(StudentProfile.organisation_id == organisation_id)
     rows = (await db.execute(stmt)).scalars().all()
     for student in rows:
         student.parent_user_id = parent.id
+        if not (student.guardian_email or "").strip():
+            student.guardian_email = email
         try:
             await ensure_family_child_for_student(db, parent, student)
         except HTTPException as exc:

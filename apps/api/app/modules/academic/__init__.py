@@ -198,7 +198,7 @@ class TakeAttendanceBody(BaseModel):
 
 
 class ParentInviteBody(BaseModel):
-    email: EmailStr
+    email: str = Field(min_length=3, max_length=255)
     parent_name: str | None = Field(default=None, max_length=200)
     message: str | None = None
     send_email: bool = True
@@ -691,57 +691,101 @@ async def _send_student_join_qr(
     email = (student.guardian_email or "").strip().lower()
     if not email:
         raise HTTPException(status_code=400, detail="Parent email required")
-    join_code = await _ensure_org_join_code(db, org)
-    join_url = _school_join_url(join_code)
-    # Unique short invite code for parent registration/link
-    short = None
-    for _ in range(30):
-        candidate = "".join(secrets.choice(_CODE_ALPHABET) for _ in range(6))
-        clash = (
-            await db.execute(select(ParentInvite).where(ParentInvite.short_code == candidate))
+    parent_user = (
+        await db.execute(select(User).where(func.lower(User.email) == email))
+    ).scalar_one_or_none()
+    membership = None
+    if parent_user is not None:
+        membership = (
+            await db.execute(
+                select(Membership).where(
+                    Membership.organisation_id == org.id,
+                    Membership.user_id == parent_user.id,
+                    Membership.role == MembershipRole.parent,
+                )
+            )
         ).scalar_one_or_none()
-        if clash is None:
-            short = candidate
-            break
-    if not short:
-        raise HTTPException(status_code=500, detail="Could not allocate invite code")
-    invite = ParentInvite(
-        organisation_id=org.id,
-        email=email,
-        parent_name=student.guardian_name,
-        token=secrets.token_urlsafe(24),
-        short_code=short,
-        message=message
-        or f"Your child {student.full_name} was added to {org.name}. Scan the QR or open the link to join.",
-        status="pending",
-        invited_by=invited_by,
-        expires_at=datetime.now(timezone.utc) + timedelta(days=30),
+    if membership is not None:
+        return {
+            "ok": True,
+            "joined": True,
+            "skipped": True,
+            "email": email,
+            "student_id": student.id,
+            "student_name": student.full_name,
+            "message": "Parent already joined",
+        }
+    invite = (
+        await db.execute(
+            select(ParentInvite)
+            .where(
+                ParentInvite.organisation_id == org.id,
+                func.lower(ParentInvite.email) == email,
+                ParentInvite.status == "pending",
+            )
+            .order_by(ParentInvite.id.desc())
+        )
+    ).scalars().first()
+    if invite is None:
+        short = None
+        for _ in range(30):
+            candidate = "".join(secrets.choice(_CODE_ALPHABET) for _ in range(6))
+            clash = (
+                await db.execute(select(ParentInvite).where(ParentInvite.short_code == candidate))
+            ).scalar_one_or_none()
+            if clash is None:
+                short = candidate
+                break
+        if not short:
+            raise HTTPException(status_code=500, detail="Could not allocate invite code")
+        invite = ParentInvite(
+            organisation_id=org.id,
+            email=email,
+            parent_name=student.guardian_name,
+            token=secrets.token_urlsafe(24),
+            short_code=short,
+            message=message
+            or f"Your child {student.full_name} was added to {org.name}. Open the invite link to join.",
+            status="pending",
+            invited_by=invited_by,
+            expires_at=datetime.now(timezone.utc) + timedelta(days=30),
+        )
+        db.add(invite)
+        await db.flush()
+    else:
+        invite.expires_at = datetime.now(timezone.utc) + timedelta(days=30)
+        if student.guardian_name:
+            invite.parent_name = student.guardian_name
+    base = settings.hub_public_url.rstrip("/")
+    invite_url = (
+        f"{base}/invite/parent?code={invite.short_code}"
+        if invite.short_code
+        else f"{base}/invite/parent?token={invite.token}"
     )
-    db.add(invite)
-    await db.flush()
     from urllib.parse import quote
 
-    qr_img = f"https://api.qrserver.com/v1/create-qr-code/?size=280x280&data={quote(join_url, safe='')}"
+    qr_img = f"https://api.qrserver.com/v1/create-qr-code/?size=280x280&data={quote(invite_url, safe='')}"
     if send_email:
         send_template(
             "parent_invite",
             email,
-            name=student.guardian_name or "",
+            name=student.guardian_name or invite.parent_name or "",
             email=email,
             school_name=org.name,
             children=student.full_name,
-            invite_url=join_url,
-            invite_code=short,
-            join_code=join_code or "",
+            invite_url=invite_url,
+            invite_code=invite.short_code or "",
             qr_url=qr_img,
-            message=message or "",
+            message=message or invite.message or "",
         )
     return {
         "ok": True,
+        "joined": False,
         "email": email,
-        "join_code": join_code,
-        "join_url": join_url,
-        "invite_code": short,
+        "invite_url": invite_url,
+        "invite_code": invite.short_code,
+        "join_url": invite_url,
+        "join_code": invite.short_code,
         "qr_image_url": qr_img,
         "student_id": student.id,
         "student_name": student.full_name,
@@ -1599,6 +1643,7 @@ def register(router: APIRouter) -> None:
                 message=None,
                 send_email=True,
             )
+            await db.commit()
             out["join"] = join_info
         return out
 
@@ -1737,6 +1782,41 @@ def register(router: APIRouter) -> None:
                 },
             }
         )
+        parent_email = (row.guardian_email or "").strip().lower()
+        parent_joined = False
+        parent_frozen = False
+        parent_invite_pending = False
+        if parent_email:
+            parent_user = (
+                await db.execute(select(User).where(func.lower(User.email) == parent_email))
+            ).scalar_one_or_none()
+            if parent_user is not None:
+                parent_frozen = not bool(parent_user.is_active)
+                membership = (
+                    await db.execute(
+                        select(Membership.id).where(
+                            Membership.organisation_id == org.id,
+                            Membership.user_id == parent_user.id,
+                            Membership.role == MembershipRole.parent,
+                        )
+                    )
+                ).scalar_one_or_none()
+                parent_joined = membership is not None
+            if not parent_joined:
+                pending = (
+                    await db.execute(
+                        select(ParentInvite.id).where(
+                            ParentInvite.organisation_id == org.id,
+                            func.lower(ParentInvite.email) == parent_email,
+                            ParentInvite.status == "pending",
+                        )
+                    )
+                ).scalar_one_or_none()
+                parent_invite_pending = pending is not None
+        out["parent_joined"] = parent_joined
+        out["parent_frozen"] = parent_frozen
+        out["parent_invite_pending"] = parent_invite_pending
+        out["can_invite_parent"] = bool(parent_email) and not parent_joined and not parent_frozen
         return out
 
     @router.post("/students/{student_id}/photo")
@@ -2260,9 +2340,10 @@ def register(router: APIRouter) -> None:
         user: User = Depends(get_current_user),
     ) -> dict:
         org = await _org_for_user(db, user, organisation_id, feature="students")
+        invite_email = _contact_email(payload.email)
         invite = ParentInvite(
             organisation_id=org.id,
-            email=payload.email.lower().strip(),
+            email=invite_email,
             parent_name=payload.parent_name,
             token=secrets.token_urlsafe(24),
             short_code=await _unique_parent_code(db),
@@ -2326,7 +2407,7 @@ def register(router: APIRouter) -> None:
             "school": {"id": org.id, "name": org.name, "slug": org.slug} if org else None,
             "expires_at": invite.expires_at.isoformat() if invite.expires_at else None,
             "account_exists": (
-                await db.execute(select(User.id).where(User.email == invite.email))
+                await db.execute(select(User.id).where(func.lower(User.email) == invite.email.strip().lower()))
             ).scalar_one_or_none()
             is not None,
         }
@@ -2360,7 +2441,9 @@ def register(router: APIRouter) -> None:
         if invite_org is None or not await management_open(db, invite_org):
             raise HTTPException(status_code=403, detail=LOCKED_DETAIL)
 
-        existing = (await db.execute(select(User).where(User.email == invite.email))).scalar_one_or_none()
+        existing = (
+            await db.execute(select(User).where(func.lower(User.email) == invite.email.strip().lower()))
+        ).scalar_one_or_none()
         if existing is not None:
             if payload.full_name.strip():
                 existing.full_name = payload.full_name.strip()
@@ -2400,6 +2483,17 @@ def register(router: APIRouter) -> None:
         from app.services.family import link_parent_students
 
         await link_parent_students(db, user, invite.organisation_id)
+        linked_rows = (
+            await db.execute(
+                select(StudentProfile).where(
+                    StudentProfile.organisation_id == invite.organisation_id,
+                    StudentProfile.parent_user_id == user.id,
+                )
+            )
+        ).scalars().all()
+        for student in linked_rows:
+            student.guardian_email = (user.email or invite.email).strip().lower()
+            student.guardian_name = student.guardian_name or user.full_name
         await db.commit()
         extra = {"role": user.global_role.value, "lang": user.preferred_language}
         return {
@@ -3223,6 +3317,25 @@ def register(router: APIRouter) -> None:
             joined = True
 
         linked_children = 0
+        user_email = (user.email or "").strip().lower()
+        school_students = (
+            await db.execute(select(StudentProfile).where(StudentProfile.organisation_id == org.id))
+        ).scalars().all()
+        from app.services.family import ensure_family_child_for_student
+
+        for student in school_students:
+            guardian = (student.guardian_email or "").strip().lower()
+            if student.parent_user_id != user.id and not (user_email and guardian == user_email):
+                continue
+            student.guardian_email = user_email or student.guardian_email
+            student.guardian_name = student.guardian_name or user.full_name
+            student.parent_user_id = user.id
+            linked_children += 1
+            try:
+                await ensure_family_child_for_student(db, user, student)
+            except HTTPException as exc:
+                if exc.status_code != 409:
+                    raise
         if payload.link_password:
             if not org.parent_link_password_hash or not verify_password(
                 payload.link_password, org.parent_link_password_hash
@@ -3243,10 +3356,12 @@ def register(router: APIRouter) -> None:
                 explicit = s.id in confirm_ids and (already_tied or email in open_emails)
                 if not already_tied and not explicit:
                     continue
+                already_counted = s.parent_user_id == user.id
                 s.guardian_email = user.email.lower()
                 s.guardian_name = s.guardian_name or user.full_name
                 s.parent_user_id = user.id
-                linked_children += 1
+                if not already_counted:
+                    linked_children += 1
                 try:
                     await ensure_family_child_for_student(db, user, s)
                 except HTTPException as exc:

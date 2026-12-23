@@ -237,7 +237,7 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
         <div>
           <h1 className="text-3xl font-bold">{page === "children" ? tx("My children", "أطفالي") : tx("Attendance", "الحضور")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {page === "children" ? tx("Children linked to your parent account.", "الأطفال المرتبطون بحساب ولي الأمر.") : tx("Attendance for your linked children.", "حضور أطفالك المرتبطين.")}
+            {page === "children" ? tx("Create a username and password so each child can sign in.", "أنشئ اسم مستخدم وكلمة مرور حتى يدخل كل طفل.") : tx("Attendance for your linked children.", "حضور أطفالك المرتبطين.")}
           </p>
         </div>
         <Button variant="outline" onClick={() => void load().catch((e) => toast.error(String(e)))}>

@@ -3434,6 +3434,34 @@ def register(router: APIRouter) -> None:
             row["grades"] = sorted(
                 {str(c.get("year_label") or "").strip() for c in row["children"] if str(c.get("year_label") or "").strip()}
             )
+        from app.models import ParentInvite
+
+        pending_invites = (
+            await db.execute(
+                select(ParentInvite).where(
+                    ParentInvite.organisation_id == org_id,
+                    ParentInvite.status == "pending",
+                )
+            )
+        ).scalars().all()
+        pending_by_email = {(inv.email or "").strip().lower(): inv for inv in pending_invites}
+        can_invite = await _school_can_edit_parents(db, user, org_id)
+        for row in by_email.values():
+            email = str(row.get("email") or "")
+            pending = pending_by_email.get(email)
+            joined = row.get("membership_id") is not None
+            row["joined"] = joined
+            row["invite_pending"] = bool(pending) and not joined
+            row["invite_id"] = pending.id if pending and not joined else None
+            row["can_invite"] = can_invite
+            if row.get("frozen"):
+                row["join_status"] = "frozen"
+            elif joined:
+                row["join_status"] = "joined"
+            elif pending:
+                row["join_status"] = "invited"
+            else:
+                row["join_status"] = "not_invited"
         return sorted(by_email.values(), key=lambda r: str(r.get("full_name") or "").lower())
 
     @router.get("/school/parents/detail")
@@ -3719,6 +3747,123 @@ def register(router: APIRouter) -> None:
 
         await db.commit()
         return await school_parent_detail(email=next_email, db=db, user=user)
+
+    @router.post("/school/parents/invite")
+    async def school_parent_invite(
+        payload: ParentFreezeBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        from datetime import timedelta
+
+        org_id = await _school_org_id(db, user, module="students")
+        if not await _school_can_edit_parents(db, user, org_id):
+            raise HTTPException(status_code=403, detail="School administrators only")
+        email_l = _contact_email(payload.email)
+        students = (
+            await db.execute(select(StudentProfile).where(StudentProfile.organisation_id == org_id))
+        ).scalars().all()
+        parent_user = (
+            await db.execute(select(User).where(func.lower(User.email) == email_l))
+        ).scalar_one_or_none()
+        membership = None
+        if parent_user:
+            membership = (
+                await db.execute(
+                    select(Membership).where(
+                        Membership.organisation_id == org_id,
+                        Membership.user_id == parent_user.id,
+                        Membership.role == MembershipRole.parent,
+                    )
+                )
+            ).scalar_one_or_none()
+        if membership is not None:
+            raise HTTPException(status_code=400, detail="This parent has already joined")
+        if parent_user is not None and not bool(parent_user.is_active):
+            raise HTTPException(status_code=400, detail="This parent is frozen")
+        linked = [
+            s
+            for s in students
+            if _student_linked_to_parent(s, email_l, parent_user.id if parent_user else None)
+        ]
+        if not linked:
+            raise HTTPException(status_code=404, detail="Parent not found at this school")
+        parent_name = next((s.guardian_name for s in linked if s.guardian_name), None) or (
+            parent_user.full_name if parent_user else None
+        )
+        for student in linked:
+            student.guardian_email = email_l
+            if parent_name and not student.guardian_name:
+                student.guardian_name = parent_name
+
+        from app.models import ParentInvite
+        from app.modules.academic import _CODE_ALPHABET
+        from app.services.email_catalog import send_template
+
+        invite = (
+            await db.execute(
+                select(ParentInvite)
+                .where(
+                    ParentInvite.organisation_id == org_id,
+                    func.lower(ParentInvite.email) == email_l,
+                    ParentInvite.status == "pending",
+                )
+                .order_by(ParentInvite.id.desc())
+            )
+        ).scalars().first()
+        if invite is None:
+            short = None
+            for _ in range(20):
+                candidate = "".join(secrets.choice(_CODE_ALPHABET) for _ in range(6))
+                clash = (
+                    await db.execute(select(ParentInvite).where(ParentInvite.short_code == candidate))
+                ).scalar_one_or_none()
+                if clash is None:
+                    short = candidate
+                    break
+            if not short:
+                raise HTTPException(status_code=500, detail="Could not allocate invite code")
+            invite = ParentInvite(
+                organisation_id=org_id,
+                email=email_l,
+                parent_name=parent_name,
+                token=secrets.token_urlsafe(24),
+                short_code=short,
+                status="pending",
+                invited_by=user.email,
+                expires_at=datetime.now(timezone.utc) + timedelta(days=30),
+            )
+            db.add(invite)
+            await db.flush()
+        else:
+            invite.expires_at = datetime.now(timezone.utc) + timedelta(days=30)
+            if parent_name:
+                invite.parent_name = parent_name
+        org = await db.get(Organisation, org_id)
+        base = settings.hub_public_url.rstrip("/")
+        invite_url = (
+            f"{base}/invite/parent?code={invite.short_code}"
+            if invite.short_code
+            else f"{base}/invite/parent?token={invite.token}"
+        )
+        send_template(
+            "parent_invite",
+            invite.email,
+            name=invite.parent_name or "",
+            email=invite.email,
+            school_name=org.name if org else "",
+            invite_url=invite_url,
+            invite_code=invite.short_code or "",
+            message="",
+        )
+        await db.commit()
+        return {
+            "ok": True,
+            "email": invite.email,
+            "short_code": invite.short_code,
+            "invite_url": invite_url,
+            "status": invite.status,
+        }
 
     @router.post("/school/parents/freeze")
     async def school_parent_freeze(

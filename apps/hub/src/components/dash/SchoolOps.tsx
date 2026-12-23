@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Ban, Camera, CheckCircle2, Eye, MailPlus, Plus, QrCode, RefreshCw, Save, Search, Send, Users } from "lucide-react";
+import { ArrowDown, ArrowUp, Camera, CheckCircle2, Eye, Plus, QrCode, RefreshCw, Save, Search, Send, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
@@ -108,6 +108,10 @@ type StudentRow = {
   date_of_birth?: string | null;
   user_id?: number | null;
   has_login?: boolean;
+  parent_joined?: boolean;
+  parent_frozen?: boolean;
+  parent_invite_pending?: boolean;
+  can_invite_parent?: boolean;
 };
 
 type StudentDetail = StudentRow & {
@@ -231,8 +235,6 @@ export function SchoolOps({ page, canEdit = false }: { page: Page; canEdit?: boo
   const [detail, setDetail] = useState<StudentDetail | null>(null);
   const [absencesOpen, setAbsencesOpen] = useState(false);
   const [joinPreview, setJoinPreview] = useState<Record<string, unknown> | null>(null);
-  const [studentLoginEmail, setStudentLoginEmail] = useState("");
-  const [studentLoginPreview, setStudentLoginPreview] = useState<Record<string, unknown> | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
   const [pendingPhotoPreview, setPendingPhotoPreview] = useState<string | null>(null);
@@ -584,8 +586,6 @@ export function SchoolOps({ page, canEdit = false }: { page: Page; canEdit?: boo
       });
       setJoinPreview(null);
       setParentQuery("");
-      setStudentLoginPreview(null);
-      setStudentLoginEmail("");
       setAbsencesOpen(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Load failed");
@@ -674,8 +674,8 @@ export function SchoolOps({ page, canEdit = false }: { page: Page; canEdit?: boo
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || `Failed (${res.status})`);
       toast.success(
-        data.join
-          ? `Added ${data.full_name} · join QR emailed to parent`
+        data.join && !data.join.skipped
+          ? tx(`Added ${data.full_name} · join invite emailed to parent`, `أُضيف ${data.full_name} · أُرسلت دعوة الانضمام لولي الأمر`)
           : `Added ${data.full_name}`,
       );
       if (data.join) setJoinPreview(data.join as Record<string, unknown>);
@@ -719,70 +719,6 @@ export function SchoolOps({ page, canEdit = false }: { page: Page; canEdit?: boo
     }
   };
 
-  const sendStudentLogin = async (studentId: number) => {
-    const email = studentLoginEmail.trim().toLowerCase();
-    if (!email || !email.includes("@")) {
-      toast.error(tx("Enter the student email for their login", "أدخل بريد الطالب لحساب الدخول"));
-      return;
-    }
-    setBusy(true);
-    try {
-      const res = await fetch(`${API_BASE}/modules/academic/student-invites`, {
-        method: "POST",
-        headers: { ...headers(), "Content-Type": "application/json" },
-        body: JSON.stringify({ student_id: studentId, email, send_email: true }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `Invite failed (${res.status})`);
-      setStudentLoginPreview(data as Record<string, unknown>);
-      toast.success(tx("Student login invite sent", "تم إرسال دعوة دخول الطالب"));
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Invite failed");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const resendStudentLogin = async () => {
-    const id = Number(studentLoginPreview?.id);
-    if (!id) return;
-    setBusy(true);
-    try {
-      const res = await fetch(`${API_BASE}/modules/academic/student-invites/${id}/resend`, {
-        method: "POST",
-        headers: headers(),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `Resend failed (${res.status})`);
-      setStudentLoginPreview((prev) => ({ ...(prev || {}), ...data, id }));
-      toast.success(`Resent ${data.short_code || "invite"}`);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Resend failed");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const revokeStudentLogin = async () => {
-    const id = Number(studentLoginPreview?.id);
-    if (!id) return;
-    setBusy(true);
-    try {
-      const res = await fetch(`${API_BASE}/modules/academic/student-invites/${id}/revoke`, {
-        method: "POST",
-        headers: headers(),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `Revoke failed (${res.status})`);
-      setStudentLoginPreview(null);
-      toast.success(tx("Invite revoked", "تم إلغاء الدعوة"));
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Revoke failed");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const sendJoinQr = async (studentId: number) => {
     setBusy(true);
     try {
@@ -793,8 +729,13 @@ export function SchoolOps({ page, canEdit = false }: { page: Page; canEdit?: boo
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || `Send failed (${res.status})`);
+      if (data.skipped) {
+        toast.success(tx("Parent already joined", "ولي الأمر انضم بالفعل"));
+      } else {
+        toast.success(tx(`Join invite sent to ${String(data.email || "parent")}`, `أُرسلت دعوة الانضمام إلى ${String(data.email || "ولي الأمر")}`));
+      }
+      await openStudent(studentId);
       setJoinPreview(data as Record<string, unknown>);
-      toast.success(`Join QR sent to ${String(data.email || "parent")}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Send failed");
     } finally {
@@ -992,12 +933,12 @@ export function SchoolOps({ page, canEdit = false }: { page: Page; canEdit?: boo
           open={guideOpen}
           onOpenChange={setGuideOpen}
           title={tx("Students guide", "دليل الطلاب")}
-          description={tx("Add pupils, attach parent contact, and invite parents with a join QR.", "أضف الطلاب، واربط ولي الأمر، وادعُ أولياء الأمور برمز الانضمام.")}
+          description={tx("Add pupils, attach parent contact, and invite parents to join.", "أضف الطلاب، واربط ولي الأمر، وادعُ أولياء الأمور للانضمام.")}
         >
           <ol className="list-decimal space-y-2 ps-4 text-sm text-muted-foreground">
             <li>{tx("Click Add student and fill student and parent name and email.", "اضغط إضافة طالب وأدخل اسم الطالب وولي الأمر والبريد.")}</li>
             <li>{tx("Parent email must match the email they use to sign in.", "يجب أن يطابق بريد ولي الأمر البريد الذي يسجّل به الدخول.")}</li>
-            <li>{tx("Leave Email join QR on to send the school join link when you save.", "اترك إرسال رمز الانضمام مفعّلاً ليصل الرابط عند الحفظ.")}</li>
+            <li>{tx("Leave the join invite on to email the parent when you save. Students with no parent email cannot be invited.", "اترك دعوة الانضمام مفعّلة ليصل البريد لولي الأمر عند الحفظ. لا يمكن دعوة طالب بلا بريد ولي أمر.")}</li>
             <li>{tx("Search, sort, and filter by grade, class, or status.", "ابحث ورتّب وصفِّ حسب الصف أو الفصل أو الحالة.")}</li>
             <li>{tx("Use Open on a row for the full student record. Search for a parent to connect the student.", "استخدم فتح في الصف لعرض ملف الطالب كاملاً. ابحث عن ولي أمر لربط الطالب.")}</li>
           </ol>
@@ -1589,7 +1530,7 @@ export function SchoolOps({ page, canEdit = false }: { page: Page; canEdit?: boo
                     <td className="px-3 py-2">{s.class_name || "—"}</td>
                     <td className="px-3 py-2">
                       <div>{s.guardian_name || "—"}</div>
-                      <div className="text-xs text-muted-foreground">{s.guardian_email || ""}</div>
+                      <div className="text-xs text-muted-foreground">{s.guardian_email || tx("No parent email", "لا يوجد بريد لولي الأمر")}</div>
                     </td>
                     <td className="px-3 py-2">{s.attendance_rate || "—"}</td>
                     <td className="px-3 py-2">{s.status === "Active" ? tx("Active", "نشط") : s.status}</td>
@@ -1691,7 +1632,7 @@ export function SchoolOps({ page, canEdit = false }: { page: Page; canEdit?: boo
                   <textarea className="mt-1 w-full rounded-md border px-3 py-2" rows={2} value={studentForm.notes} onChange={(e) => setStudentForm((f) => ({ ...f, notes: e.target.value }))} />
                 </label>
                 <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm md:col-span-2">
-                  <span>{tx("Email join QR to parent after save", "إرسال رمز الانضمام لولي الأمر بعد الحفظ")}</span>
+                  <span>{tx("Email join invite to parent after save", "إرسال دعوة الانضمام لولي الأمر بعد الحفظ")}</span>
                   <Switch checked={studentForm.send_join_qr} onCheckedChange={(v) => setStudentForm((f) => ({ ...f, send_join_qr: v }))} />
                 </label>
               </div>
@@ -1948,65 +1889,40 @@ export function SchoolOps({ page, canEdit = false }: { page: Page; canEdit?: boo
                     <h3 className="flex items-center gap-2 text-sm font-semibold">
                       <Send className="h-4 w-4" /> {tx("Student login", "دخول الطالب")}
                     </h3>
-                    {detail.has_login || detail.user_id ? (
-                      <p className="text-sm text-muted-foreground">
-                        {tx("This pupil already has a login.", "هذا الطالب لديه حساب دخول بالفعل.")}
-                      </p>
-                    ) : (
-                      <>
-                        <p className="text-xs text-muted-foreground">
-                          {tx("Sends an invite so the pupil can open school homework and live classes with their own account.", "يرسل دعوة ليتمكن الطالب من فتح الواجبات والحصص المباشرة بحسابه.")}
-                        </p>
-                        <input
-                          className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                          type="email"
-                          placeholder="student@email.com"
-                          value={studentLoginEmail}
-                          onChange={(e) => setStudentLoginEmail(e.target.value)}
-                        />
-                        <Button disabled={busy || !studentLoginEmail.trim()} onClick={() => void sendStudentLogin(detail.id)}>
-                          <Send className="h-4 w-4" /> {busy ? tx("Sending…", "جارٍ الإرسال…") : tx("Send student login invite", "إرسال دعوة دخول الطالب")}
-                        </Button>
-                        {studentLoginPreview ? (
-                          <div className="rounded-xl border bg-background p-3 text-sm space-y-2">
-                            <div className="break-all text-xs text-muted-foreground">
-                              {String(studentLoginPreview.invite_url || "")}
-                            </div>
-                            <div className="font-mono text-sm font-semibold">
-                              {tx("Code", "الرمز")}: {String(studentLoginPreview.short_code || "")}
-                            </div>
-                            {studentLoginPreview.id ? (
-                              <div className="flex flex-wrap gap-2">
-                                <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void resendStudentLogin()}>
-                                  <MailPlus className="h-3.5 w-3.5" /> {tx("Resend", "إعادة الإرسال")}
-                                </Button>
-                                <Button type="button" size="sm" variant="ghost" className="text-destructive" disabled={busy} onClick={() => void revokeStudentLogin()}>
-                                  <Ban className="h-3.5 w-3.5" /> {tx("Revoke", "إلغاء")}
-                                </Button>
-                              </div>
-                            ) : null}
-                          </div>
-                        ) : null}
-                      </>
-                    )}
+                    <p className="text-sm text-muted-foreground">
+                      {detail.has_login || detail.user_id
+                        ? tx("This child already has a login.", "هذا الطفل لديه حساب دخول بالفعل.")
+                        : tx("After the parent joins, they create the child's username and password.", "بعد انضمام ولي الأمر، ينشئ اسم المستخدم وكلمة المرور للطفل.")}
+                    </p>
                   </section>
 
                   <section className="rounded-2xl border bg-card p-3 space-y-3">
                     <h3 className="flex items-center gap-2 text-sm font-semibold">
-                      <QrCode className="h-4 w-4" /> {tx("Parent join QR", "رمز انضمام ولي الأمر")}
+                      <QrCode className="h-4 w-4" /> {tx("Parent join invite", "دعوة انضمام ولي الأمر")}
                     </h3>
-                    <Button disabled={busy || !detail.guardian_email} onClick={() => void sendJoinQr(detail.id)}>
-                      <Send className="h-4 w-4" /> {busy ? tx("Sending…", "جارٍ الإرسال…") : tx("Send QR to parent", "إرسال الرمز لولي الأمر")}
-                    </Button>
-                    {joinPreview && (
-                      <div className="rounded-xl border bg-background p-3 text-sm">
-                        {joinPreview.qr_image_url ? (
-                          <img src={String(joinPreview.qr_image_url)} alt="Join QR" className="mx-auto mb-2 h-40 w-40 rounded-lg bg-white p-2" />
-                        ) : null}
-                        <div className="break-all text-xs text-muted-foreground">{String(joinPreview.join_url || "")}</div>
-                        <div className="mt-1 font-mono text-sm font-semibold">{tx("Code", "الرمز")}: {String(joinPreview.join_code || "")}</div>
-                      </div>
+                    {!detail.guardian_email ? (
+                      <p className="text-sm text-muted-foreground">{tx("No parent email — this parent cannot be invited.", "لا يوجد بريد لولي الأمر — لا يمكن دعوته.")}</p>
+                    ) : detail.parent_frozen ? (
+                      <p className="text-sm text-muted-foreground">{tx("Parent is frozen.", "ولي الأمر مجمّد.")}</p>
+                    ) : detail.parent_joined ? (
+                      <p className="text-sm text-muted-foreground">{tx("Parent already joined.", "ولي الأمر انضم بالفعل.")}</p>
+                    ) : (
+                      <Button
+                        disabled={busy || detail.can_invite_parent === false}
+                        onClick={() => void sendJoinQr(detail.id)}
+                      >
+                        <Send className="h-4 w-4" /> {busy ? tx("Sending…", "جارٍ الإرسال…") : detail.parent_invite_pending ? tx("Resend join invite", "إعادة إرسال دعوة الانضمام") : tx("Send join invite", "إرسال دعوة الانضمام")}
+                      </Button>
                     )}
+                    {joinPreview && !joinPreview["skipped"] ? (
+                      <div className="rounded-xl border bg-background p-3 text-sm">
+                        {joinPreview["qr_image_url"] ? (
+                          <img src={String(joinPreview["qr_image_url"])} alt="Join invite QR" className="mx-auto mb-2 h-40 w-40 rounded-lg bg-white p-2" />
+                        ) : null}
+                        <div className="break-all text-xs text-muted-foreground">{String(joinPreview["invite_url"] || joinPreview["join_url"] || "")}</div>
+                        <div className="mt-1 font-mono text-sm font-semibold">{tx("Invite code", "رمز الدعوة")}: {String(joinPreview["invite_code"] || joinPreview["join_code"] || "")}</div>
+                      </div>
+                    ) : null}
                   </section>
                 </>
               )}

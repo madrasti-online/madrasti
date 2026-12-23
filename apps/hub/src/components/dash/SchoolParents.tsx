@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertCircle, ArrowDown, ArrowUp, Ban, Eye, Link2, MailPlus, RefreshCw, Save, Search, Send, Snowflake, Sun, Unlink } from "lucide-react";
+import { AlertCircle, ArrowDown, ArrowUp, Ban, Eye, Link2, MailPlus, QrCode, RefreshCw, Save, Search, Send, Snowflake, Sun, Unlink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
@@ -23,6 +23,10 @@ type ParentRow = {
   unpaid_invoice_count?: number;
   unpaid_total?: number;
   has_unpaid_invoice?: boolean;
+  joined?: boolean;
+  invite_pending?: boolean;
+  can_invite?: boolean;
+  join_status?: "frozen" | "joined" | "invited" | "not_invited";
   via?: string;
 };
 
@@ -186,6 +190,30 @@ export function SchoolParents() {
     }
   };
 
+  const sendJoinInvite = async (row: ParentRow) => {
+    if (!row.email || row.joined || row.frozen) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/ops/school/parents/invite`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({ email: row.email }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : tx("Invite failed", "فشلت الدعوة"));
+      toast.success(
+        row.invite_pending
+          ? tx("Join invite resent", "أُعيد إرسال دعوة الانضمام")
+          : tx("Join invite sent", "أُرسلت دعوة الانضمام"),
+      );
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : tx("Invite failed", "فشلت الدعوة"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const freezeParent = async (freeze: boolean) => {
     if (!detail?.user_id && !detail?.email) return;
     setBusy(true);
@@ -255,8 +283,12 @@ export function SchoolParents() {
     return [...set].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
   }, [rows]);
 
-  const statusLabel = (row: ParentRow) =>
-    row.frozen ? tx("Frozen", "مجمّد") : row.user_id ? tx("Active", "نشط") : tx("No account", "بدون حساب");
+  const statusLabel = (row: ParentRow) => {
+    if (row.frozen || row.join_status === "frozen") return tx("Frozen", "مجمّد");
+    if (row.joined || row.join_status === "joined") return tx("Joined", "انضم");
+    if (row.invite_pending || row.join_status === "invited") return tx("Invited", "مدعو");
+    return tx("Not invited", "غير مدعو");
+  };
 
   const visibleRows = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -265,9 +297,10 @@ export function SchoolParents() {
       if (gradeFilter && !rowGrades.includes(gradeFilter)) return false;
       if (invoiceFilter === "unpaid" && !row.has_unpaid_invoice) return false;
       if (invoiceFilter === "clear" && row.has_unpaid_invoice) return false;
-      if (statusFilter === "active" && (row.frozen || !row.user_id)) return false;
+      if (statusFilter === "joined" && !(row.joined && !row.frozen)) return false;
+      if (statusFilter === "invited" && row.join_status !== "invited") return false;
+      if (statusFilter === "not_invited" && row.join_status !== "not_invited") return false;
       if (statusFilter === "frozen" && !row.frozen) return false;
-      if (statusFilter === "none" && row.user_id) return false;
       if (!term) return true;
       const childText = (row.children || []).map((c) => `${c.full_name} ${c.year_label || ""}`).join(" ");
       return [row.full_name, row.email, row.phone, childText].some((v) => (v || "").toLowerCase().includes(term));
@@ -395,6 +428,7 @@ export function SchoolParents() {
           <li>{tx("An unpaid mark means that parent has an invoice still due.", "علامة غير المدفوع تعني أن لدى ولي الأمر فاتورة ما زالت مستحقة.")}</li>
           <li>{tx("Open a parent to edit the name, email, phone, and linked students. Search by student name to link a child.", "افتح ولي أمر لتعديل الاسم والبريد والهاتف والطلاب المرتبطين. ابحث باسم الطالب لربط طفل.")}</li>
           <li>{tx("The parent email is the sign-in and the link to each child.", "بريد ولي الأمر هو تسجيل الدخول ورابط كل طفل.")}</li>
+          <li>{tx("Use the join icon to email the parent invite. The icon dims after the parent joins. The parent then creates each child's username and password.", "استخدم أيقونة الانضمام لإرسال دعوة ولي الأمر بالبريد. تخفت الأيقونة بعد انضمام ولي الأمر. ثم ينشئ ولي الأمر اسم المستخدم وكلمة المرور لكل طفل.")}</li>
           <li>{tx("Freeze blocks login. Unfreeze restores access.", "التجميد يمنع تسجيل الدخول. إلغاء التجميد يعيد الوصول.")}</li>
           <li>{tx("Send a message with email and/or push notification.", "أرسل رسالة بالبريد و/أو إشعار فوري.")}</li>
           <li>{tx("Use Invite for parents who are not on Madrasti yet.", "استخدم الدعوة لأولياء الأمور غير المسجّلين بعد في مدرستي.")}</li>
@@ -424,9 +458,10 @@ export function SchoolParents() {
         </select>
         <select className="rounded-md border bg-background px-3 py-2 text-sm" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
           <option value="">{tx("All statuses", "كل الحالات")}</option>
-          <option value="active">{tx("Active", "نشط")}</option>
+          <option value="joined">{tx("Joined", "انضم")}</option>
+          <option value="invited">{tx("Invited", "مدعو")}</option>
+          <option value="not_invited">{tx("Not invited", "غير مدعو")}</option>
           <option value="frozen">{tx("Frozen", "مجمّد")}</option>
-          <option value="none">{tx("No account", "بدون حساب")}</option>
         </select>
       </div>
 
@@ -471,15 +506,37 @@ export function SchoolParents() {
                 <td className="px-3 py-2">{r.children_count}</td>
                 <td className="px-3 py-2">{statusLabel(r)}</td>
                 <td className="px-3 py-2 text-end">
-                  <Button size="sm" variant="outline" onClick={() => void openParent(r.email)}>
-                    <Eye className="h-3.5 w-3.5" /> {tx("Open", "فتح")}
-                  </Button>
+                  <div className="flex justify-end gap-1">
+                    {r.can_invite ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busy || Boolean(r.joined || r.frozen)}
+                        className={r.joined || r.frozen ? "opacity-40" : ""}
+                        title={
+                          r.frozen
+                            ? tx("Parent is frozen", "ولي الأمر مجمّد")
+                            : r.joined
+                              ? tx("Parent already joined", "ولي الأمر انضم بالفعل")
+                              : r.invite_pending
+                                ? tx("Resend join invite", "إعادة إرسال دعوة الانضمام")
+                                : tx("Send join invite", "إرسال دعوة الانضمام")
+                        }
+                        onClick={() => void sendJoinInvite(r)}
+                      >
+                        <QrCode className="h-3.5 w-3.5" />
+                      </Button>
+                    ) : null}
+                    <Button size="sm" variant="outline" onClick={() => void openParent(r.email)}>
+                      <Eye className="h-3.5 w-3.5" /> {tx("Open", "فتح")}
+                    </Button>
+                  </div>
                 </td>
               </tr>
             ))}
             {visibleRows.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
+                <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">
                   {rows.length === 0 ? tx("No parents yet", "لا يوجد أولياء أمور بعد") : tx("No parents match", "لا يوجد أولياء أمور مطابقون")}
                 </td>
               </tr>
