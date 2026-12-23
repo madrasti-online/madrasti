@@ -3365,7 +3365,7 @@ def register(router: APIRouter) -> None:
             kids = [
                 {"id": s.id, "full_name": s.full_name, "year_label": s.year_label, "status": s.status}
                 for s in students
-                if (s.guardian_email or "").strip().lower() == email
+                if _student_linked_to_parent(s, email, u.id)
             ]
             by_email[email] = {
                 "user_id": u.id,
@@ -3381,6 +3381,9 @@ def register(router: APIRouter) -> None:
             }
         for s in students:
             email = (s.guardian_email or "").strip().lower()
+            if not email and s.parent_user_id:
+                owner = next((row for row in by_email.values() if row.get("user_id") == s.parent_user_id), None)
+                email = str(owner.get("email") or "") if owner else ""
             if not email:
                 continue
             if email not in by_email:
@@ -3411,6 +3414,26 @@ def register(router: APIRouter) -> None:
                 row["phone"] = s.guardian_phone
             if row.get("via") == "guardian" and s.guardian_name and row["full_name"] == email:
                 row["full_name"] = s.guardian_name
+
+        invoices = (
+            await db.execute(select(FeeInvoice).where(FeeInvoice.organisation_id == org_id))
+        ).scalars().all()
+        unpaid = [inv for inv in invoices if inv.status in ("Due", "Overdue")]
+        for row in by_email.values():
+            child_ids = {c["id"] for c in row["children"]}
+            email = str(row.get("email") or "")
+            matched = [
+                inv
+                for inv in unpaid
+                if (inv.payer_email or "").strip().lower() == email
+                or (inv.student_id is not None and inv.student_id in child_ids)
+            ]
+            row["unpaid_invoice_count"] = len(matched)
+            row["unpaid_total"] = float(sum((inv.amount_gbp or 0) for inv in matched))
+            row["has_unpaid_invoice"] = bool(matched)
+            row["grades"] = sorted(
+                {str(c.get("year_label") or "").strip() for c in row["children"] if str(c.get("year_label") or "").strip()}
+            )
         return sorted(by_email.values(), key=lambda r: str(r.get("full_name") or "").lower())
 
     @router.get("/school/parents/detail")

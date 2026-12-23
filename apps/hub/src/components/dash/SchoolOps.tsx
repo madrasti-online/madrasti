@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Ban, Camera, CheckCircle2, Eye, MailPlus, Plus, QrCode, RefreshCw, Save, Send, Users } from "lucide-react";
+import { ArrowDown, ArrowUp, Ban, Camera, CheckCircle2, Eye, MailPlus, Plus, QrCode, RefreshCw, Save, Search, Send, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
@@ -154,6 +154,14 @@ export function SchoolOps({ page, canEdit = false }: { page: Page; canEdit?: boo
   const { lang } = useLang();
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [students, setStudents] = useState<StudentRow[]>([]);
+  const [studentQuery, setStudentQuery] = useState("");
+  const [studentGrade, setStudentGrade] = useState("");
+  const [studentClass, setStudentClass] = useState("");
+  const [studentStatus, setStudentStatus] = useState("");
+  const [studentSort, setStudentSort] = useState<"full_name" | "year_label" | "class_name" | "guardian_name" | "attendance_rate" | "status">("full_name");
+  const [studentSortDir, setStudentSortDir] = useState<"asc" | "desc">("asc");
+  const [parentChoices, setParentChoices] = useState<{ full_name: string; email: string; phone?: string | null }[]>([]);
+  const [parentQuery, setParentQuery] = useState("");
   const [summary, setSummary] = useState<AttendanceSummary[]>([]);
   const [busy, setBusy] = useState(false);
   const [years, setYears] = useState<AcademicYearRow[]>([]);
@@ -342,6 +350,18 @@ export function SchoolOps({ page, canEdit = false }: { page: Page; canEdit?: boo
   }, [page]);
 
   useEffect(() => {
+    if (page !== "students" || !canEdit) return;
+    void fetch(`${API_BASE}/modules/ops/school/parents`, { headers: headers() })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = (await res.json()) as { full_name: string; email: string; phone?: string | null }[];
+        setParentChoices(data);
+      })
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, canEdit]);
+
+  useEffect(() => {
     if (selectedYearId == null) return;
     void (async () => {
       try {
@@ -381,6 +401,45 @@ export function SchoolOps({ page, canEdit = false }: { page: Page; canEdit?: boo
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [takeClassId]);
+
+  const studentGrades = useMemo(
+    () => [...new Set(students.map((s) => (s.year_label || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    [students],
+  );
+  const studentClasses = useMemo(
+    () => [...new Set(students.map((s) => (s.class_name || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    [students],
+  );
+  const visibleStudents = useMemo(() => {
+    const term = studentQuery.trim().toLowerCase();
+    const filtered = students.filter((s) => {
+      if (studentGrade && (s.year_label || "") !== studentGrade) return false;
+      if (studentClass && (s.class_name || "") !== studentClass) return false;
+      if (studentStatus && (s.status || "") !== studentStatus) return false;
+      if (!term) return true;
+      return [s.full_name, s.year_label, s.class_name, s.guardian_name, s.guardian_email, s.guardian_phone].some((v) =>
+        (v || "").toLowerCase().includes(term),
+      );
+    });
+    const dir = studentSortDir === "asc" ? 1 : -1;
+    return [...filtered].sort((a, b) => String(a[studentSort] || "").localeCompare(String(b[studentSort] || ""), undefined, { sensitivity: "base" }) * dir);
+  }, [students, studentQuery, studentGrade, studentClass, studentStatus, studentSort, studentSortDir]);
+
+  const parentMatches = useMemo(() => {
+    const term = parentQuery.trim().toLowerCase();
+    if (!term) return [];
+    return parentChoices
+      .filter((p) => [p.full_name, p.email, p.phone].some((v) => (v || "").toLowerCase().includes(term)))
+      .slice(0, 8);
+  }, [parentChoices, parentQuery]);
+
+  const toggleStudentSort = (key: typeof studentSort) => {
+    if (studentSort === key) setStudentSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else {
+      setStudentSort(key);
+      setStudentSortDir("asc");
+    }
+  };
 
   const title = useMemo(() => {
     if (page === "classes") return tx("Classes", "الصفوف");
@@ -524,6 +583,7 @@ export function SchoolOps({ page, canEdit = false }: { page: Page; canEdit?: boo
         guardian_email: next.parent?.email || next.guardian_email || "",
       });
       setJoinPreview(null);
+      setParentQuery("");
       setStudentLoginPreview(null);
       setStudentLoginEmail("");
       setAbsencesOpen(false);
@@ -938,7 +998,8 @@ export function SchoolOps({ page, canEdit = false }: { page: Page; canEdit?: boo
             <li>{tx("Click Add student and fill student and parent name and email.", "اضغط إضافة طالب وأدخل اسم الطالب وولي الأمر والبريد.")}</li>
             <li>{tx("Parent email must match the email they use to sign in.", "يجب أن يطابق بريد ولي الأمر البريد الذي يسجّل به الدخول.")}</li>
             <li>{tx("Leave Email join QR on to send the school join link when you save.", "اترك إرسال رمز الانضمام مفعّلاً ليصل الرابط عند الحفظ.")}</li>
-            <li>{tx("Use Open on a row for the full student record.", "استخدم فتح في الصف لعرض ملف الطالب كاملاً.")}</li>
+            <li>{tx("Search, sort, and filter by grade, class, or status.", "ابحث ورتّب وصفِّ حسب الصف أو الفصل أو الحالة.")}</li>
+            <li>{tx("Use Open on a row for the full student record. Search for a parent to connect the student.", "استخدم فتح في الصف لعرض ملف الطالب كاملاً. ابحث عن ولي أمر لربط الطالب.")}</li>
           </ol>
         </GuideDrawer>
       ) : null}
@@ -1457,21 +1518,60 @@ export function SchoolOps({ page, canEdit = false }: { page: Page; canEdit?: boo
               <Plus className="h-4 w-4" /> {tx("Add student", "إضافة طالب")}
             </Button>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="relative min-w-[220px] flex-1">
+              <Search className="pointer-events-none absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <input
+                className="w-full rounded-md border bg-background py-2 pe-3 ps-8 text-sm"
+                value={studentQuery}
+                onChange={(e) => setStudentQuery(e.target.value)}
+                placeholder={tx("Search student, parent, or email", "ابحث عن طالب أو ولي أمر أو بريد")}
+              />
+            </label>
+            <select className="rounded-md border bg-background px-3 py-2 text-sm" value={studentGrade} onChange={(e) => setStudentGrade(e.target.value)}>
+              <option value="">{tx("All grades", "كل الصفوف")}</option>
+              {studentGrades.map((grade) => (
+                <option key={grade} value={grade}>{grade}</option>
+              ))}
+            </select>
+            <select className="rounded-md border bg-background px-3 py-2 text-sm" value={studentClass} onChange={(e) => setStudentClass(e.target.value)}>
+              <option value="">{tx("All classes", "كل الفصول")}</option>
+              {studentClasses.map((name) => (
+                <option key={name} value={name}>{name}</option>
+              ))}
+            </select>
+            <select className="rounded-md border bg-background px-3 py-2 text-sm" value={studentStatus} onChange={(e) => setStudentStatus(e.target.value)}>
+              <option value="">{tx("All statuses", "كل الحالات")}</option>
+              <option value="Active">{tx("Active", "نشط")}</option>
+              <option value="Inactive">{tx("Inactive", "غير نشط")}</option>
+            </select>
+          </div>
           <div className="overflow-x-auto rounded-2xl border bg-card">
             <table className="w-full min-w-[860px] text-left text-sm">
               <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
-                  <th className="px-3 py-2">{tx("Student", "الطالب")}</th>
-                  <th className="px-3 py-2">{tx("Year", "السنة")}</th>
-                  <th className="px-3 py-2">{tx("Class", "الصف")}</th>
-                  <th className="px-3 py-2">{tx("Parent", "ولي الأمر")}</th>
-                  <th className="px-3 py-2">{tx("Attendance", "الحضور")}</th>
-                  <th className="px-3 py-2">{tx("Status", "الحالة")}</th>
+                  {(
+                    [
+                      ["full_name", tx("Student", "الطالب")],
+                      ["year_label", tx("Year", "السنة")],
+                      ["class_name", tx("Class", "الصف")],
+                      ["guardian_name", tx("Parent", "ولي الأمر")],
+                      ["attendance_rate", tx("Attendance", "الحضور")],
+                      ["status", tx("Status", "الحالة")],
+                    ] as [typeof studentSort, string][]
+                  ).map(([key, label]) => (
+                    <th key={key} className="px-3 py-2">
+                      <button type="button" className="inline-flex items-center gap-1" onClick={() => toggleStudentSort(key)}>
+                        {label}
+                        {studentSort === key ? (studentSortDir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />) : null}
+                      </button>
+                    </th>
+                  ))}
                   <th className="px-3 py-2" />
                 </tr>
               </thead>
               <tbody>
-                {students.map((s) => (
+                {visibleStudents.map((s) => (
                   <tr key={s.id} className="border-b last:border-0">
                     <td className="px-3 py-2">
                       <div className="flex items-center gap-2">
@@ -1500,10 +1600,10 @@ export function SchoolOps({ page, canEdit = false }: { page: Page; canEdit?: boo
                     </td>
                   </tr>
                 ))}
-                {students.length === 0 ? (
+                {visibleStudents.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">
-                      {tx("No students yet", "لا يوجد طلاب بعد")}
+                      {students.length === 0 ? tx("No students yet", "لا يوجد طلاب بعد") : tx("No students match", "لا يوجد طلاب مطابقون")}
                     </td>
                   </tr>
                 ) : null}
@@ -1756,6 +1856,45 @@ export function SchoolOps({ page, canEdit = false }: { page: Page; canEdit?: boo
                           {tx("Phone", "الهاتف")}
                           <input className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={studentEdit.guardian_phone} onChange={(e) => setStudentEdit((f) => ({ ...f, guardian_phone: e.target.value }))} />
                         </label>
+                        <label className="sm:col-span-2">
+                          {tx("Find parent", "ابحث عن ولي الأمر")}
+                          <span className="relative mt-1 block">
+                            <Search className="pointer-events-none absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <input
+                              className="w-full rounded-md border bg-background py-2 pe-3 ps-8"
+                              value={parentQuery}
+                              onChange={(e) => setParentQuery(e.target.value)}
+                              placeholder={tx("Search parent name, email, or phone", "ابحث باسم ولي الأمر أو البريد أو الهاتف")}
+                            />
+                          </span>
+                        </label>
+                        {parentQuery.trim() ? (
+                          <div className="overflow-hidden rounded-md border sm:col-span-2">
+                            {parentMatches.length ? (
+                              parentMatches.map((parent) => (
+                                <button
+                                  key={parent.email}
+                                  type="button"
+                                  className="flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-sm hover:bg-muted/50"
+                                  onClick={() => {
+                                    setStudentEdit((f) => ({
+                                      ...f,
+                                      guardian_name: parent.full_name || f.guardian_name,
+                                      guardian_email: parent.email,
+                                      guardian_phone: parent.phone || f.guardian_phone,
+                                    }));
+                                    setParentQuery("");
+                                  }}
+                                >
+                                  <span>{parent.full_name}</span>
+                                  <span className="text-xs text-muted-foreground">{parent.email}</span>
+                                </button>
+                              ))
+                            ) : (
+                              <p className="px-3 py-2 text-sm text-muted-foreground">{tx("No parent matches", "لا يوجد ولي أمر مطابق")}</p>
+                            )}
+                          </div>
+                        ) : null}
                         <label className="sm:col-span-2">
                           {tx("Email", "البريد")}
                           <input type="email" className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={studentEdit.guardian_email} onChange={(e) => setStudentEdit((f) => ({ ...f, guardian_email: e.target.value }))} />

@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Ban, Eye, Link2, MailPlus, RefreshCw, Save, Send, Snowflake, Sun, Unlink } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { AlertCircle, ArrowDown, ArrowUp, Ban, Eye, Link2, MailPlus, RefreshCw, Save, Search, Send, Snowflake, Sun, Unlink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
@@ -19,8 +19,14 @@ type ParentRow = {
   frozen?: boolean;
   children_count: number;
   children?: { id: number; full_name: string; year_label?: string | null; status?: string }[];
+  grades?: string[];
+  unpaid_invoice_count?: number;
+  unpaid_total?: number;
+  has_unpaid_invoice?: boolean;
   via?: string;
 };
+
+type SortKey = "full_name" | "email" | "phone" | "children_count" | "status";
 
 type ParentDetail = {
   user_id?: number | null;
@@ -82,6 +88,13 @@ export function SchoolParents() {
   const [childNames, setChildNames] = useState<Record<number, string>>({});
   const [linkedIds, setLinkedIds] = useState<number[]>([]);
   const [linkStudentId, setLinkStudentId] = useState("");
+  const [linkQuery, setLinkQuery] = useState("");
+  const [query, setQuery] = useState("");
+  const [gradeFilter, setGradeFilter] = useState("");
+  const [invoiceFilter, setInvoiceFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [sortKey, setSortKey] = useState<SortKey>("full_name");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
   const headers = (): HeadersInit => {
     const h: Record<string, string> = { "Content-Type": "application/json" };
@@ -118,6 +131,7 @@ export function SchoolParents() {
       setChildNames(Object.fromEntries(next.children.map((c) => [c.id, c.full_name])));
       setLinkedIds(next.children.map((c) => c.id));
       setLinkStudentId("");
+      setLinkQuery("");
       setMsg({ subject: "", body: "", send_email: true, send_push: true });
       setMsgOpen(false);
     } catch (e) {
@@ -232,6 +246,68 @@ export function SchoolParents() {
     }
   };
 
+  const grades = useMemo(() => {
+    const set = new Set<string>();
+    for (const row of rows) {
+      for (const grade of row.grades || []) if (grade) set.add(grade);
+      for (const child of row.children || []) if (child.year_label) set.add(child.year_label);
+    }
+    return [...set].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+  }, [rows]);
+
+  const statusLabel = (row: ParentRow) =>
+    row.frozen ? tx("Frozen", "مجمّد") : row.user_id ? tx("Active", "نشط") : tx("No account", "بدون حساب");
+
+  const visibleRows = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    const filtered = rows.filter((row) => {
+      const rowGrades = row.grades?.length ? row.grades : (row.children || []).map((c) => c.year_label || "");
+      if (gradeFilter && !rowGrades.includes(gradeFilter)) return false;
+      if (invoiceFilter === "unpaid" && !row.has_unpaid_invoice) return false;
+      if (invoiceFilter === "clear" && row.has_unpaid_invoice) return false;
+      if (statusFilter === "active" && (row.frozen || !row.user_id)) return false;
+      if (statusFilter === "frozen" && !row.frozen) return false;
+      if (statusFilter === "none" && row.user_id) return false;
+      if (!term) return true;
+      const childText = (row.children || []).map((c) => `${c.full_name} ${c.year_label || ""}`).join(" ");
+      return [row.full_name, row.email, row.phone, childText].some((v) => (v || "").toLowerCase().includes(term));
+    });
+    const dir = sortDir === "asc" ? 1 : -1;
+    return [...filtered].sort((a, b) => {
+      const av =
+        sortKey === "children_count"
+          ? a.children_count
+          : sortKey === "status"
+            ? statusLabel(a)
+            : String(a[sortKey] || "");
+      const bv =
+        sortKey === "children_count"
+          ? b.children_count
+          : sortKey === "status"
+            ? statusLabel(b)
+            : String(b[sortKey] || "");
+      if (typeof av === "number" && typeof bv === "number") return (av - bv) * dir;
+      return String(av).localeCompare(String(bv), undefined, { sensitivity: "base" }) * dir;
+    });
+  }, [rows, query, gradeFilter, invoiceFilter, statusFilter, sortKey, sortDir]);
+
+  const toggleSort = (key: SortKey) => {
+    if (sortKey === key) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
+  };
+
+  const linkMatches = useMemo(() => {
+    const term = linkQuery.trim().toLowerCase();
+    if (!detail || !term) return [];
+    return (detail.school_students || [])
+      .filter((s) => !linkedIds.includes(s.id))
+      .filter((s) => [s.full_name, s.year_label, s.guardian_email].some((v) => (v || "").toLowerCase().includes(term)))
+      .slice(0, 8);
+  }, [detail, linkQuery, linkedIds]);
+
   const createInvite = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -315,7 +391,9 @@ export function SchoolParents() {
         description={tx("View and edit parents, freeze accounts, check invoices, and message families.", "اعرض أولياء الأمور وعدّل بياناتهم، جمّد الحسابات، راجع الفواتير، وراسل العائلات.")}
       >
         <ol className="list-decimal space-y-2 ps-4 text-sm text-muted-foreground">
-          <li>{tx("Open a parent to edit the name, email, phone, and linked students.", "افتح ولي أمر لتعديل الاسم والبريد والهاتف والطلاب المرتبطين.")}</li>
+          <li>{tx("Search, sort, and filter the list by grade, invoice, or account status.", "ابحث ورتّب وصفِّ القائمة حسب الصف أو الفاتورة أو حالة الحساب.")}</li>
+          <li>{tx("An unpaid mark means that parent has an invoice still due.", "علامة غير المدفوع تعني أن لدى ولي الأمر فاتورة ما زالت مستحقة.")}</li>
+          <li>{tx("Open a parent to edit the name, email, phone, and linked students. Search by student name to link a child.", "افتح ولي أمر لتعديل الاسم والبريد والهاتف والطلاب المرتبطين. ابحث باسم الطالب لربط طفل.")}</li>
           <li>{tx("The parent email is the sign-in and the link to each child.", "بريد ولي الأمر هو تسجيل الدخول ورابط كل طفل.")}</li>
           <li>{tx("Freeze blocks login. Unfreeze restores access.", "التجميد يمنع تسجيل الدخول. إلغاء التجميد يعيد الوصول.")}</li>
           <li>{tx("Send a message with email and/or push notification.", "أرسل رسالة بالبريد و/أو إشعار فوري.")}</li>
@@ -323,28 +401,75 @@ export function SchoolParents() {
         </ol>
       </GuideDrawer>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="relative min-w-[220px] flex-1">
+          <Search className="pointer-events-none absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <input
+            className="w-full rounded-md border bg-background py-2 pe-3 ps-8 text-sm"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={tx("Search parent, email, phone, or child", "ابحث عن ولي أمر أو بريد أو هاتف أو طفل")}
+          />
+        </label>
+        <select className="rounded-md border bg-background px-3 py-2 text-sm" value={gradeFilter} onChange={(e) => setGradeFilter(e.target.value)}>
+          <option value="">{tx("All grades", "كل الصفوف")}</option>
+          {grades.map((grade) => (
+            <option key={grade} value={grade}>{grade}</option>
+          ))}
+        </select>
+        <select className="rounded-md border bg-background px-3 py-2 text-sm" value={invoiceFilter} onChange={(e) => setInvoiceFilter(e.target.value)}>
+          <option value="">{tx("All invoices", "كل الفواتير")}</option>
+          <option value="unpaid">{tx("Unpaid invoice", "فاتورة غير مدفوعة")}</option>
+          <option value="clear">{tx("No unpaid invoice", "لا فاتورة غير مدفوعة")}</option>
+        </select>
+        <select className="rounded-md border bg-background px-3 py-2 text-sm" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+          <option value="">{tx("All statuses", "كل الحالات")}</option>
+          <option value="active">{tx("Active", "نشط")}</option>
+          <option value="frozen">{tx("Frozen", "مجمّد")}</option>
+          <option value="none">{tx("No account", "بدون حساب")}</option>
+        </select>
+      </div>
+
       <div className="overflow-x-auto rounded-2xl border bg-card">
         <table className="w-full min-w-[760px] text-left text-sm">
           <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
-              <th className="px-3 py-2">{tx("Parent", "ولي الأمر")}</th>
-              <th className="px-3 py-2">{tx("Email", "البريد")}</th>
-              <th className="px-3 py-2">{tx("Phone", "الهاتف")}</th>
-              <th className="px-3 py-2">{tx("Children", "الأبناء")}</th>
-              <th className="px-3 py-2">{tx("Status", "الحالة")}</th>
+              {(
+                [
+                  ["full_name", tx("Parent", "ولي الأمر")],
+                  ["email", tx("Email", "البريد")],
+                  ["phone", tx("Phone", "الهاتف")],
+                  ["children_count", tx("Children", "الأبناء")],
+                  ["status", tx("Status", "الحالة")],
+                ] as [SortKey, string][]
+              ).map(([key, label]) => (
+                <th key={key} className="px-3 py-2">
+                  <button type="button" className="inline-flex items-center gap-1" onClick={() => toggleSort(key)}>
+                    {label}
+                    {sortKey === key ? (sortDir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />) : null}
+                  </button>
+                </th>
+              ))}
               <th className="px-3 py-2" />
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {visibleRows.map((r) => (
               <tr key={r.email} className="border-b last:border-0">
-                <td className="px-3 py-2 font-medium">{r.full_name}</td>
+                <td className="px-3 py-2 font-medium">
+                  <span className="inline-flex items-center gap-1.5">
+                    {r.full_name}
+                    {r.has_unpaid_invoice ? (
+                      <span title={tx("Unpaid invoice", "فاتورة غير مدفوعة")} className="inline-flex text-amber-600">
+                        <AlertCircle className="h-4 w-4" />
+                      </span>
+                    ) : null}
+                  </span>
+                </td>
                 <td className="px-3 py-2">{r.email}</td>
                 <td className="px-3 py-2">{r.phone || "—"}</td>
                 <td className="px-3 py-2">{r.children_count}</td>
-                <td className="px-3 py-2">
-                  {r.frozen ? tx("Frozen", "مجمّد") : r.user_id ? tx("Active", "نشط") : tx("No account", "بدون حساب")}
-                </td>
+                <td className="px-3 py-2">{statusLabel(r)}</td>
                 <td className="px-3 py-2 text-end">
                   <Button size="sm" variant="outline" onClick={() => void openParent(r.email)}>
                     <Eye className="h-3.5 w-3.5" /> {tx("Open", "فتح")}
@@ -352,10 +477,10 @@ export function SchoolParents() {
                 </td>
               </tr>
             ))}
-            {rows.length === 0 ? (
+            {visibleRows.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
-                  {tx("No parents yet", "لا يوجد أولياء أمور بعد")}
+                  {rows.length === 0 ? tx("No parents yet", "لا يوجد أولياء أمور بعد") : tx("No parents match", "لا يوجد أولياء أمور مطابقون")}
                 </td>
               </tr>
             ) : null}
@@ -576,22 +701,38 @@ export function SchoolParents() {
                   <p className="text-sm text-muted-foreground">{tx("No linked children", "لا يوجد أبناء مرتبطون")}</p>
                 )}
                 {detail.can_edit ? (
-                  <div className="flex flex-wrap gap-2">
-                    <select
-                      className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm"
-                      value={linkStudentId}
-                      onChange={(e) => setLinkStudentId(e.target.value)}
-                    >
-                      <option value="">{tx("Link a student", "ربط طالب")}</option>
-                      {(detail.school_students || [])
-                        .filter((s) => !linkedIds.includes(s.id))
-                        .map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.full_name}
-                            {s.guardian_email ? ` · ${s.guardian_email}` : ""}
-                          </option>
-                        ))}
-                    </select>
+                  <div className="space-y-2">
+                    <label className="relative block">
+                      <Search className="pointer-events-none absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                      <input
+                        className="w-full rounded-md border bg-background py-2 pe-3 ps-8 text-sm"
+                        value={linkQuery}
+                        onChange={(e) => {
+                          setLinkQuery(e.target.value);
+                          setLinkStudentId("");
+                        }}
+                        placeholder={tx("Search a student to link", "ابحث عن طالب لربطه")}
+                      />
+                    </label>
+                    {linkQuery.trim() ? (
+                      <div className="overflow-hidden rounded-md border">
+                        {linkMatches.length ? (
+                          linkMatches.map((student) => (
+                            <button
+                              key={student.id}
+                              type="button"
+                              className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-sm hover:bg-muted/50 ${linkStudentId === String(student.id) ? "bg-muted" : ""}`}
+                              onClick={() => setLinkStudentId(String(student.id))}
+                            >
+                              <span>{student.full_name}</span>
+                              <span className="text-xs text-muted-foreground">{student.year_label || student.guardian_email || ""}</span>
+                            </button>
+                          ))
+                        ) : (
+                          <p className="px-3 py-2 text-sm text-muted-foreground">{tx("No student matches", "لا يوجد طالب مطابق")}</p>
+                        )}
+                      </div>
+                    ) : null}
                     <Button
                       type="button"
                       size="sm"
@@ -604,6 +745,7 @@ export function SchoolParents() {
                         setLinkedIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
                         setChildNames((prev) => ({ ...prev, [id]: prev[id] || student.full_name }));
                         setLinkStudentId("");
+                        setLinkQuery("");
                       }}
                     >
                       <Link2 className="h-3.5 w-3.5" /> {tx("Link", "ربط")}
