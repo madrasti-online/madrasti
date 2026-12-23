@@ -238,7 +238,7 @@ export function SchoolModules() {
   const liveRate = price("live_class_hour", Number(snap?.live_hour_price_gbp) || 4);
   const chargeCore = Boolean(snap && !snap.core_open);
   const chargeInteractive = Boolean(snap && interactive && !snap.interactive_open);
-  const enableLive = Boolean(snap && live && !snap.live_agreed);
+  const enableLive = Boolean(snap && live && !snap.live_agreed && !snap.live_open);
   const yearlyTotal = (chargeCore ? corePrice : 0) + (chargeInteractive ? interactiveRate : 0);
   const canSubscribe = chargeCore || chargeInteractive || enableLive;
 
@@ -277,7 +277,7 @@ export function SchoolModules() {
         removable: true,
       });
     }
-    if (live && !snap.live_agreed) {
+    if (enableLive) {
       lines.push({
         code: "live",
         name: "Live classroom",
@@ -349,15 +349,15 @@ export function SchoolModules() {
         <>
           {pay ? (
             <section className="rounded-[1.75rem] border bg-card p-5">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
+              <div className="flex flex-wrap items-start gap-4 rtl:flex-row-reverse">
+                <div className="min-w-0 flex-1">
                   <span className="inline-flex rounded-full bg-primary px-4 py-1.5 text-sm font-extrabold tracking-wide text-primary-foreground">
                     SUBSCRIBE
                   </span>
                   <h2 className="mt-3 text-3xl font-extrabold">Bank transfer</h2>
                   <p className="mt-1 text-sm text-muted-foreground">Pay the yearly total with the reference below. Live classroom is not in this amount.</p>
                 </div>
-                <aside className="min-w-[220px] rounded-[1.5rem] bg-primary p-5 text-primary-foreground">
+                <aside className="min-w-[220px] rounded-[1.5rem] bg-primary p-5 text-primary-foreground" dir="ltr">
                   <p className="text-sm font-semibold opacity-90">Total to pay</p>
                   <p className="mt-1 text-5xl font-extrabold leading-none">{money(Number(pay.amount_gbp))}</p>
                 </aside>
@@ -384,15 +384,15 @@ export function SchoolModules() {
             </section>
           ) : review ? (
             <section className="rounded-[1.75rem] border bg-card p-5">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
+              <div className="flex flex-wrap items-start gap-4 rtl:flex-row-reverse">
+                <div className="min-w-0 flex-1">
                   <span className="inline-flex rounded-full bg-primary px-4 py-1.5 text-sm font-extrabold tracking-wide text-primary-foreground">
                     SUBSCRIBE
                   </span>
                   <h2 className="mt-3 text-3xl font-extrabold">Review your subscription</h2>
                   <p className="mt-1 text-sm text-muted-foreground">Remove an add-on if you do not want it. Then click Subscribe.</p>
                 </div>
-                <aside className="min-w-[220px] rounded-[1.5rem] bg-primary p-5 text-primary-foreground">
+                <aside className="min-w-[220px] rounded-[1.5rem] bg-primary p-5 text-primary-foreground" dir="ltr">
                   <p className="text-sm font-semibold opacity-90">Yearly total</p>
                   <p className="mt-1 text-5xl font-extrabold leading-none">{money(yearlyTotal)}</p>
                   {enableLive ? (
@@ -447,8 +447,8 @@ export function SchoolModules() {
               ) : null}
 
               <section className="rounded-[1.75rem] border bg-card p-5">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
+                <div className="flex flex-wrap items-start gap-4 rtl:flex-row-reverse">
+                  <div className="min-w-0 flex-1">
                     <span className="inline-flex rounded-full bg-primary px-4 py-1.5 text-sm font-extrabold tracking-wide text-primary-foreground">
                       SUBSCRIBE
                     </span>
@@ -457,14 +457,14 @@ export function SchoolModules() {
                       {snap.active_students} active students now. Pick the student band, then turn on any add-on.
                     </p>
                   </div>
-                  <aside className="min-w-[240px] rounded-[1.5rem] bg-primary p-5 text-primary-foreground shadow-sm">
+                  <aside className="min-w-[240px] rounded-[1.5rem] bg-primary p-5 text-primary-foreground shadow-sm" dir="ltr">
                     <p className="text-sm font-semibold opacity-90">Yearly total</p>
                     <p className="mt-1 text-5xl font-extrabold leading-none">{money(yearlyTotal)}</p>
                     <p className="mt-3 text-sm opacity-90">
                       {snap.core_open ? "Core is open." : `Core ${money(corePrice)} / year`}
                       {chargeInteractive ? ` · Interactive ${money(interactiveRate)}` : ""}
                     </p>
-                    {live && !snap.live_agreed ? (
+                    {enableLive ? (
                       <p className="mt-2 text-sm opacity-90">Live classroom {money(liveRate)} / hour, paid after use.</p>
                     ) : null}
                   </aside>
@@ -535,7 +535,7 @@ export function SchoolModules() {
                           setLive(on);
                           setLiveAgree(on ? liveAgree || snap.live_agreed : false);
                         }}
-                        disabled={snap.live_agreed}
+                        disabled={snap.live_agreed || snap.live_open}
                       />
                     </label>
                   </div>
