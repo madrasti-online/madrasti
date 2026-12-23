@@ -245,7 +245,7 @@ async def open_module_codes(db: AsyncSession, org: Organisation) -> set[str]:
     if status != "approved":
         return set()
     opened = await granted_module_codes(db, org.id) | await package_module_codes(db, org)
-    from app.core.management_access import _demo_open, management_open
+    from app.core.management_access import management_open
     from app.services.billing import live_agreement_active, overdue_live_invoice
 
     if await management_open(db, org):
