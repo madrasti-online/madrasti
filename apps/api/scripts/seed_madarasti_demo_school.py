@@ -40,7 +40,7 @@ from app.modules.school_tools.models import FeeInvoiceMeta, GradeAssessment, Gra
 
 ORG_ID = 19
 MARKER = "بيانات تجريبية"
-DEMO_PASSWORD = "MadrastiDemo19!"
+DEMO_PASSWORD = "Password123!"
 YEAR_ID = 6
 SEMESTER_ID = 16
 
