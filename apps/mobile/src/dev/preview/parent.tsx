@@ -91,12 +91,15 @@ const parentProfile = {
 };
 
 function HomePreview() {
+  const { t, locale } = useI18n();
   const [child, setChild] = useState<ChildId>("yousef");
   const c = children[child];
+  const hour = new Date().getHours();
+  const hello = hour < 12 ? t("home.good_morning") : hour < 17 ? t("home.good_afternoon") : t("home.good_evening");
   return (
     <ParentHome
-      eyebrow="Parent workspace"
-      title="Good evening, Omar"
+      eyebrow={t("parent.workspace")}
+      title={`${hello}${locale === "ar" ? "، " : ", "}Omar`}
       children_={kids}
       childId={child}
       onSelectChild={(id) => setChild(id as ChildId)}
@@ -113,10 +116,13 @@ function HomePreview() {
 }
 
 function EmptyHomePreview() {
+  const { t, locale } = useI18n();
+  const hour = new Date().getHours();
+  const hello = hour < 12 ? t("home.good_morning") : hour < 17 ? t("home.good_afternoon") : t("home.good_evening");
   return (
     <ParentHome
-      eyebrow="Parent workspace"
-      title="Good evening, Omar"
+      eyebrow={t("parent.workspace")}
+      title={`${hello}${locale === "ar" ? "، " : ", "}Omar`}
       children_={[{ id: "nora", name: "Nora Saleh", age: "Family", avatar: "NS" }]}
       childId="nora"
       onSelectChild={noop}

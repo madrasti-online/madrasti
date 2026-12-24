@@ -73,10 +73,10 @@ function initials(name: string) {
   return (parts.length > 1 ? `${parts[0]![0]}${parts[1]![0]}` : name.slice(0, 2)).toUpperCase();
 }
 
-function greet(name: string) {
+function greet(name: string, t: (key: string) => string, locale: string) {
   const h = new Date().getHours();
-  const part = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-  return `${part}, ${name}`;
+  const key = h < 12 ? "home.good_morning" : h < 17 ? "home.good_afternoon" : "home.good_evening";
+  return `${t(key)}${locale === "ar" ? "، " : ", "}${name}`;
 }
 
 function money(inv: Invoice) {
@@ -313,7 +313,7 @@ export function RoleTabs(p: RoleTabsProps) {
           <Button key={r.key} label={`Join · ${r.title}`} onPress={() => p.onRoom(r.session!.id)}/>)}
         <ParentHome
           eyebrow={t("parent.workspace")}
-          title={greet(first)}
+          title={greet(first, t, locale)}
           children_={[
             ...p.children_.map((c) => ({
               id: String(c.id),
@@ -391,7 +391,7 @@ export function RoleTabs(p: RoleTabsProps) {
     body = (
       <View>
         <TeacherHome
-          title={greet(first)}
+          title={greet(first, t, locale)}
           next={{
             title: next?.title || (agenda ? "No upcoming class" : "Timetable"),
             sub: next ? [new Date(next.start).toLocaleDateString(),next.time,next.detail].filter(Boolean).join(" · ") : agendaError || (agenda ? "Nothing on the timetable" : "Loading…"),

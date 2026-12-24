@@ -42,6 +42,7 @@ const MENU_PAGE: Record<string, Record<string, { role?: PreviewRole; page: strin
     find_school: { page: "find-school" },
     find_tutor: { page: "find-tutor" },
     children: { page: "family" },
+    kids_pins: { page: "family" },
     language: { page: "preferences" },
     settings: { page: "preferences" },
     account: { page: "drawer-profile" },
