@@ -13,3 +13,14 @@ export function arabicAlign(): TextStyle {
     Platform.OS === "android" && I18nManager.isRTL && I18nManager.doLeftAndRightSwapInRTL;
   return { writingDirection: "rtl", textAlign: swap ? "left" : "right" };
 }
+
+/** UI copy follows the app language. Arabic stays on the physical right, including after Android swaps left and right. */
+export function uiTextAlign(isRtl: boolean): TextStyle {
+  return isRtl ? arabicAlign() : { textAlign: "left" };
+}
+
+/** Place a heading on the reading-start edge. Native RTL already treats flex-start as the right. */
+export function uiAlignSelf(isRtl: boolean): ViewStyle {
+  if (!isRtl) return { alignSelf: "flex-start" };
+  return { alignSelf: I18nManager.isRTL ? "flex-start" : "flex-end" };
+}

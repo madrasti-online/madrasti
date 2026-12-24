@@ -20,7 +20,8 @@ import {
 import { HeroBackdrop } from "../../components/HeroBackdrop";
 import { Icon, type IconName } from "../../components/icons/Icon";
 import { Eyebrow, Title, useShadow } from "../../components/ui";
-import { useI18n } from "../../i18n";
+import { useI18n, useRtlFlip } from "../../i18n";
+import { uiTextAlign } from "../../i18n/arabicLayout";
 import { heroColors } from "../../theme/colors";
 import { useTheme } from "../../theme/ThemeContext";
 
@@ -129,12 +130,13 @@ export function MenuLink({
 }) {
   const { colors } = useTheme();
   const { isRtl } = useI18n();
+  const rtlFlip = useRtlFlip();
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [
         styles.menuLink,
-        isRtl && { flexDirection: "row-reverse" },
+        rtlFlip && { flexDirection: "row-reverse" },
         { borderBottomColor: colors.line },
         pressed && { backgroundColor: colors.brandSoft },
       ]}
@@ -143,8 +145,8 @@ export function MenuLink({
         <Icon name={icon} size={18} color={colors.brand} strokeWidth={1.9} />
       </View>
       <View style={styles.listBody}>
-        <Text style={[styles.listTitle, { color: colors.ink, textAlign: isRtl ? "right" : "left" }]}>{title}</Text>
-        <Text style={[styles.listSub, { color: colors.muted, textAlign: isRtl ? "right" : "left" }]}>{subtitle}</Text>
+        <Text style={[styles.listTitle, { color: colors.ink }, uiTextAlign(isRtl)]}>{title}</Text>
+        <Text style={[styles.listSub, { color: colors.muted }, uiTextAlign(isRtl)]}>{subtitle}</Text>
       </View>
       <Text
         aria-hidden

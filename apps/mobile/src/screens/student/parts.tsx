@@ -23,7 +23,8 @@ import Svg, { Circle, Defs, Line, LinearGradient as SvgLinear, Mask, Path, Patte
 
 import { Icon, type IconName } from "../../components/icons/Icon";
 import { useShadow } from "../../components/ui";
-import { useI18n } from "../../i18n";
+import { useI18n, useRtlFlip } from "../../i18n";
+import { uiAlignSelf, uiTextAlign } from "../../i18n/arabicLayout";
 import { useStudentColors, type StudentPalette } from "./StudentStyleContext";
 
 export type SoftTone = "brand" | "amber" | "blue" | "rose" | "violet" | "good";
@@ -109,14 +110,14 @@ export function StudentPage({ children }: { children: React.ReactNode }) {
 export function Eyebrow({ children, color }: { children: React.ReactNode; color?: string }) {
   const c = useStudentColors();
   const { isRtl } = useI18n();
-  return <Text style={[styles.eyebrow, { color: color ?? c.brand, textAlign: isRtl ? "right" : "left" }]}>{children}</Text>;
+  return <Text style={[styles.eyebrow, { color: color ?? c.brand }, uiTextAlign(isRtl), uiAlignSelf(isRtl)]}>{children}</Text>;
 }
 
 /** `h1` — display 28 / 1.05, letter-spacing 0 under a student style. */
 export function H1({ children }: { children: React.ReactNode }) {
   const c = useStudentColors();
   const { isRtl } = useI18n();
-  return <Text style={[styles.h1, { color: c.ink, textAlign: isRtl ? "right" : "left" }]}>{children}</Text>;
+  return <Text style={[styles.h1, { color: c.ink }, uiTextAlign(isRtl), uiAlignSelf(isRtl)]}>{children}</Text>;
 }
 
 /** `h2` — display 18, letter-spacing 0 under a student style. */
@@ -395,17 +396,18 @@ export function ListItem({
 }) {
   const c = useStudentColors();
   const { isRtl } = useI18n();
+  const rtlFlip = useRtlFlip();
   const t = softTone(c, tone);
   const body = (
-    <View style={[styles.listItem, isRtl && { flexDirection: "row-reverse" }, { borderBottomColor: c.line, borderBottomWidth: last ? 0 : 1 }, style]}>
+    <View style={[styles.listItem, rtlFlip && { flexDirection: "row-reverse" }, { borderBottomColor: c.line, borderBottomWidth: last ? 0 : 1 }, style]}>
       {icon ? (
         <View style={[styles.listIcon, iconRadius(c), { backgroundColor: t.bg }]}>
           <Icon name={icon} size={18} color={t.fg} strokeWidth={1.9} />
         </View>
       ) : null}
       <View style={styles.listBody}>
-        <Text style={[styles.listTitle, { color: c.ink, textAlign: isRtl ? "right" : "left" }]}>{title}</Text>
-        {subtitle ? <Text style={[styles.listSub, { color: c.muted, textAlign: isRtl ? "right" : "left" }]}>{subtitle}</Text> : null}
+        <Text style={[styles.listTitle, { color: c.ink }, uiTextAlign(isRtl)]}>{title}</Text>
+        {subtitle ? <Text style={[styles.listSub, { color: c.muted }, uiTextAlign(isRtl)]}>{subtitle}</Text> : null}
       </View>
       {right}
     </View>
@@ -428,17 +430,18 @@ export function MenuLink({
   const c = useStudentColors();
   const t = softTone(c, "brand");
   const { isRtl } = useI18n();
+  const rtlFlip = useRtlFlip();
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.menuLink, isRtl && { flexDirection: "row-reverse" }, { borderBottomColor: c.line }, pressed && { backgroundColor: c.brandSoft }]}
+      style={({ pressed }) => [styles.menuLink, rtlFlip && { flexDirection: "row-reverse" }, { borderBottomColor: c.line }, pressed && { backgroundColor: c.brandSoft }]}
     >
       <View style={[styles.listIcon, iconRadius(c), { backgroundColor: t.bg }]}>
         <Icon name={icon} size={18} color={t.fg} strokeWidth={1.9} />
       </View>
       <View style={styles.listBody}>
-        <Text style={[styles.listTitle, { color: c.ink, textAlign: isRtl ? "right" : "left" }]}>{title}</Text>
-        <Text style={[styles.listSub, { color: c.muted, textAlign: isRtl ? "right" : "left" }]}>{subtitle}</Text>
+        <Text style={[styles.listTitle, { color: c.ink }, uiTextAlign(isRtl)]}>{title}</Text>
+        <Text style={[styles.listSub, { color: c.muted }, uiTextAlign(isRtl)]}>{subtitle}</Text>
       </View>
       <Text
         accessibilityElementsHidden

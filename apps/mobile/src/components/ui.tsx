@@ -19,7 +19,8 @@ import {
 
 import Svg, { Circle } from "react-native-svg";
 import { useAuth } from "../auth/AuthContext";
-import { useI18n } from "../i18n";
+import { useI18n, useRtlFlip } from "../i18n";
+import { uiAlignSelf, uiTextAlign } from "../i18n/arabicLayout";
 import { useTabletLayout } from "../layout/useTabletLayout";
 import { heroColors, type AppRole } from "../theme/colors";
 import { shadows, type DesignTokens } from "../theme/designTokens";
@@ -102,8 +103,8 @@ export function Eyebrow({ children }: { children: React.ReactNode }) {
         fontWeight: "800",
         textTransform: "uppercase",
         letterSpacing: 0,
-        textAlign: isRtl ? "right" : "left",
-        alignSelf: isRtl ? "flex-end" : "flex-start",
+        ...uiTextAlign(isRtl),
+        ...uiAlignSelf(isRtl),
       }}
     >
       {children}
@@ -124,8 +125,8 @@ export function Title({ children }: { children: React.ReactNode }) {
         color: colors.ink,
         letterSpacing: 0,
         marginTop: 4,
-        textAlign: isRtl ? "right" : "left",
-        alignSelf: isRtl ? "flex-end" : "flex-start",
+        ...uiTextAlign(isRtl),
+        ...uiAlignSelf(isRtl),
       }}
     >
       {children}
@@ -364,17 +365,18 @@ export function ListItem({
 }) {
   const { colors } = useTheme();
   const { isRtl } = useI18n();
+  const rtlFlip = useRtlFlip();
   const { bg, fg } = toneColors(colors, tone);
   const body = (
-    <View style={[styles.listItem, isRtl && { flexDirection: "row-reverse" }, { borderBottomColor: colors.line, borderBottomWidth: last ? 0 : 1 }]}>
+    <View style={[styles.listItem, rtlFlip && { flexDirection: "row-reverse" }, { borderBottomColor: colors.line, borderBottomWidth: last ? 0 : 1 }]}>
       {icon ? (
         <View style={[styles.listIcon, { backgroundColor: bg }]}>
           <Icon name={icon} size={18} color={fg} strokeWidth={1.9} />
         </View>
       ) : null}
       <View style={styles.listBody}>
-        <Text style={[styles.listTitle, { color: colors.ink, textAlign: isRtl ? "right" : "left" }]}>{title}</Text>
-        {subtitle ? <Text style={[styles.listSub, { color: colors.muted, textAlign: isRtl ? "right" : "left" }]}>{subtitle}</Text> : null}
+        <Text style={[styles.listTitle, { color: colors.ink }, uiTextAlign(isRtl)]}>{title}</Text>
+        {subtitle ? <Text style={[styles.listSub, { color: colors.muted }, uiTextAlign(isRtl)]}>{subtitle}</Text> : null}
       </View>
       {right}
     </View>

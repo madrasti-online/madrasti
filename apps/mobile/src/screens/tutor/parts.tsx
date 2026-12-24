@@ -12,7 +12,8 @@ import { HeroBackdrop } from "../../components/HeroBackdrop";
 import { Icon, type IconName } from "../../components/icons/Icon";
 import { useShadow } from "../../components/ui";
 import type { DesignTokens } from "../../theme/designTokens";
-import { useI18n } from "../../i18n";
+import { useI18n, useRtlFlip } from "../../i18n";
+import { uiTextAlign } from "../../i18n/arabicLayout";
 import { useTheme } from "../../theme/ThemeContext";
 import { SUBJECT_LABEL, subjectOf, type Subject } from "./model";
 
@@ -262,15 +263,16 @@ export function ListIcon({ icon, bg, fg }: { icon: IconName; bg?: string; fg?: s
 export function MenuLink({ icon, title, subtitle, onPress }: { icon: IconName; title: string; subtitle: string; onPress?: () => void }) {
   const { colors } = useTheme();
   const { isRtl } = useI18n();
+  const rtlFlip = useRtlFlip();
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [s.menuLink, isRtl && { flexDirection: "row-reverse" }, { borderBottomColor: colors.line }, pressed && { backgroundColor: colors.brandSoft }]}
+      style={({ pressed }) => [s.menuLink, rtlFlip && { flexDirection: "row-reverse" }, { borderBottomColor: colors.line }, pressed && { backgroundColor: colors.brandSoft }]}
     >
       <ListIcon icon={icon} />
       <View style={s.listBody}>
-        <Text style={[s.listTitle, { color: colors.ink, textAlign: isRtl ? "right" : "left" }]}>{title}</Text>
-        <Text style={[s.listSub, { color: colors.muted, textAlign: isRtl ? "right" : "left" }]}>{subtitle}</Text>
+        <Text style={[s.listTitle, { color: colors.ink }, uiTextAlign(isRtl)]}>{title}</Text>
+        <Text style={[s.listSub, { color: colors.muted }, uiTextAlign(isRtl)]}>{subtitle}</Text>
       </View>
       <Text style={{ fontSize: 16, color: colors.ink, transform: [{ scaleX: isRtl ? -1 : 1 }] }}>›</Text>
     </Pressable>

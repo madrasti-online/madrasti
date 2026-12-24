@@ -8,6 +8,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Icon, type IconName } from "../../components/icons/Icon";
 import { Button, Eyebrow, ListItem, Title, toneColors, type Tone } from "../../components/ui";
 import { useI18n, useRtlFlip } from "../../i18n";
+import { uiTextAlign } from "../../i18n/arabicLayout";
 import { useTheme } from "../../theme/ThemeContext";
 
 /** `.menu-list` — plain grid column; the last `.list-item` child has no bottom line. */
@@ -53,8 +54,8 @@ export function MenuLink({
         <Icon name={icon} size={18} color={fg} strokeWidth={1.9} />
       </View>
       <View style={styles.body}>
-        <Text style={[styles.title, { color: colors.ink, textAlign: isRtl ? "right" : "left" }]}>{title}</Text>
-        <Text style={[styles.sub, { color: colors.muted, textAlign: isRtl ? "right" : "left" }]}>{subtitle}</Text>
+        <Text style={[styles.title, { color: colors.ink }, uiTextAlign(isRtl)]}>{title}</Text>
+        <Text style={[styles.sub, { color: colors.muted }, uiTextAlign(isRtl)]}>{subtitle}</Text>
       </View>
       <Text
         style={[styles.chev, { color: colors.ink }, isRtl && { transform: [{ scaleX: -1 }] }]}

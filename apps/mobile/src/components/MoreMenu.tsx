@@ -21,6 +21,7 @@ import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType } fr
 
 import type { TeacherKind } from "../api/auth";
 import { useI18n, useRtlFlip } from "../i18n";
+import { uiAlignSelf, uiTextAlign } from "../i18n/arabicLayout";
 import { type AppRole } from "../theme/colors";
 import { useTheme } from "../theme/ThemeContext";
 import type { TabId } from "./BottomNav";
@@ -144,10 +145,10 @@ function MenuRow({
         </View>
       )}
       <View style={styles.rowBody}>
-        <Text style={[styles.rowTitle, { color: tone === "rose" ? colors.rose : colors.ink, textAlign: isRtl ? "right" : "left" }]} numberOfLines={1}>
+        <Text style={[styles.rowTitle, { color: tone === "rose" ? colors.rose : colors.ink }, uiTextAlign(isRtl)]} numberOfLines={1}>
           {label}
         </Text>
-        <Text style={[styles.rowHint, { color: colors.muted, textAlign: isRtl ? "right" : "left" }]} numberOfLines={1}>
+        <Text style={[styles.rowHint, { color: colors.muted }, uiTextAlign(isRtl)]} numberOfLines={1}>
           {hint}
         </Text>
       </View>
@@ -222,7 +223,7 @@ export function MoreMenu({
 
   return (
     <View>
-      <View style={isRtl ? { alignItems: "flex-end" } : undefined}>
+      <View style={isRtl ? { alignItems: uiAlignSelf(true).alignSelf === "flex-start" ? "flex-start" : "flex-end" } : undefined}>
         <Eyebrow>{role === "parent" ? t("nav.account") : t("nav.more")}</Eyebrow>
         <Title>{displayName || t("nav.more")}</Title>
       </View>

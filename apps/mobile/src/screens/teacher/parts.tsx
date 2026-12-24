@@ -23,6 +23,7 @@ import {
 
 import { Icon, type IconName } from "../../components/icons/Icon";
 import { useI18n } from "../../i18n";
+import { uiTextAlign } from "../../i18n/arabicLayout";
 import { Chip, useShadow } from "../../components/ui";
 import { useTheme } from "../../theme/ThemeContext";
 import { TEACHER_TAGS, type StudentTagKey } from "./types";
@@ -498,8 +499,8 @@ export function ListBody({ title, subtitle, children }: { title: string; subtitl
   const { isRtl } = useI18n();
   return (
     <View style={{ flex: 1, minWidth: 0 }}>
-      <Text style={{ fontSize: 13, fontWeight: "700", color: colors.ink, textAlign: isRtl ? "right" : "left" }}>{title}</Text>
-      {subtitle ? <Text style={{ fontSize: 11, marginTop: 2, lineHeight: 15.4, color: colors.muted, textAlign: isRtl ? "right" : "left" }}>{subtitle}</Text> : null}
+      <Text style={[{ fontSize: 13, fontWeight: "700", color: colors.ink }, uiTextAlign(isRtl)]}>{title}</Text>
+      {subtitle ? <Text style={[{ fontSize: 11, marginTop: 2, lineHeight: 15.4, color: colors.muted }, uiTextAlign(isRtl)]}>{subtitle}</Text> : null}
       {children}
     </View>
   );

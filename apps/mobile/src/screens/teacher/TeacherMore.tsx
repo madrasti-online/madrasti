@@ -7,7 +7,7 @@ import React from "react";
 import { usePreferencesLinkLabels } from "../shared/usePreferencesLinkLabels";
 import { Pressable, Text, View } from "react-native";
 
-import { useI18n } from "../../i18n";
+import { useI18n, useRtlFlip } from "../../i18n";
 
 import { Icon, type IconName } from "../../components/icons/Icon";
 import { Eyebrow, ListItem, Title } from "../../components/ui";
@@ -30,11 +30,12 @@ export type TeacherMoreTarget =
 export function MenuLink({ icon, title, subtitle, onPress }: { icon: IconName; title: string; subtitle: string; onPress: () => void }) {
   const { colors } = useTheme();
   const { isRtl } = useI18n();
+  const rtlFlip = useRtlFlip();
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => ({
-        flexDirection: isRtl ? "row-reverse" : "row",
+        flexDirection: rtlFlip ? "row-reverse" : "row",
         alignItems: "center",
         gap: 12,
         minHeight: 72,
