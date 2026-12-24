@@ -43,8 +43,6 @@ export const DEMO_PLANS: GuestPlanCard[] = [
     title_ar: "تصحيح المعلّم بالتسجيل",
     body_en: "Record your recitation and a tutor corrects it.",
     body_ar: "سجّل تلاوتك ويصحّحها معلّم.",
-    price_en: "",
-    price_ar: "",
     price_en: "£7 / 60 min",
     price_ar: "٧ جنيهات لكل ٦٠ دقيقة",
   },
