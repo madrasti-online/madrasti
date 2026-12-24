@@ -464,6 +464,7 @@ def register(router: APIRouter) -> None:
     @router.get("/homework/mine")
     async def my_homework(
         limit: int = Query(50, ge=1, le=200),
+        student_id: int | None = None,
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> list[dict]:
@@ -474,6 +475,10 @@ def register(router: APIRouter) -> None:
             student_ids.append(student.id)
         student_ids.extend(parent_ids)
         student_ids = list(dict.fromkeys(student_ids))
+        if student_id is not None:
+            if student_id not in student_ids and user.global_role != GlobalRole.platform_admin:
+                raise HTTPException(status_code=403, detail="Not allowed for this student")
+            student_ids = [student_id]
         if not student_ids:
             return []
 
@@ -501,8 +506,8 @@ def register(router: APIRouter) -> None:
             )
         ).all()
 
-        # Prefer linked student for "my_submission"
-        primary_id = student.id if student else (student_ids[0] if student_ids else None)
+        # Prefer the requested child, then the signed-in student, then the first linked child.
+        primary_id = student_id or (student.id if student else (student_ids[0] if student_ids else None))
         visible = set(student_ids)
         out = []
         for a, cg in rows:

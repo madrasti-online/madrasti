@@ -32,6 +32,56 @@ def is_child_login(user: User) -> bool:
     return bool(getattr(user, "username", None)) and is_child_login_email(user.email)
 
 
+async def parent_can_manage_child_login(db: AsyncSession, parent: User, login: User) -> bool:
+    """Parent may manage a linked child account, including an older school login with no username."""
+    if login.id == parent.id or login.global_role != GlobalRole.user:
+        return False
+    if is_child_login(login) or is_child_login_email(login.email) or (login.account_kind or "") == "child":
+        return True
+    owns_family = (
+        await db.execute(select(FamilyChild.id).where(FamilyChild.parent_user_id == login.id).limit(1))
+    ).scalar_one_or_none()
+    if owns_family is not None:
+        return False
+    staff = (
+        await db.execute(
+            select(Membership.id).where(
+                Membership.user_id == login.id,
+                Membership.role.in_(
+                    [
+                        MembershipRole.school_admin,
+                        MembershipRole.school_manager,
+                        MembershipRole.teacher,
+                        MembershipRole.assistant,
+                        MembershipRole.parent,
+                    ]
+                ),
+            ).limit(1)
+        )
+    ).scalar_one_or_none()
+    if staff is not None:
+        return False
+    tutor = (
+        await db.execute(select(TutorProfile.id).where(TutorProfile.user_id == login.id).limit(1))
+    ).scalar_one_or_none()
+    return tutor is None
+
+
+async def set_child_username(db: AsyncSession, login: User, username: str) -> str:
+    if (login.username or "").strip():
+        raise HTTPException(status_code=400, detail="This child already has a username")
+    uname = normalise_username(username)
+    taken = (
+        await db.execute(select(User.id).where(func.lower(User.username) == uname))
+    ).scalar_one_or_none()
+    if taken is not None:
+        raise HTTPException(status_code=400, detail="That username is already used")
+    login.username = uname
+    if not (login.account_kind or "").strip():
+        login.account_kind = "child"
+    return uname
+
+
 def normalise_username(raw: str) -> str:
     username = (raw or "").strip().lower()
     if not _USERNAME_RE.match(username):

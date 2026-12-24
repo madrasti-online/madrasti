@@ -50,7 +50,7 @@ export function FamilyManage({
   onAddClose?: () => void;
   hideHeader?: boolean;
 }) {
-  const { user, enterChildMode, refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
   const { t, isRtl } = useI18n();
   const align = isRtl ? ("right" as const) : ("left" as const);
   const [permission, requestPermission] = useCameraPermissions();
@@ -68,6 +68,9 @@ export function FamilyManage({
   const [mintFor, setMintFor] = useState<number | null>(null);
   const [mintUsername, setMintUsername] = useState("");
   const [mintPassword, setMintPassword] = useState("");
+  const [familyLoginFor, setFamilyLoginFor] = useState<number | null>(null);
+  const [usernameFor, setUsernameFor] = useState<number | null>(null);
+  const [newUsername, setNewUsername] = useState("");
   const [pin, setPin] = useState("");
   const [joinCode, setJoinCode] = useState("");
   const [linkPassword, setLinkPassword] = useState("");
@@ -222,7 +225,9 @@ export function FamilyManage({
         return (
           <Card key={child.id}>
             <Text style={{ fontWeight: "800", color: colors.ink, textAlign: align }}>{child.full_name}</Text>
-            <Text style={{ color: colors.muted, textAlign: align }}>{child.username || t("parent.no_login")}</Text>
+            <Text style={{ color: colors.muted, textAlign: align }}>
+              {child.username || (child.has_login ? t("parent.username_missing") : t("parent.no_login"))}
+            </Text>
             {schools.length ? (
               schools.map((school) => (
                 <View key={`${child.id}-${school.id}`} style={[styles.schoolRow, isRtl && styles.headRtl]}>
@@ -265,6 +270,70 @@ export function FamilyManage({
                 setError("");
               }}
             />
+            {!child.has_login ? (
+              familyLoginFor === child.id ? (
+                <>
+                  <Field label={t("parent.username")} value={mintUsername} onChangeText={setMintUsername} autoCapitalize="none" />
+                  <Field label={t("parent.password")} value={mintPassword} onChangeText={setMintPassword} secureTextEntry />
+                  <Button
+                    label={t("parent.create_login")}
+                    onPress={() =>
+                      void run(async () => {
+                        if (mintUsername.trim().length < 3 || mintPassword.length < 8) {
+                          throw new Error("Enter a username and a password of at least 8 characters");
+                        }
+                        if (!preview) {
+                          await familyApi.createFamilyLogin(child.id, {
+                            username: mintUsername.trim(),
+                            password: mintPassword,
+                          });
+                        }
+                        setFamilyLoginFor(null);
+                        setMintUsername("");
+                        setMintPassword("");
+                      })
+                    }
+                  />
+                </>
+              ) : (
+                <Button
+                  label={t("parent.create_login")}
+                  variant="secondary"
+                  onPress={() => {
+                    setFamilyLoginFor(child.id);
+                    setMintUsername("");
+                    setMintPassword("");
+                  }}
+                />
+              )
+            ) : null}
+            {child.has_login && !child.username ? (
+              usernameFor === child.id ? (
+                <>
+                  <Field label={t("parent.username")} value={newUsername} onChangeText={setNewUsername} autoCapitalize="none" />
+                  <Button
+                    label={t("parent.save_username")}
+                    onPress={() =>
+                      void run(async () => {
+                        if (newUsername.trim().length < 3) throw new Error("Enter a username");
+                        if (!preview) await familyApi.setUsername(child.id, newUsername.trim());
+                        setUsernameFor(null);
+                        setNewUsername("");
+                      })
+                    }
+                  />
+                </>
+              ) : (
+                <Button
+                  label={t("parent.set_username")}
+                  variant="secondary"
+                  onPress={() => {
+                    setUsernameFor(child.id);
+                    setNewUsername("");
+                  }}
+                />
+              )
+            ) : null}
             {child.has_login ? (
               <View style={{ flexDirection: isRtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", marginTop: 8 }}>
                 <Text style={{ color: colors.ink, textAlign: align }}>{t("parent.login_enabled")}</Text>
@@ -352,6 +421,8 @@ export function FamilyManage({
         </Card>
       ) : null}
       <Card>
+        <Text style={{ fontWeight: "800", color: colors.ink, textAlign: align }}>{t("parent.pin")}</Text>
+        <Text style={{ color: colors.muted, textAlign: align }}>{t("parent.pin_help")}</Text>
         <Field
           label={user?.has_parent_pin ? t("parent.pin") : t("parent.set_pin")}
           value={pin}
@@ -360,15 +431,13 @@ export function FamilyManage({
           keyboardType="number-pad"
         />
         <Button
-          label={t("parent.open_child_mode")}
+          label={user?.has_parent_pin ? t("parent.pin_saved") : t("parent.save_pin")}
           onPress={() =>
             void run(async () => {
-              if (!user?.has_parent_pin) {
-                if (!/^\d{4}$/.test(pin)) throw new Error("PIN must be 4 digits");
-                await setParentPin(pin);
-                await refreshUser();
-              }
-              enterChildMode();
+              if (!/^\d{4}$/.test(pin)) throw new Error("PIN must be 4 digits");
+              await setParentPin(pin);
+              await refreshUser();
+              setPin("");
             })
           }
         />

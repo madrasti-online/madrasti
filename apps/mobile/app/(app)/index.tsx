@@ -75,8 +75,11 @@ export default function AppHome() {
 }
 
 function AppHomeSession() {
-  const { user, accessToken, role, setRole, availableRoles, teacherKind, logout, refreshUser, childMode } = useAuth();
+  const { user, accessToken, role, setRole, availableRoles, teacherKind, logout, refreshUser, childMode, childModeChild } = useAuth();
   const kidSafe = childMode || user?.account_kind === "child";
+  const childJourneys = childModeChild
+    ? [...(childModeChild.school ? ["school"] : []), ...(childModeChild.self ? ["self_study"] : [])]
+    : user?.active_journeys;
   const assistantScopes = isAssistantAccount(user) ? assistantMobileScopes(user) : null;
   const { colors } = useTheme();
   const focus = useFocusMode();
@@ -172,7 +175,10 @@ function AppHomeSession() {
         setMessages(await learningApi.messages().catch(() => []));
       } else {
         const [hw, prog, msgs] = await Promise.all([
-          learningApi.homeworkMine().catch(() => [] as Homework[]),
+          (childMode && !childModeChild?.studentId
+            ? Promise.resolve([] as Homework[])
+            : learningApi.homeworkMine(childMode ? childModeChild?.studentId : null)
+          ).catch(() => [] as Homework[]),
           learningApi.progressMine().catch(() => [] as ProgressRow[]),
           learningApi.messages().catch(() => [] as Message[]),
         ]);
@@ -183,7 +189,11 @@ function AppHomeSession() {
     } catch (e) {
       setError(userMessageFromError(e, t("common.error")));
     }
-  }, [role, isPrivateTutor, childId, logClassId, t]);
+  }, [role, isPrivateTutor, childId, logClassId, t, childMode, childModeChild?.studentId]);
+
+  useEffect(() => {
+    if (childMode) setTab("home");
+  }, [childMode]);
 
   useEffect(() => {
     if (role !== "teacher" || !logClassId || tab !== "attendance") return;
@@ -548,10 +558,13 @@ function AppHomeSession() {
         role={kidSafe ? "student" : role}
         teacherKind={isPrivateTutor ? "private" : teacherKind}
         active={tab}
-        journeys={user?.active_journeys}
+        journeys={childJourneys}
         kidSafe={kidSafe}
         assistantScopes={role === "teacher" ? assistantScopes : null}
-        study={!kidSafe && role === "student" && (user?.active_journeys || []).includes("self_study") && !(user?.active_journeys || []).includes("school")}
+        study={
+          Boolean(kidSafe && childModeChild?.self && !childModeChild.school) ||
+          (!kidSafe && role === "student" && (user?.active_journeys || []).includes("self_study") && !(user?.active_journeys || []).includes("school"))
+        }
         tutorStudent={!kidSafe && role === "student" && (user?.active_journeys || []).includes("tutor_student") && !(user?.active_journeys || []).includes("school")}
         onChange={(next) => {if(next === "homework")setTaskMode("menu");setTab(next);}}
       />

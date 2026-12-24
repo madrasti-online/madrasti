@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { getAccessToken } from "@/lib/api-auth";
 import { tx, useLang } from "@/lib/i18n";
 
@@ -48,14 +49,59 @@ type GuidePayload = {
   } | null;
 };
 
+type FamilyChild = { id: number; full_name: string; user_id?: number | null; username?: string | null };
+
 export function ParentSelfStudy() {
   const { lang } = useLang();
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [family, setFamily] = useState<FamilyChild[]>([]);
+  const [childId, setChildId] = useState<number | "">("");
+  const [consent, setConsent] = useState(false);
+  const [enrollMsg, setEnrollMsg] = useState("");
   const q = useQuery({
     queryKey: ["ss-parent-children"],
     queryFn: () => ssGet<{ children: ChildRow[] }>("/parent/children"),
     retry: false,
   });
+
+  useEffect(() => {
+    const token = getAccessToken();
+    void fetch(`${API_BASE.replace(/\/modules\/self_study$/, "")}/modules/academic/parent/family-children`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+      .then(async (res) => (res.ok ? ((await res.json()) as FamilyChild[]) : []))
+      .then((rows) => {
+        setFamily(rows);
+        const first = rows.find((row) => row.user_id);
+        if (first) setChildId(first.id);
+      })
+      .catch(() => setFamily([]));
+  }, []);
+
+  const startSelfStudy = async () => {
+    const child = family.find((row) => row.id === childId);
+    if (!child?.user_id) {
+      setEnrollMsg(tx("Create a child login on My children first.", "أنشئ دخول الطفل من صفحة أطفالي أولاً."));
+      return;
+    }
+    if (!consent) {
+      setEnrollMsg(tx("Parent consent is required.", "موافقة ولي الأمر مطلوبة."));
+      return;
+    }
+    const token = getAccessToken();
+    const res = await fetch(`${API_BASE}/modules/self_study/learners/child`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ child_user_id: child.user_id, display_name: child.full_name, parental_consent: true }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setEnrollMsg(typeof data.detail === "string" ? data.detail : tx("Could not start self study.", "تعذّر بدء الدراسة الذاتية."));
+      return;
+    }
+    setEnrollMsg(tx(`Ready. ${child.full_name} signs in as ${child.username || "their username"}.`, `جاهز. يسجّل ${child.full_name} الدخول باسم ${child.username || "المستخدم الخاص به"}.`));
+    void q.refetch();
+  };
 
   const children = q.data?.children || [];
   const activeId = selectedId ?? children[0]?.learner.id ?? null;
@@ -69,22 +115,39 @@ export function ParentSelfStudy() {
 
   return (
     <div className="space-y-4 p-6" dir={lang === "ar" ? "rtl" : "ltr"}>
-      <h1 className="text-xl font-bold">{tx("Parent guide — self-study", "دليل ولي الأمر — الدراسة الذاتية")}</h1>
+      <h1 className="text-xl font-bold">{tx("Learn", "تعلّم")}</h1>
       <p className="text-sm text-muted-foreground">
-        {tx("School reports stay on the school pages. This view is for independent self-study only.", "تقارير المدرسة تبقى في صفحات المدرسة. هذا العرض للدراسة الذاتية المستقلة فقط.")}
+        {tx("Parent follows progress. The child studies with their own username.", "ولي الأمر يتابع التقدّم. يدرس الطفل باسم المستخدم الخاص به.")}
       </p>
+      <section className="rounded-lg border p-4 space-y-3">
+        <h2 className="font-semibold">{tx("Start self study", "ابدأ الدراسة الذاتية")}</h2>
+        <select className="w-full max-w-md rounded-md border bg-background px-3 py-2 text-sm" value={childId} onChange={(e) => setChildId(e.target.value ? Number(e.target.value) : "")}>
+          <option value="">{tx("Choose a child", "اختر طفلاً")}</option>
+          {family.map((row) => (
+            <option key={row.id} value={row.id}>
+              {row.full_name}{row.username ? ` · ${row.username}` : ""}
+            </option>
+          ))}
+        </select>
+        <label className="flex items-center gap-3 text-sm">
+          <Switch checked={consent} onCheckedChange={setConsent} />
+          {tx("I am the parent and I agree to start self study", "أنا ولي الأمر وأوافق على بدء الدراسة الذاتية")}
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" onClick={() => void startSelfStudy()}>{tx("Start self study", "ابدأ الدراسة الذاتية")}</Button>
+          <Button asChild variant="outline">
+            <Link to="/self-study/assessment">{tx("Child placement", "تحديد مستوى الطفل")}</Link>
+          </Button>
+        </div>
+        {enrollMsg ? <p className="text-sm">{enrollMsg}</p> : null}
+      </section>
       {q.isLoading ? <p className="text-sm">{tx("Loading…", "جاري التحميل…")}</p> : null}
       {q.isError ? (
         <p className="text-sm text-muted-foreground">{tx("Self-study is unavailable or not enabled.", "الدراسة الذاتية غير متاحة أو غير مفعّلة.")}</p>
       ) : null}
       {children.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border p-6 text-sm">
-          {tx("No learners linked yet.", "لا يوجد متعلمون مرتبطون بعد.")}
-          <div className="mt-3">
-            <Button asChild>
-              <Link to="/self-study/assessment">{tx("Free placement test", "اختبار تحديد المستوى المجاني")}</Link>
-            </Button>
-          </div>
+          {tx("No self-study child yet. Start self study above.", "لا يوجد طفل في الدراسة الذاتية بعد. ابدأ الدراسة الذاتية أعلاه.")}
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
@@ -117,28 +180,7 @@ export function ParentSelfStudy() {
               <>
                 <section className="rounded-lg border border-border p-4">
                   <h2 className="font-semibold">{tx("Arabic hours", "ساعات العربية")}</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">{tx("£7 per prepaid hour. Quran self-study is free.", "٧ جنيهات لكل ساعة مدفوعة مسبقاً. دراسة القرآن الذاتية مجانية.")}</p>
-                  <Button
-                    className="mt-3"
-                    size="sm"
-                    onClick={() => {
-                      if (!activeId) return;
-                      const token = getAccessToken();
-                      void fetch(`${API_BASE}/modules/ops/billing/hours`, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-                        body: JSON.stringify({ learner_id: activeId, hours: 1, kind: "arabic" }),
-                      })
-                        .then(async (res) => {
-                          const data = await res.json();
-                          if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Could not start transfer");
-                          window.alert(`${data.payment_reference} · £${Number(data.amount_gbp || 0).toFixed(2)}`);
-                        })
-                        .catch((e) => window.alert(e instanceof Error ? e.message : "Could not start transfer"));
-                    }}
-                  >
-                    {tx("Buy 1 Arabic hour", "اشترِ ساعة عربية")}
-                  </Button>
+                  <p className="mt-1 text-sm text-muted-foreground">{tx("Hour price comes from the server. Quran self-study is free. Buy hours on Payments.", "سعر الساعة يأتي من الخادم. دراسة القرآن الذاتية مجانية. اشترِ الساعات من المدفوعات.")}</p>
                 </section>
                 <section className="rounded-lg border border-border p-4">
                   <h2 className="font-semibold">{tx("This child’s plan", "خطة هذا الطفل")}</h2>

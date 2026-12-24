@@ -14,6 +14,9 @@ import { selfStudyApi } from "../../api/selfStudy";
 import { userMessageFromError } from "../../api/client";
 import { Button, Card, Eyebrow, Title } from "../../components/ui";
 import { useTheme } from "../../theme/ThemeContext";
+import { useAuth } from "../../auth/AuthContext";
+import { useI18n } from "../../i18n";
+import { PlacementWebPanel } from "../../components/self-study/PlacementWebPanel";
 
 const QURAN = "/quran" as Href;
 
@@ -23,6 +26,7 @@ type ViewName = "hub" | "choose" | "wizard" | "tutors" | "tutor";
 export type LearnChild = {
   key: string;
   name: string;
+  username: string | null;
   studentId: number | null;
   familyChildId: number | null;
   userId: number | null;
@@ -51,12 +55,14 @@ export function buildLearnChildren(school: Child[], family: FamilyChildRow[]): L
   const usedFamily = new Set<number>();
   const rows: LearnChild[] = school.map((c) => {
     if (c.family_child_id) usedFamily.add(c.family_child_id);
+    const fam = family.find((row) => row.id === c.family_child_id);
     return {
       key: `s-${c.id}`,
       name: c.full_name,
+      username: fam?.username ?? null,
       studentId: c.id,
       familyChildId: c.family_child_id ?? null,
-      userId: c.user_id ?? null,
+      userId: c.user_id ?? fam?.user_id ?? null,
       className: c.class_name || "",
       classNames: c.class_names?.length ? c.class_names : c.class_name ? [c.class_name] : [],
       schoolName: c.school_name || "",
@@ -64,10 +70,11 @@ export function buildLearnChildren(school: Child[], family: FamilyChildRow[]): L
   });
   for (const f of family) {
     if (usedFamily.has(f.id)) continue;
-    if (rows.some((r) => r.familyChildId === f.id || r.name === f.full_name)) continue;
+    if (rows.some((r) => r.familyChildId === f.id)) continue;
     rows.push({
       key: `f-${f.id}`,
       name: f.full_name,
+      username: f.username,
       studentId: null,
       familyChildId: f.id,
       userId: f.user_id,
@@ -99,9 +106,9 @@ export function ParentLearn({
   onSelectFamilyChild,
   onManage,
   onOpenCalendar,
-  onOpenPayments,
   onReload,
   preview,
+  startView,
 }: {
   schoolChildren: Child[];
   selectedStudentId: number | null;
@@ -112,17 +119,20 @@ export function ParentLearn({
   onSelectFamilyChild?: (id: number | null) => void;
   onManage: () => void;
   onOpenCalendar: () => void;
-  onOpenPayments: () => void;
   onReload: () => void;
   preview?: ParentLearnPreview;
+  startView?: ViewName;
 }) {
   const { colors } = useTheme();
+  const { t } = useI18n();
+  const { enterChildMode } = useAuth();
   const [family, setFamily] = useState<FamilyChildRow[]>([]);
+  const [showPlacement, setShowPlacement] = useState(false);
   const [selfRows, setSelfRows] = useState<SelfRow[]>([]);
   const [quranKids, setQuranKids] = useState<Array<Record<string, unknown>>>([]);
   const [childKey, setChildKey] = useState("");
   const [subject, setSubject] = useState<Subject>(preview?.startSubject || "arabic");
-  const [view, setView] = useState<ViewName>(preview?.startView || "hub");
+  const [view, setView] = useState<ViewName>(startView || preview?.startView || "hub");
   const [programme, setProgramme] = useState<Record<string, unknown> | null>(null);
   const [progress, setProgress] = useState<Record<string, unknown> | null>(null);
   const [quranHomework, setQuranHomework] = useState<Array<Record<string, unknown>>>([]);
@@ -168,6 +178,16 @@ export function ParentLearn({
   }, [load]);
 
   useEffect(() => {
+    if (startView) setView(startView);
+  }, [startView]);
+
+  useEffect(() => {
+    if (view === "tutors") void openTutors();
+    // Load the tutor list when Learn opens on Find a tutor.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
+
+  useEffect(() => {
     if (!children.length) return;
     const familySelected = children.find((c) => c.familyChildId && c.familyChildId === selectedFamilyChildId && !c.studentId);
     const selected = familySelected || children.find((c) => c.studentId && c.studentId === selectedStudentId);
@@ -203,8 +223,7 @@ export function ParentLearn({
       const learner = selfRows.find(
         (r) =>
           (child.familyChildId && r.familyChildId === child.familyChildId) ||
-          (child.userId && r.userId === child.userId) ||
-          r.name === child.name,
+          (child.userId && r.userId === child.userId),
       );
       const report = learner
         ? await selfStudyApi.parentWeeklyReport(learner.learnerId).catch(() => null)
@@ -229,8 +248,7 @@ export function ParentLearn({
     ? selfRows.find(
         (r) =>
           (child.familyChildId && r.familyChildId === child.familyChildId) ||
-          (child.userId && r.userId === child.userId) ||
-          r.name === child.name,
+          (child.userId && r.userId === child.userId),
       )
     : undefined;
 
@@ -319,19 +337,40 @@ export function ParentLearn({
     }
   };
 
+  const studyOnPhone = () => {
+    if (!child) return;
+    const learner = self;
+    enterChildMode({
+      name: child.name,
+      username: child.username,
+      learnerId: learner?.learnerId ?? null,
+      studentId: child.studentId,
+      familyChildId: child.familyChildId,
+      school: Boolean(child.studentId && child.schoolName),
+      self: selfOn ? (subject === "quran" ? "quran" : "arabic") : learner?.quran && learner?.arabic ? "both" : learner?.quran ? "quran" : learner?.arabic ? "arabic" : null,
+    });
+  };
+
   if (view === "wizard" && child) {
     return (
-      <ParentLearnWizard
-        child={child}
-        subject={subject}
-        onBack={() => setView("hub")}
-        onManage={onManage}
-        onDone={() => {
-          setView("hub");
-          void load();
-        }}
-        preview={Boolean(preview)}
-      />
+      <View>
+        {showPlacement ? <PlacementWebPanel onBack={() => setShowPlacement(false)} /> : null}
+        <View style={showPlacement ? { display: "none" } : undefined}>
+          <ParentLearnWizard
+            child={child}
+            subject={subject}
+            onBack={() => setView("hub")}
+            onManage={onManage}
+            onDone={() => {
+              setView("hub");
+              void load();
+            }}
+            onPlacement={() => setShowPlacement(true)}
+            onStudy={studyOnPhone}
+            preview={Boolean(preview)}
+          />
+        </View>
+      </View>
     );
   }
 
@@ -420,10 +459,15 @@ export function ParentLearn({
     );
   }
 
+  const schoolPath = Boolean(child?.studentId && child.schoolName);
+  const anySelf = Boolean(self || programme);
+  const anyTutor = childBookings[0];
+  const hasPath = schoolPath || anySelf || Boolean(anyTutor);
+
   return (
     <View style={{ gap: 10 }}>
-      <Eyebrow>Learn</Eyebrow>
-      <Title>{subject === "quran" ? "Quran" : "Arabic"}</Title>
+      <Eyebrow>{t("parent.learn")}</Eyebrow>
+      <Title>{child?.name || "Learn"}</Title>
       {!children.length ? (
         <Card>
           <Text style={{ fontWeight: "800", color: colors.ink }}>Add a child to start Learn</Text>
@@ -457,105 +501,64 @@ export function ParentLearn({
               );
             })}
           </ScrollView>
-          <View style={[styles.layer, { borderColor: colors.line, backgroundColor: colors.panel }]}>
-            {(["arabic", "quran"] as Subject[]).map((id) => {
-              const on = subject === id;
-              return (
-                <Pressable
-                  key={id}
-                  onPress={() => {
-                    setSubject(id);
-                    setView("hub");
-                  }}
-                  style={[styles.layerBtn, on && { backgroundColor: colors.brand }]}
-                >
-                  <Text style={{ fontWeight: "800", color: on ? "#fff" : colors.muted }}>{id === "quran" ? "Quran" : "Arabic"}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          {child?.username ? (
+            <Text style={{ color: colors.muted }}>{t("parent.child_username").replace("{name}", child.username)}</Text>
+          ) : child?.userId ? (
+            <Text style={{ color: colors.muted }}>{t("parent.username_missing")}</Text>
+          ) : (
+            <Text style={{ color: colors.muted }}>{t("parent.need_login")}</Text>
+          )}
+          <Button label={t("parent.study_phone")} onPress={studyOnPhone} />
           {error ? <Text style={{ color: colors.rose }}>{error}</Text> : null}
-          {schoolOn ? (
+          {schoolPath ? (
             <Card>
-              <Eyebrow>School class</Eyebrow>
-              <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 20, marginTop: 4 }}>
-                {subjectClass || childBookings[0]?.offering || (subject === "quran" ? "Quran class" : "Arabic class")}
-              </Text>
-              <Text style={{ color: colors.muted, marginTop: 4 }}>
-                {[child?.schoolName, subjectClass].filter(Boolean).join(" · ")}
-              </Text>
-              <Text style={{ color: colors.brand, fontWeight: "800", marginTop: 8 }}>
-                Progress · homework · next lesson
-              </Text>
-              {subject === "quran" && quranHomework[0] ? (
-                <Text style={{ color: colors.ink, marginTop: 6 }}>{String(quranHomework[0].title || "Quran homework")}</Text>
-              ) : null}
-              {subject === "quran" && progress ? (
-                <Text style={{ color: colors.muted, marginTop: 4 }}>
-                  {`${String(progress.school_submitted || 0)} submitted · ${String((progress.by_status as Record<string, number> | undefined)?.mastered || 0)} mastered`}
-                </Text>
-              ) : null}
-              {subject === "arabic" && weekReport ? (
-                <Text style={{ color: colors.muted, marginTop: 4 }}>{weekReport}</Text>
-              ) : null}
+              <Eyebrow>School</Eyebrow>
+              <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 18, marginTop: 4 }}>{child?.schoolName}</Text>
+              <Text style={{ color: colors.muted, marginTop: 4 }}>{child?.className || "Homework and attendance"}</Text>
               <View style={{ marginTop: 10 }}>
-                <Button
-                  label="Open class"
-                  onPress={() => {
-                    if (subject === "quran") router.push(QURAN);
-                    else onOpenCalendar();
-                  }}
-                />
+                <Button label={t("parent.open_class")} variant="secondary" onPress={onOpenCalendar} />
               </View>
             </Card>
           ) : null}
-          {selfOn ? (
+          {anySelf ? (
             <Card>
-              <Eyebrow>Enrolled</Eyebrow>
-              <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 20, marginTop: 4 }}>
-                {subject === "quran" ? "Quran self study" : "Arabic self study"}
+              <Eyebrow>Self study</Eyebrow>
+              <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 18, marginTop: 4 }}>
+                {[self?.arabic ? "Arabic learning" : null, programme || self?.quran ? "Quran daily plan" : null]
+                  .filter(Boolean)
+                  .join(" · ") || "Self study"}
               </Text>
               <Text style={{ color: colors.muted, marginTop: 4 }}>
-                {subject === "quran"
-                  ? String(programme?.goal_kind || "Daily plan ready")
-                  : weekReport || "Daily lesson ready"}
+                {weekReport || t("parent.follow_progress")}
               </Text>
-              <Text style={{ color: colors.muted, marginTop: 4 }}>
-                The child opens Learn after logging in with their username.
-              </Text>
-              <View style={{ marginTop: 10 }}>
-                <Button
-                  label={subject === "quran" ? "Continue Quran" : "Continue Arabic"}
-                  onPress={() => {
-                    if (subject === "quran") router.push(QURAN);
-                    else onManage();
-                  }}
-                />
-              </View>
             </Card>
           ) : null}
-          {tutorBooking ? (
+          {anyTutor ? (
             <Card>
               <Eyebrow>Tutor</Eyebrow>
-              <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 18, marginTop: 4 }}>{tutorBooking.offering}</Text>
-              <Text style={{ color: colors.muted, marginTop: 4 }}>{tutorBooking.requested_slot || tutorBooking.status}</Text>
-              {/pending/i.test(tutorBooking.status || "") ? (
-                <View style={{ marginTop: 10 }}>
-                  <Button label="Open Payments" variant="secondary" onPress={onOpenPayments} />
-                </View>
+              <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 18, marginTop: 4 }}>{anyTutor.offering}</Text>
+              <Text style={{ color: colors.muted, marginTop: 4 }}>{anyTutor.requested_slot || anyTutor.status}</Text>
+              {/pending/i.test(anyTutor.status || "") ? (
+                <Text style={{ color: colors.muted, marginTop: 8 }}>{t("parent.pay_booking")}</Text>
               ) : null}
             </Card>
           ) : null}
-          {!schoolOn && !selfOn && !tutorBooking ? (
-            <Button label={`Start ${subject === "quran" ? "Quran" : "Arabic"}`} onPress={() => setView("choose")} />
+          {!hasPath ? (
+            <Card>
+              <Text style={{ fontWeight: "800", color: colors.ink }}>No path yet</Text>
+              <View style={{ marginTop: 10, gap: 8 }}>
+                <Button label="Start self study" onPress={() => setView("wizard")} />
+                <Button label="Find a tutor" variant="secondary" onPress={() => void openTutors()} />
+              </View>
+            </Card>
           ) : (
             <Card>
-              <Text style={{ color: colors.muted }}>Also available</Text>
-              <Text style={{ fontWeight: "800", color: colors.ink, marginTop: 4 }}>Add self study or a tutor</Text>
-              <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
-                {!selfOn ? <View style={{ flex: 1 }}><Button label="Self study" variant="secondary" onPress={() => setView("wizard")} /></View> : null}
-                <View style={{ flex: 1 }}><Button label="Tutor" variant="secondary" onPress={() => void openTutors()} /></View>
-              </View>
+              {!anySelf ? <Button label="Start self study" variant="secondary" onPress={() => setView("choose")} /> : null}
+              {!anyTutor ? (
+                <View style={{ marginTop: anySelf ? 0 : 8 }}>
+                  <Button label="Find a tutor" variant="secondary" onPress={() => void openTutors()} />
+                </View>
+              ) : null}
             </Card>
           )}
         </>
@@ -570,6 +573,8 @@ function ParentLearnWizard({
   onBack,
   onManage,
   onDone,
+  onPlacement,
+  onStudy,
   preview = false,
 }: {
   child: LearnChild;
@@ -577,9 +582,12 @@ function ParentLearnWizard({
   onBack: () => void;
   onManage: () => void;
   onDone: () => void;
+  onPlacement: () => void;
+  onStudy: () => void;
   preview?: boolean;
 }) {
   const { colors } = useTheme();
+  const { t } = useI18n();
   const steps =
     subject === "quran"
       ? ["Your level", "Your goal", "Your time", "Track", "Your plan"]
@@ -594,6 +602,7 @@ function ParentLearnWizard({
   const [consent, setConsent] = useState(false);
   const [err, setErr] = useState("");
   const [saving, setSaving] = useState(false);
+  const [done, setDone] = useState(false);
 
   const save = async () => {
     setErr("");
@@ -611,7 +620,7 @@ function ParentLearnWizard({
     setSaving(true);
     try {
       if (preview) {
-        onDone();
+        setDone(true);
         return;
       }
       await selfStudyApi.createChildLearner({
@@ -635,7 +644,7 @@ function ParentLearnWizard({
           minutes_per_day: sessionMinutes,
         });
       }
-      onDone();
+      setDone(true);
     } catch (e) {
       setErr(userMessageFromError(e, "Could not save the plan"));
     } finally {
@@ -652,6 +661,24 @@ function ParentLearnWizard({
           ? consent
           : true
       : Boolean(child.userId);
+
+  if (done) {
+    return (
+      <View style={{ gap: 10 }}>
+        <Eyebrow>Ready for the next step</Eyebrow>
+        <Title>Your child can start studying</Title>
+        <Card>
+          <Text style={{ color: colors.muted }}>Child signs in with username</Text>
+          <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 20, marginTop: 6 }}>{child.username || child.name}</Text>
+        </Card>
+        <Button label={t("parent.give_phone")} onPress={onStudy} />
+        {subject === "arabic" ? (
+          <Text style={{ color: colors.muted }}>{t("parent.buy_hours_tab")}</Text>
+        ) : null}
+        <Button label={t("parent.back_learn")} variant="secondary" onPress={onDone} />
+      </View>
+    );
+  }
 
   return (
     <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
@@ -777,8 +804,13 @@ function ParentLearnWizard({
       ) : null}
       {subject === "arabic" && step === 2 ? (
         <Card>
-          <Text style={{ fontWeight: "800", color: colors.ink }}>Start Arabic for {child.name}</Text>
-          <Text style={{ color: colors.muted, marginTop: 6 }}>The child can open Learn after this plan is saved.</Text>
+          <Text style={{ fontWeight: "800", color: colors.ink }}>Placement comes first</Text>
+          <Text style={{ color: colors.muted, marginTop: 6 }}>
+            {child.name} completes the Arabic assessment. Hours and the plan come from the server after placement.
+          </Text>
+          <View style={{ marginTop: 10 }}>
+            <Button label="Open placement" variant="secondary" onPress={onPlacement} />
+          </View>
         </Card>
       ) : null}
 

@@ -48,9 +48,13 @@ type PanelSection = "home" | "learn" | "practice" | "progress";
 export function SelfStudyHomePanel({
   section,
   onSection,
+  learnerId,
+  childName,
 }: {
   section?: PanelSection;
   onSection?: (section: PanelSection) => void;
+  learnerId?: number | null;
+  childName?: string;
 } = {}) {
   const { colors } = useTheme();
   const { t, isRtl, locale } = useI18n();
@@ -91,17 +95,23 @@ export function SelfStudyHomePanel({
     let cancelled = false;
     (async () => {
       try {
-        const [mine, pub] = await Promise.all([
-          selfStudyApi.me(),
-          selfStudyApi.publicStatus().catch(() => ({ module_enabled: false, public_assessment_enabled: false })),
-        ]);
+        const pub = await selfStudyApi.publicStatus().catch(() => ({ module_enabled: false, public_assessment_enabled: false }));
+        const mine = learnerId
+          ? await selfStudyApi.parentChildren().then((res) => {
+              const hit = (res.children || []).find((row) => row.learner.id === learnerId);
+              return {
+                learner: { id: learnerId, display_name: childName || hit?.learner.display_name || "Child" },
+                entitlements: hit?.entitlements || { arabic_access: false, quran_access: false, has_active_subscription: false },
+              };
+            })
+          : await selfStudyApi.me();
         if (cancelled) return;
         setMe(mine);
         setAssessmentOn(Boolean(pub.public_assessment_enabled));
         const ent = mine.entitlements;
         if (
           mine.learner?.id &&
-          (ent.arabic_access || ent.quran_access)
+          (ent?.arabic_access || ent?.quran_access)
         ) {
           await reloadToday(mine.learner.id);
           const [day, progress] = await Promise.all([
@@ -122,7 +132,7 @@ export function SelfStudyHomePanel({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [learnerId, childName]);
 
   const openLesson = (lid: number, sessionId?: number | null) => {
     setLessonId(lid);

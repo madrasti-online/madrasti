@@ -981,6 +981,12 @@ class ChildLoginRefBody(BaseModel):
     student_id: int | None = None
 
 
+class ChildUsernameBody(BaseModel):
+    username: str = Field(min_length=3, max_length=32)
+    family_child_id: int | None = None
+    student_id: int | None = None
+
+
 def register(router: APIRouter) -> None:
     @router.get("/me/organisation")
     async def my_organisation(
@@ -3424,6 +3430,7 @@ def register(router: APIRouter) -> None:
                 )
             ).scalar_one()
             rate = f"{int(round(100 * present / total))}%" if total else "—"
+            login = await db.get(User, s.user_id) if s.user_id else None
             out.append(
                 {
                     "id": s.id,
@@ -3439,6 +3446,7 @@ def register(router: APIRouter) -> None:
                     "attendance_rate": rate,
                     "user_id": s.user_id,
                     "has_login": bool(s.user_id),
+                    "username": login.username if login else None,
                     "family_child_id": s.family_child_id,
                 }
             )
@@ -3541,6 +3549,35 @@ def register(router: APIRouter) -> None:
         child = FamilyChild(parent_user_id=user.id, full_name=name)
         db.add(child)
         await db.flush()
+        login = await create_child_login(
+            db,
+            parent=user,
+            child=child,
+            username=payload.username,
+            password=payload.password,
+        )
+        await db.commit()
+        return {
+            "id": child.id,
+            "full_name": child.full_name,
+            "username": login.username,
+            "has_login": True,
+        }
+
+    @router.post("/parent/family-children/{child_id}/login", status_code=201)
+    async def parent_create_family_child_login(
+        child_id: int,
+        payload: ChildLoginBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        from app.services.family import create_child_login, family_child_for_parent, is_child_login
+
+        if is_child_login(user):
+            raise HTTPException(status_code=403, detail="A child login cannot add children")
+        child = await family_child_for_parent(db, user, child_id)
+        if child.user_id:
+            raise HTTPException(status_code=400, detail="This child already has a login")
         login = await create_child_login(
             db,
             parent=user,
@@ -3841,7 +3878,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        from app.services.family import is_child_login
+        from app.services.family import parent_can_manage_child_login
 
         child, student = await _resolve_parent_child(
             db, user, family_child_id=payload.family_child_id, student_id=payload.student_id
@@ -3849,7 +3886,7 @@ def register(router: APIRouter) -> None:
         if not child.user_id:
             raise HTTPException(status_code=400, detail="This child does not have a login yet")
         login = await db.get(User, child.user_id)
-        if login is None or not is_child_login(login):
+        if login is None or not await parent_can_manage_child_login(db, user, login):
             raise HTTPException(status_code=400, detail="This child login cannot be reset here")
         login.password_hash = hash_password(payload.password)
         login.is_active = True
@@ -3867,7 +3904,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        from app.services.family import is_child_login
+        from app.services.family import parent_can_manage_child_login
 
         child, student = await _resolve_parent_child(
             db, user, family_child_id=payload.family_child_id, student_id=payload.student_id
@@ -3875,7 +3912,7 @@ def register(router: APIRouter) -> None:
         if not child.user_id:
             raise HTTPException(status_code=400, detail="This child does not have a login yet")
         login = await db.get(User, child.user_id)
-        if login is None or not is_child_login(login):
+        if login is None or not await parent_can_manage_child_login(db, user, login):
             raise HTTPException(status_code=400, detail="This child login cannot be enabled here")
         login.is_active = True
         await db.commit()
@@ -3893,7 +3930,7 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> dict:
-        from app.services.family import is_child_login
+        from app.services.family import parent_can_manage_child_login
 
         child, student = await _resolve_parent_child(
             db, user, family_child_id=payload.family_child_id, student_id=payload.student_id
@@ -3901,7 +3938,7 @@ def register(router: APIRouter) -> None:
         if not child.user_id:
             raise HTTPException(status_code=400, detail="This child does not have a login yet")
         login = await db.get(User, child.user_id)
-        if login is None or not is_child_login(login):
+        if login is None or not await parent_can_manage_child_login(db, user, login):
             raise HTTPException(status_code=400, detail="This child login cannot be disabled here")
         login.is_active = False
         await db.commit()
@@ -3911,6 +3948,31 @@ def register(router: APIRouter) -> None:
             "student_id": student.id if student is not None else None,
             "username": login.username,
             "is_active": False,
+        }
+
+    @router.post("/parent/child-login/username")
+    async def parent_set_child_username(
+        payload: ChildUsernameBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        from app.services.family import parent_can_manage_child_login, set_child_username
+
+        child, student = await _resolve_parent_child(
+            db, user, family_child_id=payload.family_child_id, student_id=payload.student_id
+        )
+        if not child.user_id:
+            raise HTTPException(status_code=400, detail="This child does not have a login yet")
+        login = await db.get(User, child.user_id)
+        if login is None or not await parent_can_manage_child_login(db, user, login):
+            raise HTTPException(status_code=400, detail="This child login cannot be changed here")
+        username = await set_child_username(db, login, payload.username)
+        await db.commit()
+        return {
+            "ok": True,
+            "family_child_id": child.id,
+            "student_id": student.id if student is not None else None,
+            "username": username,
         }
 
 

@@ -33,11 +33,22 @@ export type AuthState = {
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   childMode: boolean;
-  enterChildMode: () => void;
+  childModeChild: ChildModeChild | null;
+  enterChildMode: (child: ChildModeChild) => void;
   exitChildMode: (pin: string) => Promise<void>;
   /** Merge fields into the signed-in user (e.g. avatar_url right after upload). */
   patchUser: (patch: Partial<UserOut>, expectedId?: number) => void;
   availableRoles: AppRole[];
+};
+
+export type ChildModeChild = {
+  name: string;
+  username: string | null;
+  learnerId: number | null;
+  studentId: number | null;
+  familyChildId: number | null;
+  school: boolean;
+  self: "arabic" | "quran" | "both" | null;
 };
 
 function teacherKindFromUser(user: UserOut | null): TeacherKind | null {
@@ -135,6 +146,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [role, setRoleState] = useState<AppRole>("parent");
   const [childMode, setChildMode] = useState(false);
+  const [childModeChild, setChildModeChild] = useState<ChildModeChild | null>(null);
 
   const pair = useRef<Pair>({ access: null, refresh: null });
   const currentUser = useRef<UserOut | null>(null);
@@ -289,7 +301,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [user, childMode],
   );
 
-  const enterChildMode = useCallback(() => {
+  const enterChildMode = useCallback((child: ChildModeChild) => {
+    setChildModeChild(child);
     setChildMode(true);
     setRoleState("student");
   }, []);
@@ -297,6 +310,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const exitChildMode = useCallback(async (pin: string) => {
     await authApi.verifyParentPin(pin);
     setChildMode(false);
+    setChildModeChild(null);
     if (currentUser.current) setRoleState(pickDefaultRole(currentUser.current));
   }, []);
 
@@ -334,6 +348,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       patchUser,
       availableRoles,
       childMode,
+      childModeChild,
       enterChildMode,
       exitChildMode,
     }),
@@ -353,6 +368,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       patchUser,
       availableRoles,
       childMode,
+      childModeChild,
       enterChildMode,
       exitChildMode,
     ],

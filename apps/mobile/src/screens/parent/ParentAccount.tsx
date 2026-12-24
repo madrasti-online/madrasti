@@ -1,62 +1,55 @@
 /**
- * Parent · Account — exact port of the zip's `parentAccount()` = `staffMore()` for the parent role
- * (pages/staffMore.js): greeting with the parent's name, the `.menu-list` of `menuLink`s, the
- * Privacy & security `.list-item`.
+ * Parent · More — account actions plus Find a school and Find a tutor.
  */
 import React from "react";
-import { usePreferencesLinkLabels } from "../shared/usePreferencesLinkLabels";
 import { View } from "react-native";
 
 import { useI18n } from "../../i18n";
-
 import { Greeting } from "../../components/parts";
-import { Eyebrow, ListItem, Title } from "../../components/ui";
+import { Eyebrow, Title } from "../../components/ui";
 import type { IconName } from "../../components/icons/Icon";
 import { MenuLink } from "./parts";
 
-/** Zip page ids the menu links go to (`go(page)`). */
 export type ParentMenuPage =
-  | "documents"
-  | "recordings"
-  | "messages"
-  | "notifications"
-  | "preferences"
+  | "find_school"
+  | "find_tutor"
+  | "children"
+  | "language"
   | "appearance"
-  | "calendar"
-  | "school_extras";
+  | "notifications"
+  | "safety"
+  | "account"
+  | "logout";
 
 export type ParentAccountProps = {
-  /** "Omar Saleh" */
   name: string;
-  /** Documents that are missing/expired (zip: "1 need action"); 0 → "Course files and certificates". */
-  docsTodo: number;
-  onNavigate: (page: ParentMenuPage) => void;
+  docsTodo?: number;
+  onNavigate: (page: ParentMenuPage | string) => void;
   onPrivacy?: () => void;
   onConnectSchool?: () => void;
-  labels?: Partial<typeof defaultLabels & ReturnType<typeof usePreferencesLinkLabels>>;
+  onLogout?: () => void;
+  labels?: Partial<typeof defaultLabels>;
 };
 
 const defaultLabels = {
   eyebrow: "More",
-  connectSchool: "Connect a school",
-  connectSchoolSub: "Scan QR or enter the school code",
-  documents: "My documents",
-  needAction: "need action",
-  documentsSub: "Course files and certificates",
-  recordings: "Lesson recordings",
-  recordingsSub: "Previous lessons",
-  messages: "Messages",
-  messagesSub: "School and class conversations",
-  notifications: "Notifications",
-  notificationsSub: "Updates and reminders",
+  findSchool: "Find a school",
+  findSchoolSub: "Search schools, then join with a code",
+  findTutor: "Find a tutor",
+  findTutorSub: "For the selected child",
+  children: "Children",
+  childrenSub: "Manage logins and learning paths",
+  language: "Language",
+  languageSub: "English · العربية",
   appearance: "Appearance",
   appearanceSub: "Light, Dark or System",
-  calendar: "Calendar",
-  calendarSub: "Classes and live lessons",
-  schoolExtras: "Clubs & grades",
-  schoolExtrasSub: "Activities and report cards",
-  privacy: "Privacy & security",
-  privacySub: "Password, devices and data",
+  notifications: "Notifications",
+  notificationsSub: "Updates and reminders",
+  safety: "Report a safety concern",
+  safetySub: "Private parent action",
+  account: "Account",
+  accountSub: "Parent profile",
+  logout: "Logout",
 };
 
 export function ParentAccount(p: ParentAccountProps) {
@@ -64,35 +57,33 @@ export function ParentAccount(p: ParentAccountProps) {
   const L = {
     ...defaultLabels,
     eyebrow: t("nav.more"),
-    connectSchool: t("more.connect_school"),
-    connectSchoolSub: t("more.connect_school_sub"),
-    documents: t("more.documents"),
-    needAction: t("more.need_action"),
-    documentsSub: t("more.documents_sub"),
-    recordings: t("more.recordings"),
-    recordingsSub: t("more.hint.recordings"),
-    messages: t("more.messages"),
-    messagesSub: t("more.hint.messages"),
-    appearance: t("more.appearance"),
-    appearanceSub: t("more.hint.appearance"),
-    calendar: t("nav.calendar"),
-    calendarSub: t("more.hint.calendar"),
-    schoolExtras: t("more.clubs"),
-    schoolExtrasSub: t("more.clubs_sub"),
-    privacy: t("more.privacy"),
-    privacySub: t("more.hint.privacy"),
-    ...usePreferencesLinkLabels(),
+    findSchool: t("parent.find_school"),
+    findSchoolSub: t("parent.find_school_sub"),
+    findTutor: t("parent.find_tutor"),
+    findTutorSub: t("parent.find_tutor_sub"),
+    children: t("parent.children"),
+    childrenSub: t("parent.children_sub"),
+    language: t("parent.language"),
+    appearance: t("parent.appearance"),
+    appearanceSub: t("parent.appearance_sub"),
+    notifications: t("parent.notifications"),
+    notificationsSub: t("parent.notifications_sub"),
+    safety: t("parent.safety"),
+    safetySub: t("parent.safety_sub"),
+    account: t("parent.account"),
+    accountSub: t("parent.account_sub"),
+    logout: t("auth.logout"),
     ...p.labels,
   };
   const links: [IconName, string, string, ParentMenuPage][] = [
-    ["file", L.documents, p.docsTodo ? `${p.docsTodo} ${L.needAction}` : L.documentsSub, "documents"],
-    ["camera", L.recordings, L.recordingsSub, "recordings"],
-    ["msg", L.messages, L.messagesSub, "messages"],
-    ["bell", L.notifications, L.notificationsSub, "notifications"],
-    ["star", L.schoolExtras, L.schoolExtrasSub, "school_extras"],
-    ["settings", L.preferences, L.preferencesSub, "preferences"],
+    ["book", L.findSchool, L.findSchoolSub, "find_school"],
+    ["spark", L.findTutor, L.findTutorSub, "find_tutor"],
+    ["people", L.children, L.childrenSub, "children"],
+    ["settings", L.language, L.languageSub, "language"],
     ["settings", L.appearance, L.appearanceSub, "appearance"],
-    ["cal", L.calendar, L.calendarSub, "calendar"],
+    ["bell", L.notifications, L.notificationsSub, "notifications"],
+    ["shield", L.safety, L.safetySub, "safety"],
+    ["user", L.account, L.accountSub, "account"],
   ];
   return (
     <View>
@@ -102,15 +93,11 @@ export function ParentAccount(p: ParentAccountProps) {
       </Greeting>
 
       <View>
-        {p.onConnectSchool ? (
-          <MenuLink icon="people" title={L.connectSchool} subtitle={L.connectSchoolSub} onPress={p.onConnectSchool} />
-        ) : null}
-        {links.map(([icon, title, sub, page]) => (
+        {links.map(([icon, title, sub, page], i) => (
           <MenuLink key={page} icon={icon} title={title} subtitle={sub} onPress={() => p.onNavigate(page)} />
         ))}
-        <ListItem icon="shield" title={L.privacy} subtitle={L.privacySub} onPress={p.onPrivacy} last />
+        {p.onLogout ? <MenuLink icon="logout" title={L.logout} subtitle="" onPress={p.onLogout} /> : null}
       </View>
-
     </View>
   );
 }

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { api, userMessageFromError } from "../../api/client";
+import { listPayProviders, startPackCheckout } from "../../api/packCheckout";
 import { useAuth } from "../../auth/AuthContext";
 import { QuranRecorder } from "../../components/quran/QuranRecorder";
 import { Button, Card, Field, Title } from "../../components/ui";
@@ -152,6 +153,8 @@ export function TutorPacksScreen({ canBuy, canPublish }: { canBuy: boolean; canP
   const [quantity, setQuantity] = useState("5");
   const [price, setPrice] = useState("25");
   const [error, setError] = useState("");
+  const [packId, setPackId] = useState<number | null>(null);
+  const [providers, setProviders] = useState<{ id: string; label: string }[]>([]);
 
   const load = async () => {
     const list = await api<{ packs: typeof packs }>("/modules/ops/tutor-packs", { auth: false });
@@ -164,31 +167,23 @@ export function TutorPacksScreen({ canBuy, canPublish }: { canBuy: boolean; canP
       const own = await api<{ packs: typeof mine }>("/modules/ops/tutor/credit-packs");
       setMine(own.packs || []);
     }
+    if (canBuy) setProviders(await listPayProviders());
   };
   useEffect(() => {
     void load().catch((e) => setError(userMessageFromError(e, "Could not load packs")));
   }, [canBuy, canPublish]);
 
-  const buy = async (productId: number | null) => {
+  const buy = async (productId: number | null, provider: "stripe" | "paypal" | "bank_wire" | "simulate") => {
     if (!productId) return;
     const email = (user?.email || "").trim();
     if (!email) throw new Error("Account email is required");
-    const order = await api<{ id: number; payment_ref: string }>("/modules/marketplace/checkout", {
-      method: "POST",
-      auth: false,
-      body: JSON.stringify({
-        product_id: productId,
-        quantity: 1,
-        buyer_email: email,
-        buyer_name: user?.full_name || email,
-        provider: "simulate",
-      }),
+    await startPackCheckout({
+      productId,
+      email,
+      name: user?.full_name || email,
+      provider,
     });
-    await api("/modules/marketplace/payments/confirm", {
-      method: "POST",
-      auth: false,
-      body: JSON.stringify({ order_id: order.id, provider: "simulate", payment_ref: order.payment_ref }),
-    });
+    setPackId(null);
     await load();
   };
 
@@ -247,7 +242,23 @@ export function TutorPacksScreen({ canBuy, canPublish }: { canBuy: boolean; canP
             {pack.quantity} · {pack.price_label}
           </Text>
           {canBuy ? (
-            <Button label="Buy" onPress={() => void buy(pack.marketplace_product_id).catch((e) => setError(userMessageFromError(e, "Checkout failed")))} />
+            <>
+              <Button label="Buy" onPress={() => setPackId(pack.marketplace_product_id)} />
+              {packId === pack.marketplace_product_id
+                ? providers.map((m) => (
+                    <Button
+                      key={m.id}
+                      label={m.label}
+                      variant="secondary"
+                      onPress={() =>
+                        void buy(pack.marketplace_product_id, m.id as "stripe" | "paypal" | "bank_wire" | "simulate").catch((e) =>
+                          setError(userMessageFromError(e, "Checkout failed")),
+                        )
+                      }
+                    />
+                  ))
+                : null}
+            </>
           ) : null}
         </Card>
       ))}

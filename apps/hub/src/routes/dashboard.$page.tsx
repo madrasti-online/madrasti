@@ -85,6 +85,8 @@ import { StudentQuran, type QuranTab } from "@/components/dash/StudentQuran";
 const QURAN_TABS = new Set(["overview", "today", "plan", "progress", "homework"]);
 import { SelfStudyAdmin } from "@/components/dash/SelfStudyAdmin";
 import { ParentSelfStudy } from "@/components/dash/ParentSelfStudy";
+import { ParentFamilyHome } from "@/components/dash/ParentFamilyHome";
+import { ParentFindSchool, ParentFindTutor } from "@/components/dash/ParentFind";
 import { StudentArabic } from "@/components/self-study/StudentArabic";
 import { StudentMenuLocked } from "@/components/dash/StudentMenuLocked";
 import { SCHOOL_PAGE_IDS, SELF_STUDY_PAGE_IDS, filterStudentPages, useStudentMenuAccess } from "@/lib/student-menu";
@@ -325,13 +327,15 @@ function PageView() {
   }
 
   if (user.role === "parent") {
-    if (page === "dashboard") return <RoleOverview title="Family dashboard" />;
+    if (page === "dashboard") return <ParentFamilyHome />;
     if (page === "payments") return <ParentFees />;
     if (page === "tutorPacks") return <ParentTutorPacks />;
     if (page === "live") return <ParentLiveClasses />;
     if (page === "updates") return <ParentUpdates />;
     if (page === "tutorWork") return <FamilyTutorWork />;
     if (page === "selfStudy") return <ParentSelfStudy />;
+    if (page === "findSchool") return <ParentFindSchool />;
+    if (page === "findTutor") return <ParentFindTutor />;
     if (page === "children" || page === "attendance") return <ParentLive page={page} />;
     if (
       page === "quranParent" ||

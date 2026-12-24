@@ -34,7 +34,9 @@ export type TabId =
   | "bank"
   | "recordings"
   | "documents"
-  | "school_extras";
+  | "school_extras"
+  | "find_school"
+  | "find_tutor";
 type NavItem = { id: TabId; labelKey: string; icon: IconName };
 
 /** Same tabs, labels and icons as the design (madrasti.js `nav`). */

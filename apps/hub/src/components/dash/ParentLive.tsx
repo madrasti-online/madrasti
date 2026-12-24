@@ -55,6 +55,8 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
   const [linkPrompt, setLinkPrompt] = useState<LinkPrompt | null>(null);
   const [resetFor, setResetFor] = useState<number | null>(null);
   const [resetPassword, setResetPassword] = useState("");
+  const [usernameFor, setUsernameFor] = useState<number | null>(null);
+  const [newUsername, setNewUsername] = useState("");
   const [absence, setAbsence] = useState({ student_id: "", class_group_id: "", title: "", reason: "" });
   const [classOptions, setClassOptions] = useState<{ student_id: number; class_group_id: number; label: string }[]>([]);
 
@@ -155,6 +157,31 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
       await load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Login failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveUsername = async (familyChildId: number) => {
+    if (newUsername.trim().length < 3) {
+      toast.error(tx("Enter a username", "أدخل اسم مستخدم"));
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/modules/academic/parent/child-login/username`, {
+        method: "POST",
+        headers: { ...headers(), "Content-Type": "application/json" },
+        body: JSON.stringify({ family_child_id: familyChildId, username: newUsername.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Could not save username");
+      setUsernameFor(null);
+      setNewUsername("");
+      toast.success(tx("Username saved", "تم حفظ اسم المستخدم"));
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not save username");
     } finally {
       setBusy(false);
     }
@@ -273,9 +300,11 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
                     <td className="px-3 py-2">{c.teacher_name || "—"}</td>
                     <td className="px-3 py-2">{c.attendance_rate || "—"}</td>
                     <td className="px-3 py-2">
-                      {c.has_login || c.user_id
-                        ? tx("Linked", "مرتبط")
-                        : tx("No login", "لا يوجد دخول")}
+                      {c.username
+                        ? c.username
+                        : c.has_login || c.user_id
+                          ? tx("Login ready, username missing", "الدخول جاهز واسم المستخدم غير موجود")
+                          : tx("No login", "لا يوجد دخول")}
                     </td>
                     <td className="px-3 py-2">{c.status}</td>
                     <td className="px-3 py-2 text-end">
@@ -294,6 +323,11 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
                         </Button>
                       ) : c.family_child_id ? (
                         <div className="flex justify-end gap-2">
+                          {!c.username ? (
+                            <Button size="sm" variant="outline" disabled={busy} onClick={() => { setUsernameFor(c.family_child_id!); setNewUsername(""); }}>
+                              {tx("Set username", "تعيين اسم المستخدم")}
+                            </Button>
+                          ) : null}
                           <Button size="sm" variant="outline" disabled={busy} onClick={() => { setResetFor(c.family_child_id!); setResetPassword(""); }}>
                             {tx("Reset password", "إعادة كلمة المرور")}
                           </Button>
@@ -328,6 +362,17 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
                 <Button size="sm" variant="outline" disabled={busy} onClick={() => void mintLogin(linkPrompt.student_id, { create_new: true })}>
                   {tx("Create a new child", "إنشاء طفل جديد")}
                 </Button>
+              </div>
+            </div>
+          ) : null}
+
+          {usernameFor != null ? (
+            <div className="rounded-2xl border bg-card p-4 space-y-3">
+              <h2 className="text-sm font-semibold">{tx("Set child username", "تعيين اسم مستخدم الطفل")}</h2>
+              <input className="rounded-md border bg-background px-3 py-2 text-sm" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} />
+              <div className="flex gap-2">
+                <Button disabled={busy} onClick={() => void saveUsername(usernameFor)}>{tx("Save username", "حفظ اسم المستخدم")}</Button>
+                <Button variant="ghost" onClick={() => setUsernameFor(null)}>{tx("Cancel", "إلغاء")}</Button>
               </div>
             </div>
           ) : null}
@@ -418,9 +463,14 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
                     <li key={child.id} className="flex flex-wrap items-center gap-2">
                       <span>
                         {child.full_name}
-                        {child.username ? ` · ${child.username}` : ""}
+                        {child.username ? ` · ${child.username}` : child.has_login ? ` · ${tx("username missing", "اسم المستخدم غير موجود")}` : ""}
                         {child.has_login && child.is_active === false ? ` · ${tx("disabled", "موقوف")}` : ""}
                       </span>
+                      {child.has_login && !child.username ? (
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => { setUsernameFor(child.id); setNewUsername(""); }}>
+                          {tx("Set username", "تعيين اسم المستخدم")}
+                        </Button>
+                      ) : null}
                       {child.has_login ? (
                         <>
                           <Button size="sm" variant="outline" disabled={busy} onClick={() => { setResetFor(child.id); setResetPassword(""); }}>

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { API_BASE, mediaUrl } from "@/lib/api";
-import { getAccessToken } from "@/lib/api-auth";
+import { apiMe, getAccessToken } from "@/lib/api-auth";
 import { tx, useLang } from "@/lib/i18n";
 import { ft } from "@/lib/tutor-tools-api";
 
@@ -82,6 +82,15 @@ export function ParentFees() {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [openId, setOpenId] = useState<number | null>(null);
   const [filter, setFilter] = useState<"all" | "open" | "paid">("all");
+  const [learnerId, setLearnerId] = useState<number | null>(null);
+  const [learners, setLearners] = useState<Array<{ id: number; name: string }>>([]);
+  const [hourPrice, setHourPrice] = useState<number | null>(null);
+  const [hoursMsg, setHoursMsg] = useState("");
+  const [hoursBank, setHoursBank] = useState("");
+  const [packs, setPacks] = useState<Array<{ id: number; title?: string; price_label?: string; kind?: string; marketplace_product_id?: number | null }>>([]);
+  const [packBusy, setPackBusy] = useState<number | null>(null);
+  const [buyerEmail, setBuyerEmail] = useState("");
+  const [buyerName, setBuyerName] = useState("");
 
   const headers = (): HeadersInit => {
     const h: Record<string, string> = { "Content-Type": "application/json" };
@@ -118,7 +127,104 @@ export function ParentFees() {
 
   useEffect(() => {
     void load().catch((e) => toast.error(e instanceof Error ? e.message : tx("Load failed", "تعذّر التحميل")));
+    const token = getAccessToken();
+    const headersAuth: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
+    void fetch(`${API_BASE}/modules/self_study/parent/children`, { headers: headersAuth })
+      .then(async (res) => (res.ok ? res.json() : { children: [] }))
+      .then((data: { children?: Array<{ learner: { id: number; display_name: string } }> }) => {
+        const rows = (data.children || []).map((row) => ({ id: row.learner.id, name: row.learner.display_name }));
+        setLearners(rows);
+        setLearnerId(rows[0]?.id ?? null);
+      })
+      .catch(() => {
+        setLearners([]);
+        setLearnerId(null);
+      });
+    void apiMe()
+      .then((me) => {
+        setBuyerEmail(me?.email || "");
+        setBuyerName(me?.full_name || me?.email || "");
+      })
+      .catch(() => undefined);
+    void fetch(`${API_BASE}/modules/ops/tutor-packs`, { headers: headersAuth })
+      .then(async (res) => (res.ok ? res.json() : { packs: [] }))
+      .then((data: { packs?: Array<{ id: number; title?: string; price_label?: string; kind?: string; marketplace_product_id?: number | null }> }) => setPacks(data.packs || []))
+      .catch(() => setPacks([]));
   }, []);
+
+  useEffect(() => {
+    if (!learnerId) {
+      setHourPrice(null);
+      return;
+    }
+    const token = getAccessToken();
+    void fetch(`${API_BASE}/modules/ops/billing/hours?learner_id=${learnerId}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+      .then(async (res) => (res.ok ? res.json() : null))
+      .then((data: { arabic_hour_price_gbp?: number } | null) => setHourPrice(data?.arabic_hour_price_gbp ?? null))
+      .catch(() => setHourPrice(null));
+  }, [learnerId]);
+
+  const buyHours = (payProvider: string) => {
+    if (!learnerId) {
+      setHoursMsg(tx("Start Arabic self study for a child first.", "ابدأ دراسة العربية الذاتية لطفل أولاً."));
+      return;
+    }
+    setHoursBank("");
+    void fetch(`${API_BASE}/modules/ops/billing/hours`, {
+      method: "POST",
+      headers: headers(),
+      body: JSON.stringify({ learner_id: learnerId, hours: 1, kind: "arabic", provider: payProvider }),
+    })
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Could not start the hours payment.");
+        if (data.pay_url) {
+          window.location.href = data.pay_url as string;
+          return;
+        }
+        const bank = data.bank as { ready?: boolean; account_name?: string; sort_code?: string; account_number?: string; iban?: string; instructions?: string } | undefined;
+        const bankLine = bank?.ready
+          ? [bank.account_name, bank.sort_code, bank.account_number, bank.iban, bank.instructions].filter(Boolean).join(" · ")
+          : tx("Bank transfer details are not ready yet.", "تفاصيل التحويل البنكي غير جاهزة بعد.");
+        setHoursMsg(`${data.payment_reference || "Request ready"} · £${Number(data.amount_gbp || 0).toFixed(2)}`);
+        setHoursBank(bankLine);
+      })
+      .catch((e) => setHoursMsg(e instanceof Error ? e.message : "Could not start the hours payment."));
+  };
+
+  const buyPack = (productId: number | null | undefined) => {
+    if (!productId) {
+      toast.error(tx("This pack is not ready to buy.", "هذه الباقة غير جاهزة للشراء."));
+      return;
+    }
+    const email = buyerEmail;
+    if (!email) {
+      toast.error(tx("Account email is required to buy a pack.", "يلزم بريد الحساب لشراء الباقة."));
+      return;
+    }
+    setPackBusy(productId);
+    void fetch(`${API_BASE}/modules/marketplace/checkout`, {
+      method: "POST",
+      headers: headers(),
+      body: JSON.stringify({
+        product_id: productId,
+        quantity: 1,
+        buyer_email: email,
+        buyer_name: buyerName || email,
+        provider: provider || "bank_wire",
+      }),
+    })
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Could not buy this pack.");
+        if (data.pay_url) window.location.href = data.pay_url as string;
+        else toast.success(data.message || tx("Checkout started", "بدأ الدفع"));
+      })
+      .catch((e) => toast.error(e instanceof Error ? e.message : "Could not buy this pack."))
+      .finally(() => setPackBusy(null));
+  };
 
   const pay = async (invoiceId: number) => {
     setBusyId(invoiceId);
@@ -285,6 +391,52 @@ export function ParentFees() {
           </tbody>
         </table>
       </div>
+
+      <section className="rounded-2xl border bg-card p-4 space-y-3">
+        <h2 className="font-semibold">{tx("Arabic self-study sessions", "جلسات العربية الذاتية")}</h2>
+        <p className="text-sm text-muted-foreground">
+          {hourPrice != null
+            ? tx(`£${hourPrice.toFixed(2)} per hour from the server.`, `${hourPrice.toFixed(2)} جنيه لكل ساعة من الخادم.`)
+            : tx("Hours and price come from the server.", "الساعات والسعر يأتيان من الخادم.")}
+        </p>
+        {learners.length ? (
+          <div className="flex flex-wrap gap-2">
+            {learners.map((row) => (
+              <Button key={row.id} type="button" size="sm" variant={learnerId === row.id ? "default" : "outline"} onClick={() => setLearnerId(row.id)}>
+                {row.name}
+              </Button>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm">{tx("Start Arabic self study for a child first.", "ابدأ دراسة العربية الذاتية لطفل أولاً.")}</p>
+        )}
+        {hoursMsg ? <p className="text-sm">{hoursMsg}</p> : null}
+        {hoursBank ? <p className="text-sm">{hoursBank}</p> : null}
+        <div className="flex flex-wrap gap-2">
+          {providers.filter((p) => p.configured).map((p) => (
+            <Button key={p.id} type="button" variant="outline" disabled={!learnerId} onClick={() => buyHours(p.id)}>
+              {tx("Buy 1 Arabic hour", "اشترِ ساعة عربية")} · {p.label}
+            </Button>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-2xl border bg-card p-4 space-y-2">
+        <h2 className="font-semibold">{tx("Tutor packs", "باقات المعلمين")}</h2>
+        {packs.length ? (
+          packs.map((pack) => (
+            <div key={pack.id} className="flex items-center justify-between gap-3 text-sm">
+              <span>{pack.title || pack.kind || "Tutor pack"}</span>
+              <span>{pack.price_label || tx("Price from server", "السعر من الخادم")}</span>
+              <Button type="button" size="sm" disabled={packBusy === pack.marketplace_product_id} onClick={() => buyPack(pack.marketplace_product_id)}>
+                {tx("Buy pack", "اشترِ الباقة")}
+              </Button>
+            </div>
+          ))
+        ) : (
+          <p className="text-sm text-muted-foreground">{tx("No tutor packs listed yet.", "لا توجد باقات معلمين بعد.")}</p>
+        )}
+      </section>
 
       <Dialog open={current !== null} onOpenChange={(v) => !v && setOpenId(null)}>
         <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto" dir={isAr ? "rtl" : "ltr"}>

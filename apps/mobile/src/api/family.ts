@@ -31,6 +31,16 @@ export const familyApi = {
       `/modules/academic/parent/children/${studentId}/login`,
       { method: "POST", body: JSON.stringify(body) },
     ),
+  createFamilyLogin: (familyChildId: number, body: { username: string; password: string }) =>
+    api<{ id: number; username: string; has_login: boolean }>(
+      `/modules/academic/parent/family-children/${familyChildId}/login`,
+      { method: "POST", body: JSON.stringify(body) },
+    ),
+  setUsername: (family_child_id: number, username: string) =>
+    api<{ username: string }>("/modules/academic/parent/child-login/username", {
+      method: "POST",
+      body: JSON.stringify({ family_child_id, username }),
+    }),
   linkSchoolChild: (studentId: number, body: { family_child_id?: number; create_new?: boolean }) =>
     api(`/modules/academic/parent/children/${studentId}/link`, {
       method: "POST",

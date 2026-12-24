@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
 
 import { getApiBaseUrl } from "../../api/config";
@@ -12,7 +12,7 @@ function assessmentUrl(): string {
   return "https://madrasti.online/self-study/assessment";
 }
 
-/** Placement assessment inside the app (hub assessment UI in WebView — no external browser). */
+/** Placement assessment inside the app. Phone uses WebView. Browser preview uses an iframe. */
 export function PlacementWebPanel({ onBack }: { onBack?: () => void }) {
   const { colors } = useTheme();
   const uri = useMemo(() => assessmentUrl(), []);
@@ -32,13 +32,22 @@ export function PlacementWebPanel({ onBack }: { onBack?: () => void }) {
       </Text>
       {err ? <Text style={{ color: colors.rose, marginTop: 8 }}>{err}</Text> : null}
       <View style={[styles.webBox, { borderColor: colors.line }]}>
-        <WebView
-          source={{ uri }}
-          style={styles.web}
-          startInLoadingState
-          onError={() => setErr("Could not load placement. Check your connection.")}
-          allowsBackForwardNavigationGestures
-        />
+        {Platform.OS === "web" ? (
+          <iframe
+            title="Placement"
+            src={uri}
+            style={{ border: 0, width: "100%", height: "100%", minHeight: 460, background: "#fff" }}
+            onError={() => setErr("Could not load placement. Check your connection.")}
+          />
+        ) : (
+          <WebView
+            source={{ uri }}
+            style={styles.web}
+            startInLoadingState
+            onError={() => setErr("Could not load placement. Check your connection.")}
+            allowsBackForwardNavigationGestures
+          />
+        )}
       </View>
     </View>
   );

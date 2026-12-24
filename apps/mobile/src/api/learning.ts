@@ -136,7 +136,10 @@ export const learningApi = {
     marks: { student_id: number; status: "present" | "absent" | "late" }[];
   }) => api("/modules/academic/attendance/take", { method: "POST", body: JSON.stringify(body) }),
   homeworkStaff: () => api<Homework[]>("/modules/learning/homework"),
-  homeworkMine: () => api<Homework[]>("/modules/learning/homework/mine"),
+  homeworkMine: (studentId?: number | null) =>
+    api<Homework[]>(
+      studentId ? `/modules/learning/homework/mine?student_id=${studentId}` : "/modules/learning/homework/mine",
+    ),
   createHomework: (body: {
     class_group_id: number;
     title: string;
@@ -145,8 +148,15 @@ export const learningApi = {
     student_ids?: number[];
     link?: string;
   }) => api<Homework>("/modules/learning/homework", { method: "POST", body: JSON.stringify(body) }),
-  submitHomework: (id: number, body: { comment?: string; file_name?: string; file_url?: string }) =>
-    api(`/modules/learning/homework/${id}/submit`, { method: "POST", body: JSON.stringify(body) }),
+  submitHomework: (
+    id: number,
+    body: { comment?: string; file_name?: string; file_url?: string },
+    studentId?: number | null,
+  ) =>
+    api(`/modules/learning/homework/${id}/submit${studentId ? `?student_id=${studentId}` : ""}`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   uploadHomeworkFile: async (
     id: number,
     uri: string,

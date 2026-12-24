@@ -234,6 +234,7 @@ async def create_request(
     invoice_id: int | None = None,
     quantity: int = 1,
     meta: dict | None = None,
+    require_bank: bool = True,
 ) -> BankTransferRequest:
     if amount <= 0:
         raise HTTPException(status_code=400, detail="This product does not need a transfer")
@@ -250,7 +251,7 @@ async def create_request(
         ).scalar_one_or_none()
         if existing is not None:
             return await ensure_plain_reference(db, existing)
-    if not (organisation_id and product_code in ("school_core", "interactive_learning", "school_subscribe")):
+    if require_bank and not (organisation_id and product_code in ("school_core", "interactive_learning", "school_subscribe")):
         await require_bank_ready(db)
     if booking_id:
         existing = (
@@ -430,6 +431,19 @@ async def arabic_minutes_for_learner(db: AsyncSession, learner_id: int) -> int:
     return await remaining_minutes(db, owner_user_id=owner, learner_id=learner_id, kind="arabic")
 
 
+async def credit_paid_hours(db: AsyncSession, row: BankTransferRequest) -> None:
+    if row.product_code not in ("arabic_hours", "recording_hours") or not row.payer_user_id:
+        raise HTTPException(status_code=400, detail="This request is not an hours purchase")
+    kind = "arabic" if row.product_code == "arabic_hours" else "recording"
+    await add_hour_minutes(
+        db,
+        owner_user_id=row.payer_user_id,
+        learner_id=int(row.learner_id or 0),
+        kind=kind,
+        minutes=int(row.quantity or 1) * 60,
+    )
+
+
 async def mark_received(db: AsyncSession, row: BankTransferRequest, admin: User, note: str | None = None) -> BankTransferRequest:
     if row.status == "received":
         return row
@@ -463,14 +477,7 @@ async def mark_received(db: AsyncSession, row: BankTransferRequest, admin: User,
         invoice.status = "paid"
         invoice.transfer_request_id = row.id
     elif row.product_code in ("arabic_hours", "recording_hours") and row.payer_user_id:
-        kind = "arabic" if row.product_code == "arabic_hours" else "recording"
-        await add_hour_minutes(
-            db,
-            owner_user_id=row.payer_user_id,
-            learner_id=int(row.learner_id or 0),
-            kind=kind,
-            minutes=int(row.quantity or 1) * 60,
-        )
+        await credit_paid_hours(db, row)
     elif row.product_code == "tutor_booking":
         pass
     else:

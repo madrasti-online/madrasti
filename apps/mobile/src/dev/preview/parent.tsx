@@ -16,6 +16,8 @@ import { ParentChildren } from "../../screens/parent/ParentChildren";
 import { ParentLearn } from "../../screens/parent/ParentLearn";
 import { ParentDeleteAccountDrawer, parentDeleteAccountDrawerHead } from "../../screens/parent/ParentDeleteAccountDrawer";
 import { ParentHome } from "../../screens/parent/ParentHome";
+import { ParentFindSchool } from "../../screens/parent/ParentFindSchool";
+import { ParentChildStudy } from "../../screens/parent/ParentChildStudy";
 import { ParentMessageDrawer, parentMessageDrawerHead } from "../../screens/parent/ParentMessageDrawer";
 import { ParentMessages } from "../../screens/parent/ParentMessages";
 import { ParentNotificationsDrawer, parentNotificationsDrawerHead } from "../../screens/parent/ParentNotificationsDrawer";
@@ -90,31 +92,42 @@ const parentProfile = {
 
 function HomePreview() {
   const [child, setChild] = useState<ChildId>("yousef");
-  const [ctx, setCtx] = useState("school");
   const c = children[child];
   return (
     <ParentHome
-      eyebrow="Family dashboard"
+      eyebrow="Parent workspace"
       title="Good evening, Omar"
       children_={kids}
       childId={child}
-      onSelectChild={(id) => {
-        setChild(id as ChildId);
-        setCtx(children[id as ChildId].contexts[0]!.id);
-      }}
+      onSelectChild={(id) => setChild(id as ChildId)}
       onManage={noop}
       onAdd={noop}
       childName={c.name}
-      childAvatar={c.avatar}
-      contexts={c.contexts}
-      contextId={ctx}
-      onSelectContext={setCtx}
-      detail={detailFor(ctx)}
-      onCalendar={noop}
-      onProgress={noop}
-      onMessage={noop}
-      onCertificates={noop}
-      onPayments={noop}
+      paths={[{ id: "school", title: c.school, sub: c.contexts[0]?.title || "School" }]}
+      today={c.contexts[0] ? `${c.contexts[0].title} · homework` : "No class today"}
+      onStartSchool={noop}
+      onStartSelf={noop}
+      onStartTutor={noop}
+    />
+  );
+}
+
+function EmptyHomePreview() {
+  return (
+    <ParentHome
+      eyebrow="Parent workspace"
+      title="Good evening, Omar"
+      children_={[{ id: "nora", name: "Nora Saleh", age: "Family", avatar: "NS" }]}
+      childId="nora"
+      onSelectChild={noop}
+      onManage={noop}
+      onAdd={noop}
+      childName="Nora Saleh"
+      paths={[]}
+      today="No lessons yet"
+      onStartSchool={noop}
+      onStartSelf={noop}
+      onStartTutor={noop}
     />
   );
 }
@@ -241,19 +254,9 @@ function ParentMorePreview() {
     <View>
       <ParentAccount
         name={parentProfile.name}
-        docsTodo={1}
         onNavigate={go}
-        onPrivacy={() => go("privacy")}
-        onConnectSchool={() => go("connect")}
+        onLogout={() => nav?.logout()}
       />
-      <MenuLink icon="book" title={t("more.quran")} subtitle={t("more.hint.quran")} onPress={() => go("quran")} />
-      <MenuLink icon="mic" title={t("more.recitation")} subtitle={t("more.recitation_sub")} onPress={() => go("recitation")} />
-      <MenuLink icon="spark" title={t("more.self_study")} subtitle={t("more.hint.self_study")} onPress={() => go("self_study")} />
-      <MenuLink icon="money" title={t("more.packs")} subtitle={t("more.packs_sub")} onPress={() => go("packs")} />
-      <MenuLink icon="shield" title={t("more.safety")} subtitle={t("more.safety_sub")} onPress={() => go("safety")} last />
-      <View style={{ marginTop: 18 }}>
-        <Button label={t("auth.logout")} variant="secondary" onPress={() => nav?.logout()} />
-      </View>
     </View>
   );
 }
@@ -276,7 +279,6 @@ function LearnPreview({
       onSelectStudent={noop}
       onManage={noop}
       onOpenCalendar={noop}
-      onOpenPayments={noop}
       onReload={noop}
       preview={{
         family: previewFamily,
@@ -293,8 +295,13 @@ function LearnPreview({
 function PreviewMenu() {
   const links = [
     ["home", "Home"],
+    ["home-empty", "Home · no path yet"],
     ["family", "Manage children"],
     ["learn", "Learn · Yousef Arabic"],
+    ["find-school", "Find a school"],
+    ["find-tutor", "Find a tutor"],
+    ["child-mode", "Child mode"],
+    ["learn-done", "Self study done"],
     ["learn-quran", "Learn · Yousef Quran"],
     ["learn-choose", "Learn · Layla not enrolled"],
     ["learn-wizard", "Arabic self study wizard"],
@@ -327,6 +334,7 @@ function PreviewMenu() {
 export const pages: Record<string, PreviewPage> = {
   menu: { tab: "home", render: () => <PreviewMenu /> },
   home: { tab: "home", render: () => <HomePreview /> },
+  "home-empty": { tab: "home", render: () => <EmptyHomePreview /> },
   family: {
     tab: "children",
     render: () => <FamilyPreview />,
@@ -337,6 +345,30 @@ export const pages: Record<string, PreviewPage> = {
   "learn-wizard": { tab: "learn", render: () => <LearnPreview childId={1} subject="arabic" view="wizard" /> },
   "learn-quran-wizard": { tab: "learn", render: () => <LearnPreview childId={1} subject="quran" view="wizard" /> },
   "learn-tutors": { tab: "learn", render: () => <LearnPreview childId={2} subject="arabic" view="tutors" /> },
+  "find-school": {
+    tab: "more",
+    render: () => (
+      <ParentFindSchool
+        onBack={noop}
+        onJoin={noop}
+        preview={[
+          { id: 1, name: "Al Noor Weekend School", slug: "al-noor", city: "Birmingham" },
+          { id: 2, name: "Iqra Weekend School", slug: "iqra", city: "London" },
+        ]}
+      />
+    ),
+  },
+  "find-tutor": { tab: "more", render: () => <LearnPreview childId={1} subject="arabic" view="tutors" /> },
+  "child-mode": {
+    tab: "home",
+    render: () => (
+      <ParentChildStudy
+        child={{ name: "Yousef Saleh", username: "yousef", learnerId: null, studentId: 1, familyChildId: 1, school: true, self: null }}
+        homework={[{ id: 1, title: "Arabic reading", class_group_id: 1, class_name: "Wednesday Arabic", due_on: "28 Oct", student_ids: [1] }]}
+      />
+    ),
+  },
+  "learn-done": { tab: "learn", render: () => <LearnPreview childId={1} subject="arabic" view="wizard" /> },
   "quran-setup": { tab: "learn", render: () => <SetupQuranScreen /> },
   "quran-page": {
     tab: "learn",
@@ -402,16 +434,27 @@ export const pages: Record<string, PreviewPage> = {
   payments: {
     tab: "payments",
     render: () => (
-      <ParentPayments
-        balance="£95.00"
-        balanceSub="Across Yousef and Layla · 2 items due"
-        onPayNow={noop}
-        invoices={[
-          { id: "1", title: "Yousef · Term instalment", sub: "Due 28 Oct · Al Noor School", chip: "£45", paid: false, tone: "amber" },
-          { id: "2", title: "Layla · Maths Support", sub: "Due 30 Oct · Online course", chip: "£50", paid: false, tone: "blue" },
-          { id: "3", title: "Science Museum Trip", sub: "Paid 02 Oct · Receipt #R1901", chip: "Paid", paid: true },
-        ]}
-      />
+      <View style={{ gap: 12 }}>
+        <ParentPayments
+          balance="£95.00"
+          balanceSub="Across Yousef and Layla · 2 items due"
+          onPayNow={noop}
+          invoices={[
+            { id: "1", title: "Yousef · Term instalment", sub: "Due 28 Oct · Al Noor School", chip: "£45", paid: false, tone: "amber" },
+            { id: "2", title: "Layla · Maths Support", sub: "Due 30 Oct · Online course", chip: "£50", paid: false, tone: "blue" },
+            { id: "3", title: "Science Museum Trip", sub: "Paid 02 Oct · Receipt #R1901", chip: "Paid", paid: true },
+          ]}
+        />
+        <View style={{ borderRadius: 18, borderWidth: 1, borderColor: "#d7e0dc", backgroundColor: "#fff", padding: 14, gap: 8 }}>
+          <Text style={{ fontWeight: "800" }}>Arabic self-study sessions</Text>
+          <Text>Hours and price come from the server.</Text>
+          <Button label="Buy 1 Arabic hour" variant="secondary" onPress={noop} />
+        </View>
+        <View style={{ borderRadius: 18, borderWidth: 1, borderColor: "#d7e0dc", backgroundColor: "#fff", padding: 14, gap: 8 }}>
+          <Text style={{ fontWeight: "800" }}>Tutor packs</Text>
+          <Text>Live hour pack · £25</Text>
+        </View>
+      </View>
     ),
   },
   account: {

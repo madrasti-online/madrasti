@@ -127,7 +127,7 @@ def create_payment_session(
     amount_gbp: Decimal,
     product_name: str,
     buyer_email: str,
-    kind: str = "marketplace",  # marketplace | fee
+    kind: str = "marketplace",  # marketplace | fee | hours
     currency: str | None = None,
 ) -> PaymentSession:
     if provider == "simulate" and (
@@ -186,7 +186,11 @@ def _bank_wire(
 
 
 def _pay_path(kind: str) -> str:
-    return "/fees/pay" if kind == "fee" else "/marketplace/pay"
+    if kind == "fee":
+        return "/fees/pay"
+    if kind == "hours":
+        return "/hours/pay"
+    return "/marketplace/pay"
 
 
 def _simulate_allowed() -> bool:
@@ -228,7 +232,7 @@ def _stripe_checkout(
 
         stripe.api_key = key
         unit_amount = int((amount_gbp * 100).quantize(Decimal("1")))
-        meta_key = "madrasti_fee_id" if kind == "fee" else "madrasti_order_id"
+        meta_key = "madrasti_fee_id" if kind == "fee" else "madrasti_hours_id" if kind == "hours" else "madrasti_order_id"
         path = _pay_path(kind)
         session = stripe.checkout.Session.create(
             mode="payment",

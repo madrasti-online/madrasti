@@ -27,6 +27,7 @@ export function StudentHomeworkPanel({
   onChanged,
   subject,
   embedded = false,
+  studentId,
 }: {
   homework: Homework[];
   onChanged: () => void | Promise<void>;
@@ -35,6 +36,8 @@ export function StudentHomeworkPanel({
   /** School shows class homework. Arabic shows interactive learning. */
   subject?: "school" | "arabic";
   embedded?: boolean;
+  /** When a parent studies as a child on this phone, submit as that child. */
+  studentId?: number | null;
 }) {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -165,11 +168,15 @@ export function StudentHomeworkPanel({
     setBusy(true);
     setErr("");
     try {
-      await learningApi.submitHomework(hw.id, {
-        comment: comment.trim() || "Submitted from Madrasti app",
-        file_name: fileMeta?.name,
-        file_url: fileMeta?.url,
-      });
+      await learningApi.submitHomework(
+        hw.id,
+        {
+          comment: comment.trim() || "Submitted from Madrasti app",
+          file_name: fileMeta?.name,
+          file_url: fileMeta?.url,
+        },
+        studentId,
+      );
       await onChanged();
       setDetail(null);
     } catch (e) {

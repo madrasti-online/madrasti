@@ -17,11 +17,13 @@ export function StudentTasks({
   homework,
   onChanged,
   refresh,
+  studentId,
 }: {
   enrolled: boolean;
   homework: Homework[];
   onChanged: () => void | Promise<void>;
   refresh: number;
+  studentId?: number | null;
 }) {
   const { t } = useI18n();
   const [subject, setSubject] = useState<StudentSubject>(enrolled ? "school" : "arabic");
@@ -58,10 +60,10 @@ export function StudentTasks({
         </>
       )}
       <Section>
-        {active === "school" ? <StudentHomeworkPanel homework={homework} onChanged={onChanged} subject="school" embedded /> : null}
+        {active === "school" ? <StudentHomeworkPanel homework={homework} onChanged={onChanged} subject="school" embedded studentId={studentId} /> : null}
         {active === "arabic" ? (
           <View>
-            <StudentHomeworkPanel homework={homework} onChanged={onChanged} subject="arabic" embedded />
+            <StudentHomeworkPanel homework={homework} onChanged={onChanged} subject="arabic" embedded studentId={studentId} />
             <TutorWorkPanel refresh={refresh} />
           </View>
         ) : null}

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+from datetime import datetime, timezone
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -16,6 +18,14 @@ from app.models import GlobalRole, Organisation, User
 from app.models.billing import BankTransferRequest, BillingRate, LiveClassAgreement, LiveClassInvoice
 from app.modules.self_study import access as ss_access
 from app.services import billing
+from app.services.payments import (
+    capture_paypal,
+    create_payment_session,
+    simulate_allowed,
+    use_payment_config,
+    verify_stripe_session,
+)
+from app.services.platform_settings import payment_config_dict
 
 router = APIRouter()
 
@@ -24,6 +34,14 @@ class HoursBody(BaseModel):
     learner_id: int | None = None
     hours: int = Field(ge=1, le=100)
     kind: str = Field(pattern="^(arabic|recording)$")
+    provider: str = Field(default="bank_wire", pattern="^(stripe|paypal|bank_wire|simulate)$")
+
+
+class HoursConfirmBody(BaseModel):
+    request_id: int
+    provider: str = Field(pattern="^(stripe|paypal|simulate)$")
+    payment_ref: str | None = None
+    session_id: str | None = None
 
 
 class NoteBody(BaseModel):
@@ -353,27 +371,137 @@ async def buy_hours(
         learner_id = body.learner_id
     rate_code = "arabic_hour" if body.kind == "arabic" else "recording_hour"
     unit = await billing.rate_price(db, rate_code)
+    amount = (unit * body.hours).quantize(Decimal("0.01"))
+    provider = body.provider
     row = await billing.create_request(
         db,
         product_code="arabic_hours" if body.kind == "arabic" else "recording_hours",
-        amount=(unit * body.hours).quantize(Decimal("0.01")),
+        amount=amount,
         payer=user,
         learner_id=learner_id,
         quantity=body.hours,
+        require_bank=provider == "bank_wire",
     )
+    if provider == "bank_wire":
+        await db.commit()
+        await db.refresh(row)
+        return billing.request_out(row, bank=await billing.bank_details(db))
+
+    use_payment_config(await payment_config_dict(db))
+    try:
+        session = create_payment_session(
+            provider=provider,  # type: ignore[arg-type]
+            order_id=row.id,
+            amount_gbp=amount,
+            product_name=f"{body.hours} Arabic self-study hour" if body.kind == "arabic" else f"{body.hours} recording hour",
+            buyer_email=user.email or "",
+            kind="hours",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    meta = {}
+    if row.meta_json:
+        try:
+            meta = json.loads(row.meta_json)
+        except json.JSONDecodeError:
+            meta = {}
+    if not isinstance(meta, dict):
+        meta = {}
+    meta["checkout_provider"] = session.provider
+    meta["checkout_ref"] = session.payment_ref
+    row.provider = session.provider
+    row.meta_json = json.dumps(meta, ensure_ascii=False)
     await db.commit()
     await db.refresh(row)
-    return billing.request_out(row, bank=await billing.bank_details(db))
+    payload = billing.request_out(row)
+    payload["pay_url"] = session.pay_url
+    payload["payment_ref"] = session.payment_ref
+    payload["provider"] = session.provider
+    return payload
+
+
+@router_billing.post("/billing/hours/confirm")
+async def confirm_hours(
+    body: HoursConfirmBody,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> dict:
+    row = await db.get(BankTransferRequest, body.request_id)
+    if row is None or row.payer_user_id != user.id:
+        raise HTTPException(status_code=404, detail="Hours request not found")
+    if row.product_code not in ("arabic_hours", "recording_hours"):
+        raise HTTPException(status_code=400, detail="This request is not an hours purchase")
+    if row.status == "received":
+        return billing.request_out(row)
+    if row.status != "awaiting":
+        raise HTTPException(status_code=409, detail=f"Request is {row.status}")
+    meta = {}
+    if row.meta_json:
+        try:
+            meta = json.loads(row.meta_json)
+        except json.JSONDecodeError:
+            meta = {}
+    if not isinstance(meta, dict):
+        meta = {}
+    expected_ref = str(meta.get("checkout_ref") or "")
+    use_payment_config(await payment_config_dict(db))
+    if body.provider == "simulate":
+        if not simulate_allowed():
+            raise HTTPException(status_code=400, detail="Simulated payments are disabled")
+        if expected_ref and body.payment_ref and body.payment_ref != expected_ref:
+            raise HTTPException(status_code=400, detail="Invalid simulate ref")
+    elif body.provider == "stripe":
+        session_id = body.session_id or body.payment_ref or expected_ref
+        if not session_id:
+            raise HTTPException(status_code=400, detail="session_id required")
+        try:
+            info = verify_stripe_session(session_id)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"Stripe verify failed: {exc}") from exc
+        if info.get("client_reference_id") != f"hours:{row.id}":
+            raise HTTPException(status_code=400, detail="This payment does not belong to this hours request")
+        if info.get("payment_status") != "paid":
+            raise HTTPException(status_code=402, detail=f"Stripe status: {info.get('payment_status')}")
+    elif body.provider == "paypal":
+        ref = body.payment_ref or expected_ref
+        if not ref:
+            raise HTTPException(status_code=400, detail="payment_ref required")
+        if expected_ref and ref != expected_ref:
+            raise HTTPException(status_code=400, detail="This payment does not belong to this hours request")
+        try:
+            captured = capture_paypal(ref)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"PayPal capture failed: {exc}") from exc
+        if captured.get("status") not in ("COMPLETED", "APPROVED"):
+            raise HTTPException(status_code=402, detail=f"PayPal status: {captured.get('status')}")
+    await billing.credit_paid_hours(db, row)
+    row.status = "received"
+    row.received_at = datetime.now(timezone.utc)
+    row.provider = body.provider
+    await db.commit()
+    await db.refresh(row)
+    return billing.request_out(row)
 
 
 @router_billing.get("/billing/hours")
 async def my_hours(
+    learner_id: int | None = None,
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> dict:
-    arabic = await billing.remaining_minutes(db, owner_user_id=user.id, learner_id=0, kind="arabic")
+    arabic_learner = 0
+    if learner_id:
+        await ss_access.require_learner_access(db, user, learner_id)
+        arabic_learner = learner_id
+    arabic = await billing.remaining_minutes(db, owner_user_id=user.id, learner_id=arabic_learner, kind="arabic")
     recording = await billing.remaining_minutes(db, owner_user_id=user.id, learner_id=0, kind="recording")
-    return {"arabic_minutes": arabic, "recording_minutes": recording}
+    catalog = await billing.rate_price(db, "arabic_hour")
+    return {
+        "arabic_minutes": arabic,
+        "recording_minutes": recording,
+        "arabic_hour_price_gbp": float(catalog),
+        "learner_id": arabic_learner or None,
+    }
 
 
 @router_billing.get("/billing/requests/{request_id}")

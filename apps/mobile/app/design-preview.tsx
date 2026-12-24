@@ -58,6 +58,7 @@ export default function DesignPreview() {
         enterChildMode: () => undefined,
         exitChildMode: async () => undefined,
         childMode: false,
+        childModeChild: null,
         patchUser: () => undefined,
         availableRoles: ["parent", "teacher", "student"],
       }) as unknown as AuthState,
