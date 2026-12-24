@@ -90,6 +90,24 @@ class D8RevertBody(BaseModel):
     dry_run: bool = True
 
 
+class QuranBindBody(BaseModel):
+    goal_kind: str = "juz_amma"
+    goal_chapter: int | None = None
+    goal_juz: int | None = 30
+    session_minutes: int = Field(default=15, ge=5, le=120)
+    days: list[int] = Field(default_factory=lambda: list(range(7)))
+    priors: list[dict] = Field(default_factory=list)
+    readiness_answers: dict | None = None
+
+
+class FrameworkBody(BaseModel):
+    product: str = Field(pattern="^(arabic|quran)$")
+    version: str
+    payload: dict
+    notes: str | None = None
+    publish: bool = False
+
+
 def register_curriculum_routes(router: APIRouter) -> None:
     @router.get("/admin/content-inventory")
     async def admin_content_inventory(
@@ -889,15 +907,6 @@ def register_curriculum_routes(router: APIRouter) -> None:
 
     # ----- Phase 4: Quran Self Study -----
 
-    class QuranBindBody(BaseModel):
-        goal_kind: str = "juz_amma"
-        goal_chapter: int | None = None
-        goal_juz: int | None = 30
-        session_minutes: int = Field(default=15, ge=5, le=120)
-        days: list[int] = Field(default_factory=lambda: list(range(7)))
-        priors: list[dict] = Field(default_factory=list)
-        readiness_answers: dict | None = None
-
     @router.get("/admin/objective-mapping-audit")
     async def admin_objective_mapping_audit(
         user: User = Depends(ss_access.require_self_study_admin),
@@ -1179,13 +1188,6 @@ def register_curriculum_routes(router: APIRouter) -> None:
         return result
 
     # ----- Phase 5: framework version admin -----
-
-    class FrameworkBody(BaseModel):
-        product: str = Field(pattern="^(arabic|quran)$")
-        version: str
-        payload: dict
-        notes: str | None = None
-        publish: bool = False
 
     @router.get("/admin/framework-versions")
     async def list_framework_versions(

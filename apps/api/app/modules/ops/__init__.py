@@ -991,6 +991,68 @@ class TeachingOptionPatch(BaseModel):
     sort_order: int | None = None
 
 
+class SchoolSubscriptionUpsert(BaseModel):
+    package_id: int | None = None
+    plan: str | None = None
+    amount_gbp: Decimal | None = None
+    renews_on: str | None = None
+    status: str = "Active"
+    management_demo: bool | None = None
+
+
+class SchoolCheckoutBody(BaseModel):
+    package_code: str = Field(min_length=3, max_length=64)
+    organisation_id: int | None = None
+
+
+class AdminTutorPatch(BaseModel):
+    display_name: str | None = None
+    display_name_ar: str | None = None
+    bio: str | None = None
+    subjects: str | None = None
+    city: str | None = None
+    country_code: str | None = None
+    currency: str | None = None
+    rate_from_gbp: Decimal | None = None
+    photo_url: str | None = None
+    is_listed: bool | None = None
+    is_verified: bool | None = None
+    is_featured: bool | None = None
+    can_publish_paid: bool | None = None
+    is_active: bool | None = None
+    cert_docs: list[dict] | None = None
+
+
+class PackageIn(BaseModel):
+    code: str = Field(min_length=2, max_length=64)
+    name: str = Field(min_length=2, max_length=120)
+    description: str | None = None
+    price_gbp: Decimal = Decimal("0")
+    billing_period: str = "monthly"
+    max_students: int | None = None
+    max_staff: int | None = None
+    options: list[str] = Field(default_factory=list)
+    is_active: bool = True
+    sort_order: int = 100
+
+
+class SubscriptionIn(BaseModel):
+    organisation_id: int
+    package_id: int | None = None
+    plan: str = "Starter"
+    amount_gbp: Decimal = Decimal("0")
+    renews_on: str | None = None
+    status: str = "Active"
+
+
+class RiskIn(BaseModel):
+    signal: str = Field(min_length=2, max_length=200)
+    account_ref: str = Field(min_length=1, max_length=200)
+    score: int = 50
+    status: str = "Open"
+    notes: str | None = None
+
+
 def register(router: APIRouter) -> None:
     router.include_router(account_documents.router)
     router.include_router(safeguarding_routes.router)
@@ -1884,14 +1946,6 @@ def register(router: APIRouter) -> None:
         org = await _save_org_media(db, org, kind, file)
         return await _school_detail_payload(db, org)
 
-    class SchoolSubscriptionUpsert(BaseModel):
-        package_id: int | None = None
-        plan: str | None = None
-        amount_gbp: Decimal | None = None
-        renews_on: str | None = None
-        status: str = "Active"
-        management_demo: bool | None = None
-
     @router.put("/admin/schools/{org_id}/subscription")
     async def admin_school_subscription_upsert(
         org_id: int,
@@ -1937,10 +1991,6 @@ def register(router: APIRouter) -> None:
         await db.commit()
         await db.refresh(org)
         return await _school_detail_payload(db, org)
-
-    class SchoolCheckoutBody(BaseModel):
-        package_code: str = Field(min_length=3, max_length=64)
-        organisation_id: int | None = None
 
     @router.post("/school/subscription/checkout")
     async def school_subscription_checkout(
@@ -2198,23 +2248,6 @@ def register(router: APIRouter) -> None:
         if not tp:
             raise HTTPException(status_code=404, detail="Tutor not found")
         return await _tutor_detail(db, tp)
-
-    class AdminTutorPatch(BaseModel):
-        display_name: str | None = None
-        display_name_ar: str | None = None
-        bio: str | None = None
-        subjects: str | None = None
-        city: str | None = None
-        country_code: str | None = None
-        currency: str | None = None
-        rate_from_gbp: Decimal | None = None
-        photo_url: str | None = None
-        is_listed: bool | None = None
-        is_verified: bool | None = None
-        is_featured: bool | None = None
-        can_publish_paid: bool | None = None
-        is_active: bool | None = None
-        cert_docs: list[dict] | None = None
 
     @router.patch("/admin/tutors/{tutor_id}")
     async def admin_tutor_patch(
@@ -7161,18 +7194,6 @@ def register(router: APIRouter) -> None:
         ).scalars().all()
         return [_package_out(p) for p in rows]
 
-    class PackageIn(BaseModel):
-        code: str = Field(min_length=2, max_length=64)
-        name: str = Field(min_length=2, max_length=120)
-        description: str | None = None
-        price_gbp: Decimal = Decimal("0")
-        billing_period: str = "monthly"
-        max_students: int | None = None
-        max_staff: int | None = None
-        options: list[str] = Field(default_factory=list)
-        is_active: bool = True
-        sort_order: int = 100
-
     @router.post("/admin/packages", status_code=201)
     async def admin_packages_create(
         payload: PackageIn,
@@ -7279,14 +7300,6 @@ def register(router: APIRouter) -> None:
             )
         return out
 
-    class SubscriptionIn(BaseModel):
-        organisation_id: int
-        package_id: int | None = None
-        plan: str = "Starter"
-        amount_gbp: Decimal = Decimal("0")
-        renews_on: str | None = None
-        status: str = "Active"
-
     @router.post("/admin/subscriptions", status_code=201)
     async def admin_subscription_create(
         payload: SubscriptionIn,
@@ -7364,13 +7377,6 @@ def register(router: APIRouter) -> None:
             }
             for r in rows
         ]
-
-    class RiskIn(BaseModel):
-        signal: str = Field(min_length=2, max_length=200)
-        account_ref: str = Field(min_length=1, max_length=200)
-        score: int = 50
-        status: str = "Open"
-        notes: str | None = None
 
     @router.post("/admin/risk", status_code=201)
     async def admin_risk_create(

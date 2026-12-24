@@ -303,6 +303,12 @@ class JobRetryStepIn(BaseModel):
     step_key: str = Field(min_length=1, max_length=64)
 
 
+class IssueReviewIn(BaseModel):
+    status: Literal["approved", "rejected", "edited"]
+    note: str | None = None
+    edited_text: str | None = None
+
+
 def register(router: APIRouter) -> None:
     @router.get("/status")
     async def study_status(user: User = Depends(require_study_access)) -> dict:
@@ -1375,11 +1381,6 @@ def register(router: APIRouter) -> None:
                 for i in issues
             ],
         }
-
-    class IssueReviewIn(BaseModel):
-        status: Literal["approved", "rejected", "edited"]
-        note: str | None = None
-        edited_text: str | None = None
 
     @router.post("/quality/issues/{issue_id}/review")
     async def quality_issue_review(

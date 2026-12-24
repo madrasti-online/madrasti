@@ -16,6 +16,8 @@ uvicorn app.main:app --reload --port 8000
 
 - Health: http://localhost:8000/api/v1/health  
 - Docs: http://localhost:8000/docs  
+- OpenAPI: http://localhost:8000/openapi.json  
+- Mobile OpenAPI (Lovable / Expo): http://localhost:8000/openapi-mobile.json  
 
 MariaDB local defaults (dev only):
 

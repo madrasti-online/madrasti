@@ -31,6 +31,8 @@ class Settings(BaseSettings):
         "http://127.0.0.1:3000",
         "http://127.0.0.1:5173",
     ]
+    # Lovable editor / Expo web preview. Native iOS/Android calls do not use CORS.
+    cors_origin_regex: str = r"https://([a-z0-9-]+\.)*(lovable\.app|lovable\.dev|lovableproject\.com)"
     livekit_enabled: bool = False
     livekit_url: str = "ws://localhost:7880"
     livekit_api_key: str = "devkey"

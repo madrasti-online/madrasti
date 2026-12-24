@@ -128,4 +128,5 @@ curl -s -H "Authorization: Bearer $AUTH_TOKEN" http://127.0.0.1:8030/
 
 - Existing content MCP: `apps/mcp-selfstudy` (Streamable HTTP at `/mcp` on the API host)
 - Design zip for Lovable: `lovable-design-pack/`
+- Live REST API pack for a Lovable Expo app: `lovable-api-pack/`
 - Architecture baseline: `docs/EDUCATIONAL_CONTENT_ARCHITECTURE_BASELINE.md`

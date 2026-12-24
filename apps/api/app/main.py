@@ -107,6 +107,7 @@ app.add_middleware(AdminAuditMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
+    allow_origin_regex=settings.cors_origin_regex or None,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -159,7 +160,77 @@ app.mount("/uploads", StaticFiles(directory=str(_UPLOADS_DIR)), name="uploads")
 
 @app.get("/")
 def root() -> dict[str, str]:
-    return {"service": "madrasti-api", "docs": "/docs", "health": "/api/v1/health"}
+    return {
+        "service": "madrasti-api",
+        "docs": "/docs",
+        "health": "/api/v1/health",
+        "openapi": "/openapi.json",
+        "openapi_mobile": "/openapi-mobile.json",
+    }
+
+
+_MOBILE_OPENAPI_PREFIXES = (
+    "/api/v1/health",
+    "/api/v1/auth",
+    "/api/v1/pricing",
+    "/api/v1/modules/academic",
+    "/api/v1/modules/announcements/mine",
+    "/api/v1/modules/classroom",
+    "/api/v1/modules/directory",
+    "/api/v1/modules/family_tools/parent",
+    "/api/v1/modules/fees",
+    "/api/v1/modules/learning",
+    "/api/v1/modules/marketplace",
+    "/api/v1/modules/ops/account",
+    "/api/v1/modules/ops/billing/hours",
+    "/api/v1/modules/ops/me",
+    "/api/v1/modules/ops/meetings",
+    "/api/v1/modules/ops/messages",
+    "/api/v1/modules/ops/parent",
+    "/api/v1/modules/ops/public",
+    "/api/v1/modules/ops/tutor",
+    "/api/v1/modules/ops/tutor-packs",
+    "/api/v1/modules/quran/me",
+    "/api/v1/modules/quran/muhaffiz",
+    "/api/v1/modules/quran/parent",
+    "/api/v1/modules/quran/recitations",
+    "/api/v1/modules/quran/school",
+    "/api/v1/modules/quran/student",
+    "/api/v1/modules/quran/translations",
+    "/api/v1/modules/school_tools/parent",
+    "/api/v1/modules/self_study",
+    "/api/v1/modules/study/lessons",
+    "/api/v1/modules/study/progress",
+    "/api/v1/modules/study/school/homework",
+    "/api/v1/modules/tutor_tools",
+)
+
+
+def _path_allowed_for_mobile(path: str) -> bool:
+    return any(path == prefix or path.startswith(prefix + "/") for prefix in _MOBILE_OPENAPI_PREFIXES)
+
+
+@app.get("/openapi-mobile.json", include_in_schema=False)
+def openapi_mobile() -> dict:
+    """Scoped OpenAPI for the Expo / Lovable mobile app. Omits admin studio routes."""
+    schema = app.openapi()
+    paths = {path: item for path, item in schema.get("paths", {}).items() if _path_allowed_for_mobile(path)}
+    mobile = dict(schema)
+    mobile["info"] = {
+        **schema.get("info", {}),
+        "title": "Madrasti Mobile API",
+        "description": (
+            "Account-scoped REST API used by the Madrasti Expo app. "
+            "Sign in with POST /api/v1/auth/login, then send Authorization: Bearer <access_token>. "
+            "Each user only receives their own family, classes, and learning data."
+        ),
+    }
+    mobile["servers"] = [
+        {"url": "https://api.madrasti.online", "description": "Production"},
+        {"url": settings.api_public_url.rstrip("/"), "description": "This server"},
+    ]
+    mobile["paths"] = paths
+    return mobile
 
 
 @app.get("/robots.txt", response_class=PlainTextResponse)
