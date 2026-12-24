@@ -448,6 +448,8 @@ TEMPLATES: list[Tpl] = [
             "children": "Maryam Rahman",
             "invite_url": "https://madrasti.online/invite/parent?code=PX93KQ",
             "invite_code": "PX93KQ",
+            "join_code": "AB12CD",
+            "qr_url": "https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=https%3A%2F%2Fmadrasti.online%2Finvite%2Fparent%3Fcode%3DPX93KQ",
         },
         en={
             "subject": "Join {{school_name}} on Madrasti",
@@ -1332,6 +1334,15 @@ def _derive(values: dict[str, str]) -> dict[str, str]:
         raw = role.strip().lower().replace(" ", "_")
         values.setdefault("role_ar", ROLE_AR.get(raw, role))
         values["role"] = role.replace("_", " ")
+    if not str(values.get("qr_url") or "").strip():
+        target = str(values.get("invite_url") or values.get("join_url") or "").strip()
+        if target:
+            from urllib.parse import quote
+
+            values["qr_url"] = (
+                "https://api.qrserver.com/v1/create-qr-code/?size=280x280&data="
+                + quote(target, safe="")
+            )
     return values
 
 

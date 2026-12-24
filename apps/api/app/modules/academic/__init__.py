@@ -775,6 +775,7 @@ async def _send_student_join_qr(
             children=student.full_name,
             invite_url=invite_url,
             invite_code=invite.short_code or "",
+            join_code=await _ensure_org_join_code(db, org),
             qr_url=qr_img,
             message=message or invite.message or "",
         )
@@ -785,7 +786,7 @@ async def _send_student_join_qr(
         "invite_url": invite_url,
         "invite_code": invite.short_code,
         "join_url": invite_url,
-        "join_code": invite.short_code,
+        "join_code": org.join_code or invite.short_code,
         "qr_image_url": qr_img,
         "student_id": student.id,
         "student_name": student.full_name,
@@ -2364,6 +2365,7 @@ def register(router: APIRouter) -> None:
                 school_name=org.name,
                 invite_url=url,
                 invite_code=invite.short_code or "",
+                join_code=await _ensure_org_join_code(db, org),
                 message=invite.message or "",
             )
         await db.commit()
@@ -2536,6 +2538,7 @@ def register(router: APIRouter) -> None:
             school_name=org.name,
             invite_url=url,
             invite_code=invite.short_code or "",
+            join_code=await _ensure_org_join_code(db, org),
             message=invite.message or "",
         )
         await db.commit()
