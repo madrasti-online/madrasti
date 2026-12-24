@@ -14,8 +14,7 @@ export type ParentMenuPage =
   | "find_school"
   | "find_tutor"
   | "children"
-  | "language"
-  | "appearance"
+  | "settings"
   | "notifications"
   | "safety"
   | "account"
@@ -39,10 +38,8 @@ const defaultLabels = {
   findTutorSub: "For the selected child",
   children: "Children",
   childrenSub: "Manage logins and learning paths",
-  language: "Language",
-  languageSub: "English · العربية",
-  appearance: "Appearance",
-  appearanceSub: "Light, Dark or System",
+  settings: "Settings",
+  settingsSub: "Language and display",
   notifications: "Notifications",
   notificationsSub: "Updates and reminders",
   safety: "Report a safety concern",
@@ -63,9 +60,8 @@ export function ParentAccount(p: ParentAccountProps) {
     findTutorSub: t("parent.find_tutor_sub"),
     children: t("parent.children"),
     childrenSub: t("parent.children_sub"),
-    language: t("parent.language"),
-    appearance: t("parent.appearance"),
-    appearanceSub: t("parent.appearance_sub"),
+    settings: t("parent.settings"),
+    settingsSub: t("parent.settings_sub"),
     notifications: t("parent.notifications"),
     notificationsSub: t("parent.notifications_sub"),
     safety: t("parent.safety"),
@@ -79,8 +75,7 @@ export function ParentAccount(p: ParentAccountProps) {
     ["book", L.findSchool, L.findSchoolSub, "find_school"],
     ["spark", L.findTutor, L.findTutorSub, "find_tutor"],
     ["people", L.children, L.childrenSub, "children"],
-    ["settings", L.language, L.languageSub, "language"],
-    ["settings", L.appearance, L.appearanceSub, "appearance"],
+    ["settings", L.settings, L.settingsSub, "settings"],
     ["bell", L.notifications, L.notificationsSub, "notifications"],
     ["shield", L.safety, L.safetySub, "safety"],
     ["user", L.account, L.accountSub, "account"],

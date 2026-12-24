@@ -555,7 +555,7 @@ export function RoleTabs(p: RoleTabsProps) {
               if (page === "find_school") p.setTab("find_school");
               else if (page === "find_tutor") p.setTab("find_tutor");
               else if (page === "children") p.setTab("children");
-              else if (page === "language" || page === "appearance") setPanel(page === "language" ? "preferences" : "appearance");
+              else if (page === "settings") setPanel("preferences");
               else if (page === "notifications") p.onOpenNotifications();
               else if (page === "safety") setPanel("safeguarding");
               else if (page === "account") p.setTab("account");

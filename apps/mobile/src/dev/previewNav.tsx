@@ -43,6 +43,7 @@ const MENU_PAGE: Record<string, Record<string, { role?: PreviewRole; page: strin
     find_tutor: { page: "find-tutor" },
     children: { page: "family" },
     language: { page: "preferences" },
+    settings: { page: "preferences" },
     account: { page: "drawer-profile" },
     quran: { page: "quran-page" },
     recitation: { page: "quran-page" },
