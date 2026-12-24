@@ -9,6 +9,7 @@ export type FamilyChildRow = {
   user_id: number | null;
   username: string | null;
   has_login: boolean;
+  has_pin?: boolean;
   is_active: boolean;
   schools?: FamilyChildSchool[];
 };
@@ -60,6 +61,16 @@ export const familyApi = {
     api("/modules/academic/parent/child-login/enable", {
       method: "POST",
       body: JSON.stringify({ family_child_id }),
+    }),
+  setChildPin: (familyChildId: number, pin: string) =>
+    api<{ ok: boolean; has_pin: boolean }>(`/modules/academic/parent/family-children/${familyChildId}/pin`, {
+      method: "POST",
+      body: JSON.stringify({ pin }),
+    }),
+  verifyChildPin: (familyChildId: number, pin: string) =>
+    api<{ ok: boolean }>(`/modules/academic/parent/family-children/${familyChildId}/pin/verify`, {
+      method: "POST",
+      body: JSON.stringify({ pin }),
     }),
   join: (code: string, link_password?: string, student_ids?: number[]) =>
     api<{ linked_children?: number; message?: string }>("/modules/academic/join", {

@@ -13,6 +13,7 @@ import { useSurfaceBg } from "../theme/useSurfaceBg";
 import { useTheme } from "../theme/ThemeContext";
 import { HeroBackdrop } from "./HeroBackdrop";
 import { Icon } from "./icons/Icon";
+import { ParentHeaderTools, type HeaderKid, type LearningMode } from "./ParentHeaderTools";
 
 const LOGO = require("../../assets/madrasti-logo.png");
 const LOGO_WHITE = require("../../assets/madrasti-logo-white.png");
@@ -33,14 +34,24 @@ export function AppHeader({
   onOpenProfile,
   unreadCount = 0,
   teacherKind,
+  learningModes = [],
+  learningMode = null,
+  onLearningMode,
+  kids = [],
+  onKidPin,
 }: {
   onOpenNotifications: () => void;
   onOpenProfile?: () => void;
   unreadCount?: number;
   teacherKind?: TeacherKind | null;
+  learningModes?: LearningMode[];
+  learningMode?: LearningMode | null;
+  onLearningMode?: (mode: LearningMode) => void;
+  kids?: HeaderKid[];
+  onKidPin?: (kid: HeaderKid, pin: string) => Promise<void>;
 }) {
   const insets = useSafeAreaInsets();
-  const { role, user } = useAuth();
+  const { role, user, childMode } = useAuth();
   const { t, isRtl } = useI18n();
   const { colors, resolved } = useTheme();
   const surfaceBg = useSurfaceBg();
@@ -66,6 +77,16 @@ export function AppHeader({
       <Text numberOfLines={1} style={[styles.pillLabel, { color: colors.ink }]}>{pillLabel}</Text>
     </Pressable>
   );
+  const tools =
+    (role === "parent" || childMode) && onLearningMode && onKidPin ? (
+      <ParentHeaderTools
+        modes={learningModes}
+        mode={learningMode}
+        onMode={onLearningMode}
+        kids={kids}
+        onKidPin={onKidPin}
+      />
+    ) : null;
   const bell = (
     <Pressable
       onPress={onOpenNotifications}
@@ -100,6 +121,7 @@ export function AppHeader({
         />
         <View style={[styles.actions, isRtl ? styles.actionsRtl : styles.actionsLtr]}>
           {isRtl ? bell : profile}
+          {tools}
           {isRtl ? profile : bell}
         </View>
       </View>

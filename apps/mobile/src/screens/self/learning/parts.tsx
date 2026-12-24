@@ -23,6 +23,7 @@ import { Icon, type IconName } from "../../../components/icons/Icon";
 import { ICON_DATA } from "../../../components/icons/iconData";
 import { toneColors, useShadow } from "../../../components/ui";
 import { arabicAlign, rtlRow } from "../../../i18n/arabicLayout";
+import { useI18n } from "../../../i18n";
 import { useTheme } from "../../../theme/ThemeContext";
 import type { DesignTokens } from "../../../theme/designTokens";
 import type { SelfArtKind, SelfTone, SelfVerseMarks } from "./types";
@@ -129,9 +130,10 @@ export function SSectionHead({
   right?: React.ReactNode;
 }) {
   const { colors } = useTheme();
+  const { isRtl } = useI18n();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-      <SH2 style={{ flexShrink: 1 }}>{title}</SH2>
+    <View style={{ flexDirection: isRtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+      <SH2 style={{ flexShrink: 1, textAlign: isRtl ? "right" : "left" }}>{title}</SH2>
       {actionLabel && onAction ? (
         <Pressable onPress={onAction} hitSlop={8}>
           <Text style={{ color: colors.brand, fontSize: 12, fontWeight: "700" }}>{actionLabel}</Text>
@@ -477,10 +479,12 @@ export function ListIcon({ icon, tone = "" }: { icon: IconName; tone?: SelfTone 
 /** `.list-body` — b 13/700 + small 11px muted. */
 export function ListBody({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) {
   const { colors } = useTheme();
+  const { isRtl } = useI18n();
+  const align = isRtl ? ("right" as const) : ("left" as const);
   return (
     <View style={{ flex: 1, minWidth: 0 }}>
-      <Text style={{ fontSize: 13, lineHeight: 17, fontWeight: "700", color: colors.ink }}>{title}</Text>
-      {sub ? <Text style={{ fontSize: 11, lineHeight: 15.4, marginTop: 2, color: colors.muted }}>{sub}</Text> : null}
+      <Text style={{ fontSize: 13, lineHeight: 17, fontWeight: "700", color: colors.ink, textAlign: align }}>{title}</Text>
+      {sub ? <Text style={{ fontSize: 11, lineHeight: 15.4, marginTop: 2, color: colors.muted, textAlign: align }}>{sub}</Text> : null}
       {children}
     </View>
   );
@@ -512,10 +516,11 @@ export function SListItem({
   children?: React.ReactNode;
 }) {
   const { colors } = useTheme();
+  const { isRtl } = useI18n();
   const row = (
     <View
       style={{
-        flexDirection: "row",
+        flexDirection: isRtl ? "row-reverse" : "row",
         alignItems: "center",
         gap: 12,
         paddingVertical: 12,

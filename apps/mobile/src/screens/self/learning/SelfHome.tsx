@@ -7,7 +7,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { Icon } from "../../../components/icons/Icon";
 import { Chip } from "../../../components/ui";
-import { useRtlFlip } from "../../../i18n";
+import { useI18n, useRtlFlip } from "../../../i18n";
 import { useTheme } from "../../../theme/ThemeContext";
 import {
   SCard,
@@ -116,10 +116,12 @@ const defaultLabels = {
 export function SelfHome(p: SelfHomeProps) {
   const L = { ...defaultLabels, ...(p.labels || {}) };
   const { colors } = useTheme();
+  const { isRtl } = useI18n();
   const shadow = useSelfShadowSm();
   const pct = Math.min(100, Math.round((p.goalMinutes / p.goalTarget) * 100));
   const cur = p.current;
   const { arabic, quran } = p.access;
+  const align = isRtl ? ("right" as const) : ("left" as const);
 
   const subCard = (kind: "arabic" | "quran") => (
     <Pressable
@@ -135,7 +137,7 @@ export function SelfHome(p: SelfHomeProps) {
           borderRadius: 20,
           padding: 14,
           gap: 5,
-          alignItems: "flex-start",
+          alignItems: isRtl ? "flex-end" : "flex-start",
           backgroundColor: kind === "arabic" ? colors.skySoft : colors.goodSoft,
         },
         shadow,
@@ -143,8 +145,8 @@ export function SelfHome(p: SelfHomeProps) {
       ]}
     >
       <Icon name={kind === "arabic" ? "letters" : "book"} size={20} color={colors.brand} strokeWidth={1.8} style={{ marginBottom: 10 }} />
-      <Text style={{ fontSize: 13, lineHeight: 17, fontWeight: "700", color: colors.ink }}>{kind === "arabic" ? L.arabicLearning : L.quranMemorisation}</Text>
-      <Text style={{ fontSize: 10, lineHeight: 14, color: colors.muted }}>
+      <Text style={{ fontSize: 13, lineHeight: 17, fontWeight: "700", color: colors.ink, textAlign: align }}>{kind === "arabic" ? L.arabicLearning : L.quranMemorisation}</Text>
+      <Text style={{ fontSize: 10, lineHeight: 14, color: colors.muted, textAlign: align }}>
         {kind === "arabic" ? p.arabicUnit : `${p.quran.surah} · ${p.quran.target}`}
       </Text>
       <SProgress value={kind === "arabic" ? p.arabicPct : p.quranPct} style={{ width: "100%", marginTop: "auto" }} />
@@ -251,7 +253,7 @@ export function SelfHome(p: SelfHomeProps) {
       ) : null}
 
       {arabic || quran ? (
-        <SSection style={{ flexDirection: "row", gap: 10 }}>
+        <SSection style={{ flexDirection: isRtl ? "row-reverse" : "row", gap: 10 }}>
           {arabic ? subCard("arabic") : null}
           {quran ? subCard("quran") : null}
         </SSection>

@@ -153,13 +153,14 @@ from app.models.quran import (
 )
 from app.models.tutor import TutorProfile
 from app.models.tutor_credits import StudentTutorBalance, TutorCreditPack, TutorHourUse, TutorWalletCredit
-from app.models.family import FamilyChild
+from app.models.family import FamilyChild, KidsModeRequest
 from app.models.user import AccountDocument, GlobalRole, User
 from app.models.worksheets import WorksheetAsset, WorksheetJob
 
 __all__ = [
     "User",
     "FamilyChild",
+    "KidsModeRequest",
     "AccountDocument",
     "GlobalRole",
     "Organisation",

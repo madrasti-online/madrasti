@@ -88,6 +88,54 @@ export function verifyParentPin(pin: string) {
   return api<{ ok: boolean }>("/auth/parent-pin/verify", { method: "POST", body: JSON.stringify({ pin }) });
 }
 
+export type KidsLoginStart = {
+  request_id: number;
+  poll_token: string;
+  status: string;
+  child_name: string;
+};
+
+export type KidsLoginStatus = {
+  status: string;
+  access_token?: string;
+  refresh_token?: string;
+  child_name?: string;
+};
+
+export type KidsRequestRow = {
+  id: number;
+  child_name: string;
+  device_label: string;
+  status: string;
+};
+
+export function kidsLogin(parent_email: string, pin: string, device_label = "Phone") {
+  return api<KidsLoginStart>("/auth/kids-login", {
+    method: "POST",
+    auth: false,
+    body: JSON.stringify({ parent_email, pin, device_label }),
+  });
+}
+
+export function kidsLoginStatus(requestId: number, pollToken: string) {
+  return api<KidsLoginStatus>(
+    `/auth/kids-login/${requestId}?poll_token=${encodeURIComponent(pollToken)}`,
+    { auth: false },
+  );
+}
+
+export function kidsRequests() {
+  return api<KidsRequestRow[]>("/auth/kids-requests");
+}
+
+export function approveKidsRequest(id: number) {
+  return api<{ ok: boolean }>(`/auth/kids-requests/${id}/approve`, { method: "POST" });
+}
+
+export function denyKidsRequest(id: number) {
+  return api<{ ok: boolean }>(`/auth/kids-requests/${id}/deny`, { method: "POST" });
+}
+
 export function forgotPassword(email: string) {
   return api<{ ok: boolean }>("/auth/forgot-password", {
     method: "POST",

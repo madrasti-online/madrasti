@@ -70,7 +70,7 @@ export function GuestShell({ tab, onTab, title, explore = false, search = false,
               accessibilityState={{ selected: on }}
             >
               <GuestIcon name={icon} size={20} color={color} />
-              <Text style={[styles.navLabel, { color }, isRtl && styles.arText]}>{t(labelKey)}</Text>
+              <Text style={[styles.navLabel, { color }]}>{t(labelKey)}</Text>
             </Pressable>
           );
         })}
@@ -105,5 +105,5 @@ const styles = StyleSheet.create({
   },
   navBtn: { flex: 1, borderRadius: 19, alignItems: "center", justifyContent: "center", gap: 4 },
   navOn: { backgroundColor: lightTokens.select },
-  navLabel: { fontSize: 10, fontWeight: "600" },
+  navLabel: { fontSize: 10, fontWeight: "600", textAlign: "center" },
 });

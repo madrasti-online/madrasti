@@ -7,7 +7,8 @@ import { useI18n } from "../i18n";
 import { lightTokens } from "../theme/designTokens";
 
 export function GuestAccount() {
-  const { t } = useI18n();
+  const { t, isRtl } = useI18n();
+  const arText = isRtl ? styles.arText : null;
   const lines = [
     { icon: BookOpenCheck, label: t("guest.save_progress") },
     { icon: UserRound, label: t("guest.book_tutor") },
@@ -29,11 +30,11 @@ export function GuestAccount() {
       </View>
       <View style={styles.benefits}>
         {lines.map(({ icon: Icon, label }) => (
-          <View key={label} style={styles.line}>
+          <View key={label} style={[styles.line, isRtl && styles.rowRtl]}>
             <View style={styles.lineIcon}>
               <Icon size={16} color={lightTokens.brand} />
             </View>
-            <Text style={styles.lineText} numberOfLines={1}>{label}</Text>
+            <Text style={[styles.lineText, arText]} numberOfLines={1}>{label}</Text>
           </View>
         ))}
       </View>
@@ -43,13 +44,13 @@ export function GuestAccount() {
       <Pressable onPress={() => router.push("/(auth)/login")} style={styles.secondary}>
         <Text style={styles.secondaryText}>{t("guest.have_one")}</Text>
       </Pressable>
-      <Pressable onPress={() => router.push("/(auth)/login?next=school")} style={styles.invite}>
+      <Pressable onPress={() => router.push("/(auth)/login?next=school")} style={[styles.invite, isRtl && styles.rowRtl]}>
         <View style={styles.qr}>
           <QrCode size={26} color={lightTokens.onSelect} />
         </View>
         <View style={styles.inviteCopy}>
-          <Text style={styles.inviteTitle} numberOfLines={1}>{t("guest.invite_title")}</Text>
-          <Text style={styles.inviteSub}>{t("guest.invite_sub")}</Text>
+          <Text style={[styles.inviteTitle, arText]} numberOfLines={1}>{t("guest.invite_title")}</Text>
+          <Text style={[styles.inviteSub, arText]}>{t("guest.invite_sub")}</Text>
         </View>
       </Pressable>
     </View>
@@ -58,6 +59,8 @@ export function GuestAccount() {
 
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
+  arText: { textAlign: "right", writingDirection: "rtl" },
+  rowRtl: { flexDirection: "row-reverse" },
   hero: { borderRadius: 28, backgroundColor: lightTokens.brand, padding: 20, alignItems: "center", gap: 8 },
   avatar: { width: 64, height: 64, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
   pill: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(255,255,255,0.12)", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
@@ -69,9 +72,9 @@ const styles = StyleSheet.create({
   lineIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: lightTokens.brandSoft, alignItems: "center", justifyContent: "center" },
   lineText: { flex: 1, fontSize: 14, fontWeight: "700", color: lightTokens.ink },
   primary: { backgroundColor: lightTokens.brand, borderRadius: 18, paddingVertical: 14, alignItems: "center" },
-  primaryText: { color: "#fff", fontWeight: "800" },
+  primaryText: { color: "#fff", fontWeight: "800", textAlign: "center" },
   secondary: { borderRadius: 18, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, paddingVertical: 14, alignItems: "center" },
-  secondaryText: { color: lightTokens.brand, fontWeight: "800" },
+  secondaryText: { color: lightTokens.brand, fontWeight: "800", textAlign: "center" },
   invite: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 22, borderWidth: 1, borderColor: "#f3d7a2", backgroundColor: lightTokens.saffronSoft, padding: 14 },
   qr: { width: 52, height: 52, borderRadius: 16, backgroundColor: lightTokens.saffron, alignItems: "center", justifyContent: "center" },
   inviteCopy: { flex: 1, gap: 4 },

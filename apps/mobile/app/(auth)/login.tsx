@@ -95,6 +95,9 @@ export default function LoginScreen() {
           <Link href="/(auth)/forgot-password" style={styles.link}>
             {t("auth.forgot")}
           </Link>
+          <Link href="/(auth)/kids" style={styles.link}>
+            {t("kids.title")}
+          </Link>
           <Text style={[styles.footer, isRtl && styles.rtl]}>
             {t("auth.no_account")}{" "}
             <Link href="/(auth)/register" style={styles.linkInline}>

@@ -56,3 +56,13 @@ class OnboardingRequest(BaseModel):
 
 class ParentPinRequest(BaseModel):
     pin: str = Field(min_length=4, max_length=4)
+
+
+class KidsLoginRequest(BaseModel):
+    parent_email: str = Field(min_length=3, max_length=255)
+    pin: str = Field(min_length=4, max_length=4)
+    device_label: str = Field(default="Phone", max_length=120)
+
+
+class KidsPinRequest(BaseModel):
+    pin: str = Field(min_length=4, max_length=4)

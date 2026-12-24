@@ -580,8 +580,8 @@ export function GuestSearch() {
 
   return (
     <View style={[styles.wrap, ar && styles.rtl]}>
-      <View style={styles.head}>
-        <View>
+      <View style={[styles.head, ar && styles.headAr]}>
+        <View style={ar ? styles.headCopyAr : undefined}>
           <Text style={[styles.eyebrow, arText]}>Madrasti</Text>
           <Text style={[styles.headTitle, { fontFamily: display }, arText]}>{t("guest.search_title")}</Text>
         </View>
@@ -608,7 +608,7 @@ export function GuestSearch() {
           accessibilityRole="button"
           accessibilityState={{ selected: tab === "schools" }}
         >
-          <Text style={[styles.pillText, tab === "schools" && styles.pillTextOn, arText]}>{t("guest.schools")}</Text>
+          <Text style={[styles.pillText, tab === "schools" && styles.pillTextOn]}>{t("guest.schools")}</Text>
         </Pressable>
         <Pressable
           onPress={() => apply({ tab: "tutors", q: "" })}
@@ -616,7 +616,7 @@ export function GuestSearch() {
           accessibilityRole="button"
           accessibilityState={{ selected: tab === "tutors" }}
         >
-          <Text style={[styles.pillText, tab === "tutors" && styles.pillTextOn, arText]}>{t("guest.tutors")}</Text>
+          <Text style={[styles.pillText, tab === "tutors" && styles.pillTextOn]}>{t("guest.tutors")}</Text>
         </Pressable>
       </View>
       {tab === "schools" ? (
@@ -627,11 +627,11 @@ export function GuestSearch() {
             ) : (
               <GuestIcon name="filter" size={18} color={lightTokens.ink} />
             )}
-            <Text style={[styles.filterText, arText]}>{filterLabel}</Text>
+            <Text style={styles.filterText}>{filterLabel}</Text>
           </Pressable>
           <Pressable onPress={() => void locate()} style={[styles.filterBtn, rowRtl, here && styles.filterOn]} accessibilityRole="button">
             <GuestIcon name="pin" size={18} color={here ? lightTokens.onSelect : lightTokens.ink} />
-            <Text style={[styles.filterText, arText, here && styles.filterTextOn]}>
+            <Text style={[styles.filterText, here && styles.filterTextOn]}>
               {locating ? t("guest.finding") : here ? t("guest.nearest") : t("guest.find_location")}
             </Text>
           </Pressable>
@@ -641,11 +641,11 @@ export function GuestSearch() {
           <View style={[styles.filters, rowRtl]}>
             <Pressable onPress={() => setSheet("filter")} style={[styles.filterBtn, rowRtl]} accessibilityRole="button">
               <GuestIcon name="filter" size={18} color={lightTokens.ink} />
-              <Text style={[styles.filterText, arText]}>{filterLabel}</Text>
+              <Text style={styles.filterText}>{filterLabel}</Text>
             </Pressable>
             <Pressable onPress={() => apply({ cheapest: !cheapest })} style={[styles.filterBtn, rowRtl, cheapest && styles.filterOn]} accessibilityRole="button">
               <GuestIcon name="money" size={18} color={cheapest ? lightTokens.onSelect : lightTokens.ink} />
-              <Text style={[styles.filterText, arText, cheapest && styles.filterTextOn]}>{t("guest.lowest_price")}</Text>
+              <Text style={[styles.filterText, cheapest && styles.filterTextOn]}>{t("guest.lowest_price")}</Text>
             </Pressable>
           </View>
           <Text style={[styles.note, arText]}>{t("guest.tutors_online")}</Text>
@@ -753,7 +753,7 @@ export function GuestSearch() {
         : null}
       {!loading && !err && rows.length > shown ? (
         <Pressable onPress={() => setShown(shown + PAGE_SIZE)} style={styles.more} accessibilityRole="button">
-          <Text style={[styles.moreText, arText]}>{t("guest.show_more")}</Text>
+          <Text style={styles.moreText}>{t("guest.show_more")}</Text>
         </Pressable>
       ) : null}
 
@@ -853,6 +853,8 @@ const styles = StyleSheet.create({
   arText: { textAlign: "right", writingDirection: "rtl" },
   rowRtl: { flexDirection: "row-reverse" },
   head: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 10, marginTop: 4, marginBottom: 14 },
+  headAr: { flexDirection: "row-reverse", alignItems: "flex-start" },
+  headCopyAr: { width: "100%", alignItems: "flex-end" },
   eyebrow: { fontSize: 11, fontWeight: "800", color: lightTokens.brand, textTransform: "uppercase" },
   headTitle: { fontSize: 26, lineHeight: 30, fontWeight: "700", color: lightTokens.ink, marginTop: 4 },
   lang: {
@@ -869,15 +871,15 @@ const styles = StyleSheet.create({
   langText: { color: lightTokens.brand, fontSize: 13, fontWeight: "800" },
   search: { flexDirection: "row", alignItems: "center", gap: 10, height: 50, backgroundColor: lightTokens.panel, borderRadius: 18, borderWidth: 1, borderColor: lightTokens.line, paddingHorizontal: 14 },
   input: { flex: 1, fontSize: 15, color: lightTokens.ink, padding: 0 },
-  pills: { flexDirection: "row", gap: 8, marginVertical: 12 },
+  pills: { flexDirection: "row", gap: 8, marginVertical: 12, justifyContent: "flex-start" },
   pill: { minHeight: 40, paddingHorizontal: 18, borderRadius: 999, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, alignItems: "center", justifyContent: "center" },
   pillOn: { backgroundColor: lightTokens.select, borderColor: lightTokens.select },
-  pillText: { fontWeight: "800", fontSize: 13, color: lightTokens.ink },
+  pillText: { fontWeight: "800", fontSize: 13, color: lightTokens.ink, textAlign: "center" },
   pillTextOn: { color: lightTokens.onSelect },
-  filters: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 },
+  filters: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10, justifyContent: "flex-start" },
   filterBtn: { height: 40, borderRadius: 999, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 7 },
   filterOn: { backgroundColor: lightTokens.select, borderColor: lightTokens.select },
-  filterText: { fontSize: 12, fontWeight: "700", color: lightTokens.ink },
+  filterText: { fontSize: 12, fontWeight: "700", color: lightTokens.ink, textAlign: "center" },
   filterTextOn: { color: lightTokens.onSelect },
   flag: { width: 20, height: 14, borderRadius: 3 },
   note: { marginTop: 8, textAlign: "center", color: lightTokens.muted, fontSize: 12, lineHeight: 18 },
@@ -891,7 +893,7 @@ const styles = StyleSheet.create({
   nameAr: { fontSize: 14, color: lightTokens.muted, fontFamily: "IBMPlexSansArabic_400Regular", writingDirection: "rtl", textAlign: "right" },
   meta: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
   metaText: { fontSize: 12, color: lightTokens.muted },
-  chipsRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, alignItems: "center" },
+  chipsRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, alignItems: "center", justifyContent: "flex-start" },
   chipGood: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5, backgroundColor: lightTokens.goodSoft },
   chipGoodText: { fontSize: 10, fontWeight: "700", color: lightTokens.good },
   chipAmber: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5, backgroundColor: lightTokens.saffronSoft },
@@ -903,7 +905,7 @@ const styles = StyleSheet.create({
   tutorBody: { flex: 1, minWidth: 0, gap: 6 },
   subjects: { fontSize: 12, color: lightTokens.muted, lineHeight: 18 },
   more: { marginTop: 12, height: 38, borderRadius: 12, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel, alignItems: "center", justifyContent: "center" },
-  moreText: { fontSize: 12, fontWeight: "700", color: lightTokens.ink },
+  moreText: { fontSize: 12, fontWeight: "700", color: lightTokens.ink, textAlign: "center" },
   wait: { alignItems: "center", gap: 10, paddingVertical: 32, paddingHorizontal: 20, marginTop: 12 },
   waitCard: { alignItems: "center", gap: 10, paddingVertical: 32, paddingHorizontal: 20, marginTop: 12, borderRadius: 24, borderWidth: 1, borderColor: lightTokens.line, backgroundColor: lightTokens.panel },
   waitTitle: { fontSize: 17, fontWeight: "700", color: lightTokens.ink },

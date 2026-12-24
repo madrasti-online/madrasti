@@ -477,7 +477,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
-  btnText: { fontSize: 12, fontWeight: "700" },
+  btnText: { fontSize: 12, fontWeight: "700", textAlign: "center" },
   btnLg: {
     height: 48,
     borderRadius: 16,
@@ -487,7 +487,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  btnTextLg: { fontSize: 14, fontWeight: "700" },
+  btnTextLg: { fontSize: 14, fontWeight: "700", textAlign: "center" },
   menuLink: {
     flexDirection: "row",
     alignItems: "center",

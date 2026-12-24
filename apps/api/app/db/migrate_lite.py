@@ -91,6 +91,28 @@ async def ensure_school_subscription_billing(conn: AsyncConnection) -> None:
     live_cols = await _existing_columns(conn, "live_class_agreements")
     if live_cols and "cancel_on" not in live_cols:
         await conn.execute(text("ALTER TABLE live_class_agreements ADD COLUMN cancel_on VARCHAR(16) NULL"))
+    family_cols = await _existing_columns(conn, "family_children")
+    if family_cols and "pin_hash" not in family_cols:
+        await conn.execute(text("ALTER TABLE family_children ADD COLUMN pin_hash VARCHAR(255) NULL"))
+    await conn.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS kids_mode_requests (
+              id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+              parent_user_id INT NOT NULL,
+              family_child_id INT NOT NULL,
+              poll_token_hash VARCHAR(255) NOT NULL,
+              device_label VARCHAR(120) NOT NULL DEFAULT 'Phone',
+              status VARCHAR(16) NOT NULL DEFAULT 'pending',
+              created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+              decided_at DATETIME NULL,
+              INDEX ix_kids_mode_parent (parent_user_id),
+              INDEX ix_kids_mode_child (family_child_id),
+              INDEX ix_kids_mode_status (status)
+            )
+            """
+        )
+    )
 
 
 async def ensure_account_identity(conn: AsyncConnection) -> None:

@@ -52,6 +52,11 @@ export function PreviewFrame({
             onOpenNotifications={() => openMenu("notifications")}
             onOpenProfile={() => nav?.goTab("more")}
             teacherKind={privateTutor ? "private" : "school"}
+            learningModes={role === "parent" ? ["school", "self_study", "tutor"] : []}
+            learningMode={role === "parent" ? "school" : null}
+            onLearningMode={() => undefined}
+            kids={role === "parent" ? [{ id: 1, name: "Yousef Saleh", hasPin: true }, { id: 2, name: "Layla Saleh", hasPin: true }] : []}
+            onKidPin={async () => undefined}
           />
         )}
         <ScrollView

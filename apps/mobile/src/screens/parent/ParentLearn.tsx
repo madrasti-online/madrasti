@@ -109,6 +109,7 @@ export function ParentLearn({
   onReload,
   preview,
   startView,
+  focusMode = null,
 }: {
   schoolChildren: Child[];
   selectedStudentId: number | null;
@@ -122,6 +123,7 @@ export function ParentLearn({
   onReload: () => void;
   preview?: ParentLearnPreview;
   startView?: ViewName;
+  focusMode?: "school" | "self_study" | "tutor" | null;
 }) {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -510,9 +512,9 @@ export function ParentLearn({
           )}
           <Button label={t("parent.study_phone")} onPress={studyOnPhone} />
           {error ? <Text style={{ color: colors.rose }}>{error}</Text> : null}
-          {schoolPath ? (
+          {schoolPath && (!focusMode || focusMode === "school") ? (
             <Card>
-              <Eyebrow>School</Eyebrow>
+              <Eyebrow>{t("parent.mode_school")}</Eyebrow>
               <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 18, marginTop: 4 }}>{child?.schoolName}</Text>
               <Text style={{ color: colors.muted, marginTop: 4 }}>{child?.className || "Homework and attendance"}</Text>
               <View style={{ marginTop: 10 }}>
@@ -520,9 +522,9 @@ export function ParentLearn({
               </View>
             </Card>
           ) : null}
-          {anySelf ? (
+          {anySelf && (!focusMode || focusMode === "self_study") ? (
             <Card>
-              <Eyebrow>Self study</Eyebrow>
+              <Eyebrow>{t("parent.mode_self")}</Eyebrow>
               <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 18, marginTop: 4 }}>
                 {[self?.arabic ? "Arabic learning" : null, programme || self?.quran ? "Quran daily plan" : null]
                   .filter(Boolean)
@@ -533,9 +535,9 @@ export function ParentLearn({
               </Text>
             </Card>
           ) : null}
-          {anyTutor ? (
+          {anyTutor && (!focusMode || focusMode === "tutor") ? (
             <Card>
-              <Eyebrow>Tutor</Eyebrow>
+              <Eyebrow>{t("parent.mode_tutor")}</Eyebrow>
               <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 18, marginTop: 4 }}>{anyTutor.offering}</Text>
               <Text style={{ color: colors.muted, marginTop: 4 }}>{anyTutor.requested_slot || anyTutor.status}</Text>
               {/pending/i.test(anyTutor.status || "") ? (

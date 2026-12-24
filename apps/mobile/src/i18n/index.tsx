@@ -26,6 +26,8 @@ type I18nState = {
   t: (key: string) => string;
   /** Any staged preference writes are committed with the locale, only on confirmation. */
   setLocale: (next: Locale, entries?: StorageEntry[]) => Promise<ChangeResult>;
+  /** Design preview only: switch language without the restart confirmation. */
+  previewLocale: (next: Locale) => void;
   isRtl: boolean;
 };
 
@@ -123,6 +125,9 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     const rtl = locale === "ar";
     if (Platform.OS === "web" && typeof document !== "undefined") {
       document.documentElement.lang = locale;
+      // Keep the document direction LTR. Screens already mirror rows themselves;
+      // dir=rtl would flip those manual reverses and pull Arabic back to the left.
+      document.documentElement.dir = "ltr";
     }
     if (I18nManager.isRTL !== rtl) {
       I18nManager.allowRTL(rtl);
@@ -130,9 +135,13 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     }
   }, [locale]);
 
+  const previewLocale = useCallback((next: Locale) => {
+    setLocaleState(next);
+  }, []);
+
   const value = useMemo(
-    () => ({ locale, t, setLocale, isRtl: locale === "ar" }),
-    [locale, t, setLocale],
+    () => ({ locale, t, setLocale, previewLocale, isRtl: locale === "ar" }),
+    [locale, t, setLocale, previewLocale],
   );
 
   return (

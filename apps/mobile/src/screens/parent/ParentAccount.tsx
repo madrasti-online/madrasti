@@ -14,6 +14,7 @@ export type ParentMenuPage =
   | "find_school"
   | "find_tutor"
   | "children"
+  | "kids_pins"
   | "settings"
   | "notifications"
   | "safety"
@@ -38,6 +39,8 @@ const defaultLabels = {
   findTutorSub: "For the selected child",
   children: "Children",
   childrenSub: "Manage logins and learning paths",
+  kidsPins: "Kids PINs",
+  kidsPinsSub: "A PIN for each child on this phone",
   settings: "Settings",
   settingsSub: "Language and display",
   notifications: "Notifications",
@@ -60,6 +63,8 @@ export function ParentAccount(p: ParentAccountProps) {
     findTutorSub: t("parent.find_tutor_sub"),
     children: t("parent.children"),
     childrenSub: t("parent.children_sub"),
+    kidsPins: t("parent.kids_pins"),
+    kidsPinsSub: t("parent.kids_pins_sub"),
     settings: t("parent.settings"),
     settingsSub: t("parent.settings_sub"),
     notifications: t("parent.notifications"),
@@ -75,6 +80,7 @@ export function ParentAccount(p: ParentAccountProps) {
     ["book", L.findSchool, L.findSchoolSub, "find_school"],
     ["spark", L.findTutor, L.findTutorSub, "find_tutor"],
     ["people", L.children, L.childrenSub, "children"],
+    ["lock", L.kidsPins, L.kidsPinsSub, "kids_pins"],
     ["settings", L.settings, L.settingsSub, "settings"],
     ["bell", L.notifications, L.notificationsSub, "notifications"],
     ["shield", L.safety, L.safetySub, "safety"],

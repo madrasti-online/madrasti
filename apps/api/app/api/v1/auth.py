@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,6 +13,7 @@ from app.schemas.auth import (
     LoginRequest,
     RefreshRequest,
     OnboardingRequest,
+    KidsLoginRequest,
     ParentPinRequest,
     RegisterRequest,
     TokenResponse,
@@ -266,6 +267,132 @@ async def verify_parent_pin(
         raise HTTPException(status_code=403, detail="Incorrect PIN")
     _pin_attempts[user.id] = []
     return {"ok": True}
+
+
+@router.post("/kids-login")
+async def kids_login(payload: KidsLoginRequest, db: AsyncSession = Depends(get_db)) -> dict:
+    from app.services.family import is_child_login
+    from app.services.kids_mode import match_child_pin, start_kids_request
+
+    email = payload.parent_email.strip().lower()
+    parent = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+    if parent is None or not parent.is_active or is_child_login(parent):
+        raise HTTPException(status_code=401, detail="Incorrect PIN")
+    child = await match_child_pin(db, parent, payload.pin)
+    row, poll_token = await start_kids_request(
+        db, parent=parent, child=child, device_label=payload.device_label
+    )
+    return {
+        "request_id": row.id,
+        "poll_token": poll_token,
+        "status": row.status,
+        "child_name": child.full_name,
+    }
+
+
+@router.get("/kids-login/{request_id}")
+async def kids_login_status(
+    request_id: int,
+    poll_token: str = Query(min_length=8, max_length=200),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    from app.models import FamilyChild
+    from app.services.kids_mode import load_poll_request
+
+    row = await load_poll_request(db, request_id, poll_token)
+    if row.status != "approved":
+        return {"status": row.status}
+    child = await db.get(FamilyChild, row.family_child_id)
+    login = await db.get(User, child.user_id) if child and child.user_id else None
+    if login is None or not login.is_active:
+        raise HTTPException(status_code=403, detail="This child login is turned off")
+    tokens = _tokens_for(login)
+    return {
+        "status": "approved",
+        "access_token": tokens.access_token,
+        "refresh_token": tokens.refresh_token,
+        "token_type": "bearer",
+        "child_name": child.full_name if child else "",
+    }
+
+
+@router.get("/kids-requests")
+async def list_kids_requests(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[dict]:
+    from app.models import FamilyChild, KidsModeRequest
+    from app.services.family import is_child_login
+
+    if is_child_login(user):
+        raise HTTPException(status_code=403, detail="A child login cannot approve kids mode")
+    rows = (
+        await db.execute(
+            select(KidsModeRequest)
+            .where(KidsModeRequest.parent_user_id == user.id, KidsModeRequest.status == "pending")
+            .order_by(KidsModeRequest.id.desc())
+        )
+    ).scalars().all()
+    out = []
+    for row in rows:
+        child = await db.get(FamilyChild, row.family_child_id)
+        out.append(
+            {
+                "id": row.id,
+                "child_name": child.full_name if child else "",
+                "device_label": row.device_label,
+                "status": row.status,
+            }
+        )
+    return out
+
+
+@router.post("/kids-requests/{request_id}/approve")
+async def approve_kids_request(
+    request_id: int,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    from datetime import datetime, timezone
+
+    from app.models import KidsModeRequest
+    from app.services.family import is_child_login
+
+    if is_child_login(user):
+        raise HTTPException(status_code=403, detail="A child login cannot approve kids mode")
+    row = await db.get(KidsModeRequest, request_id)
+    if row is None or row.parent_user_id != user.id:
+        raise HTTPException(status_code=404, detail="Request not found")
+    if row.status != "pending":
+        raise HTTPException(status_code=409, detail="This request is no longer waiting")
+    row.status = "approved"
+    row.decided_at = datetime.now(timezone.utc)
+    await db.commit()
+    return {"ok": True, "status": "approved"}
+
+
+@router.post("/kids-requests/{request_id}/deny")
+async def deny_kids_request(
+    request_id: int,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    from datetime import datetime, timezone
+
+    from app.models import KidsModeRequest
+    from app.services.family import is_child_login
+
+    if is_child_login(user):
+        raise HTTPException(status_code=403, detail="A child login cannot approve kids mode")
+    row = await db.get(KidsModeRequest, request_id)
+    if row is None or row.parent_user_id != user.id:
+        raise HTTPException(status_code=404, detail="Request not found")
+    if row.status != "pending":
+        raise HTTPException(status_code=409, detail="This request is no longer waiting")
+    row.status = "denied"
+    row.decided_at = datetime.now(timezone.utc)
+    await db.commit()
+    return {"ok": True, "status": "denied"}
 
 
 _reset_requests: dict[str, list[float]] = {}

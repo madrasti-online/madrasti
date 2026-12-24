@@ -137,7 +137,6 @@ export function GuestHome({ onTab, onPlans }: Props) {
             <Text style={[styles.chipText, arText]}>{t("guest.welcome")}</Text>
           </View>
           <Text
-            numberOfLines={arabic ? 1 : undefined}
             style={[
               styles.heroTitle,
               arabic && styles.heroTitleAr,
@@ -172,7 +171,7 @@ export function GuestHome({ onTab, onPlans }: Props) {
             onPress={() => onTab("search")}
             style={({ pressed }) => [styles.cta, arabic && styles.ctaAr, pressed && styles.pressed]}
           >
-            <Text style={[styles.ctaText, arText]}>{t("guest.start")}</Text>
+            <Text style={styles.ctaText}>{t("guest.start")}</Text>
             <GuestIcon name="arrow" size={18} color={lightTokens.onSelect} flip={isRtl} />
           </Pressable>
         </View>
@@ -188,7 +187,7 @@ export function GuestHome({ onTab, onPlans }: Props) {
         ).map(([tab, icon, key]) => (
           <Pressable key={tab} onPress={() => onTab(tab)} style={[styles.tabBtn, arabic && styles.rowRtl]}>
             <GuestIcon name={icon} size={18} color={lightTokens.brand} />
-            <Text style={[styles.tabText, arText]}>{t(key)}</Text>
+            <Text style={styles.tabText}>{t(key)}</Text>
           </Pressable>
         ))}
       </View>
@@ -238,13 +237,13 @@ export function GuestHome({ onTab, onPlans }: Props) {
             onPress={() => router.push("/(auth)/register")}
             style={({ pressed }) => [styles.twoBtn, styles.primary, pressed && styles.pressed]}
           >
-            <Text style={[styles.primaryText, arText]}>{t("guest.create_new")}</Text>
+            <Text style={styles.primaryText}>{t("guest.create_new")}</Text>
           </Pressable>
           <Pressable
             onPress={() => router.push("/(auth)/login")}
             style={({ pressed }) => [styles.twoBtn, styles.soft, pressed && styles.pressed]}
           >
-            <Text style={[styles.softText, arText]}>{t("guest.sign_in")}</Text>
+            <Text style={styles.softText}>{t("guest.sign_in")}</Text>
           </Pressable>
         </View>
         <Pressable
@@ -252,11 +251,11 @@ export function GuestHome({ onTab, onPlans }: Props) {
           style={({ pressed }) => [styles.invite, arabic && styles.rowRtl, pressed && styles.pressed]}
         >
           <GuestIcon name="qr" size={16} color={lightTokens.brand} />
-          <Text style={[styles.inviteText, arText]}>{t("guest.have_invite")}</Text>
+          <Text style={styles.inviteText}>{t("guest.have_invite")}</Text>
         </Pressable>
       </View>
 
-      <Text style={[styles.foot, arText]}>{t("guest.foot")}</Text>
+      <Text style={styles.foot}>{t("guest.foot")}</Text>
     </View>
   );
 }
@@ -293,7 +292,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   dadEn: { right: 8, top: 32 },
-  dadAr: { left: 8, top: 110 },
+  dadAr: { left: -4, right: undefined, top: 118, fontSize: 108, lineHeight: 112 },
   orbit: {
     position: "absolute",
     top: 36,
@@ -305,7 +304,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.35)",
   },
   orbitEn: { right: 18 },
-  orbitAr: { left: 18, top: 132 },
+  orbitAr: { left: 8, top: 128 },
   orbitIcon: {
     position: "absolute",
     top: -12,
@@ -319,7 +318,7 @@ const styles = StyleSheet.create({
   },
   spark: { position: "absolute", top: 12 },
   sparkEn: { right: 18 },
-  sparkAr: { left: 18, top: 108 },
+  sparkAr: { left: 10, top: 108 },
   heroCopy: { maxWidth: "68%", gap: 8, alignSelf: "flex-start" },
   heroAr: { minHeight: 276 },
   heroCopyAr: { alignSelf: "stretch", alignItems: "flex-end", maxWidth: "100%" },
@@ -328,13 +327,14 @@ const styles = StyleSheet.create({
   heroTitleAr: {
     textAlign: "right",
     writingDirection: "rtl",
-    alignSelf: "stretch",
+    alignSelf: "flex-end",
+    maxWidth: "72%",
     fontFamily: "IBMPlexSansArabic_700Bold",
     fontWeight: "800",
     fontSize: 26,
     lineHeight: 34,
   },
-  heroSubAr: { maxWidth: 156 },
+  heroSubAr: { alignSelf: "stretch", maxWidth: "72%" },
   chip: {
     alignSelf: "flex-start",
     flexDirection: "row",
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   ctaAr: { alignSelf: "flex-end", flexDirection: "row-reverse" },
-  ctaText: { color: lightTokens.onSelect, fontSize: 14, fontWeight: "700" },
+  ctaText: { color: lightTokens.onSelect, fontSize: 14, fontWeight: "700", textAlign: "center" },
   tabs: {
     marginTop: -22,
     marginHorizontal: 12,
@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
   },
-  tabText: { color: lightTokens.ink, fontSize: 12, fontWeight: "800" },
+  tabText: { color: lightTokens.ink, fontSize: 12, fontWeight: "800", textAlign: "center" },
   section: { marginTop: 22 },
   eyebrow: {
     fontSize: 11,
@@ -492,7 +492,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
   },
-  inviteText: { color: lightTokens.brand, fontSize: 14, fontWeight: "700" },
+  inviteText: { color: lightTokens.brand, fontSize: 14, fontWeight: "700", textAlign: "center" },
   foot: {
     textAlign: "center",
     fontSize: 10,

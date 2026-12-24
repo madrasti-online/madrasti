@@ -72,6 +72,7 @@ export function FamilyManage({
   const [usernameFor, setUsernameFor] = useState<number | null>(null);
   const [newUsername, setNewUsername] = useState("");
   const [pin, setPin] = useState("");
+  const [childPins, setChildPins] = useState<Record<number, string>>({});
   const [joinCode, setJoinCode] = useState("");
   const [linkPassword, setLinkPassword] = useState("");
   const [schoolName, setSchoolName] = useState("");
@@ -228,6 +229,28 @@ export function FamilyManage({
             <Text style={{ color: colors.muted, textAlign: align }}>
               {child.username || (child.has_login ? t("parent.username_missing") : t("parent.no_login"))}
             </Text>
+            <Field
+              label={child.has_pin ? t("parent.change_kid_pin") : t("parent.set_kid_pin")}
+              value={childPins[child.id] || ""}
+              onChangeText={(value) =>
+                setChildPins((prev) => ({ ...prev, [child.id]: value.replace(/\D/g, "").slice(0, 4) }))
+              }
+              secureTextEntry
+              keyboardType="number-pad"
+            />
+            <Button
+              label={child.has_pin ? t("parent.kid_pin_saved") : t("parent.save_kid_pin")}
+              variant="secondary"
+              onPress={() =>
+                void run(async () => {
+                  const next = childPins[child.id] || "";
+                  if (!/^\d{4}$/.test(next)) throw new Error(t("parent.pin_digits"));
+                  if (!preview) await familyApi.setChildPin(child.id, next);
+                  setChildPins((prev) => ({ ...prev, [child.id]: "" }));
+                  setFamily((rows) => rows.map((row) => (row.id === child.id ? { ...row, has_pin: true } : row)));
+                })
+              }
+            />
             {schools.length ? (
               schools.map((school) => (
                 <View key={`${child.id}-${school.id}`} style={[styles.schoolRow, isRtl && styles.headRtl]}>

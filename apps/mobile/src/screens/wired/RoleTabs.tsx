@@ -129,6 +129,7 @@ export type RoleTabsProps = {
   onSaveLog: () => void;
   kidSafe?: boolean;
   userIsMuhaffiz?: boolean;
+  learningMode?: "school" | "self_study" | "tutor" | null;
 };
 
 export function RoleTabs(p: RoleTabsProps) {
@@ -281,7 +282,7 @@ export function RoleTabs(p: RoleTabsProps) {
   let body: React.ReactNode = null;
 
   if (p.kidSafe && childModeChild && p.tab === "home") {
-    body = <ParentChildStudy child={childModeChild} homework={p.homework} />;
+    body = <ParentChildStudy child={childModeChild} homework={p.homework} mode={p.learningMode} />;
   } else if (p.tab === "home" && p.role === "parent") {
     const familyOnly = familyOnlyId ? familyKids.find((f) => f.id === familyOnlyId) : null;
     const selectedName = familyOnly?.full_name || child?.full_name || "";
@@ -513,7 +514,8 @@ export function RoleTabs(p: RoleTabsProps) {
         onManage={() => p.setTab("children")}
         onOpenCalendar={() => openCalendar()}
         onReload={() => void p.reload()}
-        startView={p.tab === "find_tutor" ? "tutors" : learnStart}
+        startView={p.tab === "find_tutor" || p.learningMode === "tutor" ? "tutors" : learnStart}
+        focusMode={p.learningMode}
       />
     );
   } else if (p.tab === "find_school" && p.role === "parent") {
@@ -521,7 +523,7 @@ export function RoleTabs(p: RoleTabsProps) {
   } else if (p.tab === "children" && p.role === "parent") {
     body = (
       <View>
-        <Button label="Back to Home" variant="secondary" onPress={() => p.setTab("home")} />
+        <Button label={t("parent.back_home")} variant="secondary" onPress={() => p.setTab("home")} />
         <FamilyManage
           addOpen={addChildOpen}
           onAddClose={() => setAddChildOpen(false)}
@@ -554,7 +556,7 @@ export function RoleTabs(p: RoleTabsProps) {
             onNavigate={(page) => {
               if (page === "find_school") p.setTab("find_school");
               else if (page === "find_tutor") p.setTab("find_tutor");
-              else if (page === "children") p.setTab("children");
+              else if (page === "children" || page === "kids_pins") p.setTab("children");
               else if (page === "settings") setPanel("preferences");
               else if (page === "notifications") p.onOpenNotifications();
               else if (page === "safety") setPanel("safeguarding");

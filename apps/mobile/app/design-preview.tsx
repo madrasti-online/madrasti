@@ -32,14 +32,14 @@ export default function DesignPreview() {
     REG[role]?.[pageKey] ||
     (role !== "shared" ? shared[pageKey] || (pageKey === "privacy" ? shared.account : undefined) : undefined);
   const { setPreference } = useTheme();
-  const { setLocale } = useI18n() as unknown as { setLocale?: (l: "en" | "ar") => void };
+  const { previewLocale } = useI18n();
 
   useEffect(() => {
     setPreference(q.theme === "dark" ? "dark" : "light");
   }, [q.theme, setPreference]);
   useEffect(() => {
-    setLocale?.(q.rtl ? "ar" : "en");
-  }, [q.rtl, setLocale]);
+    previewLocale(q.rtl ? "ar" : "en");
+  }, [q.rtl, previewLocale]);
 
   const auth = useMemo(
     () =>

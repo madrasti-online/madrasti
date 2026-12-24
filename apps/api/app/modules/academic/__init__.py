@@ -947,6 +947,10 @@ async def _create_student_invite(
     }
 
 
+class KidsPinBody(BaseModel):
+    pin: str = Field(min_length=4, max_length=4)
+
+
 class FamilyChildCreateBody(BaseModel):
     full_name: str = Field(min_length=2, max_length=200)
     username: str = Field(min_length=3, max_length=32)
@@ -3521,6 +3525,7 @@ def register(router: APIRouter) -> None:
                     "user_id": child.user_id,
                     "username": login.username if login else None,
                     "has_login": bool(child.user_id),
+                    "has_pin": bool(getattr(child, "pin_hash", None)),
                     "is_active": bool(login.is_active) if login else False,
                     "schools": [
                         {"id": org.id, "name": org.name, "student_id": student.id}
@@ -3529,6 +3534,34 @@ def register(router: APIRouter) -> None:
                 }
             )
         return out
+
+    @router.post("/parent/family-children/{child_id}/pin")
+    async def parent_set_child_pin(
+        child_id: int,
+        payload: KidsPinBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        from app.services.family import family_child_for_parent
+        from app.services.kids_mode import set_child_pin
+
+        child = await family_child_for_parent(db, user, child_id)
+        await set_child_pin(db, user, child, payload.pin)
+        return {"ok": True, "has_pin": True}
+
+    @router.post("/parent/family-children/{child_id}/pin/verify")
+    async def parent_verify_child_pin(
+        child_id: int,
+        payload: KidsPinBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        from app.services.family import family_child_for_parent
+        from app.services.kids_mode import verify_child_pin
+
+        child = await family_child_for_parent(db, user, child_id)
+        await verify_child_pin(db, user, child, payload.pin)
+        return {"ok": True}
 
     @router.post("/parent/family-children", status_code=201)
     async def parent_create_family_child(

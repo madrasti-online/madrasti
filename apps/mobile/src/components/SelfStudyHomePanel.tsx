@@ -280,17 +280,17 @@ export function SelfStudyHomePanel({
                 quranUnfinished
                   ? {
                       pct: quranPct,
-                      line: `about ${Math.max(1, Math.ceil(quranMins * (1 - quranPct / 100)))} min left`,
+                      line: t("self.home.min_left").replace("{n}", String(Math.max(1, Math.ceil(quranMins * (1 - quranPct / 100))))),
                     }
                   : null
               }
               quran={{
                 surah: quranSurah,
                 surahAr: quranAyahs[0] || "",
-                target: quranAyahs.length ? quranAyahs.slice(0, 3).join(" · ") : "Today",
+                target: quranAyahs.length ? quranAyahs.slice(0, 3).join(" · ") : t("self.home.today"),
                 recent: quranToday?.sabqi?.[0] || quranToday?.manzil?.[0] || homeProgress?.quran?.recent || "",
               }}
-              arabicUnit={primary?.why || "Today's Arabic"}
+              arabicUnit={primary?.why || t("self.home.today_arabic")}
               arabicPct={0}
               quranPct={0}
               week={weekDays(locale)}
@@ -307,12 +307,29 @@ export function SelfStudyHomePanel({
               }}
               onAchievements={() => setTab("progress")}
               labels={{
-                streakSuffix: "streak not recorded yet",
-                monthlyAssessment: today?.next_session ? "Next session" : "Coming up",
+                arabicLearning: t("self.home.arabic_learning"),
+                quranMemorisation: t("self.home.quran_memorisation"),
+                todaysSession: t("self.home.todays_session"),
+                timetable: t("self.home.timetable"),
+                arabic: t("self.home.arabic"),
+                review: t("self.home.review"),
+                today: t("self.home.today"),
+                min: t("self.home.min"),
+                comingUp: t("self.home.coming_up"),
+                upcoming: t("self.home.upcoming"),
+                revision: t("self.home.revision"),
+                thisWeek: t("self.home.this_week"),
+                open: t("self.home.open"),
+                recentAchievements: t("self.home.recent"),
+                all: t("self.home.all"),
+                quranSession: quranAyahs.length ? `${t("self.home.quran_memorisation")} · ${quranAyahs.slice(0, 2).join("–")}` : t("self.home.quran_today"),
+                quranSessionSub: `${quranMins} ${t("self.home.min")}`,
+                streakSuffix: t("self.home.nothing_scheduled"),
+                monthlyAssessment: today?.next_session ? t("self.home.next_session") : t("self.home.coming_up"),
                 assessmentSubArabic: today?.next_session
-                  ? `${today.next_session.scheduled_on} · ${today.next_session.estimated_minutes} min`
-                  : "Nothing scheduled",
-                assessmentSubQuran: today?.next_session?.why || "Nothing scheduled",
+                  ? `${today.next_session.scheduled_on} · ${today.next_session.estimated_minutes} ${t("self.home.min")}`
+                  : t("self.home.nothing_scheduled"),
+                assessmentSubQuran: today?.next_session?.why || t("self.home.nothing_scheduled"),
                 arabicTime: "",
                 revisionSub: today?.next_session?.scheduled_on || "",
               }}

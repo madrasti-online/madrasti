@@ -50,6 +50,8 @@ export function installGlobalFonts(): void {
       const flat = (StyleSheet.flatten(props?.style as never) || {}) as {
         fontFamily?: string;
         fontWeight?: string | number;
+        textAlign?: string;
+        writingDirection?: string;
       };
       const rtl = I18nManager.isRTL || arabicUi;
       const fam = flat.fontFamily;
@@ -64,7 +66,16 @@ export function installGlobalFonts(): void {
       // Set the family on the props before render. On web, styling the element
       // afterwards never becomes a CSS class, so the body font stays the system font.
       // One object (not an array): an array style on a nested web <span> throws.
-      const next = { ...props, style: { ...flat, fontFamily: family, fontWeight: "normal" as const } };
+      // Arabic copy starts on the right unless the screen already chose an alignment
+      // (centred button labels and the footer keep textAlign: "center").
+      const align =
+        rtl && !flat.textAlign
+          ? { textAlign: "right" as const, writingDirection: (flat.writingDirection || "rtl") as "rtl" }
+          : null;
+      const next = {
+        ...props,
+        style: { ...flat, ...(align || {}), fontFamily: family, fontWeight: "normal" as const },
+      };
       return original.call(this, next, ref);
     } catch {
       return original.call(this, props, ref);

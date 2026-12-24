@@ -28,7 +28,11 @@ import { userMessageFromError } from "../../src/api/client";
 import { roleDashboard } from "../../src/api/roleDashboard";
 import { dateKey } from "../../src/screens/wired/agendaDates";
 import { opsApi, type ParentBooking, type ParentMeeting, type TutorOffering, type TutorProfit } from "../../src/api/ops";
+import { approveKidsRequest, denyKidsRequest, kidsRequests, type KidsRequestRow } from "../../src/api/auth";
+import { familyApi, type FamilyChildRow } from "../../src/api/family";
+import { selfStudyApi } from "../../src/api/selfStudy";
 import { assistantMobileScopes, isAssistantAccount, staffMembershipLabel, useAuth } from "../../src/auth/AuthContext";
+import type { HeaderKid, LearningMode } from "../../src/components/ParentHeaderTools";
 import { ChildModeBar } from "../../src/components/ChildModeBar";
 import { AppHeader } from "../../src/components/AppHeader";
 import { BottomNav, type TabId } from "../../src/components/BottomNav";
@@ -75,7 +79,7 @@ export default function AppHome() {
 }
 
 function AppHomeSession() {
-  const { user, accessToken, role, setRole, availableRoles, teacherKind, logout, refreshUser, childMode, childModeChild } = useAuth();
+  const { user, accessToken, role, setRole, availableRoles, teacherKind, logout, refreshUser, childMode, childModeChild, enterChildMode } = useAuth();
   const kidSafe = childMode || user?.account_kind === "child";
   const childJourneys = childModeChild
     ? [...(childModeChild.school ? ["school"] : []), ...(childModeChild.self ? ["self_study"] : [])]
@@ -105,6 +109,10 @@ function AppHomeSession() {
 
   const [children, setChildren] = useState<Child[]>([]);
   const [childId, setChildId] = useState<number | null>(null);
+  const [familyKids, setFamilyKids] = useState<FamilyChildRow[]>([]);
+  const [selfKids, setSelfKids] = useState<Array<{ learnerId: number; familyChildId: number | null; userId: number | null }>>([]);
+  const [learningMode, setLearningMode] = useState<LearningMode | null>(null);
+  const [kidsRequestsPending, setKidsRequestsPending] = useState<KidsRequestRow[]>([]);
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [homework, setHomework] = useState<Homework[]>([]);
   const [progress, setProgress] = useState<ProgressRow[]>([]);
@@ -135,7 +143,7 @@ function AppHomeSession() {
       }
       setAnnouncements(await learningApi.announcementsMine().catch(() => []));
 
-      if (role === "parent") {
+      if (role === "parent" || childMode) {
         const [kids, inv, msgs, hw, att, books, meets] = await Promise.all([
           learningApi.children(),
           learningApi.invoicesMine().catch(() => [] as Invoice[]),
@@ -147,6 +155,18 @@ function AppHomeSession() {
         ]);
         setChildren(kids);
         if (!childId && kids[0]) setChildId(kids[0].id);
+        const [family, self] = await Promise.all([
+          familyApi.list().catch(() => [] as FamilyChildRow[]),
+          selfStudyApi.parentChildren().catch(() => ({ children: [] })),
+        ]);
+        setFamilyKids(family);
+        setSelfKids(
+          (self.children || []).map((row) => ({
+            learnerId: row.learner.id,
+            familyChildId: row.learner.family_child_id ?? null,
+            userId: row.learner.user_id ?? null,
+          })),
+        );
         setInvoices(inv);
         setMessages(msgs);
         setHomework(hw);
@@ -194,6 +214,14 @@ function AppHomeSession() {
   useEffect(() => {
     if (childMode) setTab("home");
   }, [childMode]);
+
+  useEffect(() => {
+    if (role !== "parent" || childMode) {
+      setKidsRequestsPending([]);
+      return;
+    }
+    void kidsRequests().then(setKidsRequestsPending).catch(() => setKidsRequestsPending([]));
+  }, [role, childMode]);
 
   useEffect(() => {
     if (role !== "teacher" || !logClassId || tab !== "attendance") return;
@@ -266,7 +294,67 @@ function AppHomeSession() {
   };
 
   const unreadCount = inboxPage?.unread_count ?? 0;
-  const openNotifications = () => { setDrawer("notifications"); void inbox.refresh(); };
+  const openNotifications = () => {
+    setDrawer("notifications");
+    void inbox.refresh();
+    if (role === "parent" && !childMode) void kidsRequests().then(setKidsRequestsPending).catch(() => setKidsRequestsPending([]));
+  };
+  const selectedSchool = children.find((row) => row.id === childId) || null;
+  const selectedFamily =
+    familyKids.find((row) => row.id === selectedSchool?.family_child_id) ||
+    familyKids.find((row) => row.user_id && row.user_id === selectedSchool?.user_id) ||
+    (!selectedSchool ? familyKids[0] : null) ||
+    null;
+  const selectedName = selectedSchool?.full_name || selectedFamily?.full_name || "";
+  const learningModes = useMemo(() => {
+    const modes: LearningMode[] = [];
+    if (childMode && childModeChild) {
+      if (childModeChild.school) modes.push("school");
+      if (childModeChild.self) modes.push("self_study");
+      if (parentBookings.some((booking) => booking.student_name === childModeChild.name && !/declin|cancel/i.test(booking.status || ""))) {
+        modes.push("tutor");
+      }
+      return modes;
+    }
+    if (selectedSchool || selectedFamily?.schools?.length) modes.push("school");
+    const selfHit = selfKids.some(
+      (row) =>
+        (selectedFamily && row.familyChildId === selectedFamily.id) ||
+        (selectedSchool?.user_id && row.userId === selectedSchool.user_id) ||
+        (selectedFamily?.user_id && row.userId === selectedFamily.user_id),
+    );
+    if (selfHit) modes.push("self_study");
+    if (parentBookings.some((booking) => booking.student_name === selectedName && !/declin|cancel/i.test(booking.status || ""))) {
+      modes.push("tutor");
+    }
+    return modes;
+  }, [childMode, childModeChild, selectedSchool, selectedFamily, selfKids, parentBookings, selectedName]);
+  const headerKids: HeaderKid[] = familyKids.map((row) => ({ id: row.id, name: row.full_name, hasPin: Boolean(row.has_pin) }));
+  const openKid = async (kid: HeaderKid, pin: string) => {
+    await familyApi.verifyChildPin(kid.id, pin);
+    const family = familyKids.find((row) => row.id === kid.id);
+    const school = children.find((row) => row.family_child_id === kid.id || (family?.user_id && row.user_id === family.user_id));
+    const learner = selfKids.find((row) => row.familyChildId === kid.id || (family?.user_id && row.userId === family.user_id));
+    enterChildMode({
+      name: kid.name,
+      username: family?.username ?? null,
+      learnerId: learner?.learnerId ?? null,
+      studentId: school?.id ?? family?.schools?.[0]?.student_id ?? null,
+      familyChildId: kid.id,
+      school: Boolean(school || family?.schools?.length),
+      self: learner ? "arabic" : null,
+    });
+    setTab("home");
+  };
+  const chooseLearningMode = (mode: LearningMode) => {
+    setLearningMode(mode);
+    if (childMode || mode === "school") {
+      setTab("home");
+      return;
+    }
+    if (mode === "self_study") setTab("learn");
+    else setTab("find_tutor");
+  };
   const openNotification = async (n: NotificationRow) => {
     if (inboxBusy || (!n.read && !(await inbox.change({ kind: "read", id: n.id })))) return;
     const kind = String(n.kind || "");
@@ -346,6 +434,11 @@ function AppHomeSession() {
         teacherKind={isPrivateTutor ? "private" : teacherKind}
         onOpenNotifications={openNotifications}
         onOpenProfile={() => setTab("more")}
+        learningModes={learningModes}
+        learningMode={learningMode}
+        onLearningMode={chooseLearningMode}
+        kids={headerKids}
+        onKidPin={openKid}
       />
       )}
       {focus ? null : <ChildModeBar />}
@@ -359,6 +452,7 @@ function AppHomeSession() {
 
           <RoleTabs
             kidSafe={kidSafe}
+            learningMode={learningMode}
             userIsMuhaffiz={Boolean(user?.tutor_profile)}
             tab={tab}
             setTab={setTab}
@@ -562,7 +656,8 @@ function AppHomeSession() {
         kidSafe={kidSafe}
         assistantScopes={role === "teacher" ? assistantScopes : null}
         study={
-          Boolean(kidSafe && childModeChild?.self && !childModeChild.school) ||
+          Boolean(kidSafe && learningMode === "self_study") ||
+          Boolean(kidSafe && !learningMode && childModeChild?.self && !childModeChild.school) ||
           (!kidSafe && role === "student" && (user?.active_journeys || []).includes("self_study") && !(user?.active_journeys || []).includes("school"))
         }
         tutorStudent={!kidSafe && role === "student" && (user?.active_journeys || []).includes("tutor_student") && !(user?.active_journeys || []).includes("school")}
@@ -580,6 +675,35 @@ function AppHomeSession() {
             disabled={!unreadCount || inboxBusy} onPress={() => void inbox.change({ kind: "all" })} /> : null}
           {inboxError ? <Text accessibilityLiveRegion="polite" style={styles.err}>{t(`notifications.${inboxError}_error`)}</Text> : null}
           {inboxError === "load" ? <Button label={t("common.retry")} size="md" onPress={() => void inbox.refresh()} /> : null}
+          {kidsRequestsPending.map((row) => (
+            <Card key={`kids-${row.id}`}>
+              <Text style={{ fontWeight: "800", color: colors.ink }}>{row.child_name}</Text>
+              <Text style={{ color: colors.muted, marginTop: 4 }}>{t("parent.kids_request").replace("{device}", row.device_label)}</Text>
+              <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
+                <Button
+                  label={t("parent.approve_kids")}
+                  size="md"
+                  onPress={() =>
+                    void approveKidsRequest(row.id)
+                      .then(() => kidsRequests())
+                      .then(setKidsRequestsPending)
+                      .catch(() => undefined)
+                  }
+                />
+                <Button
+                  label={t("parent.deny_kids")}
+                  size="md"
+                  variant="secondary"
+                  onPress={() =>
+                    void denyKidsRequest(row.id)
+                      .then(() => kidsRequests())
+                      .then(setKidsRequestsPending)
+                      .catch(() => undefined)
+                  }
+                />
+              </View>
+            </Card>
+          ))}
           {inboxPage?.items.map(n => (
             <SwipeRow key={n.id} mode="reset" leftLabel={t("notifications.read")} rightLabel={t("profile.delete_confirm")}
               onSwipeRight={() => { if (!n.read) void inbox.change({ kind: "read", id: n.id }); }}
