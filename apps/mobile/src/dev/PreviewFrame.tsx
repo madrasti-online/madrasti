@@ -46,6 +46,7 @@ export function PreviewFrame({
           overflow: "hidden",
           borderRadius: 28,
         }}
+        nativeID="madrasti-phone"
       >
         {focus || lessonDock ? null : (
           <AppHeader
