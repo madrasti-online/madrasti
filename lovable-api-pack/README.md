@@ -20,6 +20,7 @@ Madrasti already has the backend. Do **not** let Lovable create a new Supabase /
 | `LOVABLE_PROMPT.md` | Paste into the Lovable chat as the first message |
 | `KNOWLEDGE.md` | Add as a Lovable knowledge / instructions file |
 | `openapi-mobile.json` | Upload as the API contract. Prefer the live URL after deploy so it stays current |
+| `samples/` | Live JSON for routes whose OpenAPI schema is empty, plus current public plans, rates, and sign-in providers |
 
 ## How to connect it in Lovable
 

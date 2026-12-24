@@ -1,0 +1,89 @@
+{
+  "rates": [
+    {
+      "code": "listing",
+      "name": "Website listing and announcements",
+      "description": "Free public listing and website announcements.",
+      "price_gbp": 0.0,
+      "unit": "year",
+      "sort_order": 10
+    },
+    {
+      "code": "core_100",
+      "name": "Core — up to 100 students",
+      "description": "Yearly core for up to 100 active students.",
+      "price_gbp": 99.0,
+      "unit": "year",
+      "sort_order": 20
+    },
+    {
+      "code": "core_200",
+      "name": "Core — 101 to 200 students",
+      "description": "Yearly core for 101 to 200 active students.",
+      "price_gbp": 170.0,
+      "unit": "year",
+      "sort_order": 30
+    },
+    {
+      "code": "core_300",
+      "name": "Core — 201 to 300 students",
+      "description": "Yearly core for 201 to 300 active students.",
+      "price_gbp": 250.0,
+      "unit": "year",
+      "sort_order": 40
+    },
+    {
+      "code": "core_500",
+      "name": "Core — 301 to 500 students",
+      "description": "Yearly core for 301 to 500 active students.",
+      "price_gbp": 350.0,
+      "unit": "year",
+      "sort_order": 50
+    },
+    {
+      "code": "core_501",
+      "name": "Core — 501+ students",
+      "description": "Yearly core for 501 or more active students.",
+      "price_gbp": 450.0,
+      "unit": "year",
+      "sort_order": 60
+    },
+    {
+      "code": "interactive_learning",
+      "name": "Interactive learning",
+      "description": "Yearly interactive learning add-on.",
+      "price_gbp": 150.0,
+      "unit": "year",
+      "sort_order": 70
+    },
+    {
+      "code": "live_class_hour",
+      "name": "Live classroom hour",
+      "description": "A class counts after it has been running for 8 minutes. A started hour counts as one hour.",
+      "price_gbp": 4.0,
+      "unit": "hour",
+      "sort_order": 80
+    },
+    {
+      "code": "arabic_hour",
+      "name": "Arabic self-study hour",
+      "description": "Prepaid Arabic self-study. A started hour counts as one hour.",
+      "price_gbp": 7.0,
+      "unit": "hour",
+      "sort_order": 90
+    },
+    {
+      "code": "recording_hour",
+      "name": "Quran recording hour",
+      "description": "Prepaid Quran recording. £7 per 60 minutes.",
+      "price_gbp": 7.0,
+      "unit": "hour",
+      "sort_order": 100
+    }
+  ],
+  "bank_ready": false,
+  "trial": {
+    "enabled": true,
+    "days": 30
+  }
+}

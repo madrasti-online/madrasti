@@ -15,7 +15,7 @@ This is separate from `apps/mcp-selfstudy` (content studio). This server is **de
 | `get_quran_structure` | Surah list + reciters + audio URL patterns |
 | `get_ayah_sample` | Sample Uthmani ayahs for a surah |
 | `get_database_schema` | Tables, columns, PKs, FKs |
-| `get_sample_data` | Sanitized sample rows (limit ≤ 20; auth/billing tables blocked) |
+| `get_sample_data` | Sanitized sample rows (limit ≤ 20; auth, billing, settings, and secret tables blocked) |
 
 ## Setup
 

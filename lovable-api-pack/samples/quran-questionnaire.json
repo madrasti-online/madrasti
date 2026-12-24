@@ -1,0 +1,307 @@
+{
+  "version": "quran-v1",
+  "screens": [
+    {
+      "id": "quran_readiness",
+      "group": "readiness",
+      "title_en": "Quran readiness",
+      "title_ar": "الاستعداد للقرآن",
+      "fields": [
+        {
+          "id": "can_recognise_letters",
+          "type": "single_choice",
+          "required": true,
+          "label_en": "Can the learner recognise Arabic letters?",
+          "label_ar": "هل يميّز المتعلم الحروف العربية؟",
+          "options": [
+            {
+              "id": "yes",
+              "label_en": "Yes",
+              "label_ar": "نعم"
+            },
+            {
+              "id": "somewhat",
+              "label_en": "Somewhat",
+              "label_ar": "إلى حد ما"
+            },
+            {
+              "id": "no",
+              "label_en": "No",
+              "label_ar": "لا"
+            }
+          ]
+        },
+        {
+          "id": "can_read_with_vowels",
+          "type": "single_choice",
+          "required": true,
+          "label_en": "Can the learner read Arabic with vowel marks?",
+          "label_ar": "هل يقرأ المتعلم العربية مع التشكيل؟",
+          "options": [
+            {
+              "id": "yes",
+              "label_en": "Yes",
+              "label_ar": "نعم"
+            },
+            {
+              "id": "somewhat",
+              "label_en": "Somewhat",
+              "label_ar": "إلى حد ما"
+            },
+            {
+              "id": "no",
+              "label_en": "No",
+              "label_ar": "لا"
+            }
+          ]
+        },
+        {
+          "id": "can_read_quran_independently",
+          "type": "single_choice",
+          "required": true,
+          "label_en": "Can the learner read Quranic verses independently?",
+          "label_ar": "هل يقرأ المتعلم آيات القرآن باستقلالية؟",
+          "options": [
+            {
+              "id": "yes",
+              "label_en": "Yes",
+              "label_ar": "نعم"
+            },
+            {
+              "id": "somewhat",
+              "label_en": "Somewhat",
+              "label_ar": "إلى حد ما"
+            },
+            {
+              "id": "no",
+              "label_en": "No",
+              "label_ar": "لا"
+            }
+          ]
+        }
+      ],
+      "note_en": "Answers are self/parent-reported and unverified unless confirmed later.",
+      "note_ar": "الإجابات مبلغ عنها وغير موثقة ما لم تُؤكَّد لاحقًا."
+    },
+    {
+      "id": "prior_memorisation",
+      "group": "memorisation",
+      "title_en": "Previous memorisation",
+      "title_ar": "حفظ سابق",
+      "fields": [
+        {
+          "id": "has_memorised_before",
+          "type": "single_choice",
+          "required": true,
+          "label_en": "Has the learner previously memorised any Surahs or Juz?",
+          "label_ar": "هل حفظ المتعلم سابقًا سورًا أو أجزاء؟",
+          "options": [
+            {
+              "id": "yes",
+              "label_en": "Yes",
+              "label_ar": "نعم"
+            },
+            {
+              "id": "no",
+              "label_en": "No",
+              "label_ar": "لا"
+            },
+            {
+              "id": "unsure",
+              "label_en": "Unsure",
+              "label_ar": "غير متأكد"
+            }
+          ]
+        },
+        {
+          "id": "memorised_notes",
+          "type": "text",
+          "required": false,
+          "max_length": 500,
+          "label_en": "Which Surahs or verses are already memorised? (unverified)",
+          "label_ar": "ما السور أو الآيات المحفوظة؟ (غير موثق)"
+        }
+      ]
+    },
+    {
+      "id": "recitation_support",
+      "group": "support",
+      "title_en": "Recitation support",
+      "title_ar": "دعم التلاوة",
+      "fields": [
+        {
+          "id": "listener_available",
+          "type": "single_choice",
+          "required": true,
+          "label_en": "Is someone available to listen to the learner's recitation?",
+          "label_ar": "هل يتوفر من يستمع لتلاوة المتعلم؟",
+          "options": [
+            {
+              "id": "yes",
+              "label_en": "Yes",
+              "label_ar": "نعم"
+            },
+            {
+              "id": "sometimes",
+              "label_en": "Sometimes",
+              "label_ar": "أحيانًا"
+            },
+            {
+              "id": "no",
+              "label_en": "No",
+              "label_ar": "لا"
+            }
+          ]
+        },
+        {
+          "id": "listener_can_correct",
+          "type": "single_choice",
+          "required": true,
+          "label_en": "Can that person reliably correct recitation?",
+          "label_ar": "هل يستطيع ذلك الشخص تصحيح التلاوة بموثوقية؟",
+          "options": [
+            {
+              "id": "yes",
+              "label_en": "Yes",
+              "label_ar": "نعم"
+            },
+            {
+              "id": "somewhat",
+              "label_en": "Somewhat",
+              "label_ar": "إلى حد ما"
+            },
+            {
+              "id": "no",
+              "label_en": "No",
+              "label_ar": "لا"
+            },
+            {
+              "id": "na",
+              "label_en": "Not applicable",
+              "label_ar": "لا ينطبق"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quran_goals",
+      "group": "goals",
+      "title_en": "Memorisation goals",
+      "title_ar": "أهداف الحفظ",
+      "fields": [
+        {
+          "id": "memorisation_goal",
+          "type": "single_choice",
+          "required": true,
+          "label_en": "What is the memorisation goal?",
+          "label_ar": "ما هدف الحفظ؟",
+          "options": [
+            {
+              "id": "short_surahs",
+              "label_en": "Short Surahs",
+              "label_ar": "سور قصيرة"
+            },
+            {
+              "id": "juz_amma",
+              "label_en": "Juz Amma",
+              "label_ar": "جزء عمّ"
+            },
+            {
+              "id": "specific_surah",
+              "label_en": "A specific Surah",
+              "label_ar": "سورة محددة"
+            },
+            {
+              "id": "revision",
+              "label_en": "Revision of what is memorised",
+              "label_ar": "مراجعة المحفوظ"
+            }
+          ]
+        },
+        {
+          "id": "study_days",
+          "type": "multi_choice",
+          "required": true,
+          "label_en": "Days per week available",
+          "label_ar": "أيام الأسبوع المتاحة",
+          "options": [
+            {
+              "id": "mon",
+              "label_en": "Monday",
+              "label_ar": "الإثنين"
+            },
+            {
+              "id": "tue",
+              "label_en": "Tuesday",
+              "label_ar": "الثلاثاء"
+            },
+            {
+              "id": "wed",
+              "label_en": "Wednesday",
+              "label_ar": "الأربعاء"
+            },
+            {
+              "id": "thu",
+              "label_en": "Thursday",
+              "label_ar": "الخميس"
+            },
+            {
+              "id": "fri",
+              "label_en": "Friday",
+              "label_ar": "الجمعة"
+            },
+            {
+              "id": "sat",
+              "label_en": "Saturday",
+              "label_ar": "السبت"
+            },
+            {
+              "id": "sun",
+              "label_en": "Sunday",
+              "label_ar": "الأحد"
+            }
+          ]
+        },
+        {
+          "id": "session_minutes",
+          "type": "single_choice",
+          "required": true,
+          "label_en": "Minutes per session",
+          "label_ar": "دقائق لكل حصة",
+          "options": [
+            {
+              "id": "15",
+              "label_en": "15",
+              "label_ar": "١٥"
+            },
+            {
+              "id": "20",
+              "label_en": "20",
+              "label_ar": "٢٠"
+            },
+            {
+              "id": "30",
+              "label_en": "30",
+              "label_ar": "٣٠"
+            },
+            {
+              "id": "45",
+              "label_en": "45",
+              "label_ar": "٤٥"
+            }
+          ]
+        },
+        {
+          "id": "preferred_reciter_note",
+          "type": "text",
+          "required": false,
+          "max_length": 120,
+          "label_en": "Preferred reciter (optional — must match enabled platform reciters)",
+          "label_ar": "القارئ المفضل (اختياري — يجب أن يطابق القرّاء المفعّلين)"
+        }
+      ]
+    }
+  ],
+  "reuses_module": "/modules/quran"
+}

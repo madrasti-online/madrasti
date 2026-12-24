@@ -1,0 +1,19 @@
+{
+  "providers": [
+    {
+      "id": "google",
+      "label": "Google",
+      "configured": false
+    },
+    {
+      "id": "facebook",
+      "label": "Facebook",
+      "configured": false
+    },
+    {
+      "id": "apple",
+      "label": "Apple",
+      "configured": true
+    }
+  ]
+}

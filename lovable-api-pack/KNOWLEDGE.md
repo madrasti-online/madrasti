@@ -29,6 +29,10 @@ Body: `{ "account_kind": "parent" | "adult_learner", "starting_journey": "school
 `POST /auth/forgot-password` body `{ "email" }`  
 `POST /auth/parent-pin` and `POST /auth/parent-pin/verify` body `{ "pin": "1234" }`
 
+There is one parent PIN on the parent account. There is no PIN per child and no child-only server session. Child mode on the phone stays on the parent token. A child signs in with their own username when the app needs the child account.
+
+`GET /auth/oauth/providers` returns `{ "providers": [ { "id": "google"|"facebook"|"apple", "label", "configured" } ] }`. Use email / username until a provider is `configured: true`.
+
 Errors are `{ "detail": "..." }` with HTTP 401 / 403 / 404 / 422.
 
 ## Public (no login)
@@ -41,10 +45,64 @@ Errors are `{ "detail": "..." }` with HTTP 401 / 403 / 404 / 422.
 - `GET /modules/directory/places`
 - `GET /modules/directory/guest-lessons`
 - `GET /modules/directory/guest-lesson?external_id=MAD-AR-0001`
+- `GET /modules/directory/guest-plans`
+- `GET /modules/ops/billing/catalog`
 - `GET /modules/self_study/assessment/public-status`
 - `GET /modules/academic/join/{code}`
+- `GET /auth/oauth/providers`
 
 School cards include `id`, `name`, `name_ar`, `slug`, `city`, `logo_url`, `cover_image_url`, `is_verified`.
+
+## Self-study plans and Quran questionnaire
+
+These two signed-in routes currently have an empty OpenAPI schema. Use the live JSON, not invented fields. Full copies are in `samples/`.
+
+`GET /modules/self_study/plans` needs a Bearer token. A parent account currently receives:
+
+```json
+{ "plans": [] }
+```
+
+That empty list is real: no self-study plan is active. Do not invent plan cards. When a plan is active, each item uses:
+
+`id`, `code`, `name_en`, `name_ar`, `description_en`, `description_ar`, `product_scope`, `price_amount`, `currency`, `billing_period`, `includes_arabic`, `includes_quran`, `is_active`, `sort_order`.
+
+`GET /modules/self_study/quran/questionnaire` needs a Bearer token. Live shape:
+
+```json
+{
+  "version": "quran-v1",
+  "screens": [
+    {
+      "id": "quran_readiness",
+      "group": "readiness",
+      "title_en": "Quran readiness",
+      "title_ar": "...",
+      "fields": [
+        {
+          "id": "can_recognise_letters",
+          "type": "single_choice",
+          "required": true,
+          "label_en": "...",
+          "label_ar": "...",
+          "options": [{ "id": "yes", "label_en": "Yes", "label_ar": "..." }]
+        }
+      ],
+      "note_en": "...",
+      "note_ar": "..."
+    }
+  ],
+  "reuses_module": "/modules/quran"
+}
+```
+
+The live screens are `quran_readiness`, `prior_memorisation`, `recitation_support`, and `quran_goals`. Field types on the live response are `single_choice`, `multi_choice`, and `text`. `study_days` options are the seven weekdays. `session_minutes` options are `15`, `20`, `30`, `45`. Render those server options. Do not replace them with preview values such as 3/5/7 days or 10/15/20 minutes.
+
+`GET /modules/directory/guest-plans` currently returns `source: "demo"` because no admin plan is active. Show the returned `price_en` and pack prices. Do not mix them with the hour rates.
+
+`GET /modules/ops/billing/catalog` returns `rates[]` (`code`, `name`, `description`, `price_gbp`, `unit`), `bank_ready`, and `trial`. Live hour rates are `arabic_hour` £7 and `recording_hour` £7. `bank_ready` is currently `false`. If checkout cannot complete, say so. Do not fake a payment.
+
+`GET /modules/ops/billing/hours` returns `arabic_minutes`, `recording_minutes`, `arabic_hour_price_gbp`, `learner_id`. A recording upload charges a started hour: each started 60 minutes removes 60 prepaid minutes.
 
 ## Parent
 
