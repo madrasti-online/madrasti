@@ -441,14 +441,13 @@ TEMPLATES: list[Tpl] = [
         code_var="invite_code",
         code_label=("Invite code", "رمز الدعوة"),
         image_var="qr_url",
-        facts=(("children", "Student", "الطالب"), ("join_code", "School join code", "رمز الانضمام للمدرسة")),
+        facts=(("children", "Student", "الطالب"),),
         sample={
             **_SAMPLE_PERSON,
             "school_name": "Al-Noor Quran School",
             "children": "Maryam Rahman",
             "invite_url": "https://madrasti.online/invite/parent?code=PX93KQ",
             "invite_code": "PX93KQ",
-            "join_code": "AB12CD",
             "qr_url": "https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=https%3A%2F%2Fmadrasti.online%2Finvite%2Fparent%3Fcode%3DPX93KQ",
         },
         en={

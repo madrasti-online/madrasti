@@ -49,10 +49,10 @@ MODULE_DEFAULTS: tuple[dict, ...] = (
     {
         "code": "students",
         "name": "Students and families",
-        "description": "Keep student profiles, link parents, and share the school join QR.",
+        "description": "Keep student profiles and email parent invites.",
         "price_gbp": Decimal("19.00"),
         "sort_order": 30,
-        "pages": ("linking", "students", "parents", "qr"),
+        "pages": ("linking", "students", "parents"),
         "legacy": ("school_tools", "family_tools"),
     },
     {

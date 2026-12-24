@@ -647,7 +647,7 @@ export function SchoolOps({ page, canEdit = false }: { page: Page; canEdit?: boo
       return;
     }
     if (!studentForm.guardian_email.trim()) {
-      toast.error(tx("Parent email is required to send the join QR", "بريد ولي الأمر مطلوب لإرسال رمز الانضمام"));
+      toast.error(tx("Parent email is required to send the join invite", "بريد ولي الأمر مطلوب لإرسال دعوة الانضمام"));
       return;
     }
     setBusy(true);
@@ -1920,7 +1920,7 @@ export function SchoolOps({ page, canEdit = false }: { page: Page; canEdit?: boo
                           <img src={String(joinPreview["qr_image_url"])} alt="Join invite QR" className="mx-auto mb-2 h-40 w-40 rounded-lg bg-white p-2" />
                         ) : null}
                         <div className="break-all text-xs text-muted-foreground">{String(joinPreview["invite_url"] || joinPreview["join_url"] || "")}</div>
-                        <div className="mt-1 font-mono text-sm font-semibold">{tx("Invite code", "رمز الدعوة")}: {String(joinPreview["invite_code"] || joinPreview["join_code"] || "")}</div>
+                        <div className="mt-1 font-mono text-sm font-semibold">{tx("Invite code", "رمز الدعوة")}: {String(joinPreview["invite_code"] || "")}</div>
                       </div>
                     ) : null}
                   </section>

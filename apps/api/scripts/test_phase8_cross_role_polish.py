@@ -53,8 +53,9 @@ def check_hub_static() -> None:
     assert "school_extras" in role_tabs
 
     connect = (ROOT / "apps/mobile/app/(auth)/connect-school.tsx").read_text(encoding="utf-8")
-    assert "parent_invite" in connect
+    assert "lookupParentInvite" in connect
     assert "acceptParentInvite" in connect
+    assert "School join code" not in connect
 
     index = (ROOT / "apps/mobile/app/(app)/index.tsx").read_text(encoding="utf-8")
     assert "school_extras" in index

@@ -672,7 +672,7 @@ export function SchoolStaff({ page }: { page: Page }) {
         <div>
           <h1 className="text-3xl font-bold">{tx("School profile", "ملف المدرسة")}</h1>
           <p className="text-sm text-muted-foreground">
-            {tx("Slug", "المعرّف")}: {settings.slug || "—"} · {tx("Join code", "رمز الانضمام")}: {settings.join_code || "—"} · {tx("Top image = Cover (banner)", "الصورة العلوية = الغلاف")}
+            {tx("Slug", "المعرّف")}: {settings.slug || "—"} · {tx("Top image = Cover (banner)", "الصورة العلوية = الغلاف")}
           </p>
         </div>
 

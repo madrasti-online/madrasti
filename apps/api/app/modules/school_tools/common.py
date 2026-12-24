@@ -350,7 +350,6 @@ async def invite_parent(
             children=", ".join(child_names),
             invite_url=url,
             invite_code=pending.short_code,
-            join_code=org.join_code or "",
         ).get("ok")
     )
     return {"email": email, "status": "invited", "invite_code": pending.short_code, "invite_url": url, "emailed": sent}

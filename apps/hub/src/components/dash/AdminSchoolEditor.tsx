@@ -3,14 +3,12 @@ import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
   BadgeCheck,
-  Copy,
   CreditCard,
   Eye,
   EyeOff,
   Gem,
   ImagePlus,
   MapPin,
-  QrCode,
   Save,
   Star,
   Upload,
@@ -145,7 +143,7 @@ type PkgRow = {
   is_active: boolean;
 };
 
-type Tab = "profile" | "staff" | "students" | "parents" | "classes" | "qr" | "subscription" | "payments" | "access";
+type Tab = "profile" | "staff" | "students" | "parents" | "classes" | "subscription" | "payments" | "access";
 
 function headers(json = true): HeadersInit {
   const h: Record<string, string> = {};
@@ -228,7 +226,6 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "students", label: "Students" },
   { id: "parents", label: "Parents" },
   { id: "classes", label: "Classes" },
-  { id: "qr", label: "QR / Join" },
   { id: "subscription", label: "Subscription" },
   { id: "payments", label: "Payments" },
   { id: "access", label: "Access & modules" },
@@ -391,31 +388,9 @@ export function AdminSchoolEditor({
     }
   };
 
-  const rotateJoin = async () => {
-    setBusy(true);
-    try {
-      const res = await fetch(`${API_BASE}/modules/ops/admin/schools/${schoolId}/join-code/rotate`, {
-        method: "POST",
-        headers: headers(),
-      });
-      if (!res.ok) throw new Error((await res.json()).detail || `Rotate failed (${res.status})`);
-      await load();
-      toast.success("Join code rotated");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   if (!school || !form) {
     return <p className="text-sm text-muted-foreground">Loading school…</p>;
   }
-
-  const joinUrl = school.join_url || (school.join_code ? `${window.location.origin}/join/${school.join_code}` : "");
-  const qrSrc = joinUrl
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(joinUrl)}`
-    : "";
 
   return (
     <div className="space-y-6">
@@ -434,7 +409,6 @@ export function AdminSchoolEditor({
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
               /schools/{school.slug}
-              {school.join_code ? ` · join ${school.join_code}` : ""}
               {school.subscription ? ` · ${school.subscription.plan}` : ""}
             </p>
           </div>
@@ -676,43 +650,6 @@ export function AdminSchoolEditor({
             badge: r.status,
           }))}
         />
-      )}
-
-      {tab === "qr" && (
-        <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
-          <div className="rounded-2xl border bg-card p-4">
-            {qrSrc ? (
-              <img src={qrSrc} alt="Join QR" className="mx-auto h-60 w-60 rounded-xl bg-white p-2" />
-            ) : (
-              <div className="grid h-60 place-items-center text-sm text-muted-foreground">No join code</div>
-            )}
-          </div>
-          <div className="space-y-4 rounded-2xl border bg-card p-5">
-            <div className="flex items-center gap-2 text-lg font-semibold">
-              <QrCode className="h-5 w-5" /> Join QR
-            </div>
-            <div>
-              <div className="text-xs font-bold uppercase text-muted-foreground">Join code</div>
-              <div className="mt-1 font-mono text-3xl font-extrabold tracking-widest">{school.join_code || "—"}</div>
-            </div>
-            <div>
-              <div className="text-xs font-bold uppercase text-muted-foreground">Join link</div>
-              <div className="mt-1 break-all text-sm text-muted-foreground">{joinUrl || "—"}</div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                disabled={!joinUrl}
-                onClick={() => void navigator.clipboard.writeText(joinUrl).then(() => toast.message("Link copied"))}
-              >
-                <Copy className="h-4 w-4" /> Copy join link
-              </Button>
-              <Button type="button" variant="outline" disabled={busy} onClick={() => void rotateJoin()}>
-                Rotate code
-              </Button>
-            </div>
-          </div>
-        </div>
       )}
 
       {tab === "subscription" && (

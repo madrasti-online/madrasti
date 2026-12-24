@@ -775,7 +775,6 @@ async def _send_student_join_qr(
             children=student.full_name,
             invite_url=invite_url,
             invite_code=invite.short_code or "",
-            join_code=await _ensure_org_join_code(db, org),
             qr_url=qr_img,
             message=message or invite.message or "",
         )
@@ -786,7 +785,7 @@ async def _send_student_join_qr(
         "invite_url": invite_url,
         "invite_code": invite.short_code,
         "join_url": invite_url,
-        "join_code": org.join_code or invite.short_code,
+        "join_code": invite.short_code or "",
         "qr_image_url": qr_img,
         "student_id": student.id,
         "student_name": student.full_name,
@@ -2365,7 +2364,6 @@ def register(router: APIRouter) -> None:
                 school_name=org.name,
                 invite_url=url,
                 invite_code=invite.short_code or "",
-                join_code=await _ensure_org_join_code(db, org),
                 message=invite.message or "",
             )
         await db.commit()
@@ -2538,7 +2536,6 @@ def register(router: APIRouter) -> None:
             school_name=org.name,
             invite_url=url,
             invite_code=invite.short_code or "",
-            join_code=await _ensure_org_join_code(db, org),
             message=invite.message or "",
         )
         await db.commit()
@@ -3571,20 +3568,23 @@ def register(router: APIRouter) -> None:
         if is_child_login(user):
             raise HTTPException(status_code=403, detail="A child login cannot add a school")
         child = await family_child_for_parent(db, user, child_id)
-        org = (
-            await db.execute(
-                select(Organisation).where(Organisation.join_code == payload.code.upper().strip())
-            )
+        code = payload.code.upper().strip()
+        invite = (
+            await db.execute(select(ParentInvite).where(ParentInvite.short_code == code))
         ).scalar_one_or_none()
+        if invite is None:
+            raise HTTPException(status_code=404, detail="Invite code not found")
+        if invite.status != "pending":
+            raise HTTPException(status_code=410, detail=f"Invite is {invite.status}")
+        if _invite_expired(invite.expires_at):
+            raise HTTPException(status_code=410, detail="Invite expired")
+        if (invite.email or "").strip().lower() != (user.email or "").strip().lower():
+            raise HTTPException(status_code=403, detail="This invite is for a different email")
+        org = await db.get(Organisation, invite.organisation_id)
         if org is None:
-            raise HTTPException(status_code=404, detail="Join code not found")
+            raise HTTPException(status_code=404, detail="Invite code not found")
         if not await management_open(db, org):
             raise HTTPException(status_code=403, detail=LOCKED_DETAIL)
-        if payload.link_password:
-            if not org.parent_link_password_hash or not verify_password(
-                payload.link_password, org.parent_link_password_hash
-            ):
-                raise HTTPException(status_code=400, detail="Invalid school link password")
         existing_membership = (
             await db.execute(
                 select(Membership).where(
@@ -3643,6 +3643,11 @@ def register(router: APIRouter) -> None:
             student.guardian_email = student.guardian_email or (user.email or "").lower() or None
             if child.user_id and student.user_id is None:
                 student.user_id = child.user_id
+        invite.status = "accepted"
+        invite.accepted_at = datetime.now(timezone.utc)
+        from app.services.family import link_parent_students
+
+        await link_parent_students(db, user, org.id)
         await db.commit()
         return {
             "family_child_id": child.id,

@@ -85,7 +85,6 @@ const school: PageSpec[] = [
   P("Students & families", "linking", "Students & families", "Link2", { desc: "Link students to classes and parents." }),
   P("Students & families", "students", "Student profiles", "Users"),
   P("Students & families", "parents", "Parents", "Users"),
-  P("Students & families", "qr", "Join QR", "QrCode"),
   P("Students & families", "staff", "Staff", "UserCog"),
   P("Students & families", "roles", "Roles & access", "ShieldCheck"),
   P("Classes", "classes", "Classes", "BookOpen"),

@@ -10,7 +10,6 @@ import { SchoolModules } from "@/components/dash/SchoolModules";
 import { AdminSchoolModules } from "@/components/dash/AdminSchoolModules";
 import { SchoolInteractiveLearning } from "@/components/dash/SchoolInteractiveLearning";
 import { SchoolParents } from "@/components/dash/SchoolParents";
-import { SchoolJoinQr } from "@/components/dash/SchoolJoinQr";
 import { ParentLive } from "@/components/dash/ParentLive";
 import { SchoolFees } from "@/components/dash/SchoolFees";
 import { ParentFees } from "@/components/dash/ParentFees";
@@ -204,7 +203,7 @@ function PageView() {
     if (page === "classes" || page === "students" || page === "attendance") return <SchoolOps page={page} canEdit={user.role === "school" || user.role === "school_manager"} />;
     if (page === "modules") return <SchoolModules />;
     if (page === "parents" || page === "families") return <SchoolParents />;
-    if (page === "qr") return <SchoolJoinQr />;
+    if (page === "qr") return <SchoolParents />;
     if (page === "finance") return <SchoolFeesPro />;
     if (page === "feesLegacy") return <SchoolFees />;
     if (page === "linking") return <SchoolLinking />;

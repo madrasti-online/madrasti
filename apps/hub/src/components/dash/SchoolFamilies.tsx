@@ -90,7 +90,7 @@ export function SchoolFamilies() {
         open={guideOpen}
         onOpenChange={setGuideOpen}
         title={tx("Families guide", "دليل العائلات")}
-        description={tx("What this page is for, and when to use invite vs student join QR.", "الغرض من هذه الصفحة ومتى تستخدم الدعوة أو رمز انضمام الطالب.")}
+        description={tx("What this page is for, and how a parent invite works.", "الغرض من هذه الصفحة وكيف تعمل دعوة ولي الأمر.")}
       >
         <div className="space-y-3 text-sm text-muted-foreground">
           <p>
@@ -100,10 +100,10 @@ export function SchoolFamilies() {
             <strong>{tx("Invite", "الدعوة")}</strong> {tx("is for parents who are not on Madrasti yet (or not linked to this school). They get an email/link, accept it, and join as a parent of this school.", "مخصّصة لأولياء الأمور غير المسجّلين بعد في مدرستي (أو غير المرتبطين بهذه المدرسة). يصلهم بريد/رابط فيقبلونه وينضمون كأولياء أمور لهذه المدرسة.")}
           </p>
           <p>
-            {tx("If you already added a student with the parent email under", "إذا أضفت طالباً مسبقاً ببريد ولي الأمر ضمن")} <strong>{tx("Students", "الطلاب")}</strong>{tx(", you can also send the", "، يمكنك أيضاً إرسال")} <strong>{tx("join QR", "رمز الانضمام")}</strong> {tx("from that student profile. Use the same parent email so kids appear under their account.", "من ملف ذلك الطالب. استخدم بريد ولي الأمر نفسه حتى يظهر الأبناء تحت حسابه.")}
+            {tx("If you already added a student with the parent email under", "إذا أضفت طالباً مسبقاً ببريد ولي الأمر ضمن")} <strong>{tx("Students", "الطلاب")}</strong>{tx(", send the parent invite from that student profile. Use the same parent email so the children appear under their account.", "من ملف ذلك الطالب. استخدم بريد ولي الأمر نفسه حتى يظهر الأبناء تحت حسابه.")}
           </p>
           <p>
-            {tx("Tip: invite first when onboarding a family; use student join QR when the child record already exists and you just need the parent linked.", "نصيحة: ابدأ بالدعوة عند استقبال عائلة؛ استخدم رمز انضمام الطالب عندما يكون سجل الطفل موجوداً وتحتاج فقط ربط ولي الأمر.")}
+            {tx("The parent uses the invite code, the button, or the QR in that email. One invite is enough to create the account, join the school, and link the children.", "يستخدم ولي الأمر رمز الدعوة أو الزر أو رمز QR في ذلك البريد. دعوة واحدة تكفي لإنشاء الحساب والانضمام إلى المدرسة وربط الأبناء.")}
           </p>
         </div>
       </GuideDrawer>

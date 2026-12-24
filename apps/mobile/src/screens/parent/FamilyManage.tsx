@@ -24,7 +24,9 @@ function linkPromptFrom(error: unknown): { studentId: number; candidates: ChildL
 }
 
 function extractSchoolCode(raw: string) {
-  const m = raw.match(/\/join\/([A-Za-z0-9]+)/i) || raw.match(/([A-Z0-9]{4,16})/i);
+  const invite = raw.match(/[?&]code=([A-Za-z0-9]+)/i);
+  if (invite?.[1]) return invite[1].toUpperCase().trim();
+  const m = raw.match(/([A-Z0-9]{4,16})/i);
   return (m?.[1] || raw).toUpperCase().trim();
 }
 
@@ -136,10 +138,10 @@ export function FamilyManage({
     setJoinCode(code);
     setSchoolName("");
     try {
-      const info = await schoolApi.lookupJoinCode(code);
+      const info = await schoolApi.lookupParentInvite(code);
       setSchoolName(info.school?.name || "");
     } catch (e) {
-      setError(userMessageFromError(e, "Join code not found"));
+      setError(userMessageFromError(e, "Invite code not found"));
     }
   };
 
@@ -176,7 +178,7 @@ export function FamilyManage({
     void run(async () => {
       if (!schoolFor) return;
       const code = extractSchoolCode(joinCode);
-      if (code.length < 4) throw new Error("Enter or scan a school join code");
+      if (code.length < 4) throw new Error("Enter or scan the invite code from the school email");
       if (preview) {
         const linked = { id: Date.now(), name: schoolName || code, student_id: Date.now() };
         setFamily((rows) =>
@@ -433,19 +435,13 @@ export function FamilyManage({
           />
         )}
         <Field
-          label={t("auth.join_code")}
+          label="Invite code"
           value={joinCode}
           onChangeText={setJoinCode}
           autoCapitalize="characters"
           onEndEditing={() => joinCode && void lookupCode(joinCode)}
         />
         {schoolName ? <Text style={{ color: colors.ink, fontWeight: "700", textAlign: align }}>{schoolName}</Text> : null}
-        <Field
-          label={t("auth.link_password")}
-          value={linkPassword}
-          onChangeText={setLinkPassword}
-          secureTextEntry
-        />
         <Button label={t("common.save")} onPress={saveSchool} />
       </Drawer>
     </View>

@@ -3846,7 +3846,6 @@ def register(router: APIRouter) -> None:
             if invite.short_code
             else f"{base}/invite/parent?token={invite.token}"
         )
-        join_code = await _ensure_org_join_code(db, org) if org else ""
         send_template(
             "parent_invite",
             invite.email,
@@ -3855,7 +3854,6 @@ def register(router: APIRouter) -> None:
             school_name=org.name if org else "",
             invite_url=invite_url,
             invite_code=invite.short_code or "",
-            join_code=join_code,
             message="",
         )
         await db.commit()

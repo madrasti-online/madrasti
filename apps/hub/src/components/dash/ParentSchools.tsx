@@ -123,8 +123,8 @@ export function ParentSchools() {
             {loading
               ? tx("Loading…", "جارٍ التحميل…")
               : tx(
-                  "No schools linked yet. Ask your school for its join QR code to link your children.",
-                  "لا توجد مدارس مرتبطة بعد. اطلب من مدرستك رمز الانضمام (QR) لربط أطفالك.",
+                  "No schools linked yet. Ask your school to email you a parent invite.",
+                  "لا توجد مدارس مرتبطة بعد. اطلب من مدرستك إرسال دعوة ولي أمر إلى بريدك.",
                 )}
           </div>
         ) : null}

@@ -722,7 +722,7 @@ async def admin_live_invoices(db: AsyncSession, today: date | None = None) -> li
 CORE_MODULE_CARDS = (
     ("mobile_app", "Mobile app", "Show this school listing and its announcements in the Madrasti mobile app."),
     ("push", "Push notifications", "Send school notifications to parents, students, and staff."),
-    ("students", "Students and families", "Keep student profiles, link parents, and share the school join QR."),
+    ("students", "Students and families", "Keep student profiles and email parent invites."),
     ("classes", "Classes", "Create classes, set the timetable, take attendance, record grades, and run school activities."),
     ("staff", "Staff", "Invite teachers and assistants, and set staff roles."),
     ("messages", "Messages", "Message parents and staff from the school inbox."),
