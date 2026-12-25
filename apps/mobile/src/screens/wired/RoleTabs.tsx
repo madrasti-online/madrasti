@@ -41,7 +41,6 @@ import { TutorStudentHome } from "../tutorstudent/TutorStudentHome";
 import { selfStudyApi } from "../../api/selfStudy";
 import { StudentHome } from "../student/StudentHome";
 import { StudentMore } from "../student/StudentMore";
-import { SelfMore, type SelfMorePage } from "../self/more/SelfMore";
 import { StudentMyLearning } from "../student/StudentMyLearning";
 import { StudentLiveProgress } from "../student/StudentLiveProgress";
 import { StudentProgress } from "../student/StudentProgress";
@@ -146,7 +145,7 @@ export function RoleTabs(p: RoleTabsProps) {
     (p.role === "student" && !p.learningMode && journeys.includes("self_study") && !journeys.includes("school"));
   const openStudy = (next: "home" | "learn" | "practice" | "progress") => p.setTab(next);
   const [panel, setPanel] = useState<Panel>(null);
-  const [studentStyle, setStudentStyle] = useState<StudentStyle>("clean");
+  const studentStyle: StudentStyle = "clean";
   const [contextId, setContextId] = useState("school");
   const [date,setDate] = useState(() => shift(new Date(),0));
   const [filterClass,setFilterClass] = useState<number | null>(null);
@@ -207,6 +206,14 @@ export function RoleTabs(p: RoleTabsProps) {
       return;
     }
     if (page === "calendar") {openCalendar();return;}
+    if (page === "quran") {
+      router.push(QURAN);
+      return;
+    }
+    if (page === "recitation") {
+      router.push(RECITATION);
+      return;
+    }
     if (page === "classes" || page === "recordings" || page === "documents" || page === "school_extras") {
       p.setTab(page as TabId);
       return;
@@ -242,13 +249,10 @@ export function RoleTabs(p: RoleTabsProps) {
       {p.isPrivateTutor ? (
         <MenuLink icon="file" title={t("nav.tasks")} subtitle={tutorLocale(locale).tasksSub} onPress={() => p.setTab("homework")} />
       ) : null}
-      {p.role !== "teacher" && p.role !== "parent" ? (
+      {p.role !== "teacher" && p.role !== "parent" && p.role !== "student" ? (
         <>
           <MenuLink icon="book" title={t("more.quran")} subtitle={t("more.hint.quran")} onPress={() => router.push(QURAN)} />
           <MenuLink icon="mic" title={t("more.recitation")} subtitle={t("more.recitation_sub")} onPress={() => router.push(RECITATION)} />
-          {!p.kidSafe && !(p.role === "student" && selfStudyOnly) ? (
-            <MenuLink icon="spark" title={t("more.self_study")} subtitle={t("more.hint.self_study")} onPress={() => setPanel("self_study")} />
-          ) : null}
         </>
       ) : null}
       {p.userIsMuhaffiz ? (
@@ -257,7 +261,7 @@ export function RoleTabs(p: RoleTabsProps) {
       {p.userIsMuhaffiz && !p.kidSafe ? (
         <MenuLink icon="money" title={t("more.packs")} subtitle={t("more.packs_sub")} onPress={() => router.push(PACKS)} />
       ) : null}
-      {p.role === "parent" ? null : (
+      {p.role === "parent" || p.role === "student" || p.kidSafe ? null : (
         <MenuLink icon="shield" title={t("more.safety")} subtitle={t("more.safety_sub")} onPress={() => setPanel("safeguarding")} last={p.kidSafe} />
       )}
       {p.kidSafe || (p.role === "student" && selfStudyOnly) ? null : (
@@ -270,15 +274,15 @@ export function RoleTabs(p: RoleTabsProps) {
 
   const sub = panel ? (
     <View>
-      {panel === "preferences" ? <PreferencesPanel /> : null}
+      {panel === "preferences" ? <PreferencesPanel hideAppearance={Boolean(p.kidSafe)} /> : null}
       {panel === "self_study" && p.role !== "teacher" ? <SelfStudyHomePanel /> : null}
       {panel === "safeguarding" ? <ReportConcernPanel simplified={p.role === "student"} /> : null}
       {panel === "appearance" ? (
         <AppearanceScreen
           theme={preference}
           onThemeChange={(v: ThemePref) => setPreference(v)}
-          studentStyle={p.role === "student" ? studentStyle : undefined}
-          onStudentStyleChange={p.role === "student" ? setStudentStyle : undefined}
+          studentStyle={undefined}
+          onStudentStyleChange={undefined}
           onBack={() => setPanel(null)}
         />
       ) : null}
@@ -703,25 +707,16 @@ export function RoleTabs(p: RoleTabsProps) {
             labels={{ cashout: t("more.cashout"), cashoutSub: t("more.hint.cashout"),
               bank: t("payout.payment_details"), bankSub: t("payout.bank_and_paypal") }} />
         ) : null}
-        {p.role === "student" && selfStudyOnly ? (
-          <SelfMore
+        {p.role === "student" ? (
+          <StudentMore
             name={p.userName}
-            planName={t("self.title")}
-            subStatus="none"
-            onLogout={p.logout}
-            labels={{ logout: t("auth.logout"), eyebrow: t("nav.more") }}
-            onOpen={(page: SelfMorePage) => {
-              if (page === "profile") p.setTab("account");
-              else if (page === "notifications") p.onOpenNotifications();
-              else if (page === "preferences" || page === "appearance") setPanel(page);
-              else setPanel("self_study");
-            }}
+            documentsTodo={0}
+            kid={Boolean(p.kidSafe)}
+            onNavigate={goMore}
+            onPrivacy={() => p.setTab("account")}
           />
         ) : null}
-        {p.role === "student" && !selfStudyOnly ? (
-          <StudentMore name={p.userName} documentsTodo={0} onNavigate={goMore} onPrivacy={() => p.setTab("account")} />
-        ) : null}
-        {p.role === "parent" ? null : extras}
+        {p.role === "parent" || p.role === "student" ? null : extras}
       </View>
     );
   } else if (p.tab === "classes" && p.isSchoolTeacher) {
@@ -878,7 +873,7 @@ export function RoleTabs(p: RoleTabsProps) {
 
   if (!body) return null;
   return (
-    <StudentStyleProvider style={studentStyle} onChange={setStudentStyle}>
+    <StudentStyleProvider style={studentStyle}>
       {body}
     </StudentStyleProvider>
   );

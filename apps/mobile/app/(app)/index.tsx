@@ -473,7 +473,7 @@ function AppHomeSession() {
         unreadCount={unreadCount}
         teacherKind={isPrivateTutor ? "private" : teacherKind}
         onOpenNotifications={openNotifications}
-        onOpenProfile={() => setTab(role === "parent" ? "account" : "more")}
+        onOpenProfile={() => setTab(role === "parent" || role === "student" || kidSafe ? "account" : "more")}
         learningModes={learningModes}
         learningMode={learningMode}
         onLearningMode={chooseLearningMode}
@@ -601,8 +601,10 @@ function AppHomeSession() {
               availableRoles={kidSafe ? ["student"] : availableRoles}
               onRoleChange={kidSafe ? undefined : setRole}
               teacherKind={isPrivateTutor ? "private" : teacherKind}
+              simple={kidSafe || role === "student"}
+              onBack={kidSafe || role === "student" ? () => setTab("more") : undefined}
               onSaved={() => refreshUser()}
-              onConnectSchool={isPrivateTutor ? undefined : () => router.push(CONNECT_SCHOOL)}
+              onConnectSchool={isPrivateTutor || kidSafe || role === "student" ? undefined : () => router.push(CONNECT_SCHOOL)}
               onDeleted={() => void logout()}
             />
           )}

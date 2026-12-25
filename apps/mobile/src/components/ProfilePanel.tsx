@@ -25,6 +25,9 @@ type Props = {
   onSaved: () => Promise<void> | void;
   onConnectSchool?: () => void;
   onDeleted: () => void;
+  /** Students and kids edit name and photo only. */
+  simple?: boolean;
+  onBack?: () => void;
 };
 
 export function ProfilePanel(props: Props) {
@@ -41,6 +44,8 @@ function Editor({
   onSaved,
   onConnectSchool,
   onDeleted,
+  simple = false,
+  onBack,
 }: Props & { user: UserOut }) {
   const { t } = useI18n();
   const { patchUser } = useAuth();
@@ -118,7 +123,7 @@ function Editor({
     setOk("");
     let accountSaved = false;
     try {
-      const accountDraft = selectDraft(v, accountFields);
+      const accountDraft = selectDraft(v, simple ? ["full_name"] : accountFields);
       const tutorDraft = isPrivate ? selectDraft(v, tutorFields) : {};
       if ("full_name" in accountDraft && fullName.trim().length < 2) throw new Error(t("profile.name_required"));
       if ("display_name" in tutorDraft && !displayName.trim()) throw new Error(t("profile.name_required"));
@@ -278,10 +283,15 @@ function Editor({
 
   if (!draft.ready) return <View><Text>{draft.error || t("common.loading")}</Text>
     {draft.error ? <Button label={t("common.retry")} onPress={() => void draft.reload()} /> : null}</View>;
-  const visibleDraft = selectDraft(v, isPrivate ? [...accountFields, ...tutorFields] : accountFields);
+  const visibleDraft = selectDraft(v, simple ? ["full_name"] : isPrivate ? [...accountFields, ...tutorFields] : accountFields);
 
   return (
     <View>
+      {onBack ? (
+        <Pressable onPress={onBack} accessibilityRole="button" style={{ marginBottom: 8 }}>
+          <Text style={{ color: colors.brand, fontWeight: "700" }}>{t("onboarding.back")}</Text>
+        </Pressable>
+      ) : null}
       <Eyebrow>{t("more.profile")}</Eyebrow>
       <Title>{t("profile.title")}</Title>
       {error ? <Text style={styles.err}>{error}</Text> : null}
@@ -312,6 +322,8 @@ function Editor({
           </View>
         </View>
         <Field label={t("auth.full_name")} value={fullName} onChangeText={field("full_name")} maxLength={200} autoCapitalize="words" />
+        {simple ? null : (
+          <>
         <Field label={t("auth.email")} value={user?.email || ""} editable={false} />
         <Field
           label={t("profile.mobile")}
@@ -349,9 +361,11 @@ function Editor({
             ))}
           </View>
         ) : null}
+          </>
+        )}
       </Card>
 
-      {role === "teacher" && teacherSchools.length ? (
+      {simple ? null : role === "teacher" && teacherSchools.length ? (
         <View style={{ marginTop: 14 }}>
           <Text style={styles.section}>{t("profile.linked_school")}</Text>
           <Card>
@@ -367,7 +381,7 @@ function Editor({
         </View>
       ) : null}
 
-      {role !== "teacher" && schoolLinks.length ? (
+      {!simple && role !== "teacher" && schoolLinks.length ? (
         <View style={{ marginTop: 14 }}>
           <Text style={styles.section}>{t("profile.memberships")}</Text>
           <Card>
@@ -383,8 +397,8 @@ function Editor({
         </View>
       ) : null}
 
-      {isPrivate && !tutor ? <Button label={t("profile.load_tutor")} onPress={() => void loadTutor()} /> : null}
-      {isPrivate && tutor ? (
+      {!simple && isPrivate && !tutor ? <Button label={t("profile.load_tutor")} onPress={() => void loadTutor()} /> : null}
+      {!simple && isPrivate && tutor ? (
         <View style={{ marginTop: 14 }}>
           <Text style={styles.section}>{t("profile.public_tutor")}</Text>
           <Card>
@@ -468,7 +482,7 @@ function Editor({
         {Object.keys(visibleDraft).length ? <Pressable disabled={busy} onPress={() => draft.acknowledge(visibleDraft)}>
           <Text style={styles.photoBtnText}>{t("profile.discard_draft")}</Text>
         </Pressable> : null}
-        {onConnectSchool && !isPrivate ? (
+        {onConnectSchool && !isPrivate && !simple ? (
           <Pressable onPress={onConnectSchool} style={styles.connectBtn}>
             <Link2 size={18} color={colors.brand} strokeWidth={2.2} />
             <Text style={styles.connectText}>{t("account.connect_school")}</Text>
@@ -476,10 +490,12 @@ function Editor({
         ) : null}
       </View>
 
+      {simple ? null : (
       <Pressable onPress={confirmDelete} style={styles.deleteBtn} disabled={busy} accessibilityRole="button">
         <Trash2 size={16} color={colors.rose} strokeWidth={2} />
         <Text style={styles.deleteText}>{t("profile.delete_account")}</Text>
       </Pressable>
+      )}
     </View>
   );
 }

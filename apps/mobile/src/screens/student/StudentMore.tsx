@@ -1,6 +1,6 @@
 /**
- * Student (school) · More — the zip's `studentAccount()` = `staffMore()` for `state.role==='student'`
- * (no tutor/teacher extras): `.menu-list` of `menuLink()` rows, and Privacy row.
+ * Student · More — one menu for school, self study, and tutor students.
+ * Kids skip documents, appearance, privacy, and safeguarding.
  */
 import React from "react";
 import { usePreferencesLinkLabels } from "../shared/usePreferencesLinkLabels";
@@ -18,13 +18,15 @@ export type StudentMorePage =
   | "notifications"
   | "preferences"
   | "appearance"
-  | "calendar";
+  | "calendar"
+  | "quran"
+  | "recitation";
 
 export type StudentMoreProps = {
-  /** `staffProfiles.student.name` */
   name: string;
-  /** Documents with status missing/expired (`todo` in the zip). */
   documentsTodo: number;
+  /** Child account or child mode: hide adult account rows. */
+  kid?: boolean;
   onNavigate: (page: StudentMorePage) => void;
   onPrivacy?: () => void;
   labels?: Partial<typeof defaultLabels & ReturnType<typeof usePreferencesLinkLabels>>;
@@ -45,6 +47,10 @@ const defaultLabels = {
   appearanceSub: "Light, Dark or System",
   calendar: "Calendar",
   calendarSub: "Classes and live lessons",
+  quran: "Quran",
+  quranSub: "Plan, homework and revision",
+  recitation: "Recitation",
+  recitationSub: "Send a recitation for review",
   privacy: "Privacy & security",
   privacySub: "Password, devices and data",
 };
@@ -65,19 +71,25 @@ export function StudentMore(p: StudentMoreProps) {
     appearanceSub: t("more.hint.appearance"),
     calendar: t("nav.calendar"),
     calendarSub: t("more.hint.calendar"),
+    quran: t("more.quran"),
+    quranSub: t("more.hint.quran"),
+    recitation: t("more.recitation"),
+    recitationSub: t("more.recitation_sub"),
     privacy: t("more.privacy"),
     privacySub: t("more.hint.privacy"),
     ...usePreferencesLinkLabels(),
     ...p.labels,
   };
   const links: [IconName, string, string, StudentMorePage][] = [
-    ["file", L.documents, p.documentsTodo ? L.documentsNeedAction.replace("{n}", String(p.documentsTodo)) : L.documentsSub, "documents"],
+    ...(p.kid ? [] : ([["file", L.documents, p.documentsTodo ? L.documentsNeedAction.replace("{n}", String(p.documentsTodo)) : L.documentsSub, "documents"]] as [IconName, string, string, StudentMorePage][])),
     ["camera", L.recordings, L.recordingsSub, "recordings"],
     ["msg", L.messages, L.messagesSub, "messages"],
     ["bell", L.notifications, L.notificationsSub, "notifications"],
     ["settings", L.preferences, L.preferencesSub, "preferences"],
-    ["settings", L.appearance, L.appearanceSub, "appearance"],
+    ...(p.kid ? [] : ([["settings", L.appearance, L.appearanceSub, "appearance"]] as [IconName, string, string, StudentMorePage][])),
     ["cal", L.calendar, L.calendarSub, "calendar"],
+    ["book", L.quran, L.quranSub, "quran"],
+    ["mic", L.recitation, L.recitationSub, "recitation"],
   ];
   return (
     <StudentPage>
@@ -86,7 +98,7 @@ export function StudentMore(p: StudentMoreProps) {
         {links.map(([icon, title, sub, page]) => (
           <MenuLink key={page} icon={icon} title={title} subtitle={sub} onPress={() => p.onNavigate(page)} />
         ))}
-        <ListItem icon="shield" title={L.privacy} subtitle={L.privacySub} last onPress={p.onPrivacy} />
+        {p.kid ? null : <ListItem icon="shield" title={L.privacy} subtitle={L.privacySub} last onPress={p.onPrivacy} />}
       </View>
     </StudentPage>
   );

@@ -16,7 +16,7 @@ type Prefs = {
 
 const DEFAULTS: Prefs = { email: true, push: true, reduced: false };
 
-export function PreferencesPanel() {
+export function PreferencesPanel({ hideAppearance = false }: { hideAppearance?: boolean } = {}) {
   const { t, locale, setLocale, isRtl } = useI18n();
   const rtlFlip = useRtlFlip();
   const { preference, setPreference, colors } = useTheme();
@@ -81,22 +81,26 @@ export function PreferencesPanel() {
       <Title>{t("more.preferences")}</Title>
       {status ? <Text accessibilityLiveRegion="polite" style={[styles.ok, status === "common.error" && { color: colors.rose }]}>{t(status)}</Text> : null}
 
-      <Text style={[styles.label, { textAlign: isRtl ? "right" : "left" }]}>{t("more.appearance")}</Text>
-      <View style={styles.segment}>
-        {(["light", "dark", "system"] as ThemePref[]).map((k) => (
-          <Pressable
-            key={k}
-            onPress={() => setThemeDraft(k)}
-            style={[styles.segBtn, theme === k && styles.segOn]}
-            accessibilityRole="button"
-            accessibilityState={{ selected: theme === k }}
-          >
-            <Text style={[styles.segText, theme === k && styles.segTextOn]}>
-              {t(`prefs.${k}`)}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      {hideAppearance ? null : (
+        <>
+          <Text style={[styles.label, { textAlign: isRtl ? "right" : "left" }]}>{t("more.appearance")}</Text>
+          <View style={styles.segment}>
+            {(["light", "dark", "system"] as ThemePref[]).map((k) => (
+              <Pressable
+                key={k}
+                onPress={() => setThemeDraft(k)}
+                style={[styles.segBtn, theme === k && styles.segOn]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: theme === k }}
+              >
+                <Text style={[styles.segText, theme === k && styles.segTextOn]}>
+                  {t(`prefs.${k}`)}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      )}
 
       <Text style={[styles.label, { textAlign: isRtl ? "right" : "left" }]}>{t("common.language")}</Text>
       <View style={styles.segment}>
