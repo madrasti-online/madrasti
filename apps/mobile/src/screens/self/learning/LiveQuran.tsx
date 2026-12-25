@@ -61,9 +61,11 @@ function planFromPlayer(
 export function LiveQuran({
   homeworkId,
   onClosePlayer,
+  onPlayerOpen,
 }: {
   homeworkId?: number | null;
   onClosePlayer?: () => void;
+  onPlayerOpen?: (open: boolean) => void;
 }) {
   const { colors } = useTheme();
   const { locale } = useI18n();
@@ -98,6 +100,9 @@ export function LiveQuran({
   });
   const audioRef = useRef<AudioPlayer | null>(null);
   usePlayerFocus(playingOpen && Boolean(plan));
+  useEffect(() => {
+    onPlayerOpen?.(playingOpen && Boolean(plan));
+  }, [playingOpen, plan, onPlayerOpen]);
   const stopAt = useRef<number | null>(null);
   const reciterId = useRef<number | undefined>(undefined);
   const playState = useRef({ repeat, group, verse, verses, payload: playerPayload, playing });
@@ -225,6 +230,17 @@ export function LiveQuran({
     return () => stopAudio();
   }, [homeworkId, loadDash, stopAudio]);
 
+  const openChapterPlayer = async (chapter: number, chapters: number[]) => {
+    setErr("");
+    stopAudio();
+    await showSurah(chapter, chapters, true);
+    setVerse(0);
+    playState.current.verse = 0;
+    setHide(false);
+    setRecording(false);
+    setPlayingOpen(true);
+  };
+
   const openPlayer = async (assignmentId?: number | null) => {
     setErr("");
     stopAudio();
@@ -249,25 +265,31 @@ export function LiveQuran({
           }),
         );
       } else {
-        const started = await quranApi.meStartSession();
-        const sid = Number(started.session?.id);
-        if (!sid) throw new Error(ar ? "لا توجد جلسة" : "No session");
-        const row = await quranApi.meGetSession(sid);
-        if (!row.player?.verses?.length) throw new Error(row.player?.error || (ar ? "المشغّل غير جاهز" : "Player not ready"));
-        setSchoolMode(false);
-        setSessionId(sid);
-        const chapter = surahChapters[surahIndex] || row.player.chapter.chapter_number;
-        const payload =
-          chapter && chapter !== row.player.chapter.chapter_number
-            ? await quranApi.mePlayerChapter(chapter, reciterId.current)
-            : row.player;
-        const wanted = new Set(queueRef.current.keys.filter((key) => chapterOf(key) === chapter));
-        const picked = (payload.verses || []).filter((v) => !wanted.size || wanted.has(v.verse_key));
-        const useVerses = picked.length ? picked : payload.verses || [];
-        setPlayerPayload(payload);
-        setVerses(useVerses);
-        setMarks(emptyMarks(useVerses.length));
-        setPlan(planFromPlayer(payload, useVerses, plan?.reciter || payload.reciter?.name_en || "", {}));
+        const chapter = surahChapters[surahIndex] || 0;
+        const chapters = surahChapters.length ? surahChapters : chapter ? [chapter] : [];
+        try {
+          const started = await quranApi.meStartSession();
+          const sid = Number(started.session?.id);
+          if (!sid) throw new Error(ar ? "لا توجد جلسة" : "No session");
+          const row = await quranApi.meGetSession(sid);
+          if (!row.player?.verses?.length) throw new Error(row.player?.error || (ar ? "المشغّل غير جاهز" : "Player not ready"));
+          setSchoolMode(false);
+          setSessionId(sid);
+          const sessionChapter = chapter || row.player.chapter.chapter_number;
+          const payload =
+            sessionChapter && sessionChapter !== row.player.chapter.chapter_number
+              ? await quranApi.mePlayerChapter(sessionChapter, reciterId.current)
+              : row.player;
+          const useVerses = payload.verses || [];
+          setPlayerPayload(payload);
+          setVerses(useVerses);
+          setMarks(emptyMarks(useVerses.length));
+          setPlan(planFromPlayer(payload, useVerses, plan?.reciter || payload.reciter?.name_en || "", {}));
+        } catch (sessionErr) {
+          if (!chapter) throw sessionErr;
+          await openChapterPlayer(chapter, chapters);
+          return;
+        }
       }
       setVerse(0);
       playState.current.verse = 0;
@@ -577,20 +599,29 @@ export function LiveQuran({
         surahs={surahCards}
         selectedChapter={surahChapters[surahIndex]}
         onSelectSurah={(chapter) => {
+          const chapters = surahCards.map((row) => row.chapter);
           const next = Math.max(0, surahCards.findIndex((row) => row.chapter === chapter));
           setSurahIndex(next);
-          setSurahChapters(surahCards.map((row) => row.chapter));
-          void showSurah(chapter, surahCards.map((row) => row.chapter), true);
+          setSurahChapters(chapters);
+          void openChapterPlayer(chapter, chapters).catch((e) => {
+            setErr(userMessageFromError(e, ar ? "تعذّر فتح السورة" : "Could not open this surah"));
+          });
         }}
         plan={{ ...plan, marks: marks.length ? marks : plan.marks }}
         reciters={reciters.map((r) => (ar && r.name_ar ? r.name_ar : r.name_en))}
         onSetReciter={(name) => void setReciter(name)}
         onStartQuran={() => void openPlayer(null)}
         onOpenVerse={(i) => {
-          void openPlayer(null).then(() => {
-            playState.current.verse = i;
-            setVerse(i);
-          });
+          const chapter = surahChapters[surahIndex] || surahCards[0]?.chapter || 0;
+          const chapters = surahChapters.length ? surahChapters : surahCards.map((row) => row.chapter);
+          void openChapterPlayer(chapter, chapters)
+            .then(() => {
+              playState.current.verse = i;
+              setVerse(i);
+            })
+            .catch((e) => {
+              setErr(userMessageFromError(e, ar ? "تعذّر فتح السورة" : "Could not open this surah"));
+            });
         }}
         labels={{
           currentSurah: ar ? "السورة الحالية" : "Current Surah",

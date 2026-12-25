@@ -83,6 +83,7 @@ export function SelfStudyHomePanel({
   const [assessmentOn, setAssessmentOn] = useState(false);
   const [showPlacement, setShowPlacement] = useState(false);
   const [showQuran, setShowQuran] = useState(false);
+  const [quranPlayer, setQuranPlayer] = useState(false);
 
   const reloadToday = async (learnerId: number) => {
     try {
@@ -157,20 +158,28 @@ export function SelfStudyHomePanel({
   if (showQuran) {
     return (
       <View>
-        <Pressable
-          onPress={() => setShowQuran(false)}
-          style={[styles.quranBack, rtlFlip && styles.rowRtl, isRtl && { alignSelf: "flex-end" }]}
-          accessibilityRole="button"
-          accessibilityLabel={t("onboarding.back")}
-        >
-          {isRtl ? (
-            <ChevronRight size={18} color={colors.brand} strokeWidth={2.2} />
-          ) : (
-            <ChevronLeft size={18} color={colors.brand} strokeWidth={2.2} />
-          )}
-          <Text style={[styles.quranBackText, { color: colors.brand }]}>{t("onboarding.back")}</Text>
-        </Pressable>
-        <LiveQuran onClosePlayer={() => setShowQuran(false)} />
+        {quranPlayer ? null : (
+          <Pressable
+            onPress={() => setShowQuran(false)}
+            style={[styles.quranBack, rtlFlip && styles.rowRtl, isRtl && { alignSelf: "flex-end" }]}
+            accessibilityRole="button"
+            accessibilityLabel={t("onboarding.back")}
+          >
+            {isRtl ? (
+              <ChevronRight size={18} color={colors.brand} strokeWidth={2.2} />
+            ) : (
+              <ChevronLeft size={18} color={colors.brand} strokeWidth={2.2} />
+            )}
+            <Text style={[styles.quranBackText, { color: colors.brand }]}>{t("onboarding.back")}</Text>
+          </Pressable>
+        )}
+        <LiveQuran
+          onClosePlayer={() => {
+            setQuranPlayer(false);
+            setShowQuran(false);
+          }}
+          onPlayerOpen={setQuranPlayer}
+        />
       </View>
     );
   }
