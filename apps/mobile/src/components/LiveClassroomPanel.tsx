@@ -7,6 +7,8 @@ import React, {
 } from "react";
 import {
   AppState,
+  Linking,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -225,7 +227,11 @@ export function LiveClassroomPanel({
           role: mode === "student" ? "student" : "teacher",
           use_free_demo: useDemo,
         });
-        setRoom({ ...data, title: sessionTitle });
+        if (Platform.OS === "web" && data.classroom_url) {
+          await Linking.openURL(data.classroom_url);
+        } else {
+          setRoom({ ...data, title: sessionTitle });
+        }
       } catch (e: unknown) {
         if (e instanceof ApiError && e.status === 402 && mode === "student") {
           setErr(
