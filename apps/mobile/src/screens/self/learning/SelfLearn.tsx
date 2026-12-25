@@ -5,6 +5,7 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { useI18n } from "../../../i18n";
 import { useTheme } from "../../../theme/ThemeContext";
 import { useFocusMode } from "./focusMode";
 import { SelfHead } from "./parts";
@@ -41,12 +42,19 @@ const defaultLabels = {
 export function SelfLearn(p: SelfLearnProps) {
   const L = { ...defaultLabels, ...(p.labels || {}) };
   const { colors } = useTheme();
+  const { t } = useI18n();
   const focus = useFocusMode();
   return (
     <View>
       {focus ? null : (
         <>
-          <SelfHead eyebrow={L.eyebrow} title={L.title} />
+          <SelfHead
+            eyebrow={L.eyebrow}
+            title={L.title}
+            backLabel={p.tab === "quran" ? t("onboarding.back") : undefined}
+            onBack={p.tab === "quran" && p.access.arabic ? () => p.onTab("arabic") : undefined}
+          />
+          {p.tab === "quran" ? null : (
           <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
             {([
               { id: "arabic" as const, label: L.arabicLearning },
@@ -76,6 +84,7 @@ export function SelfLearn(p: SelfLearnProps) {
               );
             })}
           </View>
+          )}
         </>
       )}
       {p.tab === "arabic" ? (

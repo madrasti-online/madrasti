@@ -167,7 +167,23 @@ export const roleDashboard = {
       "/modules/marketplace/payments/methods",
     ),
   checkout: (invoice: number, provider: "stripe" | "paypal" | "bank_wire") =>
-    api<{ pay_url: string }>(`/modules/fees/invoices/${invoice}/pay`, {
+    api<{
+      pay_url: string;
+      payment_ref?: string | null;
+      bank?: {
+        ready?: boolean;
+        account_name?: string;
+        bank_name?: string;
+        sort_code?: string;
+        account_number?: string;
+        iban?: string;
+        bic?: string;
+        instructions?: string;
+        reference?: string;
+        amount_gbp?: string;
+        currency?: string;
+      };
+    }>(`/modules/fees/invoices/${invoice}/pay`, {
       method: "POST",
       body: JSON.stringify({ provider }),
     }),

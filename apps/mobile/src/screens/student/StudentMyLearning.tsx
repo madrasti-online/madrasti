@@ -3,7 +3,7 @@
  * School keeps the zip `studentClasses()` cards. Arabic and Quran open below the menu.
  */
 import React, { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { quranApi } from "../../api/quran";
 import { selfStudyApi } from "../../api/selfStudy";
@@ -11,6 +11,7 @@ import { useI18n } from "../../i18n";
 import { useFocusMode } from "../self/learning/focusMode";
 import { LiveLearn } from "../self/learning/LiveLearn";
 import { LiveQuran } from "../self/learning/LiveQuran";
+import { useTheme } from "../../theme/ThemeContext";
 import { Greeting, Muted, Section, StudentPage, Btn } from "./parts";
 import { StudentClasses, type StudentClassRow } from "./StudentClasses";
 import { StudentSubjectMenu, type StudentSubject } from "./StudentSubjectMenu";
@@ -34,7 +35,8 @@ export function StudentMyLearning({
   onSendAbsence?: (row: { id: string; name: string }, reason: string) => Promise<void> | void;
   onHomework: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, isRtl } = useI18n();
+  const { colors } = useTheme();
   const [subject, setSubject] = useState<StudentSubject>(enrolled ? "school" : "arabic");
   const [picked, setPicked] = useState(false);
   const active: StudentSubject = enrolled || subject !== "school" ? subject : "arabic";
@@ -63,6 +65,18 @@ export function StudentMyLearning({
       {focus ? null : (
         <>
           <Greeting eyebrow={t("student.learn")} title={t("student.my_learning")} right={<Btn label={t("nav.calendar")} onPress={onCalendar} />} />
+          {active === "quran" ? (
+            <Pressable
+              onPress={() => {
+                setPicked(true);
+                setSubject(enrolled ? "school" : "arabic");
+              }}
+              accessibilityRole="button"
+              style={{ marginTop: 12, alignSelf: isRtl ? "flex-end" : "flex-start" }}
+            >
+              <Text style={{ color: colors.brand, fontWeight: "800", textAlign: isRtl ? "right" : "left" }}>{t("onboarding.back")}</Text>
+            </Pressable>
+          ) : (
           <StudentSubjectMenu
             enrolled={enrolled}
             value={active}
@@ -71,6 +85,7 @@ export function StudentMyLearning({
               setSubject(next);
             }}
           />
+          )}
         </>
       )}
       <Section>

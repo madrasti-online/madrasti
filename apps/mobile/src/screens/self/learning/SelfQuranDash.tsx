@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { Icon } from "../../../components/icons/Icon";
 import { arabicAlign } from "../../../i18n/arabicLayout";
 import { useTheme } from "../../../theme/ThemeContext";
 import {
@@ -116,6 +117,9 @@ export function SelfQuranDash(p: SelfQuranDashProps) {
                   marginBottom: 10,
                 }}
               >
+                <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: on ? colors.panel : colors.brandSoft, alignItems: "center", justifyContent: "center" }}>
+                  <Icon name="spark" size={18} color={colors.brand} strokeWidth={1.9} />
+                </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 16 }}>{item.name}</Text>
                   <Text style={{ color: colors.muted, marginTop: 2, fontSize: 12 }}>

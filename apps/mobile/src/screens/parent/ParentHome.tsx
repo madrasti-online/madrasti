@@ -4,10 +4,11 @@
  * Learn, Messages, and Payments stay on the bottom tabs.
  */
 import React, { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { ChildCard, Greeting, Section, stripStyle } from "../../components/parts";
 import { Drawer } from "../../components/Drawer";
+import { Icon, type IconName } from "../../components/icons/Icon";
 import { Button, Card, Eyebrow, Title } from "../../components/ui";
 import { useTheme } from "../../theme/ThemeContext";
 import { useI18n } from "../../i18n";
@@ -61,10 +62,10 @@ export function ParentHome(p: ParentHomeProps) {
               <Button label={t("parent.start_school")} variant="secondary" onPress={p.onStartSchool} />
             ) : null}
             {!p.mode || p.mode === "self_study" ? (
-              <Button label={t("parent.start_self")} onPress={p.onStartSelf} />
+              <PathButton icon="spark" label={t("parent.start_self")} tone="saffron" onPress={p.onStartSelf} />
             ) : null}
             {!p.mode || p.mode === "tutor" ? (
-              <Button label={t("parent.find_tutor")} variant="secondary" onPress={p.onStartTutor} />
+              <PathButton icon="headphones" label={t("parent.find_tutor")} tone="sky" onPress={p.onStartTutor} />
             ) : null}
             {p.onAdd ? <Button label={t("parent.add_child")} variant="secondary" onPress={p.onAdd} /> : null}
           </View>
@@ -105,10 +106,10 @@ export function ParentHome(p: ParentHomeProps) {
                   <Button label={t("parent.start_school")} variant="secondary" onPress={p.onStartSchool} />
                 ) : null}
                 {!p.mode || p.mode === "self_study" ? (
-                  <Button label={t("parent.start_self")} onPress={p.onStartSelf} />
+                  <PathButton icon="spark" label={t("parent.start_self")} tone="saffron" onPress={p.onStartSelf} />
                 ) : null}
                 {!p.mode || p.mode === "tutor" ? (
-                  <Button label={t("parent.find_tutor")} variant="secondary" onPress={p.onStartTutor} />
+                  <PathButton icon="headphones" label={t("parent.find_tutor")} tone="sky" onPress={p.onStartTutor} />
                 ) : null}
               </View>
             </Card>
@@ -131,5 +132,46 @@ export function ParentHome(p: ParentHomeProps) {
         <Text style={{ color: colors.muted, marginTop: 12, lineHeight: 22 }}>{t("parent.guide_paths")}</Text>
       </Drawer>
     </View>
+  );
+}
+
+function PathButton({
+  icon,
+  label,
+  tone,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  tone: "saffron" | "sky";
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const { isRtl } = useI18n();
+  const ink = tone === "saffron" ? colors.saffronInk : colors.sky;
+  const line = tone === "saffron" ? colors.saffron : colors.sky;
+  const wash = tone === "saffron" ? colors.saffronSoft : colors.skySoft;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={{
+        minHeight: 52,
+        borderRadius: 16,
+        borderWidth: 1.5,
+        borderColor: line,
+        backgroundColor: wash,
+        paddingHorizontal: 14,
+        flexDirection: isRtl ? "row-reverse" : "row",
+        alignItems: "center",
+        gap: 10,
+      }}
+    >
+      <View style={{ width: 34, height: 34, borderRadius: 12, backgroundColor: colors.panel, alignItems: "center", justifyContent: "center" }}>
+        <Icon name={icon} size={18} color={ink} strokeWidth={1.9} />
+      </View>
+      <Text style={{ flex: 1, fontWeight: "800", color: ink, textAlign: isRtl ? "right" : "left" }}>{label}</Text>
+    </Pressable>
   );
 }

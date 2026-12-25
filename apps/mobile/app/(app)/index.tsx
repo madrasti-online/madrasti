@@ -353,8 +353,8 @@ function AppHomeSession() {
       const modes: LearningMode[] = [];
       if (ownPath.school) modes.push("school");
       if (ownPath.self) modes.push("self_study");
-      if (ownPath.tutor) modes.push("tutor");
-      return modes.length ? modes : ["school", "self_study", "tutor"];
+      modes.push("tutor");
+      return modes;
     }
     return ["school", "self_study", "tutor"];
   }, [signedInLearner, childMode, ownPath]);

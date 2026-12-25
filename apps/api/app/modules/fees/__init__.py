@@ -369,11 +369,18 @@ def register(router: APIRouter) -> None:
         inv.payment_ref = session.payment_ref
         await db.commit()
         await db.refresh(inv)
-        return {
+        payload_out = {
             **_invoice_out(inv, org.name if org else None),
             "pay_url": session.pay_url,
             "message": f"Pay with {session.provider}",
         }
+        if session.provider == "bank_wire":
+            from app.services.billing import bank_details
+
+            details = await bank_details(db)
+            details["reference"] = session.payment_ref
+            payload_out["bank"] = details
+        return payload_out
 
     @router.post("/payments/confirm")
     async def confirm_fee_payment(

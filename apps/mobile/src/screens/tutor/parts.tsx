@@ -220,11 +220,19 @@ export function ZBtn({
  */
 export function SubjectTag({ name, labels }: { name: string; labels?: Partial<Record<Subject, string>> }) {
   const { colors } = useTheme();
+  const { t } = useI18n();
   const k = subjectOf(name);
   const c = subjectColors(colors, k);
+  const localized: Record<Subject, string> = {
+    quran: t("classes.subject_quran"),
+    arabic: t("classes.subject_arabic"),
+    tajweed: t("classes.subject_tajweed"),
+    school: t("parent.mode_school"),
+    other: t("classes.subject_class"),
+  };
   return (
     <View style={[s.subjectTag, { backgroundColor: c.bg }]}>
-      <Text style={{ fontSize: 10, fontWeight: "700", color: c.fg }}>{labels?.[k] ?? SUBJECT_LABEL[k]}</Text>
+      <Text style={{ fontSize: 10, fontWeight: "700", color: c.fg }}>{labels?.[k] ?? localized[k] ?? SUBJECT_LABEL[k]}</Text>
     </View>
   );
 }

@@ -300,7 +300,7 @@ export function ParentLearn({
       const rows = await directoryApi.tutors({ q: subject === "quran" ? "Quran" : "Arabic", limit: "30" });
       setTutors(rows.length ? rows : await directoryApi.tutors({ limit: "30" }));
     } catch (e) {
-      setError(userMessageFromError(e, "Could not load tutors"));
+      setError(userMessageFromError(e, t("parent.tutors_load_fail")));
     }
   };
 
@@ -320,13 +320,13 @@ export function ParentLearn({
       setTutor(detail);
       setOfferings(classes);
     } catch (e) {
-      setError(userMessageFromError(e, "Could not load this tutor"));
+      setError(userMessageFromError(e, t("parent.tutor_load_fail")));
     }
   };
 
   const book = async (offeringId: number) => {
     if (!child?.familyChildId) {
-      setError("Add this child on Manage before booking a tutor");
+      setError(t("parent.tutor_need_child"));
       onManage();
       return;
     }
@@ -341,7 +341,7 @@ export function ParentLearn({
       setView("hub");
       onReload();
     } catch (e) {
-      setError(userMessageFromError(e, "Could not send the booking"));
+      setError(userMessageFromError(e, t("parent.booking_fail")));
     } finally {
       setBusy(false);
     }
@@ -388,25 +388,25 @@ export function ParentLearn({
     return (
       <View style={{ gap: 10 }}>
         <Pressable onPress={() => setView(selfOn || schoolOn ? "hub" : "choose")}>
-          <Text style={{ color: colors.brand, fontWeight: "800" }}>← Learn · {subject === "quran" ? "Quran" : "Arabic"}</Text>
+          <Text style={{ color: colors.brand, fontWeight: "800", textAlign: isRtl ? "right" : "left" }}>{t("parent.back_learn_subject").replace("{subject}", subject === "quran" ? t("parent.mode_quran") : t("parent.mode_arabic"))}</Text>
         </Pressable>
-        <Eyebrow>{`Tutor · ${child?.name || ""}`}</Eyebrow>
-        <Title>Find a tutor</Title>
+        <Eyebrow>{t("parent.tutor_for").replace("{name}", child?.name || "")}</Eyebrow>
+        <Title>{t("parent.find_tutor")}</Title>
         {error ? <Text style={{ color: colors.rose }}>{error}</Text> : null}
         {tutors.map((row) => (
           <Card key={row.id}>
             <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 16 }}>{row.display_name}</Text>
             <Text style={{ color: colors.muted, marginTop: 4 }}>
-              {[row.subjects, row.city, row.rate_label || (row.rate_from_gbp != null ? `from £${row.rate_from_gbp}` : "")]
+              {[row.subjects, row.city, row.rate_label || (row.rate_from_gbp != null ? t("parent.from_price").replace("{price}", String(row.rate_from_gbp)) : "")]
                 .filter(Boolean)
                 .join(" · ")}
             </Text>
             <View style={{ marginTop: 10 }}>
-              <Button label="View and book" onPress={() => void openTutor(row)} />
+              <Button label={t("parent.view_book")} onPress={() => void openTutor(row)} />
             </View>
           </Card>
         ))}
-        {!tutors.length ? <Text style={{ color: colors.muted }}>No tutors listed yet.</Text> : null}
+        {!tutors.length ? <Text style={{ color: colors.muted }}>{t("parent.tutors_empty")}</Text> : null}
       </View>
     );
   }
@@ -415,22 +415,22 @@ export function ParentLearn({
     return (
       <View style={{ gap: 10 }}>
         <Pressable onPress={() => setView("tutors")}>
-          <Text style={{ color: colors.brand, fontWeight: "800" }}>← Tutors</Text>
+          <Text style={{ color: colors.brand, fontWeight: "800", textAlign: isRtl ? "right" : "left" }}>{t("parent.back_tutors")}</Text>
         </Pressable>
-        <Eyebrow>{`Tutor · ${child?.name || ""}`}</Eyebrow>
+        <Eyebrow>{t("parent.tutor_for").replace("{name}", child?.name || "")}</Eyebrow>
         <Title>{tutor.display_name}</Title>
-        <Text style={{ color: colors.muted }}>{tutor.bio || tutor.subjects || "Tutor"}</Text>
+        <Text style={{ color: colors.muted }}>{tutor.bio || tutor.subjects || t("parent.mode_tutor")}</Text>
         {error ? <Text style={{ color: colors.rose }}>{error}</Text> : null}
         {offerings.map((o) => (
           <Card key={o.id}>
             <Text style={{ fontWeight: "800", color: colors.ink }}>{o.title}</Text>
-            <Text style={{ color: colors.muted, marginTop: 4 }}>{o.schedule || "Ask for a time"}</Text>
+            <Text style={{ color: colors.muted, marginTop: 4 }}>{o.schedule || t("parent.ask_time")}</Text>
             <View style={{ marginTop: 10 }}>
-              <Button label={busy ? "Sending…" : "Book for this child"} onPress={() => void book(o.id)} loading={busy} />
+              <Button label={busy ? t("parent.sending") : t("parent.book_child")} onPress={() => void book(o.id)} loading={busy} />
             </View>
           </Card>
         ))}
-        {!offerings.length ? <Text style={{ color: colors.muted }}>This tutor has no live class to book yet. Open Messages to write to the school office.</Text> : null}
+        {!offerings.length ? <Text style={{ color: colors.muted }}>{t("parent.tutor_no_class")}</Text> : null}
       </View>
     );
   }
@@ -457,9 +457,9 @@ export function ParentLearn({
           </View>
         </Card>
         <Card>
-          <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 18 }}>Tutor</Text>
+          <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 18 }}>{t("parent.mode_tutor")}</Text>
           <Text style={{ color: colors.muted, marginTop: 4 }}>
-            {subject === "quran" ? "Choose a Quran teacher and start lessons" : "Choose an Arabic teacher and start lessons"}
+            {subject === "quran" ? t("parent.tutor_choose_quran") : t("parent.tutor_choose_arabic")}
           </Text>
           <View style={{ marginTop: 10 }}>
             <PathButton icon="headphones" label={t("parent.find_tutor")} tone="sky" onPress={() => void openTutors()} />
@@ -477,7 +477,7 @@ export function ParentLearn({
   return (
     <View style={{ gap: 10 }}>
       <Eyebrow>{t("parent.learn")}</Eyebrow>
-      <Title>{child?.name || "Learn"}</Title>
+      <Title>{child?.name || t("parent.learn")}</Title>
       {!children.length ? (
         <View style={{ gap: 10 }}>
           {!ownReady ? <Text style={{ color: colors.muted }}>{t("common.loading")}</Text> : null}
@@ -516,7 +516,7 @@ export function ParentLearn({
                   style={[styles.kid, { borderColor: on ? colors.select : colors.line, backgroundColor: colors.panel }]}
                 >
                   <Text style={{ fontWeight: "800", color: colors.ink }}>{c.name.split(" ")[0]}</Text>
-                  <Text style={{ color: colors.muted, fontSize: 12 }}>{on ? "Selected" : "Switch"}</Text>
+                  <Text style={{ color: colors.muted, fontSize: 12 }}>{on ? t("parent.selected") : t("parent.switch")}</Text>
                 </Pressable>
               );
             })}
@@ -532,7 +532,7 @@ export function ParentLearn({
             <Card>
               <Eyebrow>{t("parent.mode_school")}</Eyebrow>
               <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 18, marginTop: 4 }}>{child?.schoolName}</Text>
-              <Text style={{ color: colors.muted, marginTop: 4 }}>{child?.className || "Homework and attendance"}</Text>
+              <Text style={{ color: colors.muted, marginTop: 4 }}>{child?.className || t("parent.homework_attendance")}</Text>
               <View style={{ marginTop: 10 }}>
                 <Button label={t("parent.open_class")} variant="secondary" onPress={onOpenCalendar} />
               </View>
@@ -542,9 +542,9 @@ export function ParentLearn({
             <Card>
               <Eyebrow>{t("parent.mode_self")}</Eyebrow>
               <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 18, marginTop: 4 }}>
-                {[self?.arabic ? "Arabic learning" : null, programme || self?.quran ? "Quran daily plan" : null]
+                {[self?.arabic ? t("parent.arabic_learning") : null, programme || self?.quran ? t("parent.quran_plan") : null]
                   .filter(Boolean)
-                  .join(" · ") || "Self study"}
+                  .join(" · ") || t("parent.mode_self")}
               </Text>
               <Text style={{ color: colors.muted, marginTop: 4 }}>
                 {weekReport || t("parent.follow_progress")}
@@ -615,7 +615,7 @@ function ParentLearnWizard({
   const { t, isRtl } = useI18n();
   const steps =
     subject === "quran"
-      ? ["Your level", "Your goal", "Your time", "Track", "Your plan"]
+      ? [t("parent.wizard_q_level"), t("parent.wizard_q_goal"), t("parent.wizard_q_time"), t("parent.wizard_q_track"), t("parent.wizard_q_plan")]
       : [t("parent.wizard_pin"), t("parent.wizard_consent"), t("parent.wizard_start")];
   const [step, setStep] = useState(0);
   const [level, setLevel] = useState<"beginner" | "some" | "advanced">("beginner");
@@ -637,7 +637,7 @@ function ParentLearnWizard({
     }
     const typed = Number(minsText);
     if (subject === "quran" && (!Number.isFinite(typed) || typed < 5 || typed > 120)) {
-      setErr("Enter 5 to 120 minutes");
+      setErr(t("parent.wizard_minutes"));
       setStep(2);
       return;
     }
@@ -671,7 +671,7 @@ function ParentLearnWizard({
       }
       setDone(true);
     } catch (e) {
-      setErr(userMessageFromError(e, "Could not save the plan"));
+      setErr(userMessageFromError(e, t("parent.wizard_save_fail")));
     } finally {
       setSaving(false);
     }
@@ -729,27 +729,27 @@ function ParentLearnWizard({
       ) : null}
       {subject === "quran" && child.hasPin && step === 0 ? (
         <>
-          <Choice on={level === "beginner"} title="Starting fresh" sub="Not much memorised yet" onPress={() => setLevel("beginner")} />
-          <Choice on={level === "some"} title="Some surahs" sub="I want to continue" onPress={() => setLevel("some")} />
-          <Choice on={level === "advanced"} title="Whole parts" sub="I want an advanced plan" onPress={() => setLevel("advanced")} />
+          <Choice on={level === "beginner"} title={t("parent.level_fresh")} sub={t("parent.level_fresh_sub")} onPress={() => setLevel("beginner")} />
+          <Choice on={level === "some"} title={t("parent.level_some")} sub={t("parent.level_some_sub")} onPress={() => setLevel("some")} />
+          <Choice on={level === "advanced"} title={t("parent.level_advanced")} sub={t("parent.level_advanced_sub")} onPress={() => setLevel("advanced")} />
         </>
       ) : null}
       {subject === "quran" && child.hasPin && step === 1 ? (
         <>
-          <Choice on={goalKind === "juz_amma"} title="Juz Amma" sub="Start from Juz Amma" onPress={() => setGoalKind("juz_amma")} />
-          <Choice on={goalKind === "surah"} title="One surah" sub="New memorisation plan" onPress={() => setGoalKind("surah")} />
-          <Choice on={goalKind === "full"} title="The whole Quran" sub="A full plan" onPress={() => setGoalKind("full")} />
+          <Choice on={goalKind === "juz_amma"} title={t("parent.goal_juz")} sub={t("parent.goal_juz_sub")} onPress={() => setGoalKind("juz_amma")} />
+          <Choice on={goalKind === "surah"} title={t("parent.goal_surah")} sub={t("parent.goal_surah_sub")} onPress={() => setGoalKind("surah")} />
+          <Choice on={goalKind === "full"} title={t("parent.goal_full")} sub={t("parent.goal_full_sub")} onPress={() => setGoalKind("full")} />
         </>
       ) : null}
       {subject === "quran" && child.hasPin && step === 2 ? (
         <>
-          <Text style={{ fontWeight: "800", color: colors.ink }}>Days per week</Text>
+          <Text style={{ fontWeight: "800", color: colors.ink, textAlign: isRtl ? "right" : "left" }}>{t("parent.days_week")}</Text>
           <View style={{ flexDirection: "row", gap: 8 }}>
             {[3, 5, 7].map((n) => (
               <Choice key={n} on={days === n} title={String(n)} onPress={() => setDays(n)} />
             ))}
           </View>
-          <Text style={{ fontWeight: "800", color: colors.ink }}>Minutes per day</Text>
+          <Text style={{ fontWeight: "800", color: colors.ink, textAlign: isRtl ? "right" : "left" }}>{t("parent.mins_day")}</Text>
           <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
             {[10, 15, 20, 30].map((n) => (
               <Choice
@@ -763,7 +763,7 @@ function ParentLearnWizard({
               />
             ))}
           </View>
-          <Text style={{ fontWeight: "800", color: colors.ink }}>Or type your own minutes</Text>
+          <Text style={{ fontWeight: "800", color: colors.ink, textAlign: isRtl ? "right" : "left" }}>{t("parent.mins_custom")}</Text>
           <TextInput
             value={minsText}
             onChangeText={(value) => {
@@ -791,18 +791,18 @@ function ParentLearnWizard({
       ) : null}
       {subject === "quran" && child.hasPin && step === 3 ? (
         <>
-          <Choice on={track === "self_study"} title="Self study" sub="Learn on your own" onPress={() => setTrack("self_study")} />
-          <Choice on={track === "async_muhaffiz"} title="Async Muhaffiz" sub="A teacher reviews recordings" onPress={() => setTrack("async_muhaffiz")} />
-          <Choice on={track === "live_muhaffiz"} title="Live Muhaffiz" sub="Live recitation sessions" onPress={() => setTrack("live_muhaffiz")} />
+          <Choice on={track === "self_study"} title={t("parent.track_self")} sub={t("parent.track_self_sub")} onPress={() => setTrack("self_study")} />
+          <Choice on={track === "async_muhaffiz"} title={t("parent.track_async")} sub={t("parent.track_async_sub")} onPress={() => setTrack("async_muhaffiz")} />
+          <Choice on={track === "live_muhaffiz"} title={t("parent.track_live")} sub={t("parent.track_live_sub")} onPress={() => setTrack("live_muhaffiz")} />
         </>
       ) : null}
       {subject === "quran" && child.hasPin && step === 4 ? (
         <Card>
           <Text style={{ fontWeight: "800", color: colors.ink }}>{child.name}</Text>
-          <Text style={{ color: colors.muted, marginTop: 6 }}>Level: {level}</Text>
-          <Text style={{ color: colors.muted }}>Goal: {goalKind}</Text>
-          <Text style={{ color: colors.muted }}>{days} days · {Math.max(5, Math.min(120, Math.round(Number(minsText) || mins)))} minutes</Text>
-          <Text style={{ color: colors.muted }}>Track: {track}</Text>
+          <Text style={{ color: colors.muted, marginTop: 6 }}>{t("parent.plan_level").replace("{value}", level === "beginner" ? t("parent.level_beginner") : level === "some" ? t("parent.level_some_name") : t("parent.level_advanced_name"))}</Text>
+          <Text style={{ color: colors.muted }}>{t("parent.plan_goal").replace("{value}", goalKind === "juz_amma" ? t("parent.goal_juz_name") : goalKind === "surah" ? t("parent.goal_surah_name") : t("parent.goal_full_name"))}</Text>
+          <Text style={{ color: colors.muted }}>{t("parent.plan_time").replace("{days}", String(days)).replace("{mins}", String(Math.max(5, Math.min(120, Math.round(Number(minsText) || mins)))))}</Text>
+          <Text style={{ color: colors.muted }}>{t("parent.plan_track").replace("{value}", track === "self_study" ? t("parent.track_self_name") : track === "async_muhaffiz" ? t("parent.track_async_name") : t("parent.track_live_name"))}</Text>
         </Card>
       ) : null}
 
@@ -857,7 +857,7 @@ function ParentLearnWizard({
               if (subject === "quran" && step === 2) {
                 const typed = Number(minsText);
                 if (!Number.isFinite(typed) || typed < 5 || typed > 120) {
-                  setErr("Enter 5 to 120 minutes");
+                  setErr(t("parent.wizard_minutes"));
                   return;
                 }
                 setMins(Math.round(typed));
