@@ -83,13 +83,14 @@ export function AppHeader({
       <Text numberOfLines={1} style={[styles.pillLabel, { color: colors.ink }]}>{pillLabel}</Text>
     </Pressable>
   );
+  const signedInLearner = user?.account_kind === "child" || user?.account_kind === "adult_learner";
   const tools =
-    (role === "parent" || childMode) && onLearningMode && onKidPin ? (
+    (role === "parent" || childMode || signedInLearner) && onLearningMode && onKidPin ? (
       <ParentHeaderTools
         modes={learningModes}
         mode={learningMode}
         onMode={onLearningMode}
-        kids={kids}
+        kids={signedInLearner && !childMode ? [] : kids}
         onKidPin={onKidPin}
         onSetKidPin={onSetKidPin}
         parentName={user?.full_name?.trim() || t("role.parent")}

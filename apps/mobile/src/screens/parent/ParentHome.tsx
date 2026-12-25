@@ -56,13 +56,18 @@ export function ParentHome(p: ParentHomeProps) {
 
       {empty ? (
         <Card style={{ marginTop: 8 }}>
-          <Text style={{ fontWeight: "800", color: colors.ink }}>{t("parent.add_child_start")}</Text>
-          <Text style={{ color: colors.muted, marginTop: 4 }}>{t("parent.each_login")}</Text>
-          {p.onAdd ? (
-            <View style={{ marginTop: 10 }}>
-              <Button label={t("parent.add_child")} onPress={p.onAdd} />
-            </View>
-          ) : null}
+          <View style={{ gap: 8 }}>
+            {!p.mode || p.mode === "school" ? (
+              <Button label={t("parent.start_school")} variant="secondary" onPress={p.onStartSchool} />
+            ) : null}
+            {!p.mode || p.mode === "self_study" ? (
+              <Button label={t("parent.start_self")} onPress={p.onStartSelf} />
+            ) : null}
+            {!p.mode || p.mode === "tutor" ? (
+              <Button label={t("parent.find_tutor")} variant="secondary" onPress={p.onStartTutor} />
+            ) : null}
+            {p.onAdd ? <Button label={t("parent.add_child")} variant="secondary" onPress={p.onAdd} /> : null}
+          </View>
         </Card>
       ) : (
         <>

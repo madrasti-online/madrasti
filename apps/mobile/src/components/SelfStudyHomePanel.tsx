@@ -10,6 +10,7 @@ import {
   type SelfStudyMe,
   type SelfStudyToday,
 } from "../api/selfStudy";
+import { quranApi } from "../api/quran";
 import { useI18n, useRtlFlip } from "../i18n";
 import { PlacementWebPanel } from "./self-study/PlacementWebPanel";
 import { LiveLearn, LivePractice } from "../screens/self/learning/LiveLearn";
@@ -105,10 +106,20 @@ export function SelfStudyHomePanel({
               };
             })
           : await selfStudyApi.me();
+        const qToday = await quranApi.meToday().catch(() => null);
         if (cancelled) return;
-        setMe(mine);
+        const quranOpen = Boolean(qToday || mine.entitlements?.quran_access);
+        const resolved = {
+          learner: mine.learner || (quranOpen ? { id: 0, display_name: childName || "Quran" } : null),
+          entitlements: {
+            ...(mine.entitlements || {}),
+            quran_access: quranOpen,
+            arabic_access: Boolean(mine.entitlements?.arabic_access),
+          },
+        };
+        setMe(resolved);
         setAssessmentOn(Boolean(pub.public_assessment_enabled));
-        const ent = mine.entitlements;
+        const ent = resolved.entitlements;
         if (
           mine.learner?.id &&
           (ent?.arabic_access || ent?.quran_access)

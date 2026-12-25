@@ -31,6 +31,7 @@ import { opsApi, type ParentBooking, type ParentMeeting, type TutorOffering, typ
 import { approveKidsRequest, denyKidsRequest, kidsRequests, type KidsRequestRow } from "../../src/api/auth";
 import { familyApi, type FamilyChildRow } from "../../src/api/family";
 import { selfStudyApi } from "../../src/api/selfStudy";
+import { quranApi } from "../../src/api/quran";
 import { assistantMobileScopes, isAssistantAccount, staffMembershipLabel, useAuth } from "../../src/auth/AuthContext";
 import type { HeaderKid, LearningMode } from "../../src/components/ParentHeaderTools";
 import { AppHeader } from "../../src/components/AppHeader";
@@ -109,8 +110,12 @@ function AppHomeSession() {
   const [children, setChildren] = useState<Child[]>([]);
   const [childId, setChildId] = useState<number | null>(null);
   const [familyKids, setFamilyKids] = useState<FamilyChildRow[]>([]);
-  const [selfKids, setSelfKids] = useState<Array<{ learnerId: number; familyChildId: number | null; userId: number | null }>>([]);
+  const [selfKids, setSelfKids] = useState<Array<{ learnerId: number; familyChildId: number | null; userId: number | null; arabic: boolean; quran: boolean }>>([]);
   const [learningMode, setLearningMode] = useState<LearningMode | null>(null);
+  const [familyReady, setFamilyReady] = useState(false);
+  const [ownPath, setOwnPath] = useState<{ school: boolean; self: boolean; tutor: boolean; arabic: boolean; quran: boolean } | null>(null);
+  const signedInLearner = user?.account_kind === "child" || user?.account_kind === "adult_learner";
+  const noStudent = role === "parent" && !childMode && familyReady && children.length === 0 && familyKids.length === 0;
   const [kidsRequestsPending, setKidsRequestsPending] = useState<KidsRequestRow[]>([]);
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [homework, setHomework] = useState<Homework[]>([]);
@@ -164,8 +169,11 @@ function AppHomeSession() {
             learnerId: row.learner.id,
             familyChildId: row.learner.family_child_id ?? null,
             userId: row.learner.user_id ?? null,
+            arabic: Boolean(row.entitlements?.arabic_access),
+            quran: Boolean(row.entitlements?.quran_access),
           })),
         );
+        setFamilyReady(true);
         setInvoices(inv);
         setMessages(msgs);
         setHomework(hw);
@@ -207,8 +215,43 @@ function AppHomeSession() {
       }
     } catch (e) {
       setError(userMessageFromError(e, t("common.error")));
+      if (role === "parent" && !childMode) setFamilyReady(true);
     }
   }, [role, isPrivateTutor, childId, logClassId, t, childMode, childModeChild?.studentId]);
+
+  useEffect(() => {
+    if (role === "parent" && !childMode) return;
+    setFamilyReady(false);
+  }, [role, childMode]);
+
+  useEffect(() => {
+    if (!signedInLearner) {
+      setOwnPath(null);
+      return;
+    }
+    let alive = true;
+    void (async () => {
+      const journeys = user?.active_journeys || [];
+      const schoolMember = (user?.memberships || []).some((row) => row.role === "student");
+      const [me, today] = await Promise.all([
+        selfStudyApi.me().catch(() => null),
+        quranApi.meToday().catch(() => null),
+      ]);
+      if (!alive) return;
+      const arabic = Boolean(me?.entitlements?.arabic_access);
+      const quran = Boolean(me?.entitlements?.quran_access || today);
+      setOwnPath({
+        school: schoolMember || journeys.includes("school"),
+        self: Boolean(me?.learner) || arabic || quran || journeys.includes("self_study") || journeys.includes("quran"),
+        tutor: journeys.includes("tutor_student"),
+        arabic,
+        quran,
+      });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [signedInLearner, user?.id, user?.active_journeys, user?.memberships]);
 
   useEffect(() => {
     if (childMode) setTab("home");
@@ -305,7 +348,16 @@ function AppHomeSession() {
     (!selectedSchool ? familyKids[0] : null) ||
     null;
   const selectedName = selectedSchool?.full_name || selectedFamily?.full_name || "";
-  const learningModes = useMemo<LearningMode[]>(() => ["school", "self_study", "tutor"], []);
+  const learningModes = useMemo<LearningMode[]>(() => {
+    if (signedInLearner && !childMode && ownPath) {
+      const modes: LearningMode[] = [];
+      if (ownPath.school) modes.push("school");
+      if (ownPath.self) modes.push("self_study");
+      if (ownPath.tutor) modes.push("tutor");
+      return modes.length ? modes : ["school", "self_study", "tutor"];
+    }
+    return ["school", "self_study", "tutor"];
+  }, [signedInLearner, childMode, ownPath]);
   const headerKids: HeaderKid[] = familyKids.map((row) => ({ id: row.id, name: row.full_name, hasPin: Boolean(row.has_pin) }));
   const openKid = async (kid: HeaderKid, pin: string) => {
     await familyApi.verifyChildPin(kid.id, pin);
@@ -319,7 +371,7 @@ function AppHomeSession() {
       studentId: school?.id ?? family?.schools?.[0]?.student_id ?? null,
       familyChildId: kid.id,
       school: Boolean(school || family?.schools?.length),
-      self: learner ? "arabic" : null,
+      self: !learner ? null : learner.quran && learner.arabic ? "both" : learner.quran ? "quran" : "arabic",
     });
     setLearningMode(school ? "school" : learner ? "self_study" : "tutor");
     setTab("home");
@@ -329,10 +381,20 @@ function AppHomeSession() {
     setTab("home");
   };
   useEffect(() => {
-    if (role !== "parent" || childMode || learningMode) return;
-    if (!children.length && !familyKids.length) return;
+    if (learningMode) return;
+    if (signedInLearner && !childMode) {
+      if (!ownPath) return;
+      setLearningMode(ownPath.school ? "school" : ownPath.self ? "self_study" : ownPath.tutor ? "tutor" : "self_study");
+      return;
+    }
+    if (role !== "parent" || childMode) return;
+    if (!familyReady) return;
+    if (!children.length && !familyKids.length) {
+      setLearningMode("self_study");
+      return;
+    }
     setLearningMode(selectedSchool || selectedFamily?.schools?.length ? "school" : "self_study");
-  }, [role, childMode, learningMode, children.length, familyKids.length, selectedSchool, selectedFamily]);
+  }, [role, childMode, learningMode, familyReady, children.length, familyKids.length, selectedSchool, selectedFamily, signedInLearner, ownPath]);
   const openNotification = async (n: NotificationRow) => {
     if (inboxBusy || (!n.read && !(await inbox.change({ kind: "read", id: n.id })))) return;
     const kind = String(n.kind || "");
@@ -415,7 +477,7 @@ function AppHomeSession() {
         learningModes={learningModes}
         learningMode={learningMode}
         onLearningMode={chooseLearningMode}
-        kids={headerKids}
+        kids={signedInLearner && !childMode ? [] : headerKids}
         onKidPin={openKid}
         onSetKidPin={async (kid, pin) => {
           await familyApi.setChildPin(kid.id, pin);
@@ -433,6 +495,7 @@ function AppHomeSession() {
           <RoleTabs
             kidSafe={kidSafe}
             learningMode={learningMode}
+            noStudent={noStudent}
             userIsMuhaffiz={Boolean(user?.tutor_profile)}
             tab={tab}
             setTab={setTab}
@@ -636,13 +699,13 @@ function AppHomeSession() {
         kidSafe={kidSafe}
         assistantScopes={role === "teacher" ? assistantScopes : null}
         study={
-          Boolean(kidSafe && learningMode === "self_study") ||
+          Boolean(learningMode === "self_study" && (kidSafe || role === "student" || noStudent)) ||
           Boolean(kidSafe && !learningMode && childModeChild?.self && !childModeChild.school) ||
-          (!kidSafe && role === "student" && (user?.active_journeys || []).includes("self_study") && !(user?.active_journeys || []).includes("school"))
+          (!kidSafe && role === "student" && !learningMode && (user?.active_journeys || []).includes("self_study") && !(user?.active_journeys || []).includes("school"))
         }
         tutorStudent={
-          Boolean(kidSafe && learningMode === "tutor") ||
-          (!kidSafe && role === "student" && (user?.active_journeys || []).includes("tutor_student") && !(user?.active_journeys || []).includes("school"))
+          Boolean(learningMode === "tutor" && (kidSafe || role === "student" || noStudent)) ||
+          (!kidSafe && role === "student" && !learningMode && (user?.active_journeys || []).includes("tutor_student") && !(user?.active_journeys || []).includes("school"))
         }
         onChange={(next) => {if(next === "homework")setTaskMode("menu");setTab(next);}}
       />

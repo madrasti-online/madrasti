@@ -2,9 +2,11 @@
  * Student · My learning — Classes layout with a School / Arabic / Quran submenu.
  * School keeps the zip `studentClasses()` cards. Arabic and Quran open below the menu.
  */
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 
+import { quranApi } from "../../api/quran";
+import { selfStudyApi } from "../../api/selfStudy";
 import { useI18n } from "../../i18n";
 import { useFocusMode } from "../self/learning/focusMode";
 import { LiveLearn } from "../self/learning/LiveLearn";
@@ -34,15 +36,41 @@ export function StudentMyLearning({
 }) {
   const { t } = useI18n();
   const [subject, setSubject] = useState<StudentSubject>(enrolled ? "school" : "arabic");
+  const [picked, setPicked] = useState(false);
   const active: StudentSubject = enrolled || subject !== "school" ? subject : "arabic";
   const focus = useFocusMode();
+
+  useEffect(() => {
+    if (picked) return;
+    if (enrolled) {
+      setSubject("school");
+      return;
+    }
+    let alive = true;
+    void Promise.all([selfStudyApi.me().catch(() => null), quranApi.meToday().catch(() => null)]).then(([me, today]) => {
+      if (!alive || picked) return;
+      const arabic = Boolean(me?.entitlements?.arabic_access);
+      const quran = Boolean(me?.entitlements?.quran_access || today);
+      setSubject(!arabic && quran ? "quran" : "arabic");
+    });
+    return () => {
+      alive = false;
+    };
+  }, [enrolled, picked]);
 
   return (
     <StudentPage>
       {focus ? null : (
         <>
           <Greeting eyebrow={t("student.learn")} title={t("student.my_learning")} right={<Btn label={t("nav.calendar")} onPress={onCalendar} />} />
-          <StudentSubjectMenu enrolled={enrolled} value={active} onChange={setSubject} />
+          <StudentSubjectMenu
+            enrolled={enrolled}
+            value={active}
+            onChange={(next) => {
+              setPicked(true);
+              setSubject(next);
+            }}
+          />
         </>
       )}
       <Section>

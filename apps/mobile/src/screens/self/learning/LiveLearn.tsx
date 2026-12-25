@@ -53,6 +53,7 @@ export function LiveLearn({
   const { locale } = useI18n();
   const ar = locale === "ar";
   const [tab, setTab] = useState<SelfLearnTab>(initialTab);
+  const tabPicked = React.useRef(false);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [arabic, setArabic] = useState(false);
@@ -72,7 +73,7 @@ export function LiveLearn({
     try {
       const me = await selfStudyApi.me().catch(() => null);
       const entitled = Boolean(me?.entitlements?.has_active_subscription);
-      setArabic(Boolean(entitled && me?.entitlements?.arabic_access));
+      setArabic(Boolean(me?.entitlements?.arabic_access));
       setQuran(Boolean(me?.entitlements?.quran_access));
       setExpired(Boolean(me?.learner && !entitled));
       const learnerId = me?.learner?.id;
@@ -86,7 +87,7 @@ export function LiveLearn({
       }
       setToday(day);
       const qToday = await quranApi.meToday().catch(() => null);
-      if (qToday?.programme) setQuran(true);
+      if (qToday) setQuran(true);
       const sessions = [...(plan?.week || []), ...(plan?.upcoming || [])].filter(
         (s, i, all) => all.findIndex((x) => x.id === s.id) === i,
       );
@@ -161,6 +162,11 @@ export function LiveLearn({
     void load();
   }, [load]);
 
+  useEffect(() => {
+    if (lockTab || loading || tabPicked.current) return;
+    if (!arabic && quran) setTab("quran");
+  }, [lockTab, loading, arabic, quran]);
+
   if (lessonId) {
     return (
       <LiveLessonPlayer
@@ -224,7 +230,10 @@ export function LiveLearn({
       {err ? <SMuted style={{ textAlign: "right", marginBottom: 8 }}>{err}</SMuted> : null}
       <SelfLearn
         tab={tab}
-        onTab={setTab}
+        onTab={(next) => {
+          tabPicked.current = true;
+          setTab(next);
+        }}
         access={{ arabic, quran }}
         expired={expired}
         onSeePlans={() => router.push(PACKS)}

@@ -18,6 +18,8 @@ import { useTheme } from "../../theme/ThemeContext";
 import { useAuth } from "../../auth/AuthContext";
 import { useI18n } from "../../i18n";
 import { PlacementWebPanel } from "../../components/self-study/PlacementWebPanel";
+import { LiveLearn } from "../self/learning/LiveLearn";
+import { LiveClassroomPanel } from "../../components/LiveClassroomPanel";
 
 const QURAN = "/quran" as Href;
 
@@ -148,6 +150,7 @@ export function ParentLearn({
   const [tutor, setTutor] = useState<DirectoryTutor | null>(null);
   const [offerings, setOfferings] = useState<TutorOffering[]>([]);
   const [busy, setBusy] = useState(false);
+  const [ownReady, setOwnReady] = useState(Boolean(preview));
 
   const children = useMemo(() => buildLearnChildren(schoolChildren, family), [schoolChildren, family]);
   const child = children.find((c) => c.key === childKey) || children[0] || null;
@@ -177,6 +180,7 @@ export function ParentLearn({
       })),
     );
     setQuranKids(qKids.children || []);
+    setOwnReady(true);
   }, [preview]);
 
   useEffect(() => {
@@ -475,12 +479,22 @@ export function ParentLearn({
       <Eyebrow>{t("parent.learn")}</Eyebrow>
       <Title>{child?.name || "Learn"}</Title>
       {!children.length ? (
-        <Card>
-          <Text style={{ fontWeight: "800", color: colors.ink }}>{t("parent.add_child")}</Text>
-          <View style={{ marginTop: 10 }}>
-            <Button label={t("parent.add_child")} onPress={onManage} />
-          </View>
-        </Card>
+        <View style={{ gap: 10 }}>
+          {!ownReady ? <Text style={{ color: colors.muted }}>{t("common.loading")}</Text> : null}
+          {ownReady && (!focusMode || focusMode === "self_study") ? <LiveLearn /> : null}
+          {ownReady && focusMode === "tutor" ? <LiveClassroomPanel mode="student" embedded /> : null}
+          {ownReady && focusMode === "school" ? (
+            <Card>
+              <Button label={t("parent.find_school")} onPress={() => router.push("/(auth)/connect-school" as Href)} />
+            </Card>
+          ) : null}
+          {ownReady && focusMode === "tutor" ? (
+            <Button label={t("parent.find_tutor")} variant="secondary" onPress={() => void openTutors()} />
+          ) : null}
+          <Card>
+            <Button label={t("parent.add_child")} variant="secondary" onPress={onManage} />
+          </Card>
+        </View>
       ) : (
         <>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>

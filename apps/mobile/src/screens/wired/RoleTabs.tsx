@@ -132,6 +132,7 @@ export type RoleTabsProps = {
   kidSafe?: boolean;
   userIsMuhaffiz?: boolean;
   learningMode?: "school" | "self_study" | "tutor" | null;
+  noStudent?: boolean;
 };
 
 export function RoleTabs(p: RoleTabsProps) {
@@ -156,13 +157,14 @@ export function RoleTabs(p: RoleTabsProps) {
   const [addChildOpen, setAddChildOpen] = useState(false);
   const role: AgendaRole = p.isPrivateTutor
     ? "tutor"
-    : p.kidSafe
+    : childModeChild
       ? "parent"
       : p.role === "parent" || p.role === "student" || p.role === "teacher"
         ? p.role
         : "teacher";
   const today = new Date();
-  const agendaChildId = p.kidSafe ? childModeChild?.studentId ?? null : p.role === "parent" ? p.childId : null;
+  const agendaChildId = childModeChild ? childModeChild.studentId ?? null : p.role === "parent" ? p.childId : null;
+  const schoolMember = (user?.memberships || []).some((row) => row.role === "student");
   const {agenda,error:agendaError} = useAgenda(role, p.tab === "calendar" ? date : today, p.refreshKey, agendaChildId);
   const todays = dayItems(agenda,today);
   const upcoming = upcomingItems(agenda,today);
@@ -311,6 +313,31 @@ export function RoleTabs(p: RoleTabsProps) {
         </View>
       </View>
     );
+  } else if (p.tab === "home" && p.role === "parent" && p.noStudent) {
+    if (p.learningMode === "tutor") {
+      body = (
+        <View>
+          <TutorStudentHome
+            avatar={(p.userName.trim()[0] || "?").toUpperCase()}
+            title={t("parent.mode_tutor")}
+            nextLesson={t("parent.tutor_today")}
+            tutorNotes={t("parent.find_tutor")}
+            onCalendar={() => openCalendar()}
+            onProgress={() => p.setTab("progress")}
+          />
+          <View style={{ marginTop: 12 }}>
+            <LiveClassroomPanel mode="student" embedded />
+          </View>
+          <View style={{ marginTop: 12 }}>
+            <Button label={t("parent.find_tutor")} onPress={() => p.setTab("find_tutor")} />
+          </View>
+        </View>
+      );
+    } else if (p.learningMode === "school") {
+      body = <ParentFindSchool onBack={() => p.setTab("home")} onJoin={() => router.push(CONNECT)} />;
+    } else {
+      body = <SelfStudyHomePanel section="home" onSection={openStudy} />;
+    }
   } else if (p.tab === "home" && p.role === "parent") {
     const familyOnly = familyOnlyId ? familyKids.find((f) => f.id === familyOnlyId) : null;
     const selectedName = familyOnly?.full_name || child?.full_name || "";
@@ -521,13 +548,17 @@ export function RoleTabs(p: RoleTabsProps) {
       </View>
     );
   } else if (p.tab === "home" && p.role === "student") {
-    const hasSchool = (agenda?.classes.length ?? 0) > 0 || Boolean(p.kidSafe && childModeChild?.school);
+    const hasSchool = (agenda?.classes.length ?? 0) > 0 || Boolean(childModeChild?.school) || schoolMember || journeys.includes("school");
     const homeMode =
-      p.learningMode === "school" || (p.kidSafe && childModeChild?.school && p.learningMode !== "self_study" && p.learningMode !== "tutor")
-        ? "school"
-        : agenda && !hasSchool
-          ? "self"
-          : "school";
+      p.learningMode === "self_study"
+        ? "self"
+        : p.learningMode === "tutor"
+          ? "tutor"
+          : p.learningMode === "school" || hasSchool
+            ? "school"
+            : agenda && !hasSchool
+              ? "self"
+              : "school";
     const liveSessions: LiveSession[] = upcoming.map(c => ({
       id: c.session ? String(c.session.id) : c.key,
       name: c.title,
@@ -550,9 +581,23 @@ export function RoleTabs(p: RoleTabsProps) {
       <SelfStudyHomePanel
         section="home"
         onSection={openStudy}
-        learnerId={p.kidSafe ? childModeChild?.learnerId : undefined}
-        childName={p.kidSafe ? childModeChild?.name : undefined}
+        learnerId={childModeChild?.learnerId}
+        childName={childModeChild?.name}
       />
+    ) : homeMode === "tutor" ? (
+      <View>
+        <TutorStudentHome
+          avatar={(first.trim()[0] || "?").toUpperCase()}
+          title={t("parent.mode_tutor")}
+          nextLesson={t("parent.tutor_today")}
+          tutorNotes={t("parent.mode_tutor")}
+          onCalendar={() => openCalendar()}
+          onProgress={() => p.setTab("progress")}
+        />
+        <View style={{ marginTop: 12 }}>
+          <LiveClassroomPanel mode="student" embedded />
+        </View>
+      </View>
     ) : (
       <View>
         {agendaError ? <Text style={{color:colors.rose}}>{agendaError}</Text>:null}
@@ -581,6 +626,8 @@ export function RoleTabs(p: RoleTabsProps) {
         />
       </View>
     );
+  } else if ((p.tab === "learn" || p.tab === "find_tutor") && p.role === "parent" && p.noStudent && p.learningMode === "self_study" && p.tab === "learn") {
+    body = <SelfStudyHomePanel section="learn" onSection={openStudy} />;
   } else if ((p.tab === "learn" || p.tab === "find_tutor") && p.role === "parent") {
     body = (
       <ParentLearn
@@ -681,7 +728,9 @@ export function RoleTabs(p: RoleTabsProps) {
     body = <SchoolClassesPanel agenda={agenda} agendaError={agendaError} refresh={p.refreshKey}
       onCalendar={() => openCalendar()} onAttendance={id=>{p.setLogClassId(id);p.setTab("attendance");}}/>;
   } else if (p.tab === "classes" && p.role === "student") {
-    const enrolled = p.kidSafe ? Boolean(childModeChild?.school) : journeys.includes("school") || (agenda?.classes.length ?? 0) > 0;
+    const enrolled =
+      p.learningMode !== "self_study" &&
+      (Boolean(childModeChild?.school) || journeys.includes("school") || schoolMember || (agenda?.classes.length ?? 0) > 0);
     const schoolClasses = (agenda?.classes ?? []).map((c) => {
       const session = (agenda?.sessions ?? []).find((s) => s.class_group_id === c.id && ["scheduled", "live"].includes(s.status));
       const canJoin = learnerCanJoin(session);
@@ -722,7 +771,7 @@ export function RoleTabs(p: RoleTabsProps) {
   } else if (p.tab === "homework" && p.role === "student") {
     body = (
       <StudentTasks
-        enrolled={p.kidSafe ? Boolean(childModeChild?.school) : journeys.includes("school")}
+        enrolled={Boolean(childModeChild?.school) || journeys.includes("school") || schoolMember || (agenda?.classes.length ?? 0) > 0}
         homework={p.homework}
         onChanged={p.reload}
         refresh={p.refreshKey}
@@ -768,8 +817,8 @@ export function RoleTabs(p: RoleTabsProps) {
       <SelfStudyHomePanel
         section={p.tab === "practice" ? "practice" : "learn"}
         onSection={openStudy}
-        learnerId={p.kidSafe ? childModeChild?.learnerId : undefined}
-        childName={p.kidSafe ? childModeChild?.name : undefined}
+        learnerId={childModeChild?.learnerId}
+        childName={childModeChild?.name}
       />
     );
   } else if (p.tab === "progress" && selfStudyOnly) {
@@ -777,8 +826,8 @@ export function RoleTabs(p: RoleTabsProps) {
       <SelfStudyHomePanel
         section="progress"
         onSection={openStudy}
-        learnerId={p.kidSafe ? childModeChild?.learnerId : undefined}
-        childName={p.kidSafe ? childModeChild?.name : undefined}
+        learnerId={childModeChild?.learnerId}
+        childName={childModeChild?.name}
       />
     );
   } else if (p.tab === "quran") {
