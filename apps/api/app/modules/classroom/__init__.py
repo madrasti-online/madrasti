@@ -937,6 +937,8 @@ def register(router: APIRouter) -> None:
             tutor_clauses = [booked_session_scope(user)]
             if tutor:
                 tutor_clauses.append(LiveClassSession.tutor_profile_id == tutor.id)
+            # Signed-in learners can see a joinable tutor demo room and use a free demo.
+            tutor_clauses.append(LiveClassSession.title.like("DEMO%"))
             stmt = stmt.where(or_(school_host_scope(user), school_attendee_scope(user),
                                   LiveClassSession.organisation_id.is_(None) & or_(*tutor_clauses)))
         if class_id is not None:

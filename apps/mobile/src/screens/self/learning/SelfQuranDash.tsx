@@ -1,5 +1,5 @@
 /** Self Study · Learn › Quran — port of the zip's `selfQuranDash()` (+ `selfMarkChips`). */
-import React from "react";
+import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { arabicAlign } from "../../../i18n/arabicLayout";
@@ -20,12 +20,23 @@ import {
 } from "./parts";
 import type { SelfQuranPlan } from "./types";
 
+export type QuranSurahCard = {
+  chapter: number;
+  name: string;
+  nameAr: string;
+  ayahs?: number;
+  place?: string;
+};
+
 export type SelfQuranDashProps = {
   plan: SelfQuranPlan;
   reciters: string[];
   onSetReciter: (r: string) => void;
   onStartQuran: (kind: "new" | "revision" | "older") => void;
   onOpenVerse: (i: number) => void;
+  surahs?: QuranSurahCard[];
+  selectedChapter?: number;
+  onSelectSurah?: (chapter: number) => void;
   labels?: Partial<typeof defaultLabels>;
 };
 
@@ -48,7 +59,13 @@ const defaultLabels = {
   selfReported: "Self-reported",
   parentConfirmed: "Parent-confirmed",
   note: "Practice and self-reports are not verified. Only a parent can confirm memorisation.",
+  surahs: "Surahs",
+  previous: "Previous",
+  next: "Next",
+  page: "Page",
 };
+
+const SURAH_PAGE = 7;
 
 /** `.self-quran-hero` — saffron-soft panel, radius 24, padding 20, inner 1px frame inset 8. */
 export function QuranHeroPanel({ children }: { children: React.ReactNode }) {
@@ -69,11 +86,58 @@ export function SelfQuranDash(p: SelfQuranDashProps) {
   const { colors } = useTheme();
   const q = p.plan;
   const marksLabels = { practised: L.practised, self: L.selfReported, parent: L.parentConfirmed };
+  const surahs = p.surahs || [];
+  const [listPage, setListPage] = useState(0);
+  const listPages = Math.max(1, Math.ceil(surahs.length / SURAH_PAGE));
+  const safeList = Math.min(listPage, listPages - 1);
+  const slice = surahs.slice(safeList * SURAH_PAGE, safeList * SURAH_PAGE + SURAH_PAGE);
   return (
     <View>
+      {slice.length ? (
+        <SSection style={{ marginTop: 0 }}>
+          <SSectionHead title={L.surahs} />
+          {slice.map((item) => {
+            const on = p.selectedChapter === item.chapter;
+            return (
+              <Pressable
+                key={item.chapter}
+                onPress={() => p.onSelectSurah?.(item.chapter)}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                  borderRadius: 22,
+                  borderWidth: 1,
+                  borderColor: on ? colors.brand : colors.line,
+                  backgroundColor: on ? colors.brandSoft : colors.panel,
+                  paddingHorizontal: 16,
+                  paddingVertical: 14,
+                  marginBottom: 10,
+                }}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 16 }}>{item.name}</Text>
+                  <Text style={{ color: colors.muted, marginTop: 2, fontSize: 12 }}>
+                    {[item.ayahs ? `${item.ayahs}` : "", item.place].filter(Boolean).join(" · ")}
+                  </Text>
+                </View>
+                <Text style={{ fontFamily: AR_FONT_BOLD, fontSize: 22, color: colors.ink, ...arabicAlign() }}>{item.nameAr}</Text>
+              </Pressable>
+            );
+          })}
+          {surahs.length > SURAH_PAGE ? (
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+              <SBtn label={L.previous} disabled={safeList === 0} onPress={() => setListPage(safeList - 1)} />
+              <SMuted>{`${L.page} ${safeList + 1} / ${listPages}`}</SMuted>
+              <SBtn label={L.next} disabled={safeList >= listPages - 1} onPress={() => setListPage(safeList + 1)} />
+            </View>
+          ) : null}
+        </SSection>
+      ) : null}
       <SSection>
         <QuranHeroPanel>
-          <SEyebrow style={{ textAlign: "right", alignSelf: "stretch" }}>{L.currentSurah}</SEyebrow>
+          <SEyebrow style={{ textAlign: "right" }}>{L.currentSurah}</SEyebrow>
           <Text style={{ fontFamily: AR_FONT_BOLD, fontSize: 32, lineHeight: 48, marginVertical: 12, color: colors.ink, ...arabicAlign() }}>
             {q.surahAr}
           </Text>

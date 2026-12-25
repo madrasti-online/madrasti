@@ -33,7 +33,6 @@ import { familyApi, type FamilyChildRow } from "../../src/api/family";
 import { selfStudyApi } from "../../src/api/selfStudy";
 import { assistantMobileScopes, isAssistantAccount, staffMembershipLabel, useAuth } from "../../src/auth/AuthContext";
 import type { HeaderKid, LearningMode } from "../../src/components/ParentHeaderTools";
-import { ChildModeBar } from "../../src/components/ChildModeBar";
 import { AppHeader } from "../../src/components/AppHeader";
 import { BottomNav, type TabId } from "../../src/components/BottomNav";
 import { Drawer } from "../../src/components/Drawer";
@@ -306,29 +305,7 @@ function AppHomeSession() {
     (!selectedSchool ? familyKids[0] : null) ||
     null;
   const selectedName = selectedSchool?.full_name || selectedFamily?.full_name || "";
-  const learningModes = useMemo(() => {
-    const modes: LearningMode[] = [];
-    if (childMode && childModeChild) {
-      if (childModeChild.school) modes.push("school");
-      if (childModeChild.self) modes.push("self_study");
-      if (parentBookings.some((booking) => booking.student_name === childModeChild.name && !/declin|cancel/i.test(booking.status || ""))) {
-        modes.push("tutor");
-      }
-      return modes;
-    }
-    if (selectedSchool || selectedFamily?.schools?.length) modes.push("school");
-    const selfHit = selfKids.some(
-      (row) =>
-        (selectedFamily && row.familyChildId === selectedFamily.id) ||
-        (selectedSchool?.user_id && row.userId === selectedSchool.user_id) ||
-        (selectedFamily?.user_id && row.userId === selectedFamily.user_id),
-    );
-    if (selfHit) modes.push("self_study");
-    if (parentBookings.some((booking) => booking.student_name === selectedName && !/declin|cancel/i.test(booking.status || ""))) {
-      modes.push("tutor");
-    }
-    return modes;
-  }, [childMode, childModeChild, selectedSchool, selectedFamily, selfKids, parentBookings, selectedName]);
+  const learningModes = useMemo<LearningMode[]>(() => ["school", "self_study", "tutor"], []);
   const headerKids: HeaderKid[] = familyKids.map((row) => ({ id: row.id, name: row.full_name, hasPin: Boolean(row.has_pin) }));
   const openKid = async (kid: HeaderKid, pin: string) => {
     await familyApi.verifyChildPin(kid.id, pin);
@@ -344,17 +321,18 @@ function AppHomeSession() {
       school: Boolean(school || family?.schools?.length),
       self: learner ? "arabic" : null,
     });
+    setLearningMode(school ? "school" : learner ? "self_study" : "tutor");
     setTab("home");
   };
   const chooseLearningMode = (mode: LearningMode) => {
     setLearningMode(mode);
-    if (childMode || mode === "school") {
-      setTab("home");
-      return;
-    }
-    if (mode === "self_study") setTab("learn");
-    else setTab("find_tutor");
+    setTab("home");
   };
+  useEffect(() => {
+    if (role !== "parent" || childMode || learningMode) return;
+    if (!children.length && !familyKids.length) return;
+    setLearningMode(selectedSchool || selectedFamily?.schools?.length ? "school" : "self_study");
+  }, [role, childMode, learningMode, children.length, familyKids.length, selectedSchool, selectedFamily]);
   const openNotification = async (n: NotificationRow) => {
     if (inboxBusy || (!n.read && !(await inbox.change({ kind: "read", id: n.id })))) return;
     const kind = String(n.kind || "");
@@ -433,16 +411,18 @@ function AppHomeSession() {
         unreadCount={unreadCount}
         teacherKind={isPrivateTutor ? "private" : teacherKind}
         onOpenNotifications={openNotifications}
-        onOpenProfile={() => setTab("more")}
+        onOpenProfile={() => setTab(role === "parent" ? "account" : "more")}
         learningModes={learningModes}
         learningMode={learningMode}
         onLearningMode={chooseLearningMode}
         kids={headerKids}
         onKidPin={openKid}
+        onSetKidPin={async (kid, pin) => {
+          await familyApi.setChildPin(kid.id, pin);
+          setFamilyKids(await familyApi.list());
+        }}
       />
       )}
-      {focus ? null : <ChildModeBar />}
-
       <ScrollView
         contentContainerStyle={{ paddingBottom: focus ? 148 : 120, paddingTop: focus ? 12 : 0 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />}
@@ -660,7 +640,10 @@ function AppHomeSession() {
           Boolean(kidSafe && !learningMode && childModeChild?.self && !childModeChild.school) ||
           (!kidSafe && role === "student" && (user?.active_journeys || []).includes("self_study") && !(user?.active_journeys || []).includes("school"))
         }
-        tutorStudent={!kidSafe && role === "student" && (user?.active_journeys || []).includes("tutor_student") && !(user?.active_journeys || []).includes("school")}
+        tutorStudent={
+          Boolean(kidSafe && learningMode === "tutor") ||
+          (!kidSafe && role === "student" && (user?.active_journeys || []).includes("tutor_student") && !(user?.active_journeys || []).includes("school"))
+        }
         onChange={(next) => {if(next === "homework")setTaskMode("menu");setTab(next);}}
       />
       )}

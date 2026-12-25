@@ -31,6 +31,7 @@ export type TutorSessionCardProps = {
   session: TutorSession;
   onJoin: (id: string) => void;
   onCancel: (id: string) => void;
+  hideCancel?: boolean;
   labels?: Partial<typeof sessionCardLabels>;
 };
 
@@ -52,7 +53,7 @@ function TimingText({ children }: { children: string }) {
   return <Text style={{ fontSize: 12, color: colors.ink }}>{children}</Text>;
 }
 
-export function TutorSessionCard({ session: c, onJoin, onCancel, labels }: TutorSessionCardProps) {
+export function TutorSessionCard({ session: c, onJoin, onCancel, hideCancel = false, labels }: TutorSessionCardProps) {
   const L = { ...sessionCardLabels, ...(labels || {}) };
   const { colors } = useTheme();
   const cancelled = c.status === "cancelled";
@@ -62,7 +63,7 @@ export function TutorSessionCard({ session: c, onJoin, onCancel, labels }: Tutor
   const countdown = sessionCountdown(c, now);
   const subj = subjectColors(colors, subjectOf(c.name));
   const canJoin = canJoinSession(c);
-  const canCancel = canCancelTutorSession(c);
+  const canCancel = !hideCancel && canCancelTutorSession(c);
   return (
     <View
       style={{

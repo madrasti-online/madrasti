@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import LoginScreen from "../../../app/(auth)/login";
 import SetupQuranScreen from "../../../app/(auth)/setup-quran";
 import type { Child } from "../../api/learning";
 import { Icon } from "../../components/icons/Icon";
@@ -181,7 +182,7 @@ const previewKids: Child[] = [
     class_name: "Tuesday Maths",
     class_names: ["Tuesday Maths", "Saturday Turkish"],
     attendance_rate: "94%",
-    user_id: null,
+    user_id: 12,
     has_login: true,
     family_child_id: 2,
   },
@@ -194,15 +195,17 @@ const previewFamily = [
     user_id: 11,
     username: "yousef",
     has_login: true,
+    has_pin: true,
     is_active: true,
     schools: [{ id: 1, name: "Al Noor School", student_id: 1 }],
   },
   {
     id: 2,
     full_name: "Layla Saleh",
-    user_id: null,
+    user_id: 12,
     username: null,
-    has_login: false,
+    has_login: true,
+    has_pin: false,
     is_active: true,
     schools: [{ id: 2, name: "Iqra Weekend School", student_id: 2 }],
   },
@@ -214,42 +217,7 @@ const previewTutors = [
 ];
 
 function FamilyPreview() {
-  const [addOpen, setAddOpen] = useState(false);
-  return (
-    <View>
-      <ParentChildren
-        children_={previewKids.map((c) => ({
-          id: String(c.id),
-          name: c.full_name,
-          school: c.school_name,
-          avatar: c.full_name
-            .split(" ")
-            .map((part) => part[0])
-            .join("")
-            .slice(0, 2),
-          tone: c.id % 2 ? ("violet" as const) : ("brand" as const),
-          contexts: [
-            {
-              id: "school",
-              type: "School",
-              title: c.class_name || "School",
-              sub: c.attendance_rate || "",
-            },
-          ],
-        }))}
-        onAdd={() => setAddOpen(true)}
-        onOpen={noop}
-      />
-      <View style={{ marginTop: 22 }}>
-        <FamilyManage
-          hideHeader
-          addOpen={addOpen}
-          onAddClose={() => setAddOpen(false)}
-          preview={{ family: previewFamily, schoolKids: previewKids }}
-        />
-      </View>
-    </View>
-  );
+  return <FamilyManage preview={{ family: previewFamily, schoolKids: previewKids }} />;
 }
 
 function ParentMorePreview() {
@@ -302,6 +270,7 @@ function PreviewMenu() {
   const links = [
     ["home", "Home"],
     ["home-empty", "Home · no path yet"],
+    ["login", "Login"],
     ["family", "Manage children"],
     ["learn", "Learn · Yousef Arabic"],
     ["find-school", "Find a school"],
@@ -340,6 +309,7 @@ function PreviewMenu() {
 export const pages: Record<string, PreviewPage> = {
   menu: { tab: "home", render: () => <PreviewMenu /> },
   home: { tab: "home", render: () => <HomePreview /> },
+  login: { tab: "home", render: () => <LoginScreen /> },
   "home-empty": { tab: "home", render: () => <EmptyHomePreview /> },
   family: {
     tab: "children",

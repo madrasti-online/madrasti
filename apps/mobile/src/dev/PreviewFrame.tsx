@@ -51,13 +51,14 @@ export function PreviewFrame({
         {focus || lessonDock ? null : (
           <AppHeader
             onOpenNotifications={() => openMenu("notifications")}
-            onOpenProfile={() => nav?.goTab("more")}
+            onOpenProfile={() => (role === "parent" ? nav?.go("drawer-profile") : nav?.goTab("more"))}
             teacherKind={privateTutor ? "private" : "school"}
             learningModes={role === "parent" ? ["school", "self_study", "tutor"] : []}
             learningMode={role === "parent" ? "school" : null}
             onLearningMode={() => undefined}
-            kids={role === "parent" ? [{ id: 1, name: "Yousef Saleh", hasPin: true }, { id: 2, name: "Layla Saleh", hasPin: true }] : []}
+            kids={role === "parent" ? [{ id: 1, name: "Yousef Saleh", hasPin: true }, { id: 2, name: "Layla Saleh", hasPin: false }] : []}
             onKidPin={async () => undefined}
+            onSetKidPin={async () => undefined}
           />
         )}
         <ScrollView

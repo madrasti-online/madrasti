@@ -382,11 +382,41 @@ export function SelfStudyHomePanel({
             labels={{
               demo: "",
               sample: "",
-              placementSub: homeProgress.placement_note || "Not taken yet",
+              eyebrow: locale === "ar" ? "التقدم" : "Progress",
+              title: locale === "ar" ? "تقدّمي" : "My progress",
+              overall: locale === "ar" ? "الإجمالي" : "overall",
+              completed: locale === "ar" ? "{done} من {total} مكتمل" : "{done} of {total} completed",
+              studied: homeProgress.minutes_measured
+                ? locale === "ar"
+                  ? "{mins} دقيقة دراسة هذا الأسبوع"
+                  : "{mins} min studied this week"
+                : locale === "ar"
+                  ? "دقائق الدراسة غير مقاسة بعد"
+                  : "Study minutes are not measured yet",
+              streakDays: locale === "ar" ? "{n} يوم" : "{n}-day",
+              streak: locale === "ar" ? "متتالية" : "streak",
+              weekly: locale === "ar" ? "نشاط الأسبوع" : "Weekly activity",
+              minutes: locale === "ar" ? "دقائق" : "minutes",
+              minutesUnknown: locale === "ar" ? "الدقائق غير مقاسة بعد." : "Minutes are not measured yet.",
+              skillPractice: locale === "ar" ? "تدريب المهارات" : "Skill practice",
+              participation: locale === "ar" ? "المشاركة" : "Participation",
+              needsImprovement: locale === "ar" ? "يحتاج تحسين: {skills}" : "Needs improvement: {skills}",
+              noPractice: locale === "ar" ? "لا يوجد تدريب مسجّل بعد." : "No practice recorded yet.",
+              assessmentResults: locale === "ar" ? "نتائج التقييم" : "Assessment results",
+              placementTest: locale === "ar" ? "اختبار تحديد المستوى" : "Placement test",
+              placementSub: homeProgress.placement_note || (locale === "ar" ? "لم يُجرَ بعد" : "Not taken yet"),
               placementLevel: homeProgress.placement_level || "—",
-              monthlyNotTaken: homeProgress.monthly_note || "Not taken yet",
-              parentConfirmed: "Verified",
-              studied: homeProgress.minutes_measured ? "{mins} min studied this week" : "Study minutes are not measured yet",
+              monthly: locale === "ar" ? "التقييم الشهري" : "Monthly assessment",
+              monthlyDone: locale === "ar" ? "مكتمل" : "Completed",
+              monthlyNotTaken: homeProgress.monthly_note || (locale === "ar" ? "لم يُجرَ بعد" : "Not taken yet"),
+              upcoming: locale === "ar" ? "قادم" : "Upcoming",
+              quranTitle: locale === "ar" ? "حفظ القرآن" : "Quran memorisation",
+              notVerified: locale === "ar" ? "غير موثّق" : "Not verified",
+              practised: locale === "ar" ? "تدرّب" : "Practised",
+              selfReported: locale === "ar" ? "أبلغ بنفسه" : "Self-reported",
+              parentConfirmed: locale === "ar" ? "موثّق" : "Verified",
+              quranNote: locale === "ar" ? "{surah} · من {total} آية هدف. المراجعة: {recent}." : "{surah} · of {total} target verses. Revision: {recent}.",
+              starsBadges: locale === "ar" ? "النجوم والشارات" : "Stars & badges",
             }}
           />
         ) : (

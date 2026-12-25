@@ -22,7 +22,7 @@ import Svg, { Circle, Defs, Line, LinearGradient as SvgLinear, Mask, Pattern, Re
 import { Icon, type IconName } from "../../../components/icons/Icon";
 import { ICON_DATA } from "../../../components/icons/iconData";
 import { toneColors, useShadow } from "../../../components/ui";
-import { arabicAlign, rtlRow } from "../../../i18n/arabicLayout";
+import { arabicAlign, rtlRow, uiAlignSelf, uiTextAlign } from "../../../i18n/arabicLayout";
 import { useI18n } from "../../../i18n";
 import { useTheme } from "../../../theme/ThemeContext";
 import type { DesignTokens } from "../../../theme/designTokens";
@@ -69,8 +69,9 @@ export function SSection({ children, style }: { children: React.ReactNode; style
 /** `.eyebrow` (self: letter-spacing 0). In a `.hero` it takes `--m-accent` (saffron). */
 export function SEyebrow({ children, onHero = false, style }: { children: React.ReactNode; onHero?: boolean; style?: StyleProp<TextStyle> }) {
   const { colors } = useTheme();
+  const { isRtl } = useI18n();
   return (
-    <Text style={[{ fontSize: 11, fontWeight: "800", textTransform: "uppercase", color: onHero ? colors.saffron : colors.brand }, style]}>
+    <Text style={[{ fontSize: 11, fontWeight: "800", textTransform: "uppercase", color: onHero ? colors.saffron : colors.brand }, uiTextAlign(isRtl), uiAlignSelf(isRtl), style]}>
       {children}
     </Text>
   );
@@ -79,13 +80,15 @@ export function SEyebrow({ children, onHero = false, style }: { children: React.
 /** `h1` (self: letter-spacing 0) — display 28px / 1.05, margin-top 4. */
 export function SH1({ children, style }: { children: React.ReactNode; style?: StyleProp<TextStyle> }) {
   const { colors } = useTheme();
-  return <Text style={[{ fontFamily: DISPLAY, fontSize: 28, lineHeight: 29.4, marginTop: 4, color: colors.ink }, style]}>{children}</Text>;
+  const { isRtl } = useI18n();
+  return <Text style={[{ fontFamily: DISPLAY, fontSize: 28, lineHeight: 29.4, marginTop: 4, color: colors.ink, width: "100%" }, uiTextAlign(isRtl), style]}>{children}</Text>;
 }
 
 /** `h2` (self: letter-spacing 0) — display 18px. */
 export function SH2({ children, style }: { children: React.ReactNode; style?: StyleProp<TextStyle> }) {
   const { colors } = useTheme();
-  return <Text style={[{ fontFamily: DISPLAY, fontSize: 18, lineHeight: 21.6, color: colors.ink }, style]}>{children}</Text>;
+  const { isRtl } = useI18n();
+  return <Text style={[{ fontFamily: DISPLAY, fontSize: 18, lineHeight: 21.6, color: colors.ink }, uiTextAlign(isRtl), style]}>{children}</Text>;
 }
 
 /** `.muted` — 12px / 1.5. */
@@ -108,7 +111,7 @@ export function SelfHead({
 }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 10, marginTop: 4, marginBottom: 16 }}>
-      <View style={{ flexShrink: 1 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
         <SEyebrow>{eyebrow}</SEyebrow>
         <SH1>{title}</SH1>
       </View>

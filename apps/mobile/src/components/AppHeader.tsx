@@ -39,6 +39,7 @@ export function AppHeader({
   onLearningMode,
   kids = [],
   onKidPin,
+  onSetKidPin,
 }: {
   onOpenNotifications: () => void;
   onOpenProfile?: () => void;
@@ -49,15 +50,20 @@ export function AppHeader({
   onLearningMode?: (mode: LearningMode) => void;
   kids?: HeaderKid[];
   onKidPin?: (kid: HeaderKid, pin: string) => Promise<void>;
+  onSetKidPin?: (kid: HeaderKid, pin: string) => Promise<void>;
 }) {
   const insets = useSafeAreaInsets();
-  const { role, user, childMode } = useAuth();
+  const { role, user, childMode, childModeChild, exitChildMode } = useAuth();
   const { t, isRtl } = useI18n();
   const { colors, resolved } = useTheme();
   const surfaceBg = useSurfaceBg();
   const { isTablet, pagePad, contentMax } = useTabletLayout();
   const isPrivateTutor = role === "teacher" && teacherKind === "private";
-  const pillLabel = isPrivateTutor ? t("profile.kind_private") : t(roleLabelKey[role]);
+  const pillLabel = role === "parent" && user?.full_name?.trim()
+    ? user.full_name.trim()
+    : isPrivateTutor
+      ? t("profile.kind_private")
+      : t(roleLabelKey[role]);
   const initial = (user?.full_name || pillLabel).trim().charAt(0).toUpperCase() || "?";
   const avatarUri = mediaUrl(user?.avatar_url);
   const avatarKey = `${user?.id}:${avatarUri}`;
@@ -85,6 +91,11 @@ export function AppHeader({
         onMode={onLearningMode}
         kids={kids}
         onKidPin={onKidPin}
+        onSetKidPin={onSetKidPin}
+        parentName={user?.full_name?.trim() || t("role.parent")}
+        childMode={childMode}
+        activeKidId={childModeChild?.familyChildId ?? null}
+        onParentPin={exitChildMode}
       />
     ) : null;
   const bell = (

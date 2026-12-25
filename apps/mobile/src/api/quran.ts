@@ -46,6 +46,16 @@ export type QuranPlayerPayload = {
 
 export const quranApi = {
   meStatus: () => api<Record<string, unknown>>("/modules/quran/me/status"),
+  meChapters: () =>
+    api<{
+      chapters: Array<{
+        chapter_number: number;
+        name_arabic?: string;
+        name_simple?: string;
+        verses_count?: number;
+        revelation_place?: string | null;
+      }>;
+    }>("/modules/quran/me/library/chapters"),
   meReciters: () =>
     api<{ reciters: Array<{ id: number; name_en: string; name_ar?: string | null }> }>("/modules/quran/me/reciters"),
   meToday: () => api<Record<string, unknown>>("/modules/quran/me/today"),

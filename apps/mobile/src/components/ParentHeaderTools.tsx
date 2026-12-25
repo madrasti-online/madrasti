@@ -21,6 +21,11 @@ type Props = {
   onMode: (mode: LearningMode) => void;
   kids: HeaderKid[];
   onKidPin: (kid: HeaderKid, pin: string) => Promise<void>;
+  onSetKidPin?: (kid: HeaderKid, pin: string) => Promise<void>;
+  parentName?: string;
+  childMode?: boolean;
+  activeKidId?: number | null;
+  onParentPin?: (pin: string) => Promise<void>;
 };
 
 type Anchor = { top: number; left: number; width: number };
@@ -52,7 +57,18 @@ function placeMenu(x: number, y: number, width: number, height: number, isRtl: b
   return { top: y + height + 8, left, width: menuW };
 }
 
-export function ParentHeaderTools({ modes, mode, onMode, kids, onKidPin }: Props) {
+export function ParentHeaderTools({
+  modes,
+  mode,
+  onMode,
+  kids,
+  onKidPin,
+  onSetKidPin,
+  parentName,
+  childMode = false,
+  activeKidId = null,
+  onParentPin,
+}: Props) {
   const { t, isRtl } = useI18n();
   const { colors } = useTheme();
   const modeRef = useRef<React.ComponentRef<typeof View>>(null);
@@ -60,19 +76,24 @@ export function ParentHeaderTools({ modes, mode, onMode, kids, onKidPin }: Props
   const [menu, setMenu] = useState<"mode" | "kids" | null>(null);
   const [anchor, setAnchor] = useState<Anchor>({ top: 72, left: 16, width: MENU_W });
   const [kid, setKid] = useState<HeaderKid | null>(null);
+  const [parentGate, setParentGate] = useState(false);
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const showMode = modes.length > 1;
+  const [pinReady, setPinReady] = useState<number[]>([]);
+  const showMode = modes.length > 0;
+  const modeIcon = MODE_ICON[mode || modes[0] || "school"];
   const showKids = kids.length > 0;
   if (!showMode && !showKids) return null;
 
   const close = () => {
     setMenu(null);
     setKid(null);
+    setParentGate(false);
     setPin("");
     setError("");
   };
+  const kidHasPin = (row: HeaderKid) => row.hasPin || pinReady.includes(row.id);
 
   const open = (which: "mode" | "kids", ref: React.RefObject<React.ComponentRef<typeof View> | null>) => {
     const node = ref.current as { measureInWindow?: (cb: (x: number, y: number, width: number, height: number) => void) => void } | null;
@@ -95,6 +116,40 @@ export function ParentHeaderTools({ modes, mode, onMode, kids, onKidPin }: Props
       close();
     } catch (err) {
       setError(userMessageFromError(err, t("parent.pin_wrong")) || t("parent.pin_wrong"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitParentPin = async () => {
+    if (!onParentPin) return;
+    setBusy(true);
+    setError("");
+    try {
+      await onParentPin(pin);
+      close();
+    } catch (err) {
+      setError(userMessageFromError(err, t("parent.pin_wrong")) || t("parent.pin_wrong"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const savePin = async () => {
+    if (!kid || !onSetKidPin) return;
+    if (!/^\d{4}$/.test(pin)) {
+      setError(t("parent.pin_digits"));
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await onSetKidPin(kid, pin);
+      setPinReady((ids) => (ids.includes(kid.id) ? ids : [...ids, kid.id]));
+      setKid({ ...kid, hasPin: true });
+      setPin("");
+    } catch (err) {
+      setError(userMessageFromError(err, t("common.error")) || t("common.error"));
     } finally {
       setBusy(false);
     }
@@ -123,7 +178,7 @@ export function ParentHeaderTools({ modes, mode, onMode, kids, onKidPin }: Props
             accessibilityRole="button"
             accessibilityLabel={t("parent.learning_mode")}
           >
-            <Icon name="book" size={18} color={colors.ink} strokeWidth={1.9} />
+            <Icon name={modeIcon} size={18} color={colors.ink} strokeWidth={1.9} />
           </Pressable>
         </View>
       ) : null}
@@ -133,7 +188,7 @@ export function ParentHeaderTools({ modes, mode, onMode, kids, onKidPin }: Props
             onPress={() => open("kids", kidsRef)}
             style={[styles.iconBtn, { borderColor: colors.line, backgroundColor: colors.panel }]}
             accessibilityRole="button"
-            accessibilityLabel={t("parent.kids")}
+            accessibilityLabel={t("parent.switch_user")}
           >
             <Icon name="people" size={18} color={colors.ink} strokeWidth={1.9} />
           </Pressable>
@@ -189,34 +244,92 @@ export function ParentHeaderTools({ modes, mode, onMode, kids, onKidPin }: Props
                 })}
               </>
             ) : null}
-            {menu === "kids" && !kid ? (
+            {menu === "kids" && !kid && !parentGate ? (
               <>
                 <View style={[styles.head, isRtl && styles.rowRtl]}>
                   <View style={[styles.headIcon, { backgroundColor: colors.saffronSoft }]}>
                     <Icon name="people" size={16} color={colors.ink} strokeWidth={1.9} />
                   </View>
                   <Text style={[styles.title, { color: colors.ink, textAlign: isRtl ? "right" : "left" }]}>
-                    {t("parent.kids")}
+                    {t("parent.switch_user")}
                   </Text>
                 </View>
-                {kids.map((row, index) => (
-                  <Pressable
-                    key={row.id}
-                    onPress={() => {
-                      setKid(row);
-                      setPin("");
-                      setError(row.hasPin ? "" : t("parent.kid_pin_missing"));
-                    }}
-                    style={[styles.row, isRtl && styles.rowRtl]}
-                    accessibilityRole="button"
-                  >
-                    <View style={[styles.avatar, { backgroundColor: toneBg(index) }]}>
-                      <Icon name={STUDENT_ICONS[index % STUDENT_ICONS.length]} size={18} color={toneInk(index)} strokeWidth={1.9} />
-                    </View>
-                    <Text style={[styles.rowText, { color: colors.ink, textAlign: isRtl ? "right" : "left" }]}>{row.name}</Text>
-                    <Icon name="lock" size={15} color={colors.muted} strokeWidth={1.9} />
-                  </Pressable>
-                ))}
+                <Pressable
+                  onPress={() => {
+                    if (!childMode) {
+                      close();
+                      return;
+                    }
+                    setParentGate(true);
+                    setPin("");
+                    setError("");
+                  }}
+                  style={[styles.row, isRtl && styles.rowRtl, !childMode && { backgroundColor: colors.brandSoft }]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: !childMode }}
+                >
+                  <View style={[styles.avatar, { backgroundColor: colors.brandSoft }]}>
+                    <Icon name="user" size={18} color={colors.brand} strokeWidth={1.9} />
+                  </View>
+                  <Text style={[styles.rowText, { color: colors.ink, textAlign: isRtl ? "right" : "left" }]}>
+                    {`${parentName || t("role.parent")} - ${t("role.parent")}`}
+                  </Text>
+                  {!childMode ? <Icon name="check" size={16} color={colors.brand} strokeWidth={2} /> : <Icon name="lock" size={15} color={colors.muted} strokeWidth={1.9} />}
+                </Pressable>
+                {kids.map((row, index) => {
+                  const on = childMode && activeKidId === row.id;
+                  return (
+                    <Pressable
+                      key={row.id}
+                      onPress={() => {
+                        if (on) {
+                          close();
+                          return;
+                        }
+                        setKid(row);
+                        setPin("");
+                        setError("");
+                      }}
+                      style={[styles.row, isRtl && styles.rowRtl, on && { backgroundColor: colors.brandSoft }]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                    >
+                      <View style={[styles.avatar, { backgroundColor: toneBg(index) }]}>
+                        <Icon name={STUDENT_ICONS[index % STUDENT_ICONS.length]} size={18} color={toneInk(index)} strokeWidth={1.9} />
+                      </View>
+                      <Text style={[styles.rowText, { color: colors.ink, textAlign: isRtl ? "right" : "left" }]}>
+                        {`${row.name} - ${t("role.student")}`}
+                      </Text>
+                      {on ? (
+                        <Icon name="check" size={16} color={colors.brand} strokeWidth={2} />
+                      ) : (
+                        <Icon name={kidHasPin(row) ? "lock" : "plus"} size={15} color={kidHasPin(row) ? colors.muted : colors.brand} strokeWidth={1.9} />
+                      )}
+                    </Pressable>
+                  );
+                })}
+              </>
+            ) : null}
+            {menu === "kids" && parentGate ? (
+              <>
+                <View style={[styles.head, isRtl && styles.rowRtl]}>
+                  <View style={[styles.avatar, { backgroundColor: colors.brandSoft }]}>
+                    <Icon name="user" size={18} color={colors.brand} strokeWidth={1.9} />
+                  </View>
+                  <Text style={[styles.title, { color: colors.ink, textAlign: isRtl ? "right" : "left" }]}>
+                    {`${parentName || t("role.parent")} - ${t("role.parent")}`}
+                  </Text>
+                </View>
+                <Field
+                  label={t("parent.pin")}
+                  value={pin}
+                  onChangeText={(value) => setPin(value.replace(/\D/g, "").slice(0, 4))}
+                  secureTextEntry
+                  keyboardType="number-pad"
+                />
+                {error ? <Text style={{ color: colors.rose, textAlign: isRtl ? "right" : "left" }}>{error}</Text> : null}
+                <Button label={t("parent.back_parent")} loading={busy} disabled={pin.length !== 4} onPress={() => void submitParentPin()} />
+                <Button label={t("common.cancel")} variant="secondary" onPress={close} />
               </>
             ) : null}
             {menu === "kids" && kid ? (
@@ -225,17 +338,41 @@ export function ParentHeaderTools({ modes, mode, onMode, kids, onKidPin }: Props
                   <View style={[styles.avatar, { backgroundColor: colors.brandSoft }]}>
                     <Icon name="user" size={18} color={colors.brand} strokeWidth={1.9} />
                   </View>
-                  <Text style={[styles.title, { color: colors.ink, textAlign: isRtl ? "right" : "left" }]}>{kid.name}</Text>
+                  <Text style={[styles.title, { color: colors.ink, textAlign: isRtl ? "right" : "left" }]}>{`${kid.name} - ${t("role.student")}`}</Text>
                 </View>
-                <Field
-                  label={t("parent.kid_pin")}
-                  value={pin}
-                  onChangeText={(value) => setPin(value.replace(/\D/g, "").slice(0, 4))}
-                  secureTextEntry
-                  keyboardType="number-pad"
-                />
+                {kidHasPin(kid) ? (
+                  <Field
+                    label={t("parent.kid_pin")}
+                    value={pin}
+                    onChangeText={(value) => setPin(value.replace(/\D/g, "").slice(0, 4))}
+                    secureTextEntry
+                    keyboardType="number-pad"
+                  />
+                ) : (
+                  <>
+                    <View style={[styles.head, isRtl && styles.rowRtl]}>
+                      <View style={[styles.headIcon, { backgroundColor: colors.brandSoft }]}>
+                        <Icon name="plus" size={16} color={colors.brand} strokeWidth={1.9} />
+                      </View>
+                      <Text style={[styles.title, { color: colors.ink, textAlign: isRtl ? "right" : "left" }]}>
+                        {t("parent.set_kid_pin")}
+                      </Text>
+                    </View>
+                    <Field
+                      label={t("parent.set_kid_pin")}
+                      value={pin}
+                      onChangeText={(value) => setPin(value.replace(/\D/g, "").slice(0, 4))}
+                      secureTextEntry
+                      keyboardType="number-pad"
+                    />
+                  </>
+                )}
                 {error ? <Text style={{ color: colors.rose, textAlign: isRtl ? "right" : "left" }}>{error}</Text> : null}
-                <Button label={t("parent.open_kid")} loading={busy} disabled={!kid.hasPin || pin.length !== 4} onPress={() => void submitPin()} />
+                {kidHasPin(kid) ? (
+                  <Button label={t("parent.open_kid")} loading={busy} disabled={pin.length !== 4} onPress={() => void submitPin()} />
+                ) : (
+                  <Button label={t("parent.save_kid_pin")} loading={busy} disabled={pin.length !== 4 || !onSetKidPin} onPress={() => void savePin()} />
+                )}
                 <Button label={t("common.cancel")} variant="secondary" onPress={close} />
               </>
             ) : null}

@@ -34,6 +34,7 @@ export type ParentHomeProps = {
   onStartSchool: () => void;
   onStartSelf: () => void;
   onStartTutor: () => void;
+  mode?: "school" | "self_study" | "tutor" | null;
 };
 
 export function ParentHome(p: ParentHomeProps) {
@@ -95,9 +96,15 @@ export function ParentHome(p: ParentHomeProps) {
               <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 18 }}>{t("parent.start_child").replace("{name}", p.childName)}</Text>
               <Text style={{ color: colors.muted, marginTop: 4 }}>{t("parent.no_path")}</Text>
               <View style={{ marginTop: 10, gap: 8 }}>
-                <Button label={t("parent.start_school")} variant="secondary" onPress={p.onStartSchool} />
-                <Button label={t("parent.start_self")} onPress={p.onStartSelf} />
-                <Button label={t("parent.find_tutor")} variant="secondary" onPress={p.onStartTutor} />
+                {!p.mode || p.mode === "school" ? (
+                  <Button label={t("parent.start_school")} variant="secondary" onPress={p.onStartSchool} />
+                ) : null}
+                {!p.mode || p.mode === "self_study" ? (
+                  <Button label={t("parent.start_self")} onPress={p.onStartSelf} />
+                ) : null}
+                {!p.mode || p.mode === "tutor" ? (
+                  <Button label={t("parent.find_tutor")} variant="secondary" onPress={p.onStartTutor} />
+                ) : null}
               </View>
             </Card>
           ) : (

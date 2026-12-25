@@ -36,6 +36,8 @@ import { Button, Card, Chip, Field, Title } from "./ui";
 import { useTheme } from "../theme/ThemeContext";
 import { useI18n } from "../i18n";
 import { tutorLocale } from "../screens/tutor/sessionLocale";
+import { TutorSessionCard } from "../screens/tutor/TutorSessionCard";
+import type { TutorSession, TutorSessionStatus } from "../screens/tutor/model";
 
 function formatCountdown(ms: number) {
   if (ms <= 0) return "Starting…";
@@ -231,6 +233,12 @@ export function LiveClassroomPanel({
           );
           try {
             const access = await classroomApi.access(sessionId);
+            if (access.demos_remaining > 0 && !useDemo) {
+              inFlight.current = false;
+              setBusy(false);
+              await join(sessionId, sessionTitle, true);
+              return;
+            }
             if (access.demos_remaining > 0)
               setDemo({
                 id: sessionId,
@@ -327,7 +335,7 @@ export function LiveClassroomPanel({
 
   const body = (
     <View style={styles.wrap}>
-      <Title>Live class</Title>
+      <Title>{locale === "ar" ? "الفصل المباشر" : "Live class"}</Title>
       {onReportSafety ? (
         <Pressable onPress={onReportSafety} accessibilityRole="button">
           <Text style={[styles.meta, { textDecorationLine: "underline", fontWeight: "700" }]}>
@@ -429,7 +437,9 @@ export function LiveClassroomPanel({
             ? "Joining classroom…"
             : list?.key !== listKey
               ? "Loading classes…"
-              : "No live or starting-soon classes."}
+              : locale === "ar"
+                ? "لا توجد حصص مباشرة أو تبدأ قريباً."
+                : "No live or starting-soon classes."}
         </Text>
       )}
       {initialClassId &&
@@ -439,7 +449,7 @@ export function LiveClassroomPanel({
         <Text style={styles.meta}>Select a session when join opens.</Text>
       ) : null}
       {visible.map((s) => {
-        const startAt = parseWhen(s.scheduled_start);
+        const startAt = parseWhen(s.scheduled_start || s.started_at);
         const live = s.status === "live";
         const joinReady = (mode === "teacher" && !privateOffering(s)) || canJoin(s, now);
         const msLeft = startAt != null ? startAt - now : 0;
@@ -447,6 +457,56 @@ export function LiveClassroomPanel({
           !live && startAt != null && msLeft > 0
             ? formatCountdown(msLeft)
             : null;
+        if (privateOffering(s) || s.tutor_profile_id) {
+          const status = (["scheduled", "live", "ended", "cancelled"].includes(s.status) ? s.status : "scheduled") as TutorSessionStatus;
+          const session: TutorSession = {
+            id: String(s.id),
+            name: s.title,
+            level: s.host_name || "",
+            mode: "Online",
+            day: startAt != null ? new Date(startAt).getDay() : 0,
+            time: startAt != null ? new Date(startAt).toLocaleTimeString(locale === "ar" ? "ar" : "en-GB", { hour: "2-digit", minute: "2-digit" }) : "",
+            mins: 60,
+            price: 0,
+            seats: 0,
+            booked: s.join_count || 0,
+            listed: true,
+            startedAt: startAt ?? now,
+            status,
+          };
+          return (
+            <TutorSessionCard
+              key={s.id}
+              session={session}
+              hideCancel={mode === "student"}
+              onJoin={(id) => void join(Number(id), s.title)}
+              onCancel={(id) => {
+                void classroomApi
+                  .cancelSession(Number(id), locale === "ar" ? "أُلغيت الحصة" : "Class cancelled")
+                  .then(() => load())
+                  .catch((e) => setErr(userMessageFromError(e, locale === "ar" ? "تعذّر إلغاء الحصة" : "Could not cancel the class")));
+              }}
+              labels={
+                locale === "ar"
+                  ? {
+                      scheduled: "مجدولة",
+                      live: "مباشر الآن",
+                      ended: "انتهت",
+                      cancelled: "أُلغيت",
+                      min: "د",
+                      online: "عبر الإنترنت",
+                      students: "طلاب",
+                      elapsed: "المنقضي",
+                      remaining: "المتبقي",
+                      startsIn: "تبدأ خلال",
+                      join: "انضم",
+                      cancelClass: "إلغاء الحصة",
+                    }
+                  : undefined
+              }
+            />
+          );
+        }
 
         return (
           <Card key={s.id}>

@@ -104,7 +104,11 @@ export function sessionTiming(c: TutorSession, now = Date.now()): { elapsed: num
 }
 
 export function canJoinSession(c: TutorSession): boolean {
-  return c.status === "live" && c.mode === "Online";
+  if (c.mode !== "Online") return false;
+  if (c.status === "live") return true;
+  if (c.status !== "scheduled") return false;
+  const delta = c.startedAt - Date.now();
+  return delta <= 15 * 60_000 && delta > -2 * 60 * 60_000;
 }
 
 export function canCancelTutorSession(c: TutorSession | null | undefined): boolean {

@@ -37,8 +37,19 @@ export function ParentChildStudy({
   const showSelf =
     mode === "self_study" ||
     (!mode && child.learnerId && (child.self === "arabic" || child.self === "quran" || child.self === "both"));
-  if (showSelf && child.learnerId && (child.self === "arabic" || child.self === "quran" || child.self === "both")) {
+  if (showSelf && child.learnerId) {
     return <SelfStudyHomePanel learnerId={child.learnerId} childName={child.name} />;
+  }
+  if (mode === "self_study") {
+    return (
+      <View style={{ gap: 10 }}>
+        <Eyebrow>{t("parent.mode_self")}</Eyebrow>
+        <Title>{t("parent.hello").replace("{name}", child.name.split(" ")[0] || child.name)}</Title>
+        <Card>
+          <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 18, textAlign: align }}>{t("parent.start_self")}</Text>
+        </Card>
+      </View>
+    );
   }
   if (mode === "tutor") {
     return (

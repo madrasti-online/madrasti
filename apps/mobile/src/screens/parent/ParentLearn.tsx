@@ -12,6 +12,7 @@ import { opsApi, type ParentBooking } from "../../api/ops";
 import { quranApi } from "../../api/quran";
 import { selfStudyApi } from "../../api/selfStudy";
 import { userMessageFromError } from "../../api/client";
+import { Icon, type IconName } from "../../components/icons/Icon";
 import { Button, Card, Eyebrow, Title } from "../../components/ui";
 import { useTheme } from "../../theme/ThemeContext";
 import { useAuth } from "../../auth/AuthContext";
@@ -30,6 +31,7 @@ export type LearnChild = {
   studentId: number | null;
   familyChildId: number | null;
   userId: number | null;
+  hasPin: boolean;
   className: string;
   classNames: string[];
   schoolName: string;
@@ -63,6 +65,7 @@ export function buildLearnChildren(school: Child[], family: FamilyChildRow[]): L
       studentId: c.id,
       familyChildId: c.family_child_id ?? null,
       userId: c.user_id ?? fam?.user_id ?? null,
+      hasPin: Boolean(fam?.has_pin),
       className: c.class_name || "",
       classNames: c.class_names?.length ? c.class_names : c.class_name ? [c.class_name] : [],
       schoolName: c.school_name || "",
@@ -78,6 +81,7 @@ export function buildLearnChildren(school: Child[], family: FamilyChildRow[]): L
       studentId: null,
       familyChildId: f.id,
       userId: f.user_id,
+      hasPin: Boolean(f.has_pin),
       className: "",
       classNames: [],
       schoolName: "",
@@ -126,7 +130,7 @@ export function ParentLearn({
   focusMode?: "school" | "self_study" | "tutor" | null;
 }) {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, isRtl } = useI18n();
   const { enterChildMode } = useAuth();
   const [family, setFamily] = useState<FamilyChildRow[]>([]);
   const [showPlacement, setShowPlacement] = useState(false);
@@ -431,21 +435,21 @@ export function ParentLearn({
     return (
       <View style={{ gap: 10 }}>
         <Pressable onPress={() => setView("hub")}>
-          <Text style={{ color: colors.brand, fontWeight: "800" }}>← Learn</Text>
+          <Text style={{ color: colors.brand, fontWeight: "800" }}>{t("parent.back_learn")}</Text>
         </Pressable>
-        <Eyebrow>{`Learn · ${child.name}`}</Eyebrow>
-        <Title>{subject === "quran" ? "Quran" : "Arabic"}</Title>
+        <Eyebrow>{`${t("parent.learn")} · ${child.name}`}</Eyebrow>
+        <Title>{subject === "quran" ? t("parent.mode_quran") : t("parent.mode_arabic")}</Title>
         <Card>
-          <Text style={{ fontWeight: "800", color: colors.ink }}>{child.name} is not enrolled in {subject === "quran" ? "Quran" : "Arabic"} yet</Text>
-          <Text style={{ color: colors.muted, marginTop: 4 }}>Choose how to start</Text>
+          <Text style={{ fontWeight: "800", color: colors.ink }}>{t("parent.not_enrolled").replace("{name}", child.name).replace("{subject}", subject === "quran" ? t("parent.mode_quran") : t("parent.mode_arabic"))}</Text>
+          <Text style={{ color: colors.muted, marginTop: 4 }}>{t("parent.choose_start")}</Text>
         </Card>
         <Card>
-          <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 18 }}>Self study</Text>
+          <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 18 }}>{t("parent.self_study")}</Text>
           <Text style={{ color: colors.muted, marginTop: 4 }}>
-            {subject === "quran" ? "Learn Quran on your own, with a daily plan" : "Arabic lessons on your own, with a daily plan"}
+            {subject === "quran" ? t("parent.self_quran") : t("parent.self_arabic")}
           </Text>
           <View style={{ marginTop: 10 }}>
-            <Button label="Start self study" onPress={() => setView("wizard")} />
+            <PathButton icon="spark" label={t("parent.start_self")} tone="saffron" onPress={() => setView("wizard")} />
           </View>
         </Card>
         <Card>
@@ -454,7 +458,7 @@ export function ParentLearn({
             {subject === "quran" ? "Choose a Quran teacher and start lessons" : "Choose an Arabic teacher and start lessons"}
           </Text>
           <View style={{ marginTop: 10 }}>
-            <Button label="Find a tutor" variant="secondary" onPress={() => void openTutors()} />
+            <PathButton icon="headphones" label={t("parent.find_tutor")} tone="sky" onPress={() => void openTutors()} />
           </View>
         </Card>
       </View>
@@ -472,9 +476,9 @@ export function ParentLearn({
       <Title>{child?.name || "Learn"}</Title>
       {!children.length ? (
         <Card>
-          <Text style={{ fontWeight: "800", color: colors.ink }}>Add a child to start Learn</Text>
+          <Text style={{ fontWeight: "800", color: colors.ink }}>{t("parent.add_child")}</Text>
           <View style={{ marginTop: 10 }}>
-            <Button label="Add child" onPress={onManage} />
+            <Button label={t("parent.add_child")} onPress={onManage} />
           </View>
         </Card>
       ) : (
@@ -503,10 +507,8 @@ export function ParentLearn({
               );
             })}
           </ScrollView>
-          {child?.username ? (
-            <Text style={{ color: colors.muted }}>{t("parent.child_username").replace("{name}", child.username)}</Text>
-          ) : child?.userId ? (
-            <Text style={{ color: colors.muted }}>{t("parent.username_missing")}</Text>
+          {child?.hasPin ? (
+            <Text style={{ color: colors.muted }}>{t("parent.login_ready")}</Text>
           ) : (
             <Text style={{ color: colors.muted }}>{t("parent.need_login")}</Text>
           )}
@@ -545,24 +547,31 @@ export function ParentLearn({
               ) : null}
             </Card>
           ) : null}
-          {!hasPath ? (
+          {!hasPath || (focusMode === "school" && !schoolPath) || (focusMode === "self_study" && !anySelf) || (focusMode === "tutor" && !anyTutor) ? (
             <Card>
-              <Text style={{ fontWeight: "800", color: colors.ink }}>No path yet</Text>
+              <Text style={{ fontWeight: "800", color: colors.ink }}>{t("parent.no_path")}</Text>
               <View style={{ marginTop: 10, gap: 8 }}>
-                <Button label="Start self study" onPress={() => setView("wizard")} />
-                <Button label="Find a tutor" variant="secondary" onPress={() => void openTutors()} />
+                {!focusMode || focusMode === "self_study" ? (
+                  <PathButton icon="spark" label={t("parent.start_self")} tone="saffron" onPress={() => setView("wizard")} />
+                ) : null}
+                {!focusMode || focusMode === "tutor" ? (
+                  <PathButton icon="headphones" label={t("parent.find_tutor")} tone="sky" onPress={() => void openTutors()} />
+                ) : null}
+                {focusMode === "school" && !schoolPath ? (
+                  <Text style={{ color: colors.muted }}>{t("parent.no_path")}</Text>
+                ) : null}
               </View>
             </Card>
-          ) : (
+          ) : !focusMode ? (
             <Card>
-              {!anySelf ? <Button label="Start self study" variant="secondary" onPress={() => setView("choose")} /> : null}
+              {!anySelf ? <PathButton icon="spark" label={t("parent.start_self")} tone="saffron" onPress={() => setView("choose")} /> : null}
               {!anyTutor ? (
                 <View style={{ marginTop: anySelf ? 0 : 8 }}>
-                  <Button label="Find a tutor" variant="secondary" onPress={() => void openTutors()} />
+                  <PathButton icon="headphones" label={t("parent.find_tutor")} tone="sky" onPress={() => void openTutors()} />
                 </View>
               ) : null}
             </Card>
-          )}
+          ) : null}
         </>
       )}
     </View>
@@ -589,11 +598,11 @@ function ParentLearnWizard({
   preview?: boolean;
 }) {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, isRtl } = useI18n();
   const steps =
     subject === "quran"
       ? ["Your level", "Your goal", "Your time", "Track", "Your plan"]
-      : ["Child login", "Parent consent", "Start Arabic"];
+      : [t("parent.wizard_pin"), t("parent.wizard_consent"), t("parent.wizard_start")];
   const [step, setStep] = useState(0);
   const [level, setLevel] = useState<"beginner" | "some" | "advanced">("beginner");
   const [goalKind, setGoalKind] = useState<"juz_amma" | "surah" | "full">("juz_amma");
@@ -608,8 +617,8 @@ function ParentLearnWizard({
 
   const save = async () => {
     setErr("");
-    if (!child.userId || !child.familyChildId) {
-      setErr("Create a child login on Manage, then start self study");
+    if (!child.hasPin || !child.userId || !child.familyChildId) {
+      setErr(t("parent.wizard_need_pin"));
       return;
     }
     const typed = Number(minsText);
@@ -658,20 +667,20 @@ function ParentLearnWizard({
   const canNext =
     subject === "arabic"
       ? step === 0
-        ? Boolean(child.userId)
+        ? Boolean(child.hasPin)
         : step === 1
           ? consent
           : true
-      : Boolean(child.userId);
+      : Boolean(child.hasPin);
 
   if (done) {
     return (
       <View style={{ gap: 10 }}>
-        <Eyebrow>Ready for the next step</Eyebrow>
-        <Title>Your child can start studying</Title>
+        <Eyebrow>{t("parent.wizard_ready")}</Eyebrow>
+        <Title>{t("parent.wizard_ready")}</Title>
         <Card>
-          <Text style={{ color: colors.muted }}>Child signs in with username</Text>
-          <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 20, marginTop: 6 }}>{child.username || child.name}</Text>
+          <Text style={{ color: colors.muted }}>{t("parent.wizard_open_pin")}</Text>
+          <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 20, marginTop: 6 }}>{child.name}</Text>
         </Card>
         <Button label={t("parent.give_phone")} onPress={onStudy} />
         {subject === "arabic" ? (
@@ -685,9 +694,9 @@ function ParentLearnWizard({
   return (
     <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
       <Pressable onPress={onBack}>
-        <Text style={{ color: colors.brand, fontWeight: "800" }}>← Learn</Text>
+        <Text style={{ color: colors.brand, fontWeight: "800" }}>{t("parent.back_learn")}</Text>
       </Pressable>
-      <Eyebrow>{`Screen ${step + 1} of ${steps.length} · ${child.name} · ${subject === "quran" ? "Quran" : "Arabic"}`}</Eyebrow>
+      <Eyebrow>{t("parent.wizard_step").replace("{n}", String(step + 1)).replace("{total}", String(steps.length)).replace("{name}", child.name)}</Eyebrow>
       <Title>{steps[step]}</Title>
       <View style={{ flexDirection: "row", gap: 6 }}>
         {steps.map((name, i) => (
@@ -695,30 +704,30 @@ function ParentLearnWizard({
         ))}
       </View>
 
-      {subject === "quran" && !child.userId ? (
+      {subject === "quran" && !child.hasPin ? (
         <Card>
           <Text style={{ fontWeight: "800", color: colors.ink }}>{child.name}</Text>
-          <Text style={{ color: colors.muted, marginTop: 6 }}>Create a child login on Manage before Quran self study.</Text>
+          <Text style={{ color: colors.muted, marginTop: 6 }}>{t("parent.wizard_need_pin")}</Text>
           <View style={{ marginTop: 10 }}>
-            <Button label="Open Manage" onPress={onManage} />
+            <Button label={t("parent.open_students")} onPress={onManage} />
           </View>
         </Card>
       ) : null}
-      {subject === "quran" && child.userId && step === 0 ? (
+      {subject === "quran" && child.hasPin && step === 0 ? (
         <>
           <Choice on={level === "beginner"} title="Starting fresh" sub="Not much memorised yet" onPress={() => setLevel("beginner")} />
           <Choice on={level === "some"} title="Some surahs" sub="I want to continue" onPress={() => setLevel("some")} />
           <Choice on={level === "advanced"} title="Whole parts" sub="I want an advanced plan" onPress={() => setLevel("advanced")} />
         </>
       ) : null}
-      {subject === "quran" && child.userId && step === 1 ? (
+      {subject === "quran" && child.hasPin && step === 1 ? (
         <>
           <Choice on={goalKind === "juz_amma"} title="Juz Amma" sub="Start from Juz Amma" onPress={() => setGoalKind("juz_amma")} />
           <Choice on={goalKind === "surah"} title="One surah" sub="New memorisation plan" onPress={() => setGoalKind("surah")} />
           <Choice on={goalKind === "full"} title="The whole Quran" sub="A full plan" onPress={() => setGoalKind("full")} />
         </>
       ) : null}
-      {subject === "quran" && child.userId && step === 2 ? (
+      {subject === "quran" && child.hasPin && step === 2 ? (
         <>
           <Text style={{ fontWeight: "800", color: colors.ink }}>Days per week</Text>
           <View style={{ flexDirection: "row", gap: 8 }}>
@@ -766,14 +775,14 @@ function ParentLearnWizard({
           />
         </>
       ) : null}
-      {subject === "quran" && child.userId && step === 3 ? (
+      {subject === "quran" && child.hasPin && step === 3 ? (
         <>
           <Choice on={track === "self_study"} title="Self study" sub="Learn on your own" onPress={() => setTrack("self_study")} />
           <Choice on={track === "async_muhaffiz"} title="Async Muhaffiz" sub="A teacher reviews recordings" onPress={() => setTrack("async_muhaffiz")} />
           <Choice on={track === "live_muhaffiz"} title="Live Muhaffiz" sub="Live recitation sessions" onPress={() => setTrack("live_muhaffiz")} />
         </>
       ) : null}
-      {subject === "quran" && child.userId && step === 4 ? (
+      {subject === "quran" && child.hasPin && step === 4 ? (
         <Card>
           <Text style={{ fontWeight: "800", color: colors.ink }}>{child.name}</Text>
           <Text style={{ color: colors.muted, marginTop: 6 }}>Level: {level}</Text>
@@ -787,31 +796,31 @@ function ParentLearnWizard({
         <Card>
           <Text style={{ fontWeight: "800", color: colors.ink }}>{child.name}</Text>
           <Text style={{ color: colors.muted, marginTop: 6 }}>
-            {child.userId ? "Child login is ready." : "Create a child login on Manage before Arabic self study."}
+            {child.hasPin ? t("parent.wizard_pin_ready") : t("parent.wizard_need_pin")}
           </Text>
-          {!child.userId ? (
+          {!child.hasPin ? (
             <View style={{ marginTop: 10 }}>
-              <Button label="Open Manage" onPress={onManage} />
+              <Button label={t("parent.open_students")} onPress={onManage} />
             </View>
           ) : null}
         </Card>
       ) : null}
       {subject === "arabic" && step === 1 ? (
         <Card>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-            <Text style={{ flex: 1, fontWeight: "800", color: colors.ink }}>I am the parent and I agree to start Arabic self study</Text>
+          <View style={{ flexDirection: isRtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            <Text style={{ flex: 1, fontWeight: "800", color: colors.ink, textAlign: isRtl ? "right" : "left" }}>{t("parent.wizard_agree")}</Text>
             <Switch value={consent} onValueChange={setConsent} trackColor={{ true: colors.brand, false: colors.line }} />
           </View>
         </Card>
       ) : null}
       {subject === "arabic" && step === 2 ? (
         <Card>
-          <Text style={{ fontWeight: "800", color: colors.ink }}>Placement comes first</Text>
+          <Text style={{ fontWeight: "800", color: colors.ink }}>{t("parent.wizard_placement")}</Text>
           <Text style={{ color: colors.muted, marginTop: 6 }}>
-            {child.name} completes the Arabic assessment. Hours and the plan come from the server after placement.
+            {t("parent.wizard_placement_sub").replace("{name}", child.name)}
           </Text>
           <View style={{ marginTop: 10 }}>
-            <Button label="Open placement" variant="secondary" onPress={onPlacement} />
+            <Button label={t("parent.open_placement")} variant="secondary" onPress={onPlacement} />
           </View>
         </Card>
       ) : null}
@@ -819,11 +828,11 @@ function ParentLearnWizard({
       {err ? <Text style={{ color: colors.rose }}>{err}</Text> : null}
       <View style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Button label={step === 0 ? "Back" : "Previous"} variant="secondary" onPress={() => (step === 0 ? onBack() : setStep(step - 1))} />
+          <Button label={step === 0 ? t("common.back") : t("common.previous")} variant="secondary" onPress={() => (step === 0 ? onBack() : setStep(step - 1))} />
         </View>
         <View style={{ flex: 1 }}>
           <Button
-            label={last ? (saving ? "Saving…" : "Confirm plan") : "Next"}
+            label={last ? (saving ? t("common.loading") : t("common.save")) : t("common.next")}
             disabled={!canNext || saving}
             loading={saving}
             onPress={() => {
@@ -846,6 +855,47 @@ function ParentLearnWizard({
         </View>
       </View>
     </ScrollView>
+  );
+}
+
+function PathButton({
+  icon,
+  label,
+  tone,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  tone: "saffron" | "sky";
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const { isRtl } = useI18n();
+  const ink = tone === "saffron" ? colors.saffronInk : colors.sky;
+  const line = tone === "saffron" ? colors.saffron : colors.sky;
+  const wash = tone === "saffron" ? colors.saffronSoft : colors.skySoft;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={{
+        minHeight: 52,
+        borderRadius: 16,
+        borderWidth: 1.5,
+        borderColor: line,
+        backgroundColor: wash,
+        paddingHorizontal: 14,
+        flexDirection: isRtl ? "row-reverse" : "row",
+        alignItems: "center",
+        gap: 10,
+      }}
+    >
+      <View style={{ width: 34, height: 34, borderRadius: 12, backgroundColor: colors.panel, alignItems: "center", justifyContent: "center" }}>
+        <Icon name={icon} size={18} color={ink} strokeWidth={1.9} />
+      </View>
+      <Text style={{ flex: 1, fontWeight: "800", color: ink, textAlign: isRtl ? "right" : "left" }}>{label}</Text>
+    </Pressable>
   );
 }
 

@@ -47,14 +47,15 @@ export function SH1({ children, size = 28, lineHeight, style }: { children: Reac
   const { colors } = useTheme();
   const { isRtl } = useI18n();
   return (
-    <Text style={[s.h1, { color: colors.ink, fontSize: size, lineHeight: lineHeight ?? size * 1.05 }, uiTextAlign(isRtl), uiAlignSelf(isRtl), style]}>{children}</Text>
+    <Text style={[s.h1, { color: colors.ink, fontSize: size, lineHeight: lineHeight ?? size * 1.05, width: "100%" }, uiTextAlign(isRtl), uiAlignSelf(isRtl), style]}>{children}</Text>
   );
 }
 
 /** `h2` — display 18px (letter-spacing 0 in the student style). */
 export function SH2({ children, color, style }: { children: React.ReactNode; color?: string; style?: StyleProp<TextStyle> }) {
   const { colors } = useTheme();
-  return <Text style={[s.h2, { color: color ?? colors.ink }, style]}>{children}</Text>;
+  const { isRtl } = useI18n();
+  return <Text style={[s.h2, { color: color ?? colors.ink, width: "100%" }, uiTextAlign(isRtl), style]}>{children}</Text>;
 }
 
 /** `.muted` — 12px / line-height 1.5. */
@@ -176,7 +177,7 @@ export function SHead({
 }) {
   return (
     <View style={s.greeting}>
-      <View style={{ flexShrink: 1 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
         <SEyebrow>{eyebrow}</SEyebrow>
         <SH1>{title}</SH1>
       </View>

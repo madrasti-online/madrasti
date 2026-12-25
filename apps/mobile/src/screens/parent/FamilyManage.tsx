@@ -61,7 +61,7 @@ export function FamilyManage({
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [makeLogin, setMakeLogin] = useState(true);
+  const [makeLogin, setMakeLogin] = useState(false);
   const [savedLogin, setSavedLogin] = useState("");
   const [resetFor, setResetFor] = useState<number | null>(null);
   const [resetPassword, setResetPassword] = useState("");
@@ -162,7 +162,7 @@ export function FamilyManage({
       if (preview) {
         setFamily((rows) => [
           ...rows,
-          { id: Date.now(), full_name: name.trim(), user_id: null, username: loginName, has_login: makeLogin, is_active: true, schools: [] },
+          { id: Date.now(), full_name: name.trim(), user_id: null, username: loginName, has_login: true, has_pin: false, is_active: true, schools: [] },
         ]);
       } else {
         const created = await familyApi.create({
@@ -170,7 +170,7 @@ export function FamilyManage({
           username: loginName,
           password: loginPass,
         });
-        setSavedLogin(`Login ready. Username ${created.username || loginName}. Password ${loginPass}. Save these now.`);
+        setSavedLogin("");
       }
       setName("");
       setUsername("");
@@ -227,7 +227,7 @@ export function FamilyManage({
           <Card key={child.id}>
             <Text style={{ fontWeight: "800", color: colors.ink, textAlign: align }}>{child.full_name}</Text>
             <Text style={{ color: colors.muted, textAlign: align }}>
-              {child.username || (child.has_login ? t("parent.username_missing") : t("parent.no_login"))}
+              {child.has_pin ? t("parent.login_ready") : t("parent.kid_pin_missing")}
             </Text>
             <Field
               label={child.has_pin ? t("parent.change_kid_pin") : t("parent.set_kid_pin")}
@@ -245,7 +245,15 @@ export function FamilyManage({
                 void run(async () => {
                   const next = childPins[child.id] || "";
                   if (!/^\d{4}$/.test(next)) throw new Error(t("parent.pin_digits"));
-                  if (!preview) await familyApi.setChildPin(child.id, next);
+                  if (!preview) {
+                    if (!child.has_login) {
+                      await familyApi.createFamilyLogin(child.id, {
+                        username: `s${child.id}.${Date.now().toString().slice(-6)}`,
+                        password: `Kid${Date.now().toString().slice(-6)}a1`,
+                      });
+                    }
+                    await familyApi.setChildPin(child.id, next);
+                  }
                   setChildPins((prev) => ({ ...prev, [child.id]: "" }));
                   setFamily((rows) => rows.map((row) => (row.id === child.id ? { ...row, has_pin: true } : row)));
                 })
@@ -293,111 +301,6 @@ export function FamilyManage({
                 setError("");
               }}
             />
-            {!child.has_login ? (
-              familyLoginFor === child.id ? (
-                <>
-                  <Field label={t("parent.username")} value={mintUsername} onChangeText={setMintUsername} autoCapitalize="none" />
-                  <Field label={t("parent.password")} value={mintPassword} onChangeText={setMintPassword} secureTextEntry />
-                  <Button
-                    label={t("parent.create_login")}
-                    onPress={() =>
-                      void run(async () => {
-                        if (mintUsername.trim().length < 3 || mintPassword.length < 8) {
-                          throw new Error("Enter a username and a password of at least 8 characters");
-                        }
-                        if (!preview) {
-                          await familyApi.createFamilyLogin(child.id, {
-                            username: mintUsername.trim(),
-                            password: mintPassword,
-                          });
-                        }
-                        setFamilyLoginFor(null);
-                        setMintUsername("");
-                        setMintPassword("");
-                      })
-                    }
-                  />
-                </>
-              ) : (
-                <Button
-                  label={t("parent.create_login")}
-                  variant="secondary"
-                  onPress={() => {
-                    setFamilyLoginFor(child.id);
-                    setMintUsername("");
-                    setMintPassword("");
-                  }}
-                />
-              )
-            ) : null}
-            {child.has_login && !child.username ? (
-              usernameFor === child.id ? (
-                <>
-                  <Field label={t("parent.username")} value={newUsername} onChangeText={setNewUsername} autoCapitalize="none" />
-                  <Button
-                    label={t("parent.save_username")}
-                    onPress={() =>
-                      void run(async () => {
-                        if (newUsername.trim().length < 3) throw new Error("Enter a username");
-                        if (!preview) await familyApi.setUsername(child.id, newUsername.trim());
-                        setUsernameFor(null);
-                        setNewUsername("");
-                      })
-                    }
-                  />
-                </>
-              ) : (
-                <Button
-                  label={t("parent.set_username")}
-                  variant="secondary"
-                  onPress={() => {
-                    setUsernameFor(child.id);
-                    setNewUsername("");
-                  }}
-                />
-              )
-            ) : null}
-            {child.has_login ? (
-              <View style={{ flexDirection: isRtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", marginTop: 8 }}>
-                <Text style={{ color: colors.ink, textAlign: align }}>{t("parent.login_enabled")}</Text>
-                <Switch
-                  value={child.is_active}
-                  onValueChange={(on) =>
-                    void run(async () => {
-                      if (preview) return;
-                      if (on) await familyApi.enable(child.id);
-                      else await familyApi.disable(child.id);
-                    })
-                  }
-                />
-              </View>
-            ) : null}
-            {child.has_login ? (
-              <Button
-                label={resetFor === child.id ? t("parent.cancel_reset") : t("parent.reset_password")}
-                variant="secondary"
-                onPress={() => {
-                  setResetFor(resetFor === child.id ? null : child.id);
-                  setResetPassword("");
-                }}
-              />
-            ) : null}
-            {resetFor === child.id ? (
-              <>
-                <Field label={t("parent.new_password")} value={resetPassword} onChangeText={setResetPassword} secureTextEntry />
-                <Button
-                  label={t("parent.save_password")}
-                  onPress={() =>
-                    void run(async () => {
-                      if (resetPassword.length < 8) throw new Error("Password must be at least 8 characters");
-                      if (!preview) await familyApi.resetPassword(child.id, resetPassword);
-                      setResetFor(null);
-                      setResetPassword("");
-                    })
-                  }
-                />
-              </>
-            ) : null}
           </Card>
         );
       })}
@@ -407,23 +310,18 @@ export function FamilyManage({
           <Card key={`school-${child.id}`}>
             <Text style={{ fontWeight: "800", color: colors.ink, textAlign: align }}>{child.full_name}</Text>
             <Text style={{ color: colors.muted, textAlign: align }}>{child.school_name} · {t("parent.school_login")}</Text>
-            {mintFor === child.id ? (
-              <>
-                <Field label={t("parent.username")} value={mintUsername} onChangeText={setMintUsername} autoCapitalize="none" />
-                <Field label={t("parent.password")} value={mintPassword} onChangeText={setMintPassword} secureTextEntry />
-                <Button label={t("parent.create_login")} onPress={() => void run(() => finishMint(child.id))} />
-              </>
-            ) : (
-              <Button
-                label={t("parent.create_login")}
-                variant="secondary"
-                onPress={() => {
-                  setMintFor(child.id);
-                  setMintUsername("");
-                  setMintPassword("");
-                }}
-              />
-            )}
+            <Button
+              label={t("parent.add")}
+              variant="secondary"
+              onPress={() =>
+                void run(async () => {
+                  await familyApi.createSchoolLogin(child.id, {
+                    username: `s${child.id}.${Date.now().toString().slice(-6)}`,
+                    password: `Kid${Date.now().toString().slice(-6)}a1`,
+                  });
+                })
+              }
+            />
           </Card>
         ))}
       {pending ? (
@@ -469,16 +367,6 @@ export function FamilyManage({
       <Drawer open={sheetOpen} title={t("parent.add_child")} onClose={closeChild}>
         {error ? <Text style={{ color: colors.rose, textAlign: align, marginBottom: 8 }}>{error}</Text> : null}
         <Field label={t("parent.child_name")} value={name} onChangeText={setName} />
-        <View style={[styles.loginRow, isRtl && styles.headRtl]}>
-          <Text style={{ fontWeight: "800", color: colors.ink }}>{t("parent.create_login")}</Text>
-          <Switch value={makeLogin} onValueChange={setMakeLogin} />
-        </View>
-        {makeLogin ? (
-          <>
-            <Field label={t("parent.username")} value={username} onChangeText={setUsername} autoCapitalize="none" />
-            <Field label={t("parent.password")} value={password} onChangeText={setPassword} secureTextEntry />
-          </>
-        ) : null}
         <Button label={t("common.save")} onPress={saveChild} />
       </Drawer>
 

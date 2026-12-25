@@ -75,8 +75,8 @@ export default function DesignPreview() {
     );
   void I18nManager;
   const focus =
-    role === "self" &&
-    /^(lesson|quran-player|practice-run|m-placement)/.test(pageKey);
+    (role === "self" && /^(lesson|quran-player|practice-run|m-placement)/.test(pageKey)) ||
+    pageKey === "login";
   return (
     <AuthContext.Provider value={auth}>
       <PreviewNavProvider

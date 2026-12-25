@@ -3,9 +3,9 @@
  * `selfArabicJourney()` or `selfQuranDash()` (or `selfLockedState()` when not in the plan).
  */
 import React from "react";
-import { View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
-import { Segment } from "../../../components/ui";
+import { useTheme } from "../../../theme/ThemeContext";
 import { SelfHead } from "./parts";
 import { SelfArabicJourney, type SelfArabicJourneyProps } from "./SelfArabicJourney";
 import { SelfLockedState } from "./SelfLockedState";
@@ -39,17 +39,39 @@ const defaultLabels = {
 
 export function SelfLearn(p: SelfLearnProps) {
   const L = { ...defaultLabels, ...(p.labels || {}) };
+  const { colors } = useTheme();
   return (
     <View>
       <SelfHead eyebrow={L.eyebrow} title={L.title} />
-      <Segment
-        options={[
-          { id: "arabic", label: L.arabicLearning },
-          { id: "quran", label: L.quranLearning },
-        ]}
-        value={p.tab}
-        onChange={p.onTab}
-      />
+      <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
+        {([
+          { id: "arabic" as const, label: L.arabicLearning },
+          { id: "quran" as const, label: L.quranLearning },
+        ]).map((item) => {
+          const on = p.tab === item.id;
+          return (
+            <Pressable
+              key={item.id}
+              onPress={() => p.onTab(item.id)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              style={{
+                flex: 1,
+                minHeight: 48,
+                borderRadius: 18,
+                borderWidth: 1.5,
+                borderColor: on ? colors.brand : colors.line,
+                backgroundColor: on ? colors.brandSoft : colors.panel,
+                paddingHorizontal: 12,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 13, textAlign: "center" }}>{item.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
       {p.tab === "arabic" ? (
         p.access.arabic ? (
           <SelfArabicJourney {...p.arabic} labels={p.arabicLabels} />

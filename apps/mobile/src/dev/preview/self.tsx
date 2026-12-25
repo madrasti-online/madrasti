@@ -322,6 +322,15 @@ function LearnPreview({ initialTab, plan = selfSub.plan }: { initialTab: SelfLea
           onSetReciter: setReciter,
           onStartQuran: noop,
           onOpenVerse: noop,
+          selectedChapter: 67,
+          surahs: [
+            { chapter: 1, name: "Al-Fatihah", nameAr: "الفاتحة", ayahs: 7, place: "Makkah" },
+            { chapter: 2, name: "Al-Baqarah", nameAr: "البقرة", ayahs: 286, place: "Madinah" },
+            { chapter: 67, name: "Al-Mulk", nameAr: "الملك", ayahs: 30, place: "Makkah" },
+            { chapter: 112, name: "Al-Ikhlas", nameAr: "الإخلاص", ayahs: 4, place: "Makkah" },
+            { chapter: 113, name: "Al-Falaq", nameAr: "الفلق", ayahs: 5, place: "Makkah" },
+          ],
+          onSelectSurah: noop,
         }}
       />
     </SelfBg>

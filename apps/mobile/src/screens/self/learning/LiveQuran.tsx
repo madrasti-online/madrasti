@@ -12,7 +12,7 @@ import { QuranRecorder } from "../../../components/quran/QuranRecorder";
 import { useI18n } from "../../../i18n";
 import { useTheme } from "../../../theme/ThemeContext";
 import { SBtn, SMuted } from "./parts";
-import { SelfQuranDash } from "./SelfQuranDash";
+import { SelfQuranDash, type QuranSurahCard } from "./SelfQuranDash";
 import { usePlayerFocus } from "./focusMode";
 import { SelfQuranPlayer } from "./SelfQuranPlayer";
 import type { SelfQuranPlan, SelfVerseMarks } from "./types";
@@ -86,6 +86,16 @@ export function LiveQuran({
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [schoolMode, setSchoolMode] = useState(false);
   const [marks, setMarks] = useState<SelfVerseMarks[]>([]);
+  const [surahChapters, setSurahChapters] = useState<number[]>([]);
+  const [surahIndex, setSurahIndex] = useState(0);
+  const [surahCards, setSurahCards] = useState<QuranSurahCard[]>([]);
+  const queueRef = useRef({
+    keys: [] as string[],
+    newKeys: [] as string[],
+    recent: [] as string[],
+    older: [] as string[],
+    reciterName: "",
+  });
   const audioRef = useRef<AudioPlayer | null>(null);
   usePlayerFocus(playingOpen && Boolean(plan));
   const stopAt = useRef<number | null>(null);
@@ -110,14 +120,60 @@ export function LiveQuran({
     if (p) p.remove();
   }, []);
 
+  const showSurah = useCallback(
+    async (chapter: number, chapters: number[], full = false) => {
+      const queue = queueRef.current;
+      const payload = await quranApi.mePlayerChapter(chapter, reciterId.current);
+      const wanted = new Set(full ? [] : queue.keys.filter((key) => chapterOf(key) === chapter));
+      const picked = (payload.verses || [])
+        .filter((v) => wanted.has(v.verse_key))
+        .sort((a, b) => a.verse_number - b.verse_number);
+      const useVerses = picked.length ? picked : payload.verses || [];
+      const chapterKeys = queue.keys.filter((key) => chapterOf(key) === chapter);
+      setSurahChapters(chapters);
+      setPlayerPayload(payload);
+      setVerses(useVerses);
+      const todayIdx = useVerses.map((v, i) => (queue.newKeys.includes(v.verse_key) ? i : -1)).filter((i) => i >= 0);
+      setMarks(emptyMarks(useVerses.length));
+      setPlan(
+        planFromPlayer(payload, useVerses, queue.reciterName, {
+          target: chapterKeys
+            .map((key) => key.split(":")[1])
+            .filter(Boolean)
+            .join(" · "),
+          today: todayIdx,
+          recent: queue.recent
+            .filter((key) => chapterOf(key) === chapter)
+            .map((key) => key.split(":")[1])
+            .join(" · "),
+          older: queue.older
+            .filter((key) => chapterOf(key) === chapter)
+            .map((key) => key.split(":")[1])
+            .join(" · "),
+        }),
+      );
+    },
+    [],
+  );
+
   const loadDash = useCallback(async () => {
     setLoading(true);
     setErr("");
     try {
-      const [today, reciterRes] = await Promise.all([
+      const [today, reciterRes, library] = await Promise.all([
         quranApi.meToday().catch(() => null),
         quranApi.meReciters().catch(() => ({ reciters: [] as ReciterRow[] })),
+        quranApi.meChapters().catch(() => ({ chapters: [] })),
       ]);
+      setSurahCards(
+        (library.chapters || []).map((row) => ({
+          chapter: row.chapter_number,
+          name: row.name_simple || `Surah ${row.chapter_number}`,
+          nameAr: row.name_arabic || row.name_simple || "",
+          ayahs: row.verses_count,
+          place: row.revelation_place === "makkah" ? (ar ? "مكية" : "Makkah") : row.revelation_place === "madinah" ? (ar ? "مدنية" : "Madinah") : "",
+        })),
+      );
       const rows = reciterRes.reciters || [];
       setReciters(rows);
       const programme = (today?.programme || null) as Record<string, unknown> | null;
@@ -130,41 +186,35 @@ export function LiveQuran({
       reciterId.current = chosenId;
       const chosen = rows.find((r) => r.id === chosenId);
       const reciterName = chosen ? (ar && chosen.name_ar ? chosen.name_ar : chosen.name_en) : rows[0] ? (ar && rows[0].name_ar ? rows[0].name_ar : rows[0].name_en) : "";
+      queueRef.current = { keys, newKeys, recent: recentKeys, older: olderKeys, reciterName };
+      const libraryChapters = (library.chapters || []).map((row) => row.chapter_number).filter((n) => n > 0);
       if (!programme || !keys.length) {
-        setPlan(null);
-        setPlayerPayload(null);
-        setVerses([]);
+        if (!libraryChapters.length) {
+          setPlan(null);
+          setPlayerPayload(null);
+          setVerses([]);
+          setSurahChapters([]);
+          return;
+        }
+        setSurahIndex(0);
+        await showSurah(libraryChapters[0]!, libraryChapters, true);
         return;
       }
-      const chapter = chapterOf(keys[0]) || Number(programme.goal_chapter || programme.start_surah || 0);
+      const chapters = [...new Set(keys.map((key) => chapterOf(key)).filter((n): n is number => Boolean(n)))];
+      const chapter = chapters[0] || Number(programme.goal_chapter || programme.start_surah || 0);
       if (!chapter) {
         setPlan(null);
         return;
       }
-      const payload = await quranApi.mePlayerChapter(chapter, chosenId);
-      const wanted = new Set(keys);
-      const picked = (payload.verses || []).filter((v) => wanted.has(v.verse_key)).sort((a, b) => a.verse_number - b.verse_number);
-      const useVerses = picked.length ? picked : payload.verses || [];
-      setPlayerPayload(payload);
-      setVerses(useVerses);
-      const todayIdx = useVerses.map((v, i) => (newKeys.includes(v.verse_key) ? i : -1)).filter((i) => i >= 0);
-      // todayIdx is computed after verses are sorted by ayah number.
-      setMarks(emptyMarks(useVerses.length));
-      setPlan(
-        planFromPlayer(payload, useVerses, reciterName, {
-          target: [...keys].sort((a, b) => Number(a.split(":")[1]) - Number(b.split(":")[1])).join(" · "),
-          today: todayIdx,
-          recent: [...recentKeys].sort((a, b) => Number(a.split(":")[1]) - Number(b.split(":")[1])).join(" · "),
-          older: [...olderKeys].sort((a, b) => Number(a.split(":")[1]) - Number(b.split(":")[1])).join(" · "),
-        }),
-      );
+      setSurahIndex(Math.max(0, libraryChapters.indexOf(chapter)));
+      await showSurah(chapter, libraryChapters.length ? libraryChapters : chapters);
     } catch (e) {
       setErr(userMessageFromError(e, ar ? "تعذّر تحميل القرآن" : "Could not load Quran"));
       setPlan(null);
     } finally {
       setLoading(false);
     }
-  }, [ar]);
+  }, [ar, showSurah]);
 
   useEffect(() => {
     if (homeworkId) {
@@ -206,10 +256,18 @@ export function LiveQuran({
         if (!row.player?.verses?.length) throw new Error(row.player?.error || (ar ? "المشغّل غير جاهز" : "Player not ready"));
         setSchoolMode(false);
         setSessionId(sid);
-        setPlayerPayload(row.player);
-        setVerses(row.player.verses);
-        setMarks(emptyMarks(row.player.verses.length));
-        setPlan(planFromPlayer(row.player, row.player.verses, plan?.reciter || row.player.reciter?.name_en || "", {}));
+        const chapter = surahChapters[surahIndex] || row.player.chapter.chapter_number;
+        const payload =
+          chapter && chapter !== row.player.chapter.chapter_number
+            ? await quranApi.mePlayerChapter(chapter, reciterId.current)
+            : row.player;
+        const wanted = new Set(queueRef.current.keys.filter((key) => chapterOf(key) === chapter));
+        const picked = (payload.verses || []).filter((v) => !wanted.size || wanted.has(v.verse_key));
+        const useVerses = picked.length ? picked : payload.verses || [];
+        setPlayerPayload(payload);
+        setVerses(useVerses);
+        setMarks(emptyMarks(useVerses.length));
+        setPlan(planFromPlayer(payload, useVerses, plan?.reciter || payload.reciter?.name_en || "", {}));
       }
       setVerse(0);
       playState.current.verse = 0;
@@ -516,6 +574,14 @@ export function LiveQuran({
     <View>
       {err ? <SMuted style={{ textAlign: "right", marginBottom: 8 }}>{err}</SMuted> : null}
       <SelfQuranDash
+        surahs={surahCards}
+        selectedChapter={surahChapters[surahIndex]}
+        onSelectSurah={(chapter) => {
+          const next = Math.max(0, surahCards.findIndex((row) => row.chapter === chapter));
+          setSurahIndex(next);
+          setSurahChapters(surahCards.map((row) => row.chapter));
+          void showSurah(chapter, surahCards.map((row) => row.chapter), true);
+        }}
         plan={{ ...plan, marks: marks.length ? marks : plan.marks }}
         reciters={reciters.map((r) => (ar && r.name_ar ? r.name_ar : r.name_en))}
         onSetReciter={(name) => void setReciter(name)}
@@ -547,6 +613,10 @@ export function LiveQuran({
           note: ar
             ? "التدريب والإبلاغ الذاتي غير موثّقين. ولي الأمر فقط يؤكد الحفظ."
             : "Practice and self-reports are not verified. Only a parent can confirm memorisation.",
+          surahs: ar ? "السور" : "Surahs",
+          previous: ar ? "السابق" : "Previous",
+          next: ar ? "التالي" : "Next",
+          page: ar ? "صفحة" : "Page",
         }}
       />
     </View>

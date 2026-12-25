@@ -6,7 +6,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { BookOpen, Brain, ClipboardCheck, EyeOff, GitCompare, Headphones, Languages, LogOut, Mic, Play, Repeat2, Square, X } from "lucide-react-native";
 import React, { useEffect, useMemo, useState } from "react";
-import { I18nManager, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { I18nManager, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 import { quranApi } from "../../../api/quran";
 import { QuranLessonMenu, type QuranDockSub } from "../../../components/quran/QuranLessonMenu";
@@ -70,6 +70,22 @@ export type SelfQuranPlayerProps = {
   labels?: Partial<typeof defaultLabels>;
 };
 
+const FLAGS: Record<string, string> = {
+  english: "🇬🇧", arabic: "🇸🇦", urdu: "🇵🇰", french: "🇫🇷", spanish: "🇪🇸", german: "🇩🇪",
+  turkish: "🇹🇷", indonesian: "🇮🇩", malay: "🇲🇾", bengali: "🇧🇩", hindi: "🇮🇳", persian: "🇮🇷",
+  farsi: "🇮🇷", russian: "🇷🇺", chinese: "🇨🇳", japanese: "🇯🇵", korean: "🇰🇷", italian: "🇮🇹",
+  portuguese: "🇵🇹", dutch: "🇳🇱", swedish: "🇸🇪", norwegian: "🇳🇴", danish: "🇩🇰", finnish: "🇫🇮",
+  polish: "🇵🇱", romanian: "🇷🇴", greek: "🇬🇷", albanian: "🇦🇱", bosnian: "🇧🇦", somali: "🇸🇴",
+  swahili: "🇰🇪", hausa: "🇳🇬", pashto: "🇦🇫", kurdish: "🇮🇶", hebrew: "🇮🇱", thai: "🇹🇭",
+  vietnamese: "🇻🇳", tamil: "🇱🇰", uzbek: "🇺🇿", azerbaijani: "🇦🇿", kazakh: "🇰🇿",
+};
+
+function flagFor(language: string): string {
+  const key = language.toLowerCase();
+  const hit = Object.keys(FLAGS).find((name) => key.includes(name));
+  return hit ? FLAGS[hit] : "🌐";
+}
+
 const defaultLabels = {
   closePlayer: "Exit",
   listen: "Listen",
@@ -132,6 +148,7 @@ export function SelfQuranPlayer(p: SelfQuranPlayerProps) {
   const [panel, setPanel] = useState<"listen" | "repeat" | "memorise" | "record">("listen");
   const [repeatScope, setRepeatScope] = useState<"verse" | "group" | "all">("verse");
   const [langOpen, setLangOpen] = useState(false);
+  const [langQuery, setLangQuery] = useState("");
   const [editions, setEditions] = useState<Array<{ id: number; language: string; name: string }> | null>(null);
   const [edition, setEdition] = useState<{ id: number; language: string; name: string } | null>(
     p.previewTranslation ? { id: 0, language: "english", name: p.previewTranslation.name } : null,
@@ -365,15 +382,54 @@ export function SelfQuranPlayer(p: SelfQuranPlayerProps) {
 
       <Modal visible={langOpen} transparent animationType="fade" onRequestClose={() => setLangOpen(false)}>
         <Pressable style={{ flex: 1, backgroundColor: "rgba(7,35,42,0.45)", justifyContent: "flex-end" }} onPress={() => setLangOpen(false)}>
-          <Pressable style={{ maxHeight: "70%", backgroundColor: colors.panel, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, gap: 8 }} onPress={() => undefined}>
-            <Text style={{ fontSize: 18, fontWeight: "800", color: colors.ink }}>{L.chooseTranslation}</Text>
+          <Pressable style={{ maxHeight: "70%", width: "100%", maxWidth: 480, alignSelf: "center", backgroundColor: colors.panel, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, gap: 8 }} onPress={() => undefined}>
+            <Text style={{ fontSize: 18, fontWeight: "800", color: colors.ink, textAlign: isRtl ? "right" : "left" }}>{L.chooseTranslation}</Text>
+            <TextInput
+              value={langQuery}
+              onChangeText={setLangQuery}
+              placeholder={isRtl ? "ابحث عن لغة" : "Search language"}
+              placeholderTextColor={colors.muted}
+              style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, color: colors.ink, textAlign: isRtl ? "right" : "left" }}
+            />
             <ScrollView>
-              {(editions || []).map((item) => (
-                <Pressable key={item.id} onPress={() => chooseEdition(item)} style={{ paddingVertical: 10 }}>
-                  <Text style={{ color: colors.ink, fontWeight: "700" }}>{item.name}</Text>
-                </Pressable>
-              ))}
+              {Object.entries(
+                (editions || []).reduce<Record<string, Array<{ id: number; language: string; name: string }>>>((groups, item) => {
+                  const key = item.language || "Other";
+                  groups[key] = groups[key] || [];
+                  groups[key].push(item);
+                  return groups;
+                }, {}),
+              )
+                .map(([language, items]) => {
+                  const needle = langQuery.trim().toLowerCase();
+                  const kept = items.filter((item) => !needle || language.toLowerCase().includes(needle) || item.name.toLowerCase().includes(needle));
+                  return [language, kept] as const;
+                })
+                .filter(([, items]) => items.length)
+                .map(([language, items]) => (
+                  <View key={language} style={{ marginBottom: 8 }}>
+                    <Text style={{ fontWeight: "800", color: colors.ink, marginBottom: 4, textAlign: isRtl ? "right" : "left" }}>
+                      {`${flagFor(language)}  ${language}`}
+                    </Text>
+                    {items.map((item) => (
+                      <Pressable key={item.id} onPress={() => chooseEdition(item)} style={{ paddingVertical: 10 }}>
+                        <Text style={{ color: colors.ink, fontWeight: "700", textAlign: isRtl ? "right" : "left" }}>{item.name}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                ))}
             </ScrollView>
+            {edition ? (
+              <Pressable
+                onPress={() => {
+                  cancelTranslation();
+                  setLangOpen(false);
+                }}
+                style={{ paddingVertical: 10 }}
+              >
+                <Text style={{ color: colors.brand, fontWeight: "800", textAlign: "center" }}>{L.cancelTranslation}</Text>
+              </Pressable>
+            ) : null}
           </Pressable>
         </Pressable>
       </Modal>
