@@ -4,6 +4,7 @@ import { Text, View } from "react-native";
 import type { Invoice } from "../../api/learning";
 import { roleDashboard, openWebLink } from "../../api/roleDashboard";
 import { api, userMessageFromError } from "../../api/client";
+import { opsApi, type ParentBooking } from "../../api/ops";
 import { listPayProviders, startPackCheckout } from "../../api/packCheckout";
 import { selfStudyApi } from "../../api/selfStudy";
 import { useAuth } from "../../auth/AuthContext";
@@ -61,6 +62,7 @@ export function InvoicePaymentsPanel({ invoices }: { invoices: Invoice[] }) {
   const [payProviders, setPayProviders] = useState<{ id: string; label: string }[]>([]);
   const [packId, setPackId] = useState<number | null>(null);
   const [bank, setBank] = useState<HoursOut | null>(null);
+  const [classBookings, setClassBookings] = useState<ParentBooking[]>([]);
 
   useEffect(() => {
     void selfStudyApi
@@ -77,6 +79,10 @@ export function InvoicePaymentsPanel({ invoices }: { invoices: Invoice[] }) {
     void api<{ packs: PackRow[] }>("/modules/ops/tutor-packs")
       .then((res) => setPacks(res.packs || []))
       .catch(() => setPacks([]));
+    void opsApi
+      .parentBookings()
+      .then((rows) => setClassBookings(rows.filter((row) => row.status === "AwaitingPayment" || row.payment?.status === "awaiting")))
+      .catch(() => setClassBookings([]));
     void listPayProviders()
       .then(setPayProviders)
       .catch(() => setPayProviders([]));
@@ -335,6 +341,30 @@ export function InvoicePaymentsPanel({ invoices }: { invoices: Invoice[] }) {
         paid: i.status === "Paid",
       }))}
     />
+      <Card>
+        <Title>{t("parent.booking_pay")}</Title>
+        <Text style={{ marginTop: 6, color: colors.muted }}>{t("parent.pay_booking")}</Text>
+        {classBookings.length ? (
+          classBookings.map((row) => (
+            <View key={row.id} style={{ marginTop: 8, gap: 6 }}>
+              <ListItem
+                title={`${row.student_name} · ${row.offering}`}
+                subtitle={`${row.payment?.payment_reference || ""} · £${Number(row.payment?.amount_gbp || row.price_gbp || 0).toFixed(2)}`}
+              />
+              {row.pay_url || row.payment?.pay_url ? (
+                <Button
+                  label={t("parent.booking_pay")}
+                  onPress={() => {
+                    void openWebLink(row.pay_url || row.payment?.pay_url).catch((e) => setErr(userMessageFromError(e, t("common.error"))));
+                  }}
+                />
+              ) : null}
+            </View>
+          ))
+        ) : (
+          <Empty text={t("parent.booking_waiting")} />
+        )}
+      </Card>
       <Card>
         <Title>{t("parent.hours_title")}</Title>
         <Text style={{ marginTop: 6, color: colors.muted }}>

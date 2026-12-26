@@ -52,6 +52,7 @@ const PRODUCT_NAMES: Record<string, string> = {
   live_invoice: "Live classroom invoice",
   arabic_hours: "Arabic hours",
   recording_hours: "Recording hours",
+  tutor_booking: "Tutor class",
 };
 
 function productName(code: string) {

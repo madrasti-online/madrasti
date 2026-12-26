@@ -521,7 +521,10 @@ function AppHomeSession() {
             bookingBusy={bookingBusy}
             onBooking={(kind, id, status) => {
               setBookingBusy(id);
-              const req = kind === "meeting" ? opsApi.parentMeetingPatch(id, status) : opsApi.parentBookingPatch(id, status);
+              const req =
+                kind === "meeting"
+                  ? opsApi.parentMeetingPatch(id, status)
+                  : opsApi.parentBookingPatch(id, "Declined");
               void req
                 .then(() => load())
                 .catch((e) => setError(userMessageFromError(e, t("common.error"))))

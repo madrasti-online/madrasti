@@ -9,7 +9,7 @@ import { Text, View } from "react-native";
 
 import { familyApi, type FamilyChildRow } from "../../api/family";
 import { learningApi, type Child, type ClassRow, type Homework, type Invoice, type Message, type ProgressRow } from "../../api/learning";
-import { saveProgressReport, type AgendaRole } from "../../api/roleDashboard";
+import { openWebLink, saveProgressReport, type AgendaRole } from "../../api/roleDashboard";
 import { useAgenda, RoleCalendar } from "./RoleCalendar";
 import { dayItems, joinBlockReason, learnerCanJoin, shift, upcomingItems } from "./agendaDates";
 import { SchoolClassesPanel } from "./SchoolClassesPanel";
@@ -475,13 +475,23 @@ export function RoleTabs(p: RoleTabsProps) {
             </Card>
           ))}
         {p.parentBookings
-          .filter((b) => b.status === "Pending")
+          .filter((b) => b.status === "Pending" || b.status === "AwaitingPayment")
           .map((b) => (
             <Card key={`b-${b.id}`} style={{ marginTop: 12 }}>
               <Text style={{ color: colors.ink, fontWeight: "700" }}>{b.offering}</Text>
               <Text style={{ color: colors.muted, marginTop: 4 }}>{[b.student_name, b.requested_slot].filter(Boolean).join(" · ")}</Text>
+              <Text style={{ color: colors.muted, marginTop: 4 }}>
+                {b.status === "AwaitingPayment" ? t("parent.pay_booking") : t("parent.booking_waiting")}
+              </Text>
               <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
-                <Button label={t("home.confirm")} disabled={p.bookingBusy === b.id} onPress={() => p.onBooking("booking", b.id, "Confirmed")} />
+                {b.status === "AwaitingPayment" && (b.pay_url || b.payment?.pay_url) ? (
+                  <Button
+                    label={t("parent.booking_pay")}
+                    onPress={() => {
+                      void openWebLink(b.pay_url || b.payment?.pay_url).catch(() => undefined);
+                    }}
+                  />
+                ) : null}
                 <Button label={t("home.decline")} variant="secondary" disabled={p.bookingBusy === b.id} onPress={() => p.onBooking("booking", b.id, "Declined")} />
               </View>
             </Card>

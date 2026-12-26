@@ -338,6 +338,7 @@ export function ParentLearn({
         family_child_id: child.familyChildId,
         note: `${subject} for ${child.name}`,
       });
+      setError("");
       setView("hub");
       onReload();
     } catch (e) {
@@ -557,6 +558,9 @@ export function ParentLearn({
               <Text style={{ fontWeight: "800", color: colors.ink, fontSize: 18, marginTop: 4 }}>{anyTutor.offering}</Text>
               <Text style={{ color: colors.muted, marginTop: 4 }}>{anyTutor.requested_slot || anyTutor.status}</Text>
               {/pending/i.test(anyTutor.status || "") ? (
+                <Text style={{ color: colors.muted, marginTop: 8 }}>{t("parent.booking_waiting")}</Text>
+              ) : null}
+              {/awaitingpayment/i.test(anyTutor.status || "") ? (
                 <Text style={{ color: colors.muted, marginTop: 8 }}>{t("parent.pay_booking")}</Text>
               ) : null}
             </Card>

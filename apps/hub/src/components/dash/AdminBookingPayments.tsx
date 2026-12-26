@@ -180,10 +180,16 @@ export function AdminBookingPayments() {
 
       <GuideDrawer open={guideOpen} onOpenChange={setGuideOpen} title="Student payments">
         <p>
-          Paid = confirmed booking with a class price. Unpaid = pending booking still waiting for tutor approval /
-          payment confirmation.
+          Paid = the student is registered after Madrasti confirmed the class payment. Unpaid = waiting for tutor approval or waiting for payment.
         </p>
-        <p>Tutors and admins both see this status so everyone knows who has paid.</p>
+        <p>
+          Parents pay Madrasti, not the tutor. Mark the transfer received in Billing. After commission, the tutor claims the remaining balance from cashouts.
+        </p>
+        <p>
+          <Link to="/dashboard/$page" params={{ page: "schoolModules" }}>
+            Open Billing to mark class transfers received
+          </Link>
+        </p>
       </GuideDrawer>
     </div>
   );

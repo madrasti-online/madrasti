@@ -10,6 +10,14 @@ export type ParentBooking = {
   status: string;
   note?: string | null;
   created_at?: string | null;
+  price_gbp?: number | null;
+  pay_url?: string | null;
+  payment?: {
+    status?: string;
+    amount_gbp?: number;
+    payment_reference?: string;
+    pay_url?: string;
+  } | null;
 };
 
 export type ParentMeeting = {
@@ -143,7 +151,7 @@ export const opsApi = {
       method: "POST",
       body: JSON.stringify(body),
     }),
-  parentBookingPatch: (id: number, status: "Confirmed" | "Declined" | "Cancelled") =>
+  parentBookingPatch: (id: number, status: "Declined" | "Cancelled") =>
     api<{ ok: boolean; status: string }>(`/modules/ops/parent/bookings/${id}`, {
       method: "PATCH",
       body: JSON.stringify({ status }),

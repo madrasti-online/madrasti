@@ -1133,7 +1133,7 @@ def register(router: APIRouter) -> None:
                 await db.execute(
                     select(func.count())
                     .select_from(TutorBooking)
-                    .where(TutorBooking.offering_id == o.id, TutorBooking.status == "Confirmed")
+                    .where(TutorBooking.offering_id == o.id, TutorBooking.status.in_(("Confirmed", "AwaitingPayment")))
                 )
             ).scalar_one()
             if int(confirmed or 0) >= int(o.capacity):

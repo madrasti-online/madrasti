@@ -806,7 +806,7 @@ class OfferingCancelIn(BaseModel):
 
 
 class BookingPatch(BaseModel):
-    status: str | None = None  # Pending | Confirmed | Cancelled | Declined
+    status: str | None = None  # Pending | AwaitingPayment | Confirmed | Cancelled | Declined
     offering_id: int | None = None
     assessed_level: str | None = None
     assessment_notes: str | None = None
@@ -845,7 +845,7 @@ async def _notify_parent_booking(
         db.add(
             AppNotification(
                 user_id=parent_user_id,
-                title="Confirm class booking",
+                title="Class request sent",
                 body=f"{offering_title} · {student_name} · {slot}",
                 kind="booking_confirm",
                 read=False,
@@ -854,7 +854,7 @@ async def _notify_parent_booking(
         await _push_user(
             db,
             parent_user_id,
-            title="Confirm class booking",
+            title="Class request sent",
             body=f"{offering_title} · {student_name}",
             kind="booking_confirm",
         )
@@ -1143,7 +1143,7 @@ def register(router: APIRouter) -> None:
                     .select_from(TutorBooking)
                     .join(TutorOffering, TutorOffering.id == TutorBooking.offering_id)
                     .where(
-                        TutorBooking.status == "Pending",
+                        TutorBooking.status.in_(["Pending", "AwaitingPayment"]),
                         TutorOffering.price_gbp.is_not(None),
                         TutorOffering.price_gbp > 0,
                     )
@@ -1380,7 +1380,7 @@ def register(router: APIRouter) -> None:
                             .join(TutorOffering, TutorOffering.id == TutorBooking.offering_id)
                             .where(
                                 TutorOffering.tutor_profile_id == tp.id,
-                                TutorBooking.status.in_(["Pending", "Confirmed"]),
+                                TutorBooking.status.in_(["Pending", "AwaitingPayment", "Confirmed"]),
                             )
                         )
                     ).all()
@@ -4976,6 +4976,7 @@ def register(router: APIRouter) -> None:
     def _booking_payment_row(b: TutorBooking, o: TutorOffering, tp: TutorProfile | None = None) -> dict:
         price = float(o.price_gbp or 0)
         paid = b.status == "Confirmed" and price > 0
+        unpaid = price > 0 and b.status in ("Pending", "AwaitingPayment")
         return {
             "booking_id": b.id,
             "student_name": b.student_name,
@@ -4985,7 +4986,7 @@ def register(router: APIRouter) -> None:
             "amount": price,
             "currency": ((tp.currency if tp else None) or "gbp").upper(),
             "status": b.status,
-            "payment_status": "Paid" if paid else ("Unpaid" if price > 0 and b.status == "Pending" else b.status),
+            "payment_status": "Paid" if paid else ("Unpaid" if unpaid else b.status),
             "requested_slot": b.requested_slot,
             "created_at": b.created_at.isoformat() if b.created_at else None,
             "tutor_id": tp.id if tp else o.tutor_profile_id,
@@ -5140,7 +5141,7 @@ def register(router: APIRouter) -> None:
                 "created_at": b.created_at.isoformat() if b.created_at else None,
             }
             for b in bookings
-            if b.status in ("Pending", "Confirmed")
+            if b.status in ("Pending", "AwaitingPayment", "Confirmed")
         ]
         item = _offering_base(o, tp)
         item.update(await _offering_delete_meta(db, o))
@@ -5258,7 +5259,7 @@ def register(router: APIRouter) -> None:
             await db.execute(
                 select(TutorBooking).where(
                     TutorBooking.offering_id == o.id,
-                    TutorBooking.status.in_(["Pending", "Confirmed"]),
+                    TutorBooking.status.in_(["Pending", "AwaitingPayment", "Confirmed"]),
                 )
             )
         ).scalars().all()
@@ -5341,11 +5342,14 @@ def register(router: APIRouter) -> None:
             await db.execute(
                 select(TutorBooking).where(
                     TutorBooking.offering_id == o.id,
-                    TutorBooking.status == "Pending",
+                    TutorBooking.status.in_(["Pending", "AwaitingPayment"]),
                 )
             )
         ).scalars().all()
+        from app.services.tutor_booking_flow import cancel_open_payment
+
         for b in pending:
+            await cancel_open_payment(db, b.id)
             b.status = "Cancelled"
             b.note = ((b.note or "") + f"\nCancelled with class: {reason}").strip()
         # End future scheduled sessions for this class
@@ -5443,6 +5447,7 @@ def register(router: APIRouter) -> None:
                 "requested_slot": b.requested_slot,
                 "status": b.status,
                 "note": b.note,
+                "price_gbp": float(o.price_gbp) if o.price_gbp is not None else None,
                 "created_at": b.created_at.isoformat() if b.created_at else None,
             }
             for b, o in rows
@@ -5468,18 +5473,9 @@ def register(router: APIRouter) -> None:
             if target is None or target.tutor_profile_id != tp.id:
                 raise HTTPException(status_code=404, detail="Target class not found")
             if target.capacity is not None:
-                confirmed_n = (
-                    await db.execute(
-                        select(func.count())
-                        .select_from(TutorBooking)
-                        .where(
-                            TutorBooking.offering_id == target.id,
-                            TutorBooking.status == "Confirmed",
-                            TutorBooking.id != b.id,
-                        )
-                    )
-                ).scalar_one()
-                if int(confirmed_n or 0) >= int(target.capacity):
+                from app.services.tutor_booking_flow import seats_taken
+
+                if await seats_taken(db, target.id, exclude_booking_id=b.id) >= int(target.capacity):
                     raise HTTPException(status_code=400, detail="Class is at capacity")
             b.offering_id = target.id
             o = target
@@ -5489,45 +5485,57 @@ def register(router: APIRouter) -> None:
             b.assessment_notes = (data["assessment_notes"] or "").strip() or None
         if "note" in data:
             b.note = (data["note"] or "").strip() or None
+        payment = None
         if "status" in data and data["status"] is not None:
             if data["status"] not in ("Pending", "Confirmed", "Cancelled", "Declined"):
                 raise HTTPException(status_code=400, detail="Invalid status")
-            b.status = data["status"]
-            # Single-gate approve: notify parent once when confirmed
-            if b.status == "Confirmed":
-                from app.services.billing import booking_has_request, booking_payment_received
-                from app.services.tutor_credits import consume_hour_for_booking
+            if data["status"] == "Confirmed":
+                from app.services.tutor_booking_flow import approve_booking_for_payment_or_register
 
-                price = Decimal(str(o.price_gbp or 0))
-                hour_ok = await consume_hour_for_booking(
-                    db,
-                    booking_id=b.id,
-                    tutor_profile_id=tp.id,
-                    parent_user_id=b.parent_user_id,
-                )
-                if price > 0 and not hour_ok and await booking_has_request(db, b.id) and not await booking_payment_received(db, b.id):
-                    raise HTTPException(status_code=402, detail="Bank transfer must be marked received before confirmation")
-                parent = (
-                    await db.execute(select(User).where(func.lower(User.email) == (b.parent_email or "").lower()))
-                ).scalar_one_or_none()
-                uid = b.parent_user_id or (parent.id if parent else None)
-                if uid:
-                    db.add(
-                        AppNotification(
-                            user_id=uid,
-                            title="Approved into class",
-                            body=f"{b.student_name} is confirmed for {o.title if o else 'class'}.",
-                            kind="booking_approved",
-                            read=False,
-                        )
-                    )
-                    await _push_user(
+                if o is None:
+                    raise HTTPException(status_code=404, detail="Class not found")
+                if b.status == "Confirmed":
+                    pass
+                else:
+                    approved = await approve_booking_for_payment_or_register(
                         db,
-                        uid,
-                        title="Approved into class",
-                        body=f"{b.student_name} · {o.title if o else 'class'}",
-                        kind="booking_approved",
+                        booking=b,
+                        offering=o,
+                        tutor_profile_id=tp.id,
                     )
+                    payment = approved.get("payment")
+                    if b.status == "AwaitingPayment":
+                        parent = (
+                            await db.execute(select(User).where(func.lower(User.email) == (b.parent_email or "").lower()))
+                        ).scalar_one_or_none()
+                        uid = b.parent_user_id or (parent.id if parent else None)
+                        if uid:
+                            await _push_user(
+                                db,
+                                uid,
+                                title="Pay to join the class",
+                                body=f"{b.student_name} · {o.title}",
+                                kind="booking_payment",
+                            )
+                    elif b.status == "Confirmed":
+                        parent = (
+                            await db.execute(select(User).where(func.lower(User.email) == (b.parent_email or "").lower()))
+                        ).scalar_one_or_none()
+                        uid = b.parent_user_id or (parent.id if parent else None)
+                        if uid:
+                            await _push_user(
+                                db,
+                                uid,
+                                title="Registered in class",
+                                body=f"{b.student_name} · {o.title if o else 'class'}",
+                                kind="booking_approved",
+                            )
+            else:
+                if data["status"] in ("Cancelled", "Declined"):
+                    from app.services.tutor_booking_flow import cancel_open_payment
+
+                    await cancel_open_payment(db, b.id)
+                b.status = data["status"]
         await db.commit()
         return {
             "ok": True,
@@ -5535,6 +5543,7 @@ def register(router: APIRouter) -> None:
             "offering_id": b.offering_id,
             "assessed_level": b.assessed_level,
             "assessment_notes": b.assessment_notes,
+            "payment": payment,
         }
 
     @router.delete("/tutor/bookings/{booking_id}", status_code=204)
@@ -5566,7 +5575,7 @@ def register(router: APIRouter) -> None:
                 .join(TutorOffering, TutorOffering.id == TutorBooking.offering_id)
                 .where(
                     TutorOffering.tutor_profile_id == tp.id,
-                    TutorBooking.status.in_(["Pending", "Confirmed", "Cancelled", "Declined"]),
+                    TutorBooking.status.in_(["Pending", "AwaitingPayment", "Confirmed", "Cancelled", "Declined"]),
                 )
                 .order_by(TutorBooking.student_name, TutorBooking.id.desc())
             )
@@ -5593,7 +5602,7 @@ def register(router: APIRouter) -> None:
                     "bookings": [booking],
                     "classes": [o.title],
                     "confirmed": 1 if b.status == "Confirmed" else 0,
-                    "pending": 1 if b.status == "Pending" else 0,
+                    "pending": 1 if b.status in ("Pending", "AwaitingPayment") else 0,
                     "notes": [booking["note"]] if booking.get("note") else [],
                 }
             else:
@@ -5603,7 +5612,7 @@ def register(router: APIRouter) -> None:
                     entry["classes"].append(o.title)
                 if b.status == "Confirmed":
                     entry["confirmed"] += 1
-                if b.status == "Pending":
+                if b.status in ("Pending", "AwaitingPayment"):
                     entry["pending"] += 1
                 if booking.get("note"):
                     entry.setdefault("notes", []).append(booking["note"])
@@ -5880,19 +5889,6 @@ def register(router: APIRouter) -> None:
         )
         db.add(b)
         await db.flush()
-        payment = None
-        price = Decimal(str(o.price_gbp or 0))
-        if price > 0:
-            from app.services.billing import create_request, request_out, bank_details
-
-            req = await create_request(
-                db,
-                product_code="tutor_booking",
-                amount=price,
-                payer=user,
-                booking_id=b.id,
-            )
-            payment = request_out(req, bank=await bank_details(db))
         if child.user_id:
             db.add(TutorBookingMember(booking_id=b.id, user_id=child.user_id))
         await _notify_parent_booking(
@@ -5904,9 +5900,12 @@ def register(router: APIRouter) -> None:
             requested_slot=b.requested_slot,
             booking_id=b.id,
         )
+        from app.services.tutor_booking_flow import notify_tutor_new_request
+
+        await notify_tutor_new_request(db, b, o)
         await db.commit()
         await db.refresh(b)
-        return {"id": b.id, "status": b.status, "payment": payment}
+        return {"id": b.id, "status": b.status, "payment": None}
 
     @router.get("/parent/bookings")
     async def parent_list_bookings(
@@ -5927,19 +5926,54 @@ def register(router: APIRouter) -> None:
                 .limit(50)
             )
         ).all()
-        return [
-            {
-                "id": b.id,
-                "student_name": b.student_name,
-                "parent_email": b.parent_email,
-                "offering": o.title,
-                "requested_slot": b.requested_slot,
-                "status": b.status,
-                "note": b.note,
-                "created_at": b.created_at.isoformat() if b.created_at else None,
-            }
-            for b, o in rows
-        ]
+        from app.services.tutor_booking_flow import parent_payment_payload
+
+        out = []
+        for b, o in rows:
+            payment = await parent_payment_payload(db, b)
+            out.append(
+                {
+                    "id": b.id,
+                    "student_name": b.student_name,
+                    "parent_email": b.parent_email,
+                    "offering": o.title,
+                    "offering_id": o.id,
+                    "price_gbp": float(o.price_gbp) if o.price_gbp is not None else None,
+                    "requested_slot": b.requested_slot,
+                    "status": b.status,
+                    "note": b.note,
+                    "created_at": b.created_at.isoformat() if b.created_at else None,
+                    "payment": payment,
+                    "pay_url": payment.get("pay_url") if payment else None,
+                }
+            )
+        return out
+
+    @router.get("/parent/bookings/{booking_id}/payment")
+    async def parent_booking_payment(
+        booking_id: int,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        b = await db.get(TutorBooking, booking_id)
+        if not b:
+            raise HTTPException(status_code=404, detail="Booking not found")
+        if (
+            user.global_role != GlobalRole.platform_admin
+            and b.parent_user_id != user.id
+            and (b.parent_email or "").lower() != (user.email or "").lower()
+        ):
+            raise HTTPException(status_code=403, detail="Not your booking")
+        o = await db.get(TutorOffering, b.offering_id)
+        from app.services.tutor_booking_flow import parent_payment_payload
+
+        payment = await parent_payment_payload(db, b)
+        if payment is None:
+            raise HTTPException(status_code=404, detail="No payment is due for this booking yet")
+        payment["student_name"] = b.student_name
+        payment["offering"] = o.title if o else ""
+        payment["booking_status"] = b.status
+        return payment
 
     @router.patch("/parent/bookings/{booking_id}")
     async def parent_booking_patch(
@@ -5953,8 +5987,11 @@ def register(router: APIRouter) -> None:
             raise HTTPException(status_code=404, detail="Booking not found")
         if b.parent_user_id != user.id and (b.parent_email or "").lower() != user.email.lower():
             raise HTTPException(status_code=403, detail="Not your booking")
-        if not payload.status or payload.status not in ("Confirmed", "Declined", "Cancelled"):
-            raise HTTPException(status_code=400, detail="Parent may Confirm, Decline, or Cancel")
+        if not payload.status or payload.status not in ("Declined", "Cancelled"):
+            raise HTTPException(status_code=400, detail="Parent may Decline or Cancel")
+        from app.services.tutor_booking_flow import cancel_open_payment
+
+        await cancel_open_payment(db, b.id)
         b.status = payload.status
         await db.commit()
         return {"ok": True, "status": b.status}

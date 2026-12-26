@@ -47,6 +47,7 @@ import { Route as LocaleTermsRouteImport } from './routes/$locale.terms'
 import { Route as LocaleVerificationRouteImport } from './routes/$locale.verification'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
+import { Route as BookingPayRouteImport } from './routes/booking.pay'
 import { Route as ClassesIndexRouteImport } from './routes/classes.index'
 import { Route as ClassesSlugRouteImport } from './routes/classes.$slug'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
@@ -290,6 +291,11 @@ const BlogSlugRoute = BlogSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
   getParentRoute: () => BlogRoute,
+} as any)
+const BookingPayRoute = BookingPayRouteImport.update({
+  id: '/booking/pay',
+  path: '/booking/pay',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ClassesIndexRoute = ClassesIndexRouteImport.update({
   id: '/classes/',
@@ -596,6 +602,7 @@ export interface FileRoutesByFullPath {
   '/$locale/verification': typeof LocaleVerificationRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/booking/pay': typeof BookingPayRoute
   '/classes/$slug': typeof ClassesSlugRoute
   '/dashboard/$page': typeof DashboardPageRoute
   '/fees/pay': typeof FeesPayRoute
@@ -686,6 +693,7 @@ export interface FileRoutesByTo {
   '/$locale/verification': typeof LocaleVerificationRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/booking/pay': typeof BookingPayRoute
   '/classes/$slug': typeof ClassesSlugRoute
   '/dashboard/$page': typeof DashboardPageRoute
   '/fees/pay': typeof FeesPayRoute
@@ -778,6 +786,7 @@ export interface FileRoutesById {
   '/$locale/verification': typeof LocaleVerificationRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/booking/pay': typeof BookingPayRoute
   '/classes/$slug': typeof ClassesSlugRoute
   '/dashboard/$page': typeof DashboardPageRoute
   '/fees/pay': typeof FeesPayRoute
@@ -873,6 +882,7 @@ export interface FileRouteTypes {
     | '/$locale/verification'
     | '/auth/callback'
     | '/blog/$slug'
+    | '/booking/pay'
     | '/classes/$slug'
     | '/dashboard/$page'
     | '/fees/pay'
@@ -963,6 +973,7 @@ export interface FileRouteTypes {
     | '/$locale/verification'
     | '/auth/callback'
     | '/blog/$slug'
+    | '/booking/pay'
     | '/classes/$slug'
     | '/dashboard/$page'
     | '/fees/pay'
@@ -1054,6 +1065,7 @@ export interface FileRouteTypes {
     | '/$locale/verification'
     | '/auth/callback'
     | '/blog/$slug'
+    | '/booking/pay'
     | '/classes/$slug'
     | '/dashboard/$page'
     | '/fees/pay'
@@ -1132,6 +1144,7 @@ export interface RootRouteChildren {
   StudyRoute: typeof StudyRouteWithChildren
   TermsRoute: typeof TermsRoute
   VerificationRoute: typeof VerificationRoute
+  BookingPayRoute: typeof BookingPayRoute
   ClassesSlugRoute: typeof ClassesSlugRoute
   FeesPayRoute: typeof FeesPayRoute
   H5pLabRoute: typeof H5pLabRoute
@@ -1420,6 +1433,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/blog/$slug'
       preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof BlogRoute
+    }
+    '/booking/pay': {
+      id: '/booking/pay'
+      path: '/booking/pay'
+      fullPath: '/booking/pay'
+      preLoaderRoute: typeof BookingPayRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/classes/': {
       id: '/classes/'
@@ -2011,6 +2031,7 @@ const rootRouteChildren: RootRouteChildren = {
   StudyRoute: StudyRouteWithChildren,
   TermsRoute: TermsRoute,
   VerificationRoute: VerificationRoute,
+  BookingPayRoute: BookingPayRoute,
   ClassesSlugRoute: ClassesSlugRoute,
   FeesPayRoute: FeesPayRoute,
   H5pLabRoute: H5pLabRoute,

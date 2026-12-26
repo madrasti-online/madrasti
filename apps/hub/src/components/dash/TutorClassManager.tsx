@@ -266,6 +266,7 @@ export function TutorClassRoster({
     ({
       Confirmed: tx("Confirmed", "مؤكد"),
       Pending: tx("Pending", "قيد الانتظار"),
+      AwaitingPayment: tx("Awaiting payment", "بانتظار الدفع"),
       Cancelled: tx("Removed", "مُزال"),
       Declined: tx("Declined", "مرفوض"),
     })[s] || s;
@@ -351,8 +352,13 @@ export function TutorClassRoster({
                   <TutorSendWorkButton bookingId={Number(s.id)} studentName={String(s.student_name || "")} />
                 ) : null}
                 {status === "Pending" ? (
-                  <Button size="sm" variant="outline" onClick={() => void patchBooking(Number(s.id), { status: "Confirmed" }, tx("Confirmed", "تم التأكيد"))}>
-                    {tx("Confirm", "تأكيد")}
+                  <Button size="sm" variant="outline" onClick={() => void patchBooking(Number(s.id), { status: "Confirmed" }, tx("Approved", "تمت الموافقة"))}>
+                    {tx("Approve", "موافقة")}
+                  </Button>
+                ) : null}
+                {status === "AwaitingPayment" ? (
+                  <Button size="sm" variant="outline" onClick={() => void patchBooking(Number(s.id), { status: "Confirmed" }, tx("Payment link sent", "أُرسل رابط الدفع"))}>
+                    {tx("Resend payment link", "إعادة إرسال رابط الدفع")}
                   </Button>
                 ) : null}
                 {status === "Cancelled" || status === "Declined" ? (

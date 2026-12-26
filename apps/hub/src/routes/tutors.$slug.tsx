@@ -162,12 +162,7 @@ function TutorPage({ data }: { data: TutorPageData }) {
         return;
       }
       if (!res.ok) throw new Error((await res.json()).detail || `Booking failed (${res.status})`);
-      const booked = (await res.json()) as { payment?: { payment_reference?: string; amount_gbp?: number } };
-      toast.success(
-        booked.payment?.payment_reference
-          ? `Awaiting transfer · ${booked.payment.payment_reference} · £${Number(booked.payment.amount_gbp || 0).toFixed(2)}`
-          : "Booking requested — tutor will confirm",
-      );
+      toast.success("Request sent. The tutor will approve or invite an assessment. Payment comes after approval.");
       setSlot("");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Booking failed");
@@ -322,7 +317,7 @@ function TutorPage({ data }: { data: TutorPageData }) {
                 >
                   {offerings.length ? (busy ? tx("Booking…", "جارٍ الحجز…") : tx("Book a lesson", "احجز حصة")) : tx("No live classes yet", "لا توجد حصص حالية")}
                 </button>
-                <p className="text-xs text-muted-foreground">{tx("Sign in as a parent, then request a booking. The tutor confirms in their dashboard.", "سجّل الدخول كولي أمر ثم اطلب الحجز. يؤكد المعلم الحجز من لوحته.")}</p>
+                <p className="text-xs text-muted-foreground">{tx("Sign in as a parent, then request a booking. The tutor approves or invites an assessment. After approval, pay Madrasti. The student is registered when Madrasti confirms payment.", "سجّل الدخول كولي أمر ثم اطلب الحجز. يوافق المعلم أو يدعو لتقييم. بعد الموافقة ادفع لمدرستي. يُسجَّل الطالب عندما تؤكد مدرستي الدفع.")}</p>
                 <p className="text-xs">
                   <Link to="/report" className="font-semibold text-primary hover:underline">
                     {tx("Report a safety concern", "الإبلاغ عن مخاوف تتعلق بالسلامة")}

@@ -7,6 +7,22 @@ import { API_BASE, mediaUrl } from "@/lib/api";
 import { apiMe, getAccessToken } from "@/lib/api-auth";
 import { tx, useLang } from "@/lib/i18n";
 import { ft } from "@/lib/tutor-tools-api";
+import { Link } from "@tanstack/react-router";
+
+type ClassBooking = {
+  id: number;
+  student_name: string;
+  offering: string;
+  status: string;
+  price_gbp?: number | null;
+  pay_url?: string | null;
+  payment?: {
+    status?: string;
+    amount_gbp?: number;
+    payment_reference?: string;
+    bank?: { ready?: boolean; account_name?: string; sort_code?: string; account_number?: string; iban?: string; instructions?: string } | null;
+  } | null;
+};
 
 type Invoice = {
   id: number;
@@ -91,6 +107,7 @@ export function ParentFees() {
   const [packBusy, setPackBusy] = useState<number | null>(null);
   const [buyerEmail, setBuyerEmail] = useState("");
   const [buyerName, setBuyerName] = useState("");
+  const [classBookings, setClassBookings] = useState<ClassBooking[]>([]);
 
   const headers = (): HeadersInit => {
     const h: Record<string, string> = { "Content-Type": "application/json" };
@@ -105,11 +122,14 @@ export function ParentFees() {
   const schoolName = (s: Invoice["school"]) => (isAr && s.name_ar ? s.name_ar : s.name);
 
   const load = async () => {
-    const [list, mRes] = await Promise.all([
+    const token = getAccessToken();
+    const [list, mRes, bRes] = await Promise.all([
       ft<Invoice[]>("/parent/invoices"),
       fetch(`${API_BASE}/modules/fees/methods`),
+      fetch(`${API_BASE}/modules/ops/parent/bookings`, { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
     ]);
     setRows(list);
+    if (bRes.ok) setClassBookings(((await bRes.json()) as ClassBooking[]) || []);
     if (mRes.ok) {
       const data = (await mRes.json()) as { providers: Provider[] };
       const plist = data.providers || [];
@@ -391,6 +411,34 @@ export function ParentFees() {
           </tbody>
         </table>
       </div>
+
+      <section className="rounded-2xl border bg-card p-4 space-y-3">
+        <h2 className="font-semibold">{tx("Tutor class payments", "مدفوعات صفوف المعلمين")}</h2>
+        <p className="text-sm text-muted-foreground">
+          {tx("Pay Madrasti after the tutor approves. The student is registered when Madrasti confirms the payment.", "ادفع لمدرستي بعد موافقة المعلم. يُسجَّل الطالب عندما تؤكد مدرستي الدفع.")}
+        </p>
+        {classBookings.filter((row) => row.payment?.status === "awaiting" || row.status === "AwaitingPayment").length ? (
+          classBookings
+            .filter((row) => row.payment?.status === "awaiting" || row.status === "AwaitingPayment")
+            .map((row) => (
+              <div key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm">
+                <div>
+                  <div className="font-medium">{row.student_name} · {row.offering}</div>
+                  <div className="text-xs text-muted-foreground" dir="ltr">
+                    {row.payment?.payment_reference || ""} · £{Number(row.payment?.amount_gbp || row.price_gbp || 0).toFixed(2)}
+                  </div>
+                </div>
+                <Button asChild size="sm">
+                  <Link to="/booking/pay" search={{ id: String(row.id) }}>
+                    {tx("Pay Madrasti", "ادفع لمدرستي")}
+                  </Link>
+                </Button>
+              </div>
+            ))
+        ) : (
+          <p className="text-sm text-muted-foreground">{tx("No class payment is waiting.", "لا يوجد دفع صف بانتظارك.")}</p>
+        )}
+      </section>
 
       <section className="rounded-2xl border bg-card p-4 space-y-3">
         <h2 className="font-semibold">{tx("Arabic self-study sessions", "جلسات العربية الذاتية")}</h2>

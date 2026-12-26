@@ -479,7 +479,9 @@ async def mark_received(db: AsyncSession, row: BankTransferRequest, admin: User,
     elif row.product_code in ("arabic_hours", "recording_hours") and row.payer_user_id:
         await credit_paid_hours(db, row)
     elif row.product_code == "tutor_booking":
-        pass
+        from app.services.tutor_booking_flow import confirm_paid_booking
+
+        await confirm_paid_booking(db, row)
     else:
         raise HTTPException(status_code=400, detail="Unknown product")
     row.status = "received"
@@ -497,6 +499,10 @@ async def mark_rejected(db: AsyncSession, row: BankTransferRequest, admin: User,
     row.received_by_user_id = admin.id
     if note:
         row.admin_note = note.strip()
+    if row.product_code == "tutor_booking":
+        from app.services.tutor_booking_flow import reopen_after_rejected_payment
+
+        await reopen_after_rejected_payment(db, row)
     return row
 
 

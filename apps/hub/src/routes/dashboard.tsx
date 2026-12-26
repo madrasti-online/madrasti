@@ -160,6 +160,8 @@ function DashLayout() {
       fee_invoice: user.role === "parent" ? "payments" : "finance",
       meeting_confirm: user.role === "parent" ? "live" : "availability",
       booking_approved: user.role === "parent" ? "live" : "bookings",
+      booking_payment: user.role === "parent" ? "payments" : "bookings",
+      booking_request: user.role === "tutor" ? "bookings" : "live",
       safeguarding: user.role === "school" || user.role === "school_manager" ? "safeguarding" : "reportSafety",
     };
     const page = pageByKind[kind];

@@ -465,7 +465,11 @@ export function TutorOps({ page }: { page: Page }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error((data as { detail?: string }).detail || "Approve failed");
-      toast.success("Student approved into class");
+      toast.success(
+        (data as { status?: string }).status === "AwaitingPayment"
+          ? "Approved. Payment link sent to the parent. Student registers after Madrasti confirms payment."
+          : "Student registered in class",
+      );
       setApproveOpen(null);
       await load();
       if (classOpen) await openClass(classOpen.id);
@@ -750,7 +754,7 @@ export function TutorOps({ page }: { page: Page }) {
     const pendingPayout = Number(profit?.pending_payout_total ?? 0);
     const hasPendingCashout = payouts.some((r) => String(r.status).toLowerCase() === "pending");
     const paidStudents = rows.filter((b) => b.status === "Confirmed");
-    const unpaidStudents = rows.filter((b) => b.status === "Pending");
+    const unpaidStudents = rows.filter((b) => b.status === "Pending" || b.status === "AwaitingPayment");
     const monthRows = Array.isArray(balanceSheet?.months)
       ? (balanceSheet!.months as Record<string, unknown>[])
       : [];
@@ -1447,7 +1451,7 @@ ${
           <p className="mt-1 text-sm text-muted-foreground">
             {page === "classes"
               ? "Create a class, arrange students, then Go live for each session."
-              : "Interest / bookings — assess, then approve into a class."}
+              : "Requests — assess or approve. Paid classes send a Madrasti payment link. The student registers after admin confirms payment."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -1531,6 +1535,12 @@ ${
                             Assess
                           </Button>
                           <Button size="sm" onClick={() => openApprove(r)}>Approve</Button>
+                          <Button size="sm" variant="ghost" onClick={() => void setBookingStatus(Number(r.id), "Cancelled").catch((e) => toast.error(String(e)))}>Cancel</Button>
+                        </>
+                      )}
+                      {r.status === "AwaitingPayment" && (
+                        <>
+                          <Button size="sm" variant="outline" onClick={() => openApprove(r)}>Resend payment link</Button>
                           <Button size="sm" variant="ghost" onClick={() => void setBookingStatus(Number(r.id), "Cancelled").catch((e) => toast.error(String(e)))}>Cancel</Button>
                         </>
                       )}
@@ -1714,7 +1724,7 @@ ${
             />
           </label>
           <Button disabled={assessBusy || !approveForm.offering_id} onClick={() => void saveApprove()}>
-            Approve student
+            {String(approveOpen?.status) === "AwaitingPayment" ? "Resend payment link" : "Approve student"}
           </Button>
         </SheetContent>
       </Sheet>
