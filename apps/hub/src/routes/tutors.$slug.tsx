@@ -88,16 +88,6 @@ function TutorPage({ data }: { data: TutorPageData }) {
       .catch(() => undefined);
   }, [isApi, data.api, lang]);
 
-  useEffect(() => {
-    if (!isApi) return;
-    // Public offerings via tutor bookings require auth for create; list via directory slug page uses ops only when logged in.
-    // Load catalog classes for preview; for API tutors show booking form without listing private offerings.
-    void fetch(`${API_BASE}/modules/directory/tutors`)
-      .then((r) => r.json())
-      .then(() => setOfferings([]))
-      .catch(() => undefined);
-  }, [isApi]);
-
   // Expose live offerings to signed-in parents via a lightweight public endpoint — use first Live offering id after login booking.
   useEffect(() => {
     const token = getAccessToken();
