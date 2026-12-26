@@ -24,11 +24,15 @@ type Meeting = {
   id: number;
   child_name?: string | null;
   parent_email?: string;
+  teacher_name?: string | null;
   starts_at?: string | null;
+  ends_at?: string | null;
+  timezone?: string | null;
   format?: string;
   status: string;
   online_url?: string | null;
   note?: string | null;
+  can_join?: boolean;
 };
 
 const STATUS_AR: Record<string, string> = { live: "مباشرة", scheduled: "مجدولة", ended: "انتهت", Pending: "بانتظار التأكيد", Confirmed: "مؤكد" };
@@ -82,6 +86,23 @@ export function ParentLiveClasses() {
     }
   };
 
+  const joinAssessment = async (meetingId: number) => {
+    setBusyId(meetingId);
+    try {
+      const res = await fetch(`${API_BASE}/modules/ops/meetings/${meetingId}/join`, {
+        method: "POST",
+        headers: headers(),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : tx("Join failed", "تعذّر الانضمام"));
+      if (data.classroom_url) window.open(data.classroom_url as string, "_blank", "noopener,noreferrer");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : tx("Join failed", "تعذّر الانضمام"));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const join = async (sessionId: number) => {
     try {
       const res = await fetch(`${API_BASE}/modules/classroom/sessions/${sessionId}/join`, {
@@ -127,22 +148,26 @@ export function ParentLiveClasses() {
         <section className="space-y-2">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{tx("Assessment", "التقييم")}</h2>
           <div className="space-y-2 rounded-2xl border bg-card p-3">
-            {assessmentMeetings.map((m) => (
+            {assessmentMeetings.map((m) => {
+              const when = m.starts_at ? new Date(m.starts_at) : null;
+              return (
               <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
-                <div className="min-w-0">
-                  <div className="font-medium">{m.child_name || tx("Assessment", "تقييم")} · {tx("Scheduled", "محدد")}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {m.starts_at ? new Date(m.starts_at).toLocaleString() : "—"} · {m.format || ""}
-                    {m.note ? ` · ${m.note}` : ""}
-                  </div>
+                <div className="min-w-0 space-y-0.5">
+                  <div className="font-medium">{tx("Assessment", "التقييم")}</div>
+                  <div>{tx("Student", "الطالب")}: {m.child_name || "—"}</div>
+                  <div>{tx("Tutor", "المعلم")}: {m.teacher_name || "—"}</div>
+                  <div>{tx("Date", "التاريخ")}: {when ? when.toLocaleDateString() : "—"}</div>
+                  <div>{tx("Time", "الوقت")}: {when ? when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}{m.timezone ? ` · ${m.timezone}` : ""}</div>
+                  <div>{tx("Why", "السبب")}: {m.note || tx("Assessment before the tutor approves the class", "تقييم قبل موافقة المعلم على الصف")}</div>
                 </div>
-                {m.online_url ? (
-                  <Button size="sm" onClick={() => window.open(m.online_url!, "_blank")}>
-                    {tx("Join", "انضم")}
+                {m.can_join ? (
+                  <Button size="sm" disabled={busyId === m.id} onClick={() => void joinAssessment(m.id)}>
+                    {tx("Join video call", "انضم لمكالمة الفيديو")}
                   </Button>
                 ) : null}
               </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}

@@ -5997,10 +5997,12 @@ def register(router: APIRouter) -> None:
         await db.commit()
         return {"ok": True, "status": b.status}
 
-    def _meeting_out(m: ParentMeeting) -> dict:
+    def _meeting_out(m: ParentMeeting, teacher_name: str | None = None) -> dict:
+        assessment = _is_assessment_meeting(m.note)
         return {
             "id": m.id,
             "teacher_user_id": m.teacher_user_id,
+            "teacher_name": teacher_name,
             "parent_email": m.parent_email,
             "child_name": m.child_name,
             "format": m.format,
@@ -6011,7 +6013,34 @@ def register(router: APIRouter) -> None:
             "note": m.note,
             "status": m.status,
             "created_at": m.created_at.isoformat() if m.created_at else None,
+            "can_join": bool(assessment and m.status == "Confirmed" and (m.format or "") == "online"),
         }
+
+    async def _meeting_payloads(db: AsyncSession, rows: list[ParentMeeting]) -> list[dict]:
+        teacher_ids = {m.teacher_user_id for m in rows}
+        names: dict[int, str] = {}
+        if teacher_ids:
+            teachers = (await db.execute(select(User).where(User.id.in_(teacher_ids)))).scalars().all()
+            names = {u.id: (u.full_name or u.email or "") for u in teachers}
+        return [_meeting_out(m, names.get(m.teacher_user_id)) for m in rows]
+
+    async def _meeting_access_role(db: AsyncSession, user: User, m: ParentMeeting) -> str | None:
+        if m.teacher_user_id == user.id:
+            return "teacher"
+        if m.parent_user_id == user.id or (m.parent_email or "").lower() == (user.email or "").lower():
+            return "student"
+        from app.models import FamilyChild
+
+        child = (
+            await db.execute(select(FamilyChild).where(FamilyChild.user_id == user.id))
+        ).scalar_one_or_none()
+        if (
+            child is not None
+            and m.parent_user_id == child.parent_user_id
+            and (m.child_name or "").strip().lower() == (child.full_name or "").strip().lower()
+        ):
+            return "student"
+        return None
 
     def _is_assessment_meeting(note: str | None) -> bool:
         return (note or "").strip().lower().startswith("assessment")
@@ -6261,7 +6290,7 @@ def register(router: APIRouter) -> None:
                 .limit(50)
             )
         ).scalars().all()
-        return [_meeting_out(m) for m in rows]
+        return await _meeting_payloads(db, list(rows))
 
     @router.get("/parent/meetings")
     async def parent_meetings(
@@ -6290,7 +6319,7 @@ def register(router: APIRouter) -> None:
                 .limit(50)
             )
         ).scalars().all()
-        return [_meeting_out(m) for m in rows]
+        return await _meeting_payloads(db, list(rows))
 
     @router.patch("/parent/meetings/{meeting_id}")
     async def parent_meeting_patch(
@@ -6317,6 +6346,49 @@ def register(router: APIRouter) -> None:
             await _notify_meeting_confirmed(db, m)
         await db.commit()
         return {"ok": True, "status": m.status, "online_url": m.online_url}
+
+    @router.post("/meetings/{meeting_id}/join")
+    async def join_assessment_meeting(
+        meeting_id: int,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ) -> dict:
+        """Open the LiveKit room for an approved assessment video call."""
+        from urllib.parse import quote, urlencode
+
+        from app.modules.classroom import _mint_token, _slug_room
+
+        if not settings.livekit_enabled:
+            raise HTTPException(status_code=503, detail="LiveKit is disabled")
+        if not (settings.livekit_api_key and settings.livekit_api_secret and settings.livekit_url):
+            raise HTTPException(status_code=503, detail="LiveKit secrets not configured")
+        m = await db.get(ParentMeeting, meeting_id)
+        if m is None:
+            raise HTTPException(status_code=404, detail="Assessment not found")
+        role = await _meeting_access_role(db, user, m)
+        if role is None:
+            raise HTTPException(status_code=403, detail="Not your assessment")
+        if not _is_assessment_meeting(m.note):
+            raise HTTPException(status_code=400, detail="This meeting is not an assessment")
+        if m.status != "Confirmed":
+            raise HTTPException(status_code=409, detail="Join opens after the assessment is approved")
+        if (m.format or "") != "online":
+            raise HTTPException(status_code=409, detail="This assessment is not an online video call")
+        room = _slug_room(f"assess-{m.id}")
+        display = (user.full_name or user.email or "Guest").strip()
+        identity = f"{role}-{user.id}-assess-{m.id}"[:64]
+        token = _mint_token(identity=identity, name=display, room=room, is_teacher=role == "teacher")
+        qs = urlencode({"token": token, "url": settings.livekit_url, "name": display, "role": role})
+        classroom_url = f"{settings.classroom_web_url.rstrip('/')}/room/{quote(room)}?{qs}"
+        return {
+            "token": token,
+            "url": settings.livekit_url,
+            "room": room,
+            "role": role,
+            "name": display,
+            "classroom_url": classroom_url,
+            "meeting_id": m.id,
+        }
 
     # ---------- Account + messages ----------
     @router.get("/account")

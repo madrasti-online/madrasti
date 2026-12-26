@@ -47,7 +47,7 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
   const [children, setChildren] = useState<Child[]>([]);
   const [attendance, setAttendance] = useState<AttRow[]>([]);
   const [familyChildren, setFamilyChildren] = useState<FamilyChild[]>([]);
-  const [assessments, setAssessments] = useState<{ id: number; child_name?: string | null; starts_at?: string | null; note?: string | null; online_url?: string | null; status: string }[]>([]);
+  const [assessments, setAssessments] = useState<{ id: number; child_name?: string | null; teacher_name?: string | null; starts_at?: string | null; timezone?: string | null; note?: string | null; status: string; can_join?: boolean }[]>([]);
   const [mintFor, setMintFor] = useState<number | null>(null);
   const [mintUsername, setMintUsername] = useState("");
   const [mintPassword, setMintPassword] = useState("");
@@ -83,7 +83,7 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
     setFamilyChildren((await fRes.json()) as FamilyChild[]);
     setAttendance((await aRes.json()) as AttRow[]);
     if (mRes.ok) {
-      const meetings = (await mRes.json()) as { id: number; child_name?: string | null; starts_at?: string | null; note?: string | null; online_url?: string | null; status: string }[];
+      const meetings = (await mRes.json()) as { id: number; child_name?: string | null; teacher_name?: string | null; starts_at?: string | null; timezone?: string | null; note?: string | null; status: string; can_join?: boolean }[];
       setAssessments(meetings.filter((m) => (m.note || "").trim().toLowerCase().startsWith("assessment") && m.status !== "Declined" && m.status !== "Cancelled"));
     }
     const opts = kids
@@ -283,22 +283,37 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
           {assessments.length > 0 ? (
             <div className="space-y-2 rounded-2xl border bg-card p-3">
               <h2 className="text-sm font-semibold">{tx("Assessment", "التقييم")}</h2>
-              {assessments.map((m) => (
+              {assessments.map((m) => {
+                const when = m.starts_at ? new Date(m.starts_at) : null;
+                return (
                 <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm">
-                  <div>
-                    <div className="font-medium">{m.child_name || tx("Assessment", "تقييم")}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {m.starts_at ? new Date(m.starts_at).toLocaleString() : "—"}
-                      {m.note ? ` · ${m.note}` : ""}
-                    </div>
+                  <div className="space-y-0.5">
+                    <div className="font-medium">{tx("Assessment", "التقييم")}</div>
+                    <div>{tx("Student", "الطالب")}: {m.child_name || "—"}</div>
+                    <div>{tx("Tutor", "المعلم")}: {m.teacher_name || "—"}</div>
+                    <div>{tx("Date", "التاريخ")}: {when ? when.toLocaleDateString() : "—"}</div>
+                    <div>{tx("Time", "الوقت")}: {when ? when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}{m.timezone ? ` · ${m.timezone}` : ""}</div>
+                    <div>{tx("Why", "السبب")}: {m.note || tx("Assessment before the tutor approves the class", "تقييم قبل موافقة المعلم على الصف")}</div>
                   </div>
-                  {m.online_url ? (
-                    <Button size="sm" onClick={() => window.open(m.online_url!, "_blank")}>
-                      {tx("Join", "انضم")}
+                  {m.can_join ? (
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        void fetch(`${API_BASE}/modules/ops/meetings/${m.id}/join`, { method: "POST", headers: headers() })
+                          .then(async (res) => {
+                            const data = await res.json().catch(() => ({}));
+                            if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : tx("Join failed", "تعذّر الانضمام"));
+                            if (data.classroom_url) window.open(data.classroom_url as string, "_blank", "noopener,noreferrer");
+                          })
+                          .catch((e) => toast.error(e instanceof Error ? e.message : tx("Join failed", "تعذّر الانضمام")));
+                      }}
+                    >
+                      {tx("Join video call", "انضم لمكالمة الفيديو")}
                     </Button>
                   ) : null}
                 </div>
-              ))}
+                );
+              })}
             </div>
           ) : null}
           <div className="overflow-x-auto rounded-2xl border bg-card">

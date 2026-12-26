@@ -26,10 +26,13 @@ export type ParentMeeting = {
   child_name?: string | null;
   format: string;
   starts_at?: string | null;
+  ends_at?: string | null;
   timezone?: string;
+  teacher_name?: string | null;
   online_url?: string | null;
   note?: string | null;
   status: string;
+  can_join?: boolean;
 };
 
 export type TutorBankDetails = {
@@ -158,6 +161,10 @@ export const opsApi = {
       body: JSON.stringify({ status }),
     }),
   parentMeetings: () => api<ParentMeeting[]>("/modules/ops/parent/meetings"),
+  meetingJoin: (id: number) =>
+    api<{ classroom_url: string }>(`/modules/ops/meetings/${id}/join`, {
+      method: "POST",
+    }),
   parentMeetingPatch: (id: number, status: "Confirmed" | "Declined" | "Cancelled") =>
     api<{ ok: boolean; status: string }>(`/modules/ops/parent/meetings/${id}`, {
       method: "PATCH",

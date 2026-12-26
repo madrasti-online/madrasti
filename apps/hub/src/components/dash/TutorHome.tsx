@@ -544,9 +544,24 @@ export function TutorHome() {
                       Go live
                     </Button>
                   ) : null}
-                  {item.kind === "meeting" && item.status === "Confirmed" && item.raw.online_url ? (
-                    <Button size="sm" variant="outline" onClick={() => window.open(String(item.raw.online_url), "_blank")}>
-                      Join
+                  {item.kind === "meeting" && item.status === "Confirmed" ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        void fetch(`${API_BASE}/modules/ops/meetings/${Number(item.raw.id)}/join`, {
+                          method: "POST",
+                          headers: headers(),
+                        })
+                          .then(async (res) => {
+                            const data = await res.json().catch(() => ({}));
+                            if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Join failed");
+                            if (data.classroom_url) window.open(String(data.classroom_url), "_blank", "noopener,noreferrer");
+                          })
+                          .catch((e) => toast.error(e instanceof Error ? e.message : "Join failed"));
+                      }}
+                    >
+                      Join video call
                     </Button>
                   ) : null}
                 </div>

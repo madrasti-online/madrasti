@@ -10,6 +10,7 @@ import { Text, View } from "react-native";
 import { familyApi, type FamilyChildRow } from "../../api/family";
 import { learningApi, type Child, type ClassRow, type Homework, type Invoice, type Message, type ProgressRow } from "../../api/learning";
 import { openWebLink, saveProgressReport, type AgendaRole } from "../../api/roleDashboard";
+import { opsApi } from "../../api/ops";
 import { useAgenda, RoleCalendar } from "./RoleCalendar";
 import { dayItems, joinBlockReason, learnerCanJoin, shift, upcomingItems } from "./agendaDates";
 import { SchoolClassesPanel } from "./SchoolClassesPanel";
@@ -133,6 +134,41 @@ export type RoleTabsProps = {
   learningMode?: "school" | "self_study" | "tutor" | null;
   noStudent?: boolean;
 };
+
+function AssessmentCard({ meeting, t }: { meeting: ParentMeeting; t: (key: string) => string }) {
+  const { colors } = useTheme();
+  const when = meeting.starts_at ? new Date(meeting.starts_at) : null;
+  const [busy, setBusy] = useState(false);
+  const join = async () => {
+    setBusy(true);
+    try {
+      const data = await opsApi.meetingJoin(meeting.id);
+      await openWebLink(data.classroom_url);
+    } catch {
+      // The card stays visible so the student can try again.
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card style={{ marginTop: 12 }}>
+      <Text style={{ color: colors.ink, fontWeight: "700" }}>{t("home.assessment")}</Text>
+      <Text style={{ color: colors.muted, marginTop: 4 }}>{t("home.assessment_student")}: {meeting.child_name || "—"}</Text>
+      <Text style={{ color: colors.muted, marginTop: 2 }}>{t("home.assessment_tutor")}: {meeting.teacher_name || "—"}</Text>
+      <Text style={{ color: colors.muted, marginTop: 2 }}>{t("home.assessment_date")}: {when ? when.toLocaleDateString() : "—"}</Text>
+      <Text style={{ color: colors.muted, marginTop: 2 }}>
+        {t("home.assessment_time")}: {when ? when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}
+        {meeting.timezone ? ` · ${meeting.timezone}` : ""}
+      </Text>
+      <Text style={{ color: colors.muted, marginTop: 2 }}>{t("home.assessment_why")}: {meeting.note || "—"}</Text>
+      {meeting.can_join ? (
+        <View style={{ marginTop: 8 }}>
+          <Button label={t("home.assessment_join")} disabled={busy} onPress={() => void join()} />
+        </View>
+      ) : null}
+    </Card>
+  );
+}
 
 export function RoleTabs(p: RoleTabsProps) {
   const { colors, preference, setPreference } = useTheme();
@@ -463,17 +499,7 @@ export function RoleTabs(p: RoleTabsProps) {
         {p.parentMeetings
           .filter((m) => (m.note || "").toLowerCase().startsWith("assessment") && m.status !== "Declined" && m.status !== "Cancelled")
           .map((m) => (
-            <Card key={`a-${m.id}`} style={{ marginTop: 12 }}>
-              <Text style={{ color: colors.ink, fontWeight: "700" }}>{t("home.assessment")}</Text>
-              <Text style={{ color: colors.muted, marginTop: 4 }}>
-                {[m.child_name, m.starts_at?.slice(0, 16), m.note].filter(Boolean).join(" · ")}
-              </Text>
-              {m.online_url ? (
-                <View style={{ marginTop: 8 }}>
-                  <Button label={t("home.assessment_join")} onPress={() => void openWebLink(m.online_url).catch(() => undefined)} />
-                </View>
-              ) : null}
-            </Card>
+            <AssessmentCard key={`a-${m.id}`} meeting={m} t={t} />
           ))}
         {p.parentMeetings
           .filter((m) => m.status === "Pending" && !(m.note || "").toLowerCase().startsWith("assessment"))
@@ -905,17 +931,7 @@ export function RoleTabs(p: RoleTabsProps) {
     <StudentStyleProvider style={studentStyle}>
       {body}
       {studentAssessments.map((m) => (
-        <Card key={`student-a-${m.id}`} style={{ marginTop: 12 }}>
-          <Text style={{ color: colors.ink, fontWeight: "700" }}>{t("home.assessment")}</Text>
-          <Text style={{ color: colors.muted, marginTop: 4 }}>
-            {[m.child_name, m.starts_at?.slice(0, 16), m.note].filter(Boolean).join(" · ")}
-          </Text>
-          {m.online_url ? (
-            <View style={{ marginTop: 8 }}>
-              <Button label={t("home.assessment_join")} onPress={() => void openWebLink(m.online_url).catch(() => undefined)} />
-            </View>
-          ) : null}
-        </Card>
+        <AssessmentCard key={`student-a-${m.id}`} meeting={m} t={t} />
       ))}
     </StudentStyleProvider>
   );
