@@ -423,6 +423,7 @@
   "home.assessment_date": "Date",
   "home.assessment_time": "Time",
   "home.assessment_why": "Why",
+  "home.assessment_join_failed": "Could not open the video call. Try again.",
   "home.confirm": "Confirm",
   "home.decline": "Decline",
   "account.preferences": "Settings",

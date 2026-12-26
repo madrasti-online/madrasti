@@ -9,6 +9,7 @@ import { getAccessToken } from "@/lib/api-auth";
 import { getDashboardUser } from "@/lib/dashboard-session";
 import { useLang } from "@/lib/i18n";
 import { fetchStudentMenuAccess } from "@/lib/student-menu";
+import { AssessmentMeetings } from "@/components/dash/AssessmentMeetings";
 
 type Kpi = { label: string; value: string };
 
@@ -145,6 +146,8 @@ export function RoleOverview({ title, subtitle }: { title: string; subtitle?: st
           </p>
         </div>
       )}
+
+      {role === "student" ? <AssessmentMeetings /> : null}
 
       <KpiGrid
         items={kpiItems}

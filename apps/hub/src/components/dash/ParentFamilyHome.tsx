@@ -5,6 +5,7 @@ import { GuideButton, GuideDrawer } from "@/components/dash/GuideDrawer";
 import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { tx, useLang } from "@/lib/i18n";
+import { AssessmentMeetings } from "@/components/dash/AssessmentMeetings";
 
 type FamilyChild = {
   id: number;
@@ -89,6 +90,7 @@ export function ParentFamilyHome() {
         <GuideButton onClick={() => setGuide(true)} />
       </div>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      <AssessmentMeetings />
       {!rows.length ? (
         <div className="rounded-lg border border-dashed p-6">
           <p>{tx("Add a child to start.", "أضف طفلاً للبدء.")}</p>

@@ -135,17 +135,29 @@ export type RoleTabsProps = {
   noStudent?: boolean;
 };
 
+function scheduledParts(iso?: string | null) {
+  const match = (iso || "").match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/);
+  return { date: match?.[1] || "—", time: match?.[2] || "—" };
+}
+
+function assessmentWhy(note?: string | null) {
+  const text = (note || "").trim();
+  return text.replace(/^assessment\b[:\s-]*/i, "").trim() || text || "—";
+}
+
 function AssessmentCard({ meeting, t }: { meeting: ParentMeeting; t: (key: string) => string }) {
   const { colors } = useTheme();
-  const when = meeting.starts_at ? new Date(meeting.starts_at) : null;
+  const when = scheduledParts(meeting.starts_at);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const join = async () => {
     setBusy(true);
+    setError("");
     try {
       const data = await opsApi.meetingJoin(meeting.id);
       await openWebLink(data.classroom_url);
     } catch {
-      // The card stays visible so the student can try again.
+      setError(t("home.assessment_join_failed"));
     } finally {
       setBusy(false);
     }
@@ -155,17 +167,18 @@ function AssessmentCard({ meeting, t }: { meeting: ParentMeeting; t: (key: strin
       <Text style={{ color: colors.ink, fontWeight: "700" }}>{t("home.assessment")}</Text>
       <Text style={{ color: colors.muted, marginTop: 4 }}>{t("home.assessment_student")}: {meeting.child_name || "—"}</Text>
       <Text style={{ color: colors.muted, marginTop: 2 }}>{t("home.assessment_tutor")}: {meeting.teacher_name || "—"}</Text>
-      <Text style={{ color: colors.muted, marginTop: 2 }}>{t("home.assessment_date")}: {when ? when.toLocaleDateString() : "—"}</Text>
+      <Text style={{ color: colors.muted, marginTop: 2 }}>{t("home.assessment_date")}: {when.date}</Text>
       <Text style={{ color: colors.muted, marginTop: 2 }}>
-        {t("home.assessment_time")}: {when ? when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}
+        {t("home.assessment_time")}: {when.time}
         {meeting.timezone ? ` · ${meeting.timezone}` : ""}
       </Text>
-      <Text style={{ color: colors.muted, marginTop: 2 }}>{t("home.assessment_why")}: {meeting.note || "—"}</Text>
+      <Text style={{ color: colors.muted, marginTop: 2 }}>{t("home.assessment_why")}: {assessmentWhy(meeting.note)}</Text>
       {meeting.can_join ? (
         <View style={{ marginTop: 8 }}>
           <Button label={t("home.assessment_join")} disabled={busy} onPress={() => void join()} />
         </View>
       ) : null}
+      {error ? <Text style={{ color: colors.muted, marginTop: 6 }}>{error}</Text> : null}
     </Card>
   );
 }

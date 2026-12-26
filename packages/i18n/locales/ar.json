@@ -423,6 +423,7 @@
   "home.assessment_date": "التاريخ",
   "home.assessment_time": "الوقت",
   "home.assessment_why": "السبب",
+  "home.assessment_join_failed": "تعذّر فتح مكالمة الفيديو. حاول مرة أخرى.",
   "home.confirm": "تأكيد",
   "home.decline": "رفض",
   "account.preferences": "الإعدادات",

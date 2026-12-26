@@ -6,6 +6,7 @@ import { API_BASE } from "@/lib/api";
 import { getAccessToken } from "@/lib/api-auth";
 import { tx, useLang } from "@/lib/i18n";
 import { Link } from "@tanstack/react-router";
+import { AssessmentMeetings } from "@/components/dash/AssessmentMeetings";
 
 type LiveSession = {
   id: number;
@@ -86,23 +87,6 @@ export function ParentLiveClasses() {
     }
   };
 
-  const joinAssessment = async (meetingId: number) => {
-    setBusyId(meetingId);
-    try {
-      const res = await fetch(`${API_BASE}/modules/ops/meetings/${meetingId}/join`, {
-        method: "POST",
-        headers: headers(),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : tx("Join failed", "تعذّر الانضمام"));
-      if (data.classroom_url) window.open(data.classroom_url as string, "_blank", "noopener,noreferrer");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : tx("Join failed", "تعذّر الانضمام"));
-    } finally {
-      setBusyId(null);
-    }
-  };
-
   const join = async (sessionId: number) => {
     try {
       const res = await fetch(`${API_BASE}/modules/classroom/sessions/${sessionId}/join`, {
@@ -124,7 +108,6 @@ export function ParentLiveClasses() {
   const live = rows.filter((r) => r.status === "live");
   const scheduled = rows.filter((r) => r.status === "scheduled");
   const pendingMeetings = meetings.filter((m) => m.status === "Pending" && !isAssessment(m));
-  const assessmentMeetings = meetings.filter((m) => isAssessment(m) && m.status !== "Declined" && m.status !== "Cancelled");
   const confirmedMeetings = meetings.filter((m) => m.status === "Confirmed" && !isAssessment(m));
 
   return (
@@ -144,33 +127,7 @@ export function ParentLiveClasses() {
         </Button>
       </div>
 
-      {assessmentMeetings.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{tx("Assessment", "التقييم")}</h2>
-          <div className="space-y-2 rounded-2xl border bg-card p-3">
-            {assessmentMeetings.map((m) => {
-              const when = m.starts_at ? new Date(m.starts_at) : null;
-              return (
-              <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
-                <div className="min-w-0 space-y-0.5">
-                  <div className="font-medium">{tx("Assessment", "التقييم")}</div>
-                  <div>{tx("Student", "الطالب")}: {m.child_name || "—"}</div>
-                  <div>{tx("Tutor", "المعلم")}: {m.teacher_name || "—"}</div>
-                  <div>{tx("Date", "التاريخ")}: {when ? when.toLocaleDateString() : "—"}</div>
-                  <div>{tx("Time", "الوقت")}: {when ? when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}{m.timezone ? ` · ${m.timezone}` : ""}</div>
-                  <div>{tx("Why", "السبب")}: {m.note || tx("Assessment before the tutor approves the class", "تقييم قبل موافقة المعلم على الصف")}</div>
-                </div>
-                {m.can_join ? (
-                  <Button size="sm" disabled={busyId === m.id} onClick={() => void joinAssessment(m.id)}>
-                    {tx("Join video call", "انضم لمكالمة الفيديو")}
-                  </Button>
-                ) : null}
-              </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
+      <AssessmentMeetings />
 
       {(pendingMeetings.length > 0 || confirmedMeetings.length > 0) && (
         <section className="space-y-2">

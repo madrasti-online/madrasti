@@ -6107,6 +6107,7 @@ def register(router: APIRouter) -> None:
     async def _notify_assessment_scheduled(db: AsyncSession, m: ParentMeeting, teacher_name: str) -> None:
         """Tutor scheduled the assessment. The family is told the time; approval stays with the tutor."""
         when = m.starts_at.strftime("%d %b %Y %H:%M") if m.starts_at else "TBC"
+        page_url = f"{settings.hub_public_url.rstrip('/')}/dashboard/live"
         send_template(
             "assessment_scheduled",
             m.parent_email,
@@ -6114,8 +6115,8 @@ def register(router: APIRouter) -> None:
             child_name=m.child_name or "",
             when=when,
             timezone=m.timezone or "",
-            join_url=m.online_url or "",
-            url=m.online_url or f"{settings.hub_public_url.rstrip('/')}/dashboard/live",
+            join_url=page_url,
+            url=page_url,
         )
         recipients = [m.parent_user_id] if m.parent_user_id else []
         student = await _student_user_for_meeting(db, m)
