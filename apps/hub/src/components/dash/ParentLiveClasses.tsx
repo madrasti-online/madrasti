@@ -32,6 +32,7 @@ type Meeting = {
 };
 
 const STATUS_AR: Record<string, string> = { live: "مباشرة", scheduled: "مجدولة", ended: "انتهت", Pending: "بانتظار التأكيد", Confirmed: "مؤكد" };
+const isAssessment = (m: Meeting) => (m.note || "").trim().toLowerCase().startsWith("assessment");
 /** API status keys shown in the current UI language. */
 const statusLabel = (s: string) => tx(s, STATUS_AR[s] ?? s);
 
@@ -101,8 +102,9 @@ export function ParentLiveClasses() {
 
   const live = rows.filter((r) => r.status === "live");
   const scheduled = rows.filter((r) => r.status === "scheduled");
-  const pendingMeetings = meetings.filter((m) => m.status === "Pending");
-  const confirmedMeetings = meetings.filter((m) => m.status === "Confirmed");
+  const pendingMeetings = meetings.filter((m) => m.status === "Pending" && !isAssessment(m));
+  const assessmentMeetings = meetings.filter((m) => isAssessment(m) && m.status !== "Declined" && m.status !== "Cancelled");
+  const confirmedMeetings = meetings.filter((m) => m.status === "Confirmed" && !isAssessment(m));
 
   return (
     <div className="space-y-6">
@@ -121,9 +123,33 @@ export function ParentLiveClasses() {
         </Button>
       </div>
 
+      {assessmentMeetings.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{tx("Assessment", "التقييم")}</h2>
+          <div className="space-y-2 rounded-2xl border bg-card p-3">
+            {assessmentMeetings.map((m) => (
+              <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+                <div className="min-w-0">
+                  <div className="font-medium">{m.child_name || tx("Assessment", "تقييم")} · {tx("Scheduled", "محدد")}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {m.starts_at ? new Date(m.starts_at).toLocaleString() : "—"} · {m.format || ""}
+                    {m.note ? ` · ${m.note}` : ""}
+                  </div>
+                </div>
+                {m.online_url ? (
+                  <Button size="sm" onClick={() => window.open(m.online_url!, "_blank")}>
+                    {tx("Join", "انضم")}
+                  </Button>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {(pendingMeetings.length > 0 || confirmedMeetings.length > 0) && (
         <section className="space-y-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{tx("Assessment / meetings", "التقييم / المواعيد")}</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{tx("Meetings", "المواعيد")}</h2>
           <div className="space-y-2 rounded-2xl border bg-card p-3">
             {pendingMeetings.map((m) => (
               <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-sm">

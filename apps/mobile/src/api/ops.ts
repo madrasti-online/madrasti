@@ -28,6 +28,7 @@ export type ParentMeeting = {
   starts_at?: string | null;
   timezone?: string;
   online_url?: string | null;
+  note?: string | null;
   status: string;
 };
 

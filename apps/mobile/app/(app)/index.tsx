@@ -201,6 +201,9 @@ function AppHomeSession() {
         if (!logClassId && cls[0]) setLogClassId(cls[0].id);
         setMessages(await learningApi.messages().catch(() => []));
       } else {
+        if (role === "student") {
+          setParentMeetings(await opsApi.parentMeetings().catch(() => [] as ParentMeeting[]));
+        }
         const [hw, prog, msgs] = await Promise.all([
           (childMode && !childModeChild?.studentId
             ? Promise.resolve([] as Homework[])

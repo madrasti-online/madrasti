@@ -430,7 +430,7 @@ export function TutorOps({ page }: { page: Page }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error((data as { detail?: string }).detail || "Invite failed");
-      toast.success("Assessment invite sent — waiting for parent to confirm");
+      toast.success("Assessment sent. The family can see the time on the student page.");
       setAssessOpen(null);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Invite failed");
@@ -1415,6 +1415,11 @@ ${
                             {String(m.format || "")} · {String(m.status || "")}
                             {m.note ? ` · ${String(m.note)}` : ""}
                           </div>
+                          {m.online_url ? (
+                            <a className="text-xs font-semibold text-primary" href={String(m.online_url)} target="_blank" rel="noreferrer">
+                              Join
+                            </a>
+                          ) : null}
                         </div>
                       ))}
                     </div>
@@ -1622,7 +1627,7 @@ ${
             {String(assessOpen?.student_name || "")} · {String(assessOpen?.parent_email || "")}
           </p>
           <p className="text-xs text-muted-foreground">
-            Parent confirms the time. When confirmed, it appears on your calendar and they get the join link.
+            The family gets the time and join link. You approve the class after the assessment.
           </p>
           <div className="grid grid-cols-2 gap-2">
             <label className="text-sm font-semibold">

@@ -47,6 +47,7 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
   const [children, setChildren] = useState<Child[]>([]);
   const [attendance, setAttendance] = useState<AttRow[]>([]);
   const [familyChildren, setFamilyChildren] = useState<FamilyChild[]>([]);
+  const [assessments, setAssessments] = useState<{ id: number; child_name?: string | null; starts_at?: string | null; note?: string | null; online_url?: string | null; status: string }[]>([]);
   const [mintFor, setMintFor] = useState<number | null>(null);
   const [mintUsername, setMintUsername] = useState("");
   const [mintPassword, setMintPassword] = useState("");
@@ -68,10 +69,11 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
   };
 
   const load = async () => {
-    const [cRes, aRes, fRes] = await Promise.all([
+    const [cRes, aRes, fRes, mRes] = await Promise.all([
       fetch(`${API_BASE}/modules/academic/parent/children`, { headers: headers() }),
       fetch(`${API_BASE}/modules/academic/parent/attendance`, { headers: headers() }),
       fetch(`${API_BASE}/modules/academic/parent/family-children`, { headers: headers() }),
+      fetch(`${API_BASE}/modules/ops/parent/meetings`, { headers: headers() }),
     ]);
     if (!cRes.ok) throw new Error(`Children failed (${cRes.status}) — sign in as parent`);
     if (!aRes.ok) throw new Error(`Attendance failed (${aRes.status})`);
@@ -80,6 +82,10 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
     setChildren(kids);
     setFamilyChildren((await fRes.json()) as FamilyChild[]);
     setAttendance((await aRes.json()) as AttRow[]);
+    if (mRes.ok) {
+      const meetings = (await mRes.json()) as { id: number; child_name?: string | null; starts_at?: string | null; note?: string | null; online_url?: string | null; status: string }[];
+      setAssessments(meetings.filter((m) => (m.note || "").trim().toLowerCase().startsWith("assessment") && m.status !== "Declined" && m.status !== "Cancelled"));
+    }
     const opts = kids
       .filter((kid) => kid.class_group_id)
       .map((kid) => ({
@@ -274,6 +280,27 @@ export function ParentLive({ page }: { page: "children" | "attendance" }) {
 
       {page === "children" ? (
         <div className="space-y-3">
+          {assessments.length > 0 ? (
+            <div className="space-y-2 rounded-2xl border bg-card p-3">
+              <h2 className="text-sm font-semibold">{tx("Assessment", "التقييم")}</h2>
+              {assessments.map((m) => (
+                <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm">
+                  <div>
+                    <div className="font-medium">{m.child_name || tx("Assessment", "تقييم")}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {m.starts_at ? new Date(m.starts_at).toLocaleString() : "—"}
+                      {m.note ? ` · ${m.note}` : ""}
+                    </div>
+                  </div>
+                  {m.online_url ? (
+                    <Button size="sm" onClick={() => window.open(m.online_url!, "_blank")}>
+                      {tx("Join", "انضم")}
+                    </Button>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          ) : null}
           <div className="overflow-x-auto rounded-2xl border bg-card">
             <table className="w-full min-w-[820px] text-start text-sm">
               <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">

@@ -159,6 +159,7 @@ function DashLayout() {
       class_cancelled: "live",
       fee_invoice: user.role === "parent" ? "payments" : "finance",
       meeting_confirm: user.role === "parent" ? "live" : "availability",
+      assessment_scheduled: user.role === "tutor" ? "students" : "live",
       booking_approved: user.role === "parent" ? "live" : "bookings",
       booking_payment: user.role === "parent" ? "payments" : "bookings",
       booking_request: user.role === "tutor" ? "bookings" : "live",

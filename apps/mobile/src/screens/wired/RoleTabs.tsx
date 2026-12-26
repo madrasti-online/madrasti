@@ -461,7 +461,22 @@ export function RoleTabs(p: RoleTabsProps) {
           </View>
         ) : null}
         {p.parentMeetings
-          .filter((m) => m.status === "Pending")
+          .filter((m) => (m.note || "").toLowerCase().startsWith("assessment") && m.status !== "Declined" && m.status !== "Cancelled")
+          .map((m) => (
+            <Card key={`a-${m.id}`} style={{ marginTop: 12 }}>
+              <Text style={{ color: colors.ink, fontWeight: "700" }}>{t("home.assessment")}</Text>
+              <Text style={{ color: colors.muted, marginTop: 4 }}>
+                {[m.child_name, m.starts_at?.slice(0, 16), m.note].filter(Boolean).join(" · ")}
+              </Text>
+              {m.online_url ? (
+                <View style={{ marginTop: 8 }}>
+                  <Button label={t("home.assessment_join")} onPress={() => void openWebLink(m.online_url).catch(() => undefined)} />
+                </View>
+              ) : null}
+            </Card>
+          ))}
+        {p.parentMeetings
+          .filter((m) => m.status === "Pending" && !(m.note || "").toLowerCase().startsWith("assessment"))
           .map((m) => (
             <Card key={`m-${m.id}`} style={{ marginTop: 12 }}>
               <Text style={{ color: colors.ink, fontWeight: "700" }}>{t("home.parents_evening")}</Text>
@@ -882,9 +897,26 @@ export function RoleTabs(p: RoleTabsProps) {
   }
 
   if (!body) return null;
+  const showStudentAssessments = p.tab === "home" && (p.role === "student" || Boolean(p.kidSafe));
+  const studentAssessments = showStudentAssessments
+    ? p.parentMeetings.filter((m) => (m.note || "").toLowerCase().startsWith("assessment") && m.status !== "Declined" && m.status !== "Cancelled")
+    : [];
   return (
     <StudentStyleProvider style={studentStyle}>
       {body}
+      {studentAssessments.map((m) => (
+        <Card key={`student-a-${m.id}`} style={{ marginTop: 12 }}>
+          <Text style={{ color: colors.ink, fontWeight: "700" }}>{t("home.assessment")}</Text>
+          <Text style={{ color: colors.muted, marginTop: 4 }}>
+            {[m.child_name, m.starts_at?.slice(0, 16), m.note].filter(Boolean).join(" · ")}
+          </Text>
+          {m.online_url ? (
+            <View style={{ marginTop: 8 }}>
+              <Button label={t("home.assessment_join")} onPress={() => void openWebLink(m.online_url).catch(() => undefined)} />
+            </View>
+          ) : null}
+        </Card>
+      ))}
     </StudentStyleProvider>
   );
 }

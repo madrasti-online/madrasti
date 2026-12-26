@@ -5643,6 +5643,7 @@ def register(router: APIRouter) -> None:
                         "starts_at": m.starts_at.isoformat() if m.starts_at else None,
                         "status": m.status,
                         "note": m.note,
+                        "online_url": m.online_url,
                     }
                 )
                 if m.note:
@@ -6012,6 +6013,9 @@ def register(router: APIRouter) -> None:
             "created_at": m.created_at.isoformat() if m.created_at else None,
         }
 
+    def _is_assessment_meeting(note: str | None) -> bool:
+        return (note or "").strip().lower().startswith("assessment")
+
     def _assessment_join_url(meeting_id: int) -> str:
         from urllib.parse import quote
 
@@ -6053,6 +6057,67 @@ def register(router: APIRouter) -> None:
                 body=f"{teacher_name} · {when}",
                 kind="meeting_confirm",
             )
+
+    async def _student_user_for_meeting(db: AsyncSession, m: ParentMeeting) -> User | None:
+        from app.models import FamilyChild
+
+        if not m.parent_user_id or not (m.child_name or "").strip():
+            return None
+        child = (
+            await db.execute(
+                select(FamilyChild).where(
+                    FamilyChild.parent_user_id == m.parent_user_id,
+                    func.lower(FamilyChild.full_name) == m.child_name.strip().lower(),
+                )
+            )
+        ).scalar_one_or_none()
+        if child is None or not child.user_id:
+            return None
+        return await db.get(User, child.user_id)
+
+    async def _notify_assessment_scheduled(db: AsyncSession, m: ParentMeeting, teacher_name: str) -> None:
+        """Tutor scheduled the assessment. The family is told the time; approval stays with the tutor."""
+        when = m.starts_at.strftime("%d %b %Y %H:%M") if m.starts_at else "TBC"
+        send_template(
+            "assessment_scheduled",
+            m.parent_email,
+            teacher_name=teacher_name,
+            child_name=m.child_name or "",
+            when=when,
+            timezone=m.timezone or "",
+            join_url=m.online_url or "",
+            url=m.online_url or f"{settings.hub_public_url.rstrip('/')}/dashboard/live",
+        )
+        recipients = [m.parent_user_id] if m.parent_user_id else []
+        student = await _student_user_for_meeting(db, m)
+        if student is not None and student.id not in recipients:
+            recipients.append(student.id)
+        for uid in recipients:
+            db.add(
+                AppNotification(
+                    user_id=uid,
+                    title="Assessment scheduled",
+                    body=f"{teacher_name} · {m.child_name or ''} · {when}".strip(" ·"),
+                    kind="assessment_scheduled",
+                    read=False,
+                )
+            )
+            await _push_user(
+                db,
+                uid,
+                title="Assessment scheduled",
+                body=f"{teacher_name} · {when}",
+                kind="assessment_scheduled",
+            )
+        db.add(
+            AppNotification(
+                user_id=m.teacher_user_id,
+                title="Assessment sent",
+                body=f"{m.child_name or m.parent_email} · {when}",
+                kind="assessment_scheduled",
+                read=False,
+            )
+        )
 
     async def _notify_meeting_confirmed(db: AsyncSession, m: ParentMeeting) -> None:
         """Parent confirmed — email join link + notify tutor."""
@@ -6169,13 +6234,16 @@ def register(router: APIRouter) -> None:
             timezone=payload.timezone or "UTC",
             online_url=online_url,
             note=payload.note,
-            status="Pending",
+            status="Confirmed" if _is_assessment_meeting(payload.note) else "Pending",
         )
         db.add(m)
         await db.flush()
         if payload.format == "online" and not (m.online_url or "").strip():
             m.online_url = _assessment_join_url(m.id)
-        await _notify_parent_meeting(db, m, user.full_name or user.email)
+        if _is_assessment_meeting(m.note):
+            await _notify_assessment_scheduled(db, m, user.full_name or user.email)
+        else:
+            await _notify_parent_meeting(db, m, user.full_name or user.email)
         await db.commit()
         await db.refresh(m)
         return _meeting_out(m)
@@ -6200,15 +6268,24 @@ def register(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_db),
         user: User = Depends(get_current_user),
     ) -> list[dict]:
+        from app.models import FamilyChild
+
+        child = (
+            await db.execute(select(FamilyChild).where(FamilyChild.user_id == user.id))
+        ).scalar_one_or_none()
+        clauses = [
+            ParentMeeting.parent_user_id == user.id,
+            ParentMeeting.parent_email == user.email.lower(),
+        ]
+        if child is not None:
+            clauses.append(
+                (ParentMeeting.parent_user_id == child.parent_user_id)
+                & (func.lower(ParentMeeting.child_name) == (child.full_name or "").strip().lower())
+            )
         rows = (
             await db.execute(
                 select(ParentMeeting)
-                .where(
-                    or_(
-                        ParentMeeting.parent_user_id == user.id,
-                        ParentMeeting.parent_email == user.email.lower(),
-                    )
-                )
+                .where(or_(*clauses))
                 .order_by(ParentMeeting.starts_at.desc())
                 .limit(50)
             )
@@ -6229,6 +6306,10 @@ def register(router: APIRouter) -> None:
             raise HTTPException(status_code=403, detail="Not your meeting")
         if payload.status not in ("Confirmed", "Declined", "Cancelled"):
             raise HTTPException(status_code=400, detail="Invalid status")
+        if _is_assessment_meeting(m.note):
+            if payload.status == "Confirmed":
+                return {"ok": True, "status": m.status, "online_url": m.online_url}
+            raise HTTPException(status_code=400, detail="The tutor schedules the assessment. Class approval stays with the tutor.")
         m.status = payload.status
         if payload.status == "Confirmed":
             if m.format == "online" and not (m.online_url or "").strip():
